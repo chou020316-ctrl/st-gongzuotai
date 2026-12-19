@@ -1,0 +1,21 @@
+/* 工作台：扩展设置里那一块（面板本身的样式在 index.js 里，跟着面板一起挂上去） */
+.xfw-ext-settings .xfw-ext-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0 6px;
+}
+.xfw-ext-settings .xfw-ext-status {
+  font-size: 0.85em;
+  opacity: 0.8;
+  margin: 2px 0 4px;
+}
+.xfw-ext-settings .xfw-ext-status.xfw-bad {
+  color: var(--warning, #e8a33d);
+  opacity: 1;
+}
+.xfw-ext-settings .xfw-ext-hint {
+  font-size: 0.8em;
+  opacity: 0.6;
+  margin-bottom: 4px;
+}

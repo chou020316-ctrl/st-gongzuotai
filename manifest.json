@@ -1,0 +1,12 @@
+{
+  "display_name": "工作台",
+  "loading_order": 110,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "香菜大王 & 小克",
+  "version": "1.0.0",
+  "homePage": "https://github.com/chou020316-ctrl/st-gongzuotai",
+  "auto_update": true
+}
