@@ -80,7 +80,8 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
-  '1.2.0': '角色卡页右上角能直接「＋ 导入」，导完新卡排在最上面；「美化」页新增工作台皮肤：颜色、背景图、首页横幅、标题小图、页签图标都能自己换，☀ 按钮也能切到皮肤',
+  '1.3.0': '皮肤更稳了：每一页的标题行、「当前」页的每一块都有固定的名字，皮肤不会在世界书分类页、条目详情页走样；新增「空状态插图」位置；重新导入同名皮肤时可以直接覆盖',
+  '1.2.0': '角色卡页能直接「＋ 导入角色卡」，导完新卡排在最上面；「美化」页新增工作台皮肤：颜色、背景图、首页横幅、标题小图、页签图标都能自己换，☀ 按钮也能切到皮肤',
   '1.1.0': '右上角 🔄 一键更新，更新完自动刷新；角色卡能按「最近添加」排，同一天加的卡分在一段；新增「美化」页签，在工作台里就能换美化、导入美化',
 };
 
@@ -275,6 +276,10 @@ ${sel('.menu_button')}, ${sel('.text_pole')} { border-radius: var(--xfw-radius, 
 #xfw-root[data-skin-imgs~="banner"] .xfw-banner { display: block; width: 100%; aspect-ratio: 5 / 2; max-height: 150px; flex-shrink: 0;
   background: var(--xfw-img-banner) center / contain no-repeat; }
 .wbm-root .xfw-tabimg { display: none; width: 1.95em; height: 1.95em; background: center / contain no-repeat; }
+#xfw-root[data-skin-imgs~="empty"] .xfw-empty { text-align: center; }
+#xfw-root[data-skin-imgs~="empty"] .xfw-empty::before { content: ""; display: block; width: 130px; height: 104px; max-width: 60%; margin: 10px auto 6px;
+  background: var(--xfw-img-empty) center / contain no-repeat; }
+#xfw-root[data-skin-imgs~="empty"] .xfw-now .xfw-empty::before { width: 84px; height: 68px; margin-top: 2px; }
 #xfw-root[data-skin-imgs~="tab_now"] .xfw-tab[data-k="now"] i { display: none; }
 #xfw-root[data-skin-imgs~="tab_now"] .xfw-tab[data-k="now"] .xfw-tabimg { display: block; background-image: var(--xfw-img-tab_now); }
 #xfw-root[data-skin-imgs~="tab_cards"] .xfw-tab[data-k="cards"] i { display: none; }
@@ -382,6 +387,7 @@ const Skins = (() => {
     ['tab_personas', '页签 · 人设', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
     ['tab_books', '页签 · 世界书', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
     ['tab_looks', '页签 · 美化', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
+    ['empty', '空状态插图', '「没找到」「还没有」的时候配在提示上面，透明底', 480, 400, 'image/png'],
   ];
   const COLORS = [
     ['bg', '底色'], ['text', '文字'], ['line', '线条 / 边框'], ['accent', '强调色'],
@@ -591,10 +597,20 @@ const Skins = (() => {
       throw new Error('读不懂这个文件');
     }
     if (!data || data.type !== 'xfw-skin' || typeof data.colors !== 'object') throw new Error('这不是工作台皮肤文件');
-    const skin = create({
+    const fields = {
       name: data.name, colors: data.colors, veil: data.veil, radius: data.radius,
       font: typeof data.font === 'string' ? data.font : '', css: typeof data.css === 'string' ? data.css : '',
-    });
+    };
+    const same = list().find((s) => s.name === String(data.name || '').trim());
+    let skin;
+    if (same && P.confirm(`已经有一个叫「${same.name}」的皮肤了。\n确定 = 用新文件覆盖它；取消 = 另存一份`)) {
+      Object.assign(same, clone(fields), { colors: { ...PUPPY.colors, ...(data.colors || {}) } });
+      save(same);
+      skin = same;
+      for (const [k] of SLOTS) await clearImage(skin, k).catch(() => {}); // 旧图先清掉，下面按新文件放
+    } else {
+      skin = create(fields);
+    }
     for (const [k] of SLOTS) {
       const src = data.images?.[k];
       if (typeof src !== 'string' || !/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(src)) continue;
@@ -655,6 +671,11 @@ function chip(text, active, onClick, extra = {}) {
   });
 }
 const muted = (text, extra = {}) => el('div', { textContent: text, style: { fontSize: '0.8em', opacity: '0.6', ...extra } });
+// 「没找到 / 还没有」这类空提示：皮肤里有「空状态插图」时会在上面配一张图
+function asEmpty(node) {
+  node.classList.add('xfw-empty');
+  return node;
+}
 function img(src, size) {
   return el('img', {
     src, loading: 'lazy', alt: '',
@@ -781,7 +802,7 @@ function themeButton() {
 // 每一页顶上的一行：‹ 返回 / 标题 / 页面自己的按钮 / ☀ / ✕
 function wbHeader(container, titleText, backFn, extra) {
   container.append(
-    el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexShrink: '0' } }, [
+    el('div', { className: 'xfw-head', style: { display: 'flex', alignItems: 'center', gap: '8px', flexShrink: '0' } }, [
       backFn ? btn('‹ 返回', backFn, { padding: '4px 10px' }) : null,
       el('span', { className: 'xfw-titleimg' }),
       el('b', {
@@ -822,6 +843,7 @@ async function renderSafe(key, pane, fn) {
 }
 function selectTab(key) {
   Hub.active = key;
+  if (Hub.stage) Hub.stage.dataset.tab = key; // 皮肤可以按页签换装饰：.xfw-stage[data-tab="now"]
   for (const [k, pane] of Object.entries(Hub.panes)) pane.style.display = k === key ? 'flex' : 'none';
   for (const [k, t] of Object.entries(Hub.tabs)) t.classList.toggle('on', k === key);
 }
@@ -860,6 +882,7 @@ function buildWorkbench() {
   const bar = el('div', { className: 'xfw-tabs' });
   for (const [key, label, icon] of TABS) {
     const pane = el('div', { className: 'xfw-pane', style: { display: 'none' } });
+    pane.dataset.k = key;
     stage.append(pane);
     Hub.panes[key] = pane;
     const tab = el('div', {
@@ -875,6 +898,7 @@ function buildWorkbench() {
     Hub.tabs[key] = tab;
   }
   card.append(stage, bar);
+  Hub.stage = stage;
 }
 async function openPanel() {
   closePanel();
@@ -1534,7 +1558,7 @@ const Cards = safeModule('角色卡', () => {
         );
         if (opened) for (const m of members) box.append(row(m, true));
       }
-      if (!list.length) box.append(muted(q ? '没有找到' : '这里还没有卡', { padding: '8px 2px' }));
+      if (!list.length) box.append(asEmpty(muted(q ? '没有找到' : '这里还没有卡', { padding: '8px 2px' })));
     }
 
     search.addEventListener('input', () => { ui.query = search.value; render(); });
@@ -2472,7 +2496,7 @@ const Personas = safeModule('人设', () => {
         const hit = all.filter((p) => [p.name, p.rawTitle, p.desc, cardsLabel(p)].join('\n').toLowerCase().includes(q));
         box.append(sectionTitle(`🔍 搜索结果（${hit.length}）`));
         for (const p of hit) box.append(row(p, { showName: true, cards: cardsLabel(p) }));
-        if (!hit.length) box.append(muted('没有找到', { padding: '6px 2px' }));
+        if (!hit.length) box.append(asEmpty(muted('没有找到', { padding: '6px 2px' })));
         return;
       }
 
@@ -2501,7 +2525,7 @@ const Personas = safeModule('人设', () => {
       }
       const names = [...byName.keys()].sort((a, b) => byName.get(b).length - byName.get(a).length || a.localeCompare(b, 'zh'));
       if (!names.length) {
-        box.append(muted('酒馆里还没有人设', { padding: '8px 2px' }));
+        box.append(asEmpty(muted('酒馆里还没有人设', { padding: '8px 2px' })));
       } else {
         if (ui.selName !== ALL && !byName.has(ui.selName)) ui.selName = ALL;
         box.append(sectionTitle('👤 按名字'));
@@ -2920,7 +2944,7 @@ const Personas = safeModule('人设', () => {
           ]),
         );
       }
-      if (!list.length) box.append(muted('没有找到这张卡', { padding: '6px 2px' }));
+      if (!list.length) box.append(asEmpty(muted('没有找到这张卡', { padding: '6px 2px' })));
     };
     search.addEventListener('input', render);
     render();
@@ -3336,7 +3360,7 @@ const Books = safeModule('世界书', () => {
         for (const n of vis) list.append(bookRow(n));
         shown += vis.length;
       }
-      if (!shown) list.append(el('div', { textContent: '没有匹配的世界书', style: { opacity: '0.7', padding: '8px 2px' } }));
+      if (!shown) list.append(asEmpty(el('div', { textContent: '没有匹配的世界书', style: { opacity: '0.7', padding: '8px 2px' } })));
       list.scrollTop = scroll;
     }
 
@@ -3541,7 +3565,7 @@ const Books = safeModule('世界书', () => {
         }
       }
       if (!list.childElementCount)
-        list.append(el('div', { textContent: query ? '没有匹配的条目' : '这本世界书里没有条目', style: { opacity: '0.7' } }));
+        list.append(asEmpty(el('div', { textContent: query ? '没有匹配的条目' : '这本世界书里没有条目', style: { opacity: '0.7' } })));
 
       const n = pendingChanges().size;
       applyBtn.textContent = n ? `应用（${n}）` : '应用';
@@ -4011,7 +4035,7 @@ const Looks = safeModule('美化', () => {
         const hit = sorted.filter((t) => t.name.toLowerCase().includes(q));
         box.append(sectionTitle(`🔍 搜索结果（${hit.length}）`));
         hit.forEach((t) => box.append(lookRow(t)));
-        if (!hit.length) box.append(muted('没有找到', { padding: '6px 2px' }));
+        if (!hit.length) box.append(asEmpty(muted('没有找到', { padding: '6px 2px' })));
         return;
       }
       const recent = (loadStore().recentLooks || []).filter((n) => byName.has(n) && n !== currentName()).slice(0, 4);
@@ -4021,7 +4045,7 @@ const Looks = safeModule('美化', () => {
       }
       box.append(sectionTitle(`🎨 全部美化（${list.length}）`));
       sorted.forEach((t) => box.append(lookRow(t)));
-      if (!list.length) box.append(muted('酒馆里还没有美化，可以点右上角「＋ 导入」', { padding: '6px 2px' }));
+      if (!list.length) box.append(asEmpty(muted('酒馆里还没有美化，可以点右上角「＋ 导入」', { padding: '6px 2px' })));
       box.append(muted('这里换的是「用户设置 → UI 主题」里的美化，和在那边下拉框里选是一样的。', { padding: '12px 2px 4px' }));
     }
 
@@ -4267,25 +4291,29 @@ async function activeBooks() {
   return [...out].map(([name, roles]) => ({ name, roles }));
 }
 
-function boxRow({ face, title, sub, go, onClick, right }) {
-  return el('div', { className: 'xfw-boxrow', onclick: onClick }, [
+function boxRow({ face, title, sub, go, onClick, right, kind }) {
+  return el('div', { className: 'xfw-boxrow' + (kind ? ' xfw-' + kind + 'row' : ''), onclick: onClick }, [
     face || null,
-    el('div', { style: { flex: '1', minWidth: '0' } }, [
-      el('div', { textContent: title, style: { fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
-      sub ? el('div', { textContent: sub, style: { fontSize: '0.8em', opacity: '0.6', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }) : null,
+    el('div', { className: 'xfw-boxtext', style: { flex: '1', minWidth: '0' } }, [
+      el('div', { className: 'xfw-boxtitle', textContent: title, style: { fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+      sub ? el('div', { className: 'xfw-boxsub', textContent: sub, style: { fontSize: '0.8em', opacity: '0.6', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }) : null,
     ]),
     right || null,
     go ? el('span', { className: 'xfw-go', textContent: go }) : null,
   ]);
 }
-const block = (label, children, extra) =>
-  el('div', { className: 'xfw-block' }, [
-    el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [
+const block = (label, children, extra, key) =>
+  withKey(el('div', { className: 'xfw-block' }, [
+    el('div', { className: 'xfw-blockhead', style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [
       el('span', { className: 'xfw-label', textContent: label, style: { flex: '1' } }),
       extra || null,
     ]),
     ...children,
-  ]);
+  ]), key);
+function withKey(node, key) {
+  if (key) node.dataset.k = key;
+  return node;
+}
 const linkText = (text, onClick) =>
   el('span', {
     textContent: text, onclick: (ev) => { ev.stopPropagation(); onClick(); },
@@ -4295,7 +4323,7 @@ const linkText = (text, onClick) =>
 async function showNow(pane) {
   pane.innerHTML = '';
   wbHeader(pane, '工作台');
-  const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '18px', padding: '4px 0 8px' } });
+  const box = el('div', { className: 'xfw-now', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '18px', padding: '4px 0 8px' } });
   box.append(el('div', { className: 'xfw-banner' })); // 皮肤里有「首页横幅」时显示
   pane.append(box);
   const back = () => showTab('now');
@@ -4317,7 +4345,7 @@ async function showNow(pane) {
           onClick: () => jumpCard(cur.avatar, back),
         })
         : muted('还没打开角色卡，下面「最近聊过」点「打开」就能开始', { padding: '4px 2px' }),
-  ]));
+  ], null, 'chat'));
 
   // 正在用的人设
   let pAv = null;
@@ -4337,11 +4365,11 @@ async function showNow(pane) {
         onClick: () => jumpPersona(p.avatar, back),
       })
       : muted('还没有选择人设', { padding: '4px 2px' }),
-  ], linkText(cur && mine ? `本卡可用 ${mine} 个 · 换一个 ›` : '换一个 ›', () => showTab('personas', { fresh: true }))));
+  ], linkText(cur && mine ? `本卡可用 ${mine} 个 · 换一个 ›` : '换一个 ›', () => showTab('personas', { fresh: true })), 'persona'));
 
   // 生效中的世界书
   const wbBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [muted('读取中…', { padding: '4px 2px' })]);
-  box.append(block('生效中的世界书', [wbBox], linkText('全部世界书 ›', () => showTab('books', { fresh: true }))));
+  box.append(block('生效中的世界书', [wbBox], linkText('全部世界书 ›', () => showTab('books', { fresh: true })), 'books'));
 
   // 最近聊过
   const recent = cards.filter((x) => x.avatar !== curAv && x.last).sort((a, b) => b.last - a.last).slice(0, 4);
@@ -4353,12 +4381,12 @@ async function showNow(pane) {
         sub: Cards.ago(r.last),
         onClick: () => jumpCard(r.avatar, back),
         right: chip('打开', false, () => Cards.openCard(r.avatar).catch((e) => toast('error', '打开失败：' + errText(e)))),
-      })), linkText('全部角色卡 ›', () => showTab('cards', { fresh: true }))));
+      })), linkText('全部角色卡 ›', () => showTab('cards', { fresh: true })), 'recent'));
   }
 
   // 正在用的美化
   const lookBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
-  box.append(block('正在用的美化', [lookBox], linkText('换一个 ›', () => showTab('looks', { fresh: true }))));
+  box.append(block('正在用的美化', [lookBox], linkText('换一个 ›', () => showTab('looks', { fresh: true })), 'look'));
   const paintLook = async () => {
     let list = [];
     try {
@@ -4377,15 +4405,17 @@ async function showNow(pane) {
   const books = await activeBooks();
   if (!pane.isConnected) return;
   wbBox.innerHTML = '';
-  if (!books.length) wbBox.append(muted('现在没有生效的世界书', { padding: '4px 2px' }));
+  if (!books.length) wbBox.append(asEmpty(muted('现在没有生效的世界书', { padding: '4px 2px' })));
   for (const b of books) {
     wbBox.append(boxRow({
+      kind: 'book',
       face: el('div', {
+        className: 'xfw-bookface',
         style: { width: '34px', height: '34px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: '0',
           borderRadius: '10px', fontSize: '1.05em', color: 'var(--SmartThemeQuoteColor, #d6282f)', border: '1px solid var(--SmartThemeBorderColor, #555)' },
       }, [el('i', { className: 'fa-solid fa-book' })]),
       title: b.name,
-      right: el('div', { style: { display: 'flex', gap: '4px', flexShrink: '0' } }, b.roles.map((r) => el('span', { className: 'xfw-role', textContent: r }))),
+      right: el('div', { className: 'xfw-roles', style: { display: 'flex', gap: '4px', flexShrink: '0' } }, b.roles.map((r) => el('span', { className: 'xfw-role', textContent: r }))),
       go: '›',
       onClick: () => jumpBook(b.name, back),
     }));
