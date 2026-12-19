@@ -34,17 +34,51 @@ const TH = new Proxy({}, {
 });
 
 // ---------- 读取酒馆自己的模块 ----------
-// 用和酒馆主脚本一模一样的地址 import，拿到的就是酒馆正在用的那一份（不会另起一份）。
+// 用和酒馆加载时一模一样的地址 import，拿到的就是酒馆正在用的那一份（不会另起一份）。
+// · 普通酒馆：页面里有 <script type="module" src="script.js">
+// · TT 酒馆（TauriTavern）：页面里只有 init.js，由它 import('./script.js')；
+//   安卓上第一次失败时会带 ?tt_retry=… 重试，所以 script.js 本身要用浏览器真正加载过的那个地址
 const modCache = {};
+function stEntry() {
+  const tags = [...doc.querySelectorAll('script[type="module"][src]')];
+  const path = (u) => {
+    try {
+      return new URL(u, doc.baseURI).pathname;
+    } catch (e) {
+      return '';
+    }
+  };
+  const main = tags.find((t) => path(t.src).endsWith('/script.js'));
+  if (main) return { base: main.src, script: main.src };
+  const init = tags.find((t) => path(t.src).endsWith('/init.js'));
+  if (!init) return null; // 认不出酒馆怎么启动的就不碰，宁可走保底
+  const want = new URL('script.js', init.src);
+  let script = want.href;
+  try {
+    const seen = (P.performance?.getEntriesByType?.('resource') || [])
+      .map((e) => e.name)
+      .filter((n) => {
+        try {
+          const u = new URL(n);
+          return u.origin === want.origin && u.pathname === want.pathname;
+        } catch (e) {
+          return false;
+        }
+      });
+    // 重试过的话，最后那次才是成功的（失败的那次也可能留下记录，所以不能看见没带参数的就用它）
+    const retried = seen.filter((n) => n !== want.href);
+    if (retried.length) script = retried[retried.length - 1];
+  } catch (e) { /* 读不到加载记录就按默认地址 */ }
+  return { base: init.src, script };
+}
 async function stModule(rel) {
   if (rel in modCache) return modCache[rel];
   modCache[rel] = null;
   try {
-    const main = [...doc.querySelectorAll('script[type="module"]')].find(
-      (s) => s.src && new URL(s.src).pathname.endsWith('/script.js'),
-    );
-    if (!main) return null; // 认不出酒馆的主脚本就不碰，宁可走保底
-    const url = rel === 'script.js' ? main.src : new URL(rel, main.src).href;
+    const entry = stEntry();
+    if (!entry) return null;
+    // 子模块（scripts/…）由 script.js 用相对路径引入，地址里没有参数，直接拼就是同一份
+    const url = rel === 'script.js' ? entry.script : new URL(rel, entry.base).href;
     modCache[rel] = await import(url);
   } catch (e) {
     console.warn('[工作台] 读不到酒馆模块', rel, e);
@@ -80,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.5.1': '修好 TT 酒馆里「预设」页读不到预设的问题；TT 里卡片档案改世界书、人设这些也改走酒馆自己的接口，更稳',
   '1.5.0': '新增「预设」页签：切换预设、按柏宝箱分组开关条目、开关方案、删除预设；角色卡（连聊天记录和没人用的主世界书）、人设、美化都能在工作台里删；右上角改成「外观」设置，皮肤用海报当预览图挑，「当前」页不再放大横幅',
   '1.4.0': '樱桃兔三套皮肤（野餐手帐、草莓甜品屋、星夜书房）直接内置了：在「美化」页或者右上角切换就能用，不用再导入，以后也会跟着一起更新',
   '1.3.0': '皮肤更稳了：每一页的标题行、「当前」页的每一块都有固定的名字，皮肤不会在世界书分类页、条目详情页走样；新增「空状态插图」位置；重新导入同名皮肤时可以直接覆盖',
@@ -4201,7 +4236,8 @@ const Presets = safeModule('预设', () => {
     const pmgr = mgr();
     const pm = await promptManager();
     if (!pmgr || !pm) {
-      pane.append(muted('读不到酒馆的预设，请把酒馆更新到新版本再试。', { padding: '8px 2px' }));
+      const why = !pmgr ? '这个酒馆版本没有预设管理接口，请更新酒馆。' : '找不到酒馆的预设条目（提示词管理器）。先点开酒馆顶栏第一个图标（预设设置）看一眼，再回来点一下这个页签。';
+      pane.append(muted('读不到酒馆的预设：' + why, { padding: '8px 2px' }));
       return;
     }
 
