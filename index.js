@@ -59,6 +59,147 @@ function toast(type, msg) {
 }
 const errText = (e) => (e && e.message ? e.message : String(e));
 const ctx = () => (P.SillyTavern?.getContext?.() || window.SillyTavern?.getContext?.() || {});
+const apiUrl = (path) => new URL(path, doc.baseURI).href;
+function stHeaders() {
+  const c = ctx();
+  return typeof c.getRequestHeaders === 'function' ? c.getRequestHeaders() : { 'Content-Type': 'application/json' };
+}
+const lsGet = (k, d) => {
+  try {
+    const v = P.localStorage.getItem(k);
+    return v == null ? d : JSON.parse(v);
+  } catch (e) {
+    return d;
+  }
+};
+const lsSet = (k, v) => {
+  try {
+    P.localStorage.setItem(k, JSON.stringify(v));
+  } catch (e) { /* 存不了就算了 */ }
+};
+
+// ---------- 这次更新了什么：更新完刷新后弹一次 ----------
+const WHATS_NEW = {
+  '1.1.0': '右上角 🔄 一键更新，更新完自动刷新；角色卡能按「最近添加」排，同一天加的卡分在一段；新增「美化」页签，在工作台里就能换美化、导入美化',
+};
+
+// ---------- 更新：右上角 🔄 ----------
+// 用的是酒馆自己「管理扩展」里那个更新按钮背后的接口（git 拉取），更新完刷新页面
+const EXT_NAME = (() => {
+  try {
+    return decodeURIComponent(new URL('.', import.meta.url).pathname.split('/').filter(Boolean).pop()) || 'st-gongzuotai';
+  } catch (e) {
+    return 'st-gongzuotai';
+  }
+})();
+const CHECK_EVERY = 30 * 60 * 1000; // 打开工作台时，离上次检查超过半小时才再查
+const Upd = { state: 'idle', checkedAt: 0, version: '', err: '', busy: null };
+const UPD_TITLE = {
+  idle: '检查更新', checking: '正在检查更新…', latest: '已经是最新版', available: '有新版本，点一下更新',
+  updating: '正在更新…', reload: '已经更新过了，点一下刷新酒馆', error: '检查更新失败，点一下重试', nogit: '这份工作台不是用 git 装的',
+};
+async function extIsGlobal() {
+  try {
+    const m = await stModule('scripts/extensions.js');
+    const types = m?.extensionTypes || {};
+    const id = Object.keys(types).find((k) => k === `third-party/${EXT_NAME}` || (k.startsWith('third-party') && k.endsWith(EXT_NAME)));
+    return types[id] === 'global';
+  } catch (e) {
+    return false;
+  }
+}
+async function extPost(path) {
+  const res = await P.fetch(apiUrl(path), {
+    method: 'POST', headers: stHeaders(),
+    body: JSON.stringify({ extensionName: EXT_NAME, global: await extIsGlobal() }),
+  });
+  if (!res.ok) throw new Error((await res.text().catch(() => '')) || `酒馆返回 ${res.status}`);
+  return res.json();
+}
+async function diskVersion() {
+  try {
+    const res = await P.fetch(new URL('manifest.json', EXT_URL), { cache: 'no-cache' });
+    return res.ok ? String((await res.json()).version || '') : '';
+  } catch (e) {
+    return '';
+  }
+}
+function paintUpdate() {
+  const s = Upd.state;
+  const dot = s === 'available' || s === 'reload';
+  const spin = s === 'checking' || s === 'updating';
+  doc.querySelectorAll('.xfw-upd').forEach((b) => {
+    b.title = UPD_TITLE[s] || '检查更新';
+    b.querySelector('i')?.classList.toggle('fa-spin', spin);
+    b.querySelector('.xfw-dot')?.classList.toggle('on', dot);
+  });
+  doc.querySelectorAll('.xfw-menu-ext .xfw-dot').forEach((d) => d.classList.toggle('on', dot));
+  const line = doc.querySelector('.xfw-ext-settings .xfw-ext-upd');
+  if (line) {
+    line.textContent = {
+      idle: '还没检查更新', checking: '正在检查更新…', latest: `已经是最新版 v${Upd.version}`, available: '● 有新版本，点「检查更新」就会更新并刷新',
+      updating: '正在更新…', reload: '● 已经更新过了，刷新一下酒馆就能用上', error: '检查更新失败：' + Upd.err, nogit: '这份工作台不是用 git 装的，没法在这里更新',
+    }[s] || '';
+    line.classList.toggle('xfw-hot', dot);
+  }
+}
+// 只检查，不更新
+function checkUpdate() {
+  if (Upd.busy) return Upd.busy;
+  Upd.state = 'checking';
+  paintUpdate();
+  Upd.busy = (async () => {
+    try {
+      const d = await extPost('api/extensions/version');
+      const onDisk = await diskVersion();
+      if (!d.currentCommitHash && !d.remoteUrl) Upd.state = 'nogit';
+      else if (!d.isUpToDate) Upd.state = 'available';
+      else if (onDisk && Upd.version && onDisk !== Upd.version) Upd.state = 'reload'; // 在「管理扩展」里更新过但还没刷新
+      else Upd.state = 'latest';
+    } catch (e) {
+      Upd.state = 'error';
+      Upd.err = errText(e);
+      console.warn('[工作台] 检查更新失败', e);
+    } finally {
+      Upd.checkedAt = Date.now(); // 失败了也等半小时再自动查，免得每次打开都转圈
+      Upd.busy = null;
+      paintUpdate();
+    }
+    return Upd.state;
+  })();
+  return Upd.busy;
+}
+function reloadSoon(msg) {
+  toast('success', msg);
+  setTimeout(() => P.location.reload(), 1200);
+}
+// 点 🔄：没查过就先查；有新版本就更新，更新完自动刷新
+async function onUpdateClick() {
+  if (Upd.state === 'updating' || Upd.state === 'checking') return;
+  if (Upd.state !== 'available' && Upd.state !== 'reload') await checkUpdate();
+  if (Upd.state === 'reload') return reloadSoon('马上刷新酒馆…');
+  if (Upd.state === 'latest') return toast('success', `已经是最新版 v${Upd.version} ✓`);
+  if (Upd.state === 'error') return toast('error', '检查更新失败：' + Upd.err);
+  if (Upd.state === 'nogit') return toast('warning', '这份工作台不是用 git 装的，没法在这里更新：在 扩展 → 安装扩展 里填仓库地址重新装一次就好');
+  if (Upd.state !== 'available') return;
+  Upd.state = 'updating';
+  paintUpdate();
+  try {
+    const d = await extPost('api/extensions/update');
+    reloadSoon(d.isUpToDate ? '已经是最新的了，刷新一下酒馆…' : `更新好了（${d.shortCommitHash || '新版本'}），马上刷新酒馆…`);
+  } catch (e) {
+    Upd.state = 'error';
+    Upd.err = errText(e);
+    paintUpdate();
+    toast('error', '更新失败：' + Upd.err);
+  }
+}
+function updateButton() {
+  const b = btn('', onUpdateClick, { padding: '4px 8px', minWidth: '34px', boxSizing: 'border-box', textAlign: 'center', position: 'relative' });
+  b.classList.add('xfw-upd');
+  b.append(el('i', { className: 'fa-solid fa-arrows-rotate' }), el('span', { className: 'xfw-dot' }));
+  return b;
+}
 
 // ---------- 配色：☀ 红白黑 / ☾ 夜间 / ★ 跟随酒馆美化 ----------
 const THEMES = {
@@ -115,6 +256,12 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .xfw-go { font-size: 0.8em; opacity: 0.55; flex-shrink: 0; white-space: nowrap; }
 .wbm-root .xfw-role { font-size: 0.7em; padding: 0 6px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
   border: 1px solid var(--SmartThemeQuoteColor, #d6282f); color: var(--SmartThemeQuoteColor, #d6282f); }
+.wbm-root .xfw-upd { overflow: visible !important; }
+.wbm-root .xfw-upd .xfw-dot { display: none; }
+.wbm-root .xfw-upd .xfw-dot.on { display: block; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--SmartThemeQuoteColor, #d6282f); border: 2px solid var(--SmartThemeBlurTintColor, #fff); box-sizing: border-box; }
+.wbm-root .xfw-day { font-size: 0.78em; opacity: 0.6; padding: 12px 2px 4px; font-weight: bold; display: flex; gap: 6px; align-items: baseline; }
+.wbm-root .xfw-day b { color: var(--SmartThemeQuoteColor, #d6282f); }
 `;
 function loadTheme() {
   try {
@@ -190,6 +337,23 @@ function applyTheme(mode) {
   overlay.style.fontFamily = font;
   overlay.style.setProperty('--mainFontFamily', font);
 }
+// 「★ 跟随酒馆美化」用的颜色：从酒馆页面上读当前美化的颜色和字体
+function readSynced() {
+  const bodyStyle = P.getComputedStyle(doc.body);
+  overlay.__synced = { '--wbm-on-accent': '#ffffff' };
+  for (const v of THEME_VARS) {
+    const val = bodyStyle.getPropertyValue(v).trim();
+    if (val) overlay.__synced[v] = val;
+  }
+  overlay.__font = bodyStyle.fontFamily;
+  return bodyStyle;
+}
+// 在「美化」页签换了美化以后，跟随模式下面板也跟着换色
+function resyncTheme() {
+  if (!overlay) return;
+  readSynced();
+  applyTheme(loadTheme());
+}
 function buildShell() {
   // 挂在 <html> 上而不是 <body> 上：有些美化主题会给 body 加缩放或变形，会把面板顶出屏幕
   overlay = el('div', {
@@ -203,13 +367,7 @@ function buildShell() {
     },
     onclick: (ev) => { if (ev.target === overlay) closePanel(); },
   });
-  const bodyStyle = P.getComputedStyle(doc.body);
-  overlay.__synced = { '--wbm-on-accent': '#ffffff' };
-  for (const v of THEME_VARS) {
-    const val = bodyStyle.getPropertyValue(v).trim();
-    if (val) overlay.__synced[v] = val;
-  }
-  overlay.__font = bodyStyle.fontFamily;
+  const bodyStyle = readSynced();
   overlay.append(el('style', { textContent: THEME_CSS }));
   overlay.style.fontSize = bodyStyle.fontSize;
   overlay.style.color = bodyStyle.color;
@@ -279,11 +437,13 @@ function wbHeader(container, titleText, backFn, extra) {
         style: { fontSize: '1.1em', flex: '1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
       }),
       extra || null,
+      updateButton(),
       themeButton(),
       btn('✕', closePanel, { padding: '4px 8px', minWidth: '34px', boxSizing: 'border-box', textAlign: 'center' }),
     ]),
   );
   paintThemeButtons();
+  paintUpdate();
 }
 
 // ---------- 页签与跳转 ----------
@@ -292,6 +452,7 @@ const TABS = [
   ['cards', '角色卡', 'fa-id-badge'],
   ['personas', '人设', 'fa-address-card'],
   ['books', '世界书', 'fa-book-open'],
+  ['looks', '美化', 'fa-palette'],
 ];
 const Hub = { panes: {}, mounted: {}, tabs: {}, active: null };
 const MODS = {}; // 各页签的 mount(pane)，在下面各自的模块里登记
@@ -365,6 +526,8 @@ function buildWorkbench() {
 async function openPanel() {
   closePanel();
   buildWorkbench();
+  // 顺便悄悄查一下有没有新版本（半小时内查过就不再查）
+  if (Upd.state !== 'available' && Upd.state !== 'reload' && Date.now() - Upd.checkedAt > CHECK_EVERY) checkUpdate();
   await showTab('now');
 }
 
@@ -405,7 +568,7 @@ const Cards = safeModule('角色卡', () => {
         c && c.avatar
           ? {
             idx: i, avatar: c.avatar, name: String(c.name ?? '').trim() || '（无名）', fav: isFav(c),
-            last: Number(c.date_last_chat) || 0, notes: String(c.data?.creator_notes || c.creatorcomment || ''),
+            last: Number(c.date_last_chat) || 0, added: addedAt(c), notes: String(c.data?.creator_notes || c.creatorcomment || ''),
           }
           : null,
       )
@@ -425,6 +588,34 @@ const Cards = safeModule('角色卡', () => {
     if (days < 30) return `${days} 天前`;
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
+  // 什么时候加进酒馆的：卡里的 create_date（导入时酒馆写的，和酒馆自己「最新」排序用的是同一个），
+  // 读不出来再用文件时间。老卡的 create_date 是「2023-5-12 @14h 30m 12s 123ms」这种写法
+  function addedAt(c) {
+    const raw = c.create_date;
+    if (typeof raw === 'number' && raw > 0) return raw;
+    if (raw) {
+      const s = String(raw).trim();
+      const m = /^(\d{4})-(\d{1,2})-(\d{1,2})\s*@\s*(\d{1,2})h\s*(\d{1,2})m\s*(\d{1,2})s(?:\s*(\d{1,3})ms)?/.exec(s);
+      if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6], +(m[7] || 0)).getTime();
+      const t = Date.parse(s);
+      if (!Number.isNaN(t)) return t;
+    }
+    return Number(c.date_added) || 0;
+  }
+  function addedText(ms) {
+    if (!ms) return '';
+    const s = ago(ms);
+    return /\d$/.test(s) ? `${s} 添加` : `${s}添加`;
+  }
+  // 「最近添加」里按天分段用
+  function dayLabel(ms) {
+    if (!ms) return '不知道什么时候加的';
+    const d = new Date(ms);
+    const s = ago(ms);
+    const md = `${d.getMonth() + 1}月${d.getDate()}日`;
+    return s === '今天' || s === '昨天' ? `${s} · ${md}` : d.getFullYear() === new Date().getFullYear() ? md : `${d.getFullYear()}年${md}`;
+  }
+  const dayKey = (ms) => (ms ? new Date(ms).toDateString() : '-');
   const fill = (s, name) => String(s || '').replace(/\{\{char\}\}/gi, name).replace(/\{\{user\}\}/gi, ctx().name1 || '你');
 
   // ---------- 分区：用的就是酒馆自己的标签 ----------
@@ -797,7 +988,10 @@ const Cards = safeModule('角色卡', () => {
   // ==========================================================
   //  首页：找卡、筛选、打开聊天
   // ==========================================================
-  const ui = { filter: 'all', sort: 'recent', query: '', open: new Set(), scroll: 0 };
+  const SORTS = { recent: '按最近聊天', added: '按最近添加', name: '按名字' };
+  const SORT_NEXT = { recent: 'added', added: 'name', name: 'recent' };
+  const SORT_KEY = 'xfw_card_sort'; // 排序方式记在本机，下次打开还是这个
+  const ui = { filter: 'all', sort: SORTS[lsGet(SORT_KEY, 'recent')] ? lsGet(SORT_KEY, 'recent') : 'recent', query: '', open: new Set(), scroll: 0 };
 
   async function mount(card) {
     card.innerHTML = '';
@@ -872,7 +1066,12 @@ const Cards = safeModule('角色卡', () => {
       const g = groupOf(store, c.avatar)?.name || '';
       return [c.name, c.notes, zs, g].join('\n').toLowerCase().includes(q);
     };
-    const sorter = ui.sort === 'recent' ? (a, b) => b.last - a.last || a.name.localeCompare(b.name, 'zh') : (a, b) => a.name.localeCompare(b.name, 'zh');
+    const byName = (a, b) => a.name.localeCompare(b.name, 'zh');
+    const sorters = {
+      recent: (a, b) => b.last - a.last || b.added - a.added || byName(a, b),
+      added: (a, b) => b.added - a.added || byName(a, b),
+      name: byName,
+    };
 
     function renderChips() {
       chipRow.innerHTML = '';
@@ -898,7 +1097,7 @@ const Cards = safeModule('角色卡', () => {
           ]),
           el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center', fontSize: '0.8em', opacity: '0.7', overflow: 'hidden', whiteSpace: 'nowrap' } }, [
             ...zs.slice(0, 3).map(miniTag),
-            el('span', { textContent: ago(c.last), style: { flexShrink: '0' } }),
+            el('span', { textContent: ui.sort === 'added' ? addedText(c.added) || ago(c.last) : ago(c.last), style: { flexShrink: '0' } }),
           ]),
         ]),
         c.avatar === curAv ? badge('当前') : chip('打开', false, async () => {
@@ -914,13 +1113,20 @@ const Cards = safeModule('角色卡', () => {
     function render() {
       box.innerHTML = '';
       const q = ui.query.trim().toLowerCase();
-      const list = all.filter((c) => matchFilter(c) && matchQuery(c, q)).sort(sorter);
+      const list = all.filter((c) => matchFilter(c) && matchQuery(c, q)).sort(sorters[ui.sort] || sorters.recent);
       info.innerHTML = '';
       info.append(
         el('span', { textContent: `${list.length} 张`, style: { flex: '1' } }),
-        chip(ui.sort === 'recent' ? '按最近聊天' : '按名字', false, () => { ui.sort = ui.sort === 'recent' ? 'name' : 'recent'; render(); }),
+        chip(SORTS[ui.sort], false, () => {
+          ui.sort = SORT_NEXT[ui.sort] || 'recent';
+          lsSet(SORT_KEY, ui.sort);
+          ui.scroll = 0;
+          render();
+          box.scrollTop = 0;
+        }),
       );
-      // 同一张卡的几个版本收成一行，点开再看
+      // 先排好要显示的每一行：同一张卡的几个版本收成一个夹子，放在最前面那个版本的位置
+      const entries = [];
       const shown = new Set();
       for (const c of list) {
         if (shown.has(c.avatar)) continue;
@@ -928,26 +1134,49 @@ const Cards = safeModule('角色卡', () => {
         if (g) {
           const members = list.filter((x) => g.members.includes(x.avatar));
           members.forEach((m) => shown.add(m.avatar));
-          const opened = ui.open.has(g.id) || !!q;
-          box.append(
-            el('div', {
-              className: 'pm-row',
-              onclick: () => { if (ui.open.has(g.id)) ui.open.delete(g.id); else ui.open.add(g.id); render(); },
-              style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 2px', cursor: 'pointer', borderBottom: '1px solid var(--SmartThemeBorderColor, #444)' },
-            }, [
-              el('div', { textContent: opened ? '📂' : '📁', style: { width: '42px', textAlign: 'center', fontSize: '1.5em', flexShrink: '0' } }),
-              el('div', { style: { flex: '1', minWidth: '0' } }, [
-                el('b', { textContent: g.name }),
-                muted(`${g.members.length} 个版本 · ${ago(Math.max(...members.map((m) => m.last)))}`),
-              ]),
-              el('span', { textContent: opened ? '收起' : '展开', style: { fontSize: '0.8em', opacity: '0.6' } }),
-            ]),
-          );
-          if (opened) for (const m of members) box.append(row(m, true));
+          entries.push({ g, members, added: c.added });
           continue;
         }
         shown.add(c.avatar);
-        box.append(row(c, false));
+        entries.push({ c, added: c.added });
+      }
+      // 按最近添加时：同一天加的卡放在一段里，段头写日期和张数（一次加了一批卡也好找）
+      const byDay = ui.sort === 'added' && !q;
+      const dayCount = new Map();
+      if (byDay) for (const e of entries) dayCount.set(dayKey(e.added), (dayCount.get(dayKey(e.added)) || 0) + (e.g ? e.members.length : 1));
+      let lastDay = null;
+      for (const e of entries) {
+        if (byDay && dayKey(e.added) !== lastDay) {
+          lastDay = dayKey(e.added);
+          box.append(el('div', { className: 'xfw-day' }, [
+            el('span', { textContent: dayLabel(e.added) }),
+            el('b', { textContent: `${dayCount.get(lastDay)} 张` }),
+          ]));
+        }
+        if (!e.g) {
+          box.append(row(e.c, false));
+          continue;
+        }
+        const { g, members } = e;
+        const opened = ui.open.has(g.id) || !!q;
+        const when = ui.sort === 'added'
+          ? addedText(Math.max(...members.map((m) => m.added))) || ago(Math.max(...members.map((m) => m.last)))
+          : ago(Math.max(...members.map((m) => m.last)));
+        box.append(
+          el('div', {
+            className: 'pm-row',
+            onclick: () => { if (ui.open.has(g.id)) ui.open.delete(g.id); else ui.open.add(g.id); render(); },
+            style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 2px', cursor: 'pointer', borderBottom: '1px solid var(--SmartThemeBorderColor, #444)' },
+          }, [
+            el('div', { textContent: opened ? '📂' : '📁', style: { width: '42px', textAlign: 'center', fontSize: '1.5em', flexShrink: '0' } }),
+            el('div', { style: { flex: '1', minWidth: '0' } }, [
+              el('b', { textContent: g.name }),
+              muted(`${g.members.length} 个版本 · ${when}`),
+            ]),
+            el('span', { textContent: opened ? '收起' : '展开', style: { fontSize: '0.8em', opacity: '0.6' } }),
+          ]),
+        );
+        if (opened) for (const m of members) box.append(row(m, true));
       }
       if (!list.length) box.append(muted(q ? '没有找到' : '这里还没有卡', { padding: '8px 2px' }));
     }
@@ -1017,7 +1246,7 @@ const Cards = safeModule('角色卡', () => {
         face,
         el('div', { style: { flex: '1', minWidth: '0' } }, [
           el('div', { textContent: name, style: { fontWeight: 'bold', fontSize: '1.1em', wordBreak: 'break-all' } }),
-          muted(`上次聊天：${ago(Number(c.date_last_chat) || 0)}${c.data?.creator ? ' · 作者 ' + c.data.creator : ''}`),
+          muted(`上次聊天：${ago(Number(c.date_last_chat) || 0)}${addedAt(c) ? ' · ' + addedText(addedAt(c)) : ''}${c.data?.creator ? ' · 作者 ' + c.data.creator : ''}`),
           groupOf(store, avatar) ? muted(`📁 版本夹：${groupOf(store, avatar).name}`) : null,
         ]),
         chip(favOn ? '⭐ 在追' : '☆ 在追', favOn, async () => {
@@ -1186,7 +1415,7 @@ const Cards = safeModule('角色卡', () => {
   let queue = null; // 进入「一张张分」时排好的队，分完一张不会让后面的卡跳位置
   function sortOne(card, box, store, startAt) {
     if (!queue || startAt === undefined) {
-      queue = cardList().filter((c) => !zonesOf(store, c.avatar).length).sort((a, b) => b.last - a.last).map((c) => c.avatar);
+      queue = cardList().filter((c) => !zonesOf(store, c.avatar).length).sort((a, b) => b.last - a.last || b.added - a.added).map((c) => c.avatar);
     }
     let i = Math.min(startAt || 0, Math.max(0, queue.length - 1));
     const left = () => cardList().filter((c) => !zonesOf(store, c.avatar).length).length;
@@ -3183,6 +3412,241 @@ const Books = safeModule('世界书', () => {
 });
 
 // ==========================================================
+//  页签：美化（切换酒馆「用户设置 → UI 主题」里的美化）
+// ==========================================================
+const Looks = safeModule('美化', () => {
+  const STORE_KEY = 'xf_workbench'; // 最近换过的美化，存在酒馆的扩展设置里
+  let cache = null; // { at, list }：酒馆里的美化（带颜色）
+
+  const select = () => doc.getElementById('themes');
+  const optionNames = () => [...(select()?.options || [])].map((o) => o.value).filter(Boolean);
+  const currentName = () => ctx().powerUserSettings?.theme || select()?.value || '';
+
+  // 美化的完整数据（颜色、自定义 CSS）在酒馆的设置接口里；读不到就只有名字
+  async function loadLooks(force = false) {
+    if (!force && cache && Date.now() - cache.at < 60000) return cache.list;
+    let list = null;
+    try {
+      const res = await P.fetch(apiUrl('api/settings/get'), { method: 'POST', headers: stHeaders(), body: '{}', cache: 'no-cache' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.themes)) list = data.themes.filter((t) => t && t.name);
+      }
+    } catch (e) { /* 用下面的名字清单 */ }
+    // 以酒馆下拉框里的为准：刚导入的也算
+    const names = optionNames();
+    if (names.length) {
+      const byName = new Map((list || []).map((t) => [t.name, t]));
+      list = names.map((n) => byName.get(n) || { name: n });
+    }
+    cache = { at: Date.now(), list: list || [] };
+    return cache.list;
+  }
+
+  function loadStore() {
+    const s = ctx().extensionSettings?.[STORE_KEY];
+    return s && typeof s === 'object' ? s : {};
+  }
+  function remember(name) {
+    const c = ctx();
+    if (!c.extensionSettings) return;
+    const s = loadStore();
+    s.recentLooks = [name, ...(s.recentLooks || []).filter((n) => n !== name)].slice(0, 6);
+    c.extensionSettings[STORE_KEY] = s;
+    c.saveSettingsDebounced?.();
+  }
+
+  async function applyLook(name) {
+    const sel = select();
+    if (sel && [...sel.options].some((o) => o.value === name)) {
+      // 和在「用户设置 → UI 主题」下拉框里选一样，酒馆自己会换颜色、换自定义 CSS、保存
+      sel.value = name;
+      const $ = P.jQuery || P.$;
+      if ($) $(sel).trigger('change');
+      else sel.dispatchEvent(new P.Event('change', { bubbles: true }));
+    } else {
+      const c = ctx();
+      if (typeof c.executeSlashCommandsWithOptions !== 'function') throw new Error('找不到这个美化');
+      await c.executeSlashCommandsWithOptions(`/theme ${name}`, {});
+    }
+    remember(name);
+    await new Promise((r) => setTimeout(r, 150));
+    resyncTheme(); // 面板是「★ 跟随酒馆美化」的话，跟着换色
+  }
+
+  // 导入：用酒馆自己的导入入口（同样会检查重名、@import）
+  function importLook(onDone) {
+    const input = doc.getElementById('ui_preset_import_file');
+    if (!input) return toast('warning', '找不到酒馆的美化导入入口，请在「用户设置 → UI 主题」里导入');
+    const sel = select();
+    const before = optionNames().length;
+    const obs = sel ? new P.MutationObserver(() => {
+      if (optionNames().length !== before) {
+        obs.disconnect();
+        cache = null;
+        onDone();
+      }
+    }) : null;
+    if (obs) {
+      obs.observe(sel, { childList: true });
+      setTimeout(() => obs.disconnect(), 120000);
+    }
+    input.click();
+  }
+
+  // ---------- 色块：大概看出这套美化是什么颜色 ----------
+  function rgbOf(color) {
+    const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(String(color || ''));
+    if (m) return [+m[1], +m[2], +m[3]];
+    const h = /^#([0-9a-f]{3,8})$/i.exec(String(color || '').trim());
+    if (!h) return null;
+    let x = h[1];
+    if (x.length <= 4) x = x.split('').map((ch) => ch + ch).join('');
+    return [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2, 4), 16), parseInt(x.slice(4, 6), 16)];
+  }
+  const isLight = (color) => {
+    const c = rgbOf(color);
+    return c ? 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 150 : null;
+  };
+  function swatch(t, size = '44px') {
+    const tint = t.blur_tint_color || t.chat_tint_color;
+    const text = t.main_text_color;
+    // 美化的底色常常是半透明的，垫一层和字色相反的底，色块看着才接近实际效果
+    const back = isLight(text) === true ? '#1e1e1e' : isLight(text) === false ? '#f4f4f4' : 'var(--xfw-soft, #888)';
+    return el('div', {
+      style: {
+        width: size, height: size, borderRadius: '10px', flexShrink: '0', position: 'relative', overflow: 'hidden', boxSizing: 'border-box',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: tint ? `linear-gradient(${tint}, ${tint}), ${back}` : back,
+        border: `2px solid ${t.border_color || 'var(--SmartThemeBorderColor, #555)'}`,
+      },
+    }, [
+      el('span', { textContent: '文', style: { color: text || 'inherit', fontWeight: 'bold', fontSize: '1.05em', lineHeight: '1' } }),
+      t.quote_text_color
+        ? el('span', { style: { position: 'absolute', right: '4px', bottom: '4px', width: '9px', height: '9px', borderRadius: '50%', background: t.quote_text_color } })
+        : null,
+      t.italics_text_color
+        ? el('span', { style: { position: 'absolute', left: '4px', bottom: '4px', width: '7px', height: '7px', borderRadius: '50%', background: t.italics_text_color } })
+        : null,
+    ]);
+  }
+  const hasCss = (t) => typeof t.custom_css === 'string' && t.custom_css.trim().length > 0;
+  const tag = (text) =>
+    el('span', {
+      textContent: text,
+      style: { fontSize: '0.7em', padding: '0 6px', borderRadius: '999px', whiteSpace: 'nowrap', flexShrink: '0',
+        border: '1px solid var(--SmartThemeBorderColor, #666)', opacity: '0.75' },
+    });
+  const sectionTitle = (text) =>
+    el('div', { textContent: text, style: { fontSize: '0.8em', opacity: '0.7', padding: '10px 2px 4px', fontWeight: 'bold' } });
+
+  // ==========================================================
+  const ui = { query: '', scroll: 0 };
+
+  async function mount(pane) {
+    ui.query = '';
+    ui.scroll = 0;
+    await showHome(pane, true);
+  }
+
+  async function showHome(pane, force = false) {
+    pane.innerHTML = '';
+    const imp = btn('＋ 导入', () => importLook(() => showHome(pane, true)), { padding: '4px 10px' });
+    imp.title = '导入美化文件（.json），和「用户设置 → UI 主题」里的导入是同一个';
+    wbHeader(pane, '美化', null, imp);
+    const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column' } });
+    const curBox = el('div', { style: { flexShrink: '0' } });
+    const search = el('input', {
+      className: 'text_pole', type: 'search', placeholder: '搜索美化…', value: ui.query,
+      style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
+    });
+    pane.append(curBox, search, box);
+    box.append(muted('读取中…', { padding: '6px 2px' }));
+    const list = await loadLooks(force);
+    if (!pane.isConnected) return;
+    const byName = new Map(list.map((t) => [t.name, t]));
+
+    function paintCurrent() {
+      curBox.innerHTML = '';
+      const cur = byName.get(currentName()) || (currentName() ? { name: currentName() } : null);
+      curBox.append(
+        cur
+          ? boxRow({
+            face: swatch(cur, '48px'),
+            title: cur.name,
+            sub: '正在用的美化' + (hasCss(cur) ? ' · 带自定义 CSS' : ''),
+            onClick: () => {},
+          })
+          : muted('还没有选美化（用的是酒馆默认样子）', { padding: '4px 2px' }),
+      );
+    }
+
+    function lookRow(t) {
+      const isCur = t.name === currentName();
+      return el('div', {
+        className: 'pm-row',
+        onclick: async () => {
+          if (isCur) return;
+          try {
+            await applyLook(t.name);
+            toast('success', `已换上：${t.name}`);
+          } catch (e) {
+            toast('error', '换美化失败：' + errText(e));
+          }
+          paintCurrent();
+          render();
+        },
+        style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 2px', cursor: 'pointer',
+          borderBottom: '1px solid var(--SmartThemeBorderColor, #444)' },
+      }, [
+        swatch(t),
+        el('div', { style: { flex: '1', minWidth: '0', display: 'flex', alignItems: 'center', gap: '6px' } }, [
+          el('span', { textContent: t.name, style: { fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+          hasCss(t) ? tag('CSS') : null,
+        ]),
+        isCur
+          ? el('span', {
+            textContent: '当前',
+            style: { fontSize: '0.72em', padding: '1px 6px', borderRadius: '6px', flexShrink: '0',
+              background: 'var(--SmartThemeQuoteColor, #c8885a)', color: 'var(--wbm-on-accent, #fff)' },
+          })
+          : chip('换上', false, () => {}, { pointerEvents: 'none' }),
+      ]);
+    }
+
+    function render() {
+      box.innerHTML = '';
+      const q = ui.query.trim().toLowerCase();
+      const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name, 'zh'));
+      if (q) {
+        const hit = sorted.filter((t) => t.name.toLowerCase().includes(q));
+        box.append(sectionTitle(`🔍 搜索结果（${hit.length}）`));
+        hit.forEach((t) => box.append(lookRow(t)));
+        if (!hit.length) box.append(muted('没有找到', { padding: '6px 2px' }));
+        return;
+      }
+      const recent = (loadStore().recentLooks || []).filter((n) => byName.has(n) && n !== currentName()).slice(0, 4);
+      if (recent.length && list.length > 5) {
+        box.append(sectionTitle('🕘 最近换过'));
+        recent.forEach((n) => box.append(lookRow(byName.get(n))));
+      }
+      box.append(sectionTitle(`🎨 全部美化（${list.length}）`));
+      sorted.forEach((t) => box.append(lookRow(t)));
+      if (!list.length) box.append(muted('酒馆里还没有美化，可以点右上角「＋ 导入」', { padding: '6px 2px' }));
+      box.append(muted('这里换的是「用户设置 → UI 主题」里的美化，和在那边下拉框里选是一样的。', { padding: '12px 2px 4px' }));
+    }
+
+    search.addEventListener('input', () => { ui.query = search.value; render(); });
+    box.addEventListener('scroll', () => { ui.scroll = box.scrollTop; });
+    paintCurrent();
+    render();
+    box.scrollTop = ui.scroll;
+  }
+
+  return { mount, loadLooks, currentName, swatch };
+});
+
+// ==========================================================
 //  「当前」：这个聊天正在用什么
 // ==========================================================
 async function activeBooks() {
@@ -3302,6 +3766,24 @@ async function showNow(pane) {
       })), linkText('全部角色卡 ›', () => showTab('cards', { fresh: true }))));
   }
 
+  // 正在用的美化
+  const lookBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
+  box.append(block('正在用的美化', [lookBox], linkText('换一个 ›', () => showTab('looks', { fresh: true }))));
+  const paintLook = async () => {
+    let list = [];
+    try {
+      list = (await Looks.loadLooks?.()) || [];
+    } catch (e) { /* 读不到就只显示名字 */ }
+    if (!pane.isConnected) return;
+    const name = Looks.currentName?.() || '';
+    const t = list.find((x) => x.name === name) || { name };
+    lookBox.innerHTML = '';
+    lookBox.append(name
+      ? boxRow({ face: Looks.swatch ? Looks.swatch(t, '38px') : null, title: name, go: '›', onClick: () => showTab('looks', { fresh: true }) })
+      : muted('用的是酒馆默认样子', { padding: '4px 2px' }));
+  };
+  paintLook();
+
   const books = await activeBooks();
   if (!pane.isConnected) return;
   wbBox.innerHTML = '';
@@ -3323,6 +3805,7 @@ MODS.now = showNow;
 MODS.cards = (pane) => Cards.mount(pane);
 MODS.personas = (pane) => Personas.mount(pane);
 MODS.books = (pane) => Books.mount(pane);
+MODS.looks = (pane) => Looks.mount(pane);
 
 // ==========================================================
 //  入口：☰ 菜单（放在「管理聊天文件」下面）+ 扩展设置里的一块
@@ -3346,7 +3829,7 @@ function injectMenu() {
       hideOptionsMenu();
       openPanel();
     },
-  }, [el('i', { className: 'fa-lg fa-solid fa-toolbox' }), el('span', { textContent: MENU_LABEL })]);
+  }, [el('i', { className: 'fa-lg fa-solid fa-toolbox' }), el('span', { textContent: MENU_LABEL }), el('span', { className: 'xfw-dot' })]);
   const anchor = doc.getElementById('option_select_chat');
   if (anchor && anchor.parentElement === content) anchor.after(item);
   else content.append(item);
@@ -3389,11 +3872,14 @@ function buildSettings(version) {
               openPanel();
             },
           }, [el('i', { className: 'fa-solid fa-toolbox' }), el('span', { textContent: '打开工作台' })]),
+          el('div', { className: 'menu_button menu_button_icon', onclick: () => onUpdateClick() },
+            [el('i', { className: 'fa-solid fa-arrows-rotate' }), el('span', { textContent: '检查更新' })]),
         ]),
+        el('div', { className: 'xfw-ext-upd' }),
         status,
         el('div', {
           className: 'xfw-ext-hint',
-          textContent: '平时从聊天框左边的 ☰ 菜单进；有更新时：管理扩展 → 工作台旁边的更新按钮，点完刷新一下酒馆。',
+          textContent: '平时从聊天框左边的 ☰ 菜单进。有新版本时，工作台右上角的 🔄 会冒红点，点一下就更新，更新完自动刷新。',
         }),
       ]),
     ]),
@@ -3428,9 +3914,29 @@ async function init() {
     Cards.init?.();
   } catch (e) { /* 只影响版本夹跟着改名 */ }
   const manifest = await readManifest();
+  Upd.version = String(manifest.version || '');
   buildSettings(manifest.version);
+  paintUpdate();
   warnOldScript();
+  showWhatsNew(Upd.version);
+  // 酒馆打开一会儿以后悄悄查一次更新：有新版本的话 ☰ 菜单的「工作台」旁边和面板右上角会冒红点
+  setTimeout(() => checkUpdate(), 20000);
   console.log(`[工作台] v${manifest.version || '?'} 已加载`);
+}
+
+// 更新完刷新后：说一下这次更新了什么（每个版本只说一次）
+function showWhatsNew(version) {
+  if (!version) return;
+  const SEEN_KEY = 'xfw_seen_version';
+  const seen = lsGet(SEEN_KEY, '');
+  lsSet(SEEN_KEY, version);
+  if (seen === version || !WHATS_NEW[version]) return;
+  const t = P.toastr;
+  const msg = WHATS_NEW[version];
+  setTimeout(() => {
+    if (t) t.success(msg, `工作台已更新到 v${version}`, { timeOut: 12000, extendedTimeOut: 4000 });
+    else console.log('[工作台]', version, msg);
+  }, 1500);
 }
 
 const $ready = P.jQuery || P.$;

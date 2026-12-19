@@ -19,3 +19,26 @@
   opacity: 0.6;
   margin-bottom: 4px;
 }
+.xfw-ext-settings .xfw-ext-upd {
+  font-size: 0.85em;
+  opacity: 0.8;
+  margin: 2px 0;
+}
+.xfw-ext-settings .xfw-ext-upd.xfw-hot {
+  color: #d6282f;
+  opacity: 1;
+  font-weight: bold;
+}
+/* ☰ 菜单里「工作台」旁边的小红点：有新版本时亮 */
+.xfw-menu-ext .xfw-dot {
+  display: none;
+}
+.xfw-menu-ext .xfw-dot.on {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #d6282f;
+  vertical-align: middle;
+}
