@@ -80,6 +80,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.4.0': '樱桃兔三套皮肤（野餐手帐、草莓甜品屋、星夜书房）直接内置了：在「美化」页或者右上角切换就能用，不用再导入，以后也会跟着一起更新',
   '1.3.0': '皮肤更稳了：每一页的标题行、「当前」页的每一块都有固定的名字，皮肤不会在世界书分类页、条目详情页走样；新增「空状态插图」位置；重新导入同名皮肤时可以直接覆盖',
   '1.2.0': '角色卡页能直接「＋ 导入角色卡」，导完新卡排在最上面；「美化」页新增工作台皮肤：颜色、背景图、首页横幅、标题小图、页签图标都能自己换，☀ 按钮也能切到皮肤',
   '1.1.0': '右上角 🔄 一键更新，更新完自动刷新；角色卡能按「最近添加」排，同一天加的卡分在一段；新增「美化」页签，在工作台里就能换美化、导入美化',
@@ -402,21 +403,42 @@ const Skins = (() => {
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const clone = (x) => JSON.parse(JSON.stringify(x));
 
+  // 内置皮肤：放在扩展的 skins 文件夹里，跟着扩展一起更新；不占手机空间，也不能删
+  let BUILTIN = [];
+  const builtinBase = () => new URL('skins/', EXT_URL).href;
+  let readyP = null;
+  function load() {
+    if (!readyP) {
+      readyP = (async () => {
+        try {
+          const res = await P.fetch(new URL('index.json', builtinBase()), { cache: 'no-cache' });
+          const data = res.ok ? await res.json() : null;
+          BUILTIN = (data?.skins || []).filter((x) => x && x.id && x.name).map((x) => ({ ...x, id: 'b-' + x.id, builtin: true }));
+        } catch (e) {
+          console.warn('[工作台] 读不到内置皮肤', e);
+        }
+      })();
+    }
+    return readyP;
+  }
+  const builtinNames = () => new Set(BUILTIN.map((x) => x.name));
+  const resolveCss = (skin) => (skin?.builtin ? String(skin.css || '').split('%SKIN%/').join(builtinBase()) : skin?.css || '');
+
+  // 自己做的 / 导入的皮肤
   let meta = null;
-  function list() {
+  function userList() {
     if (!meta) {
       meta = lsGet(META_KEY, null);
-      if (!Array.isArray(meta)) {
-        meta = [{ ...clone(PUPPY), id: newId() }]; // 第一次用：先放好一套「线条小狗」的底子
-        lsSet(META_KEY, meta);
-      }
+      if (!Array.isArray(meta)) meta = [];
     }
     return meta;
   }
+  const list = () => [...BUILTIN, ...userList()];
   const get = (id) => list().find((s) => s.id === id) || null;
-  const persist = () => lsSet(META_KEY, list());
+  const persist = () => lsSet(META_KEY, userList());
   function save(skin) {
-    const l = list();
+    if (skin.builtin) return;
+    const l = userList();
     const i = l.findIndex((s) => s.id === skin.id);
     if (i >= 0) l[i] = skin;
     else l.push(skin);
@@ -437,7 +459,8 @@ const Skins = (() => {
     return skin;
   }
   async function remove(id) {
-    meta = list().filter((s) => s.id !== id);
+    if (get(id)?.builtin) return;
+    meta = userList().filter((s) => s.id !== id);
     persist();
     for (const [k] of SLOTS) {
       dropUrl(id, k);
@@ -492,6 +515,11 @@ const Skins = (() => {
     return rec && rec.buf ? new Blob([rec.buf], { type: rec.type || 'image/png' }) : null;
   }
   async function imageUrl(id, slot) {
+    const b = BUILTIN.find((s) => s.id === id);
+    if (b) {
+      const rel = b.images?.[slot];
+      return rel ? `${new URL(rel, builtinBase()).href}?v=${encodeURIComponent(Upd.version || '')}` : null;
+    }
     const k = `${id}:${slot}`;
     if (urls.has(k)) return urls.get(k);
     const blob = await readBlob(id, slot);
@@ -554,7 +582,7 @@ const Skins = (() => {
       st = el('style', { className: 'xfw-skin-css' });
       root.append(st);
     }
-    st.textContent = skin?.css || '';
+    st.textContent = resolveCss(skin);
     if (!skin) {
       delete root.dataset.skinImgs;
       for (const [k] of SLOTS) root.style.removeProperty('--xfw-img-' + k);
@@ -579,8 +607,8 @@ const Skins = (() => {
   async function exportSkin(skin) {
     const images = {};
     for (const [k] of SLOTS) {
-      const blob = await readBlob(skin.id, k).catch(() => null);
-      if (blob) images[k] = await blobToDataUrl(blob);
+      const url = await imageUrl(skin.id, k).catch(() => null);
+      if (url) images[k] = await blobToDataUrl(await (await P.fetch(url)).blob());
     }
     const data = {
       type: 'xfw-skin', version: 1, name: skin.name, colors: skin.colors, veil: skin.veil, radius: skin.radius,
@@ -601,7 +629,7 @@ const Skins = (() => {
       name: data.name, colors: data.colors, veil: data.veil, radius: data.radius,
       font: typeof data.font === 'string' ? data.font : '', css: typeof data.css === 'string' ? data.css : '',
     };
-    const same = list().find((s) => s.name === String(data.name || '').trim());
+    const same = userList().find((s) => s.name === String(data.name || '').trim());
     let skin;
     if (same && P.confirm(`已经有一个叫「${same.name}」的皮肤了。\n确定 = 用新文件覆盖它；取消 = 另存一份`)) {
       Object.assign(same, clone(fields), { colors: { ...PUPPY.colors, ...(data.colors || {}) } });
@@ -620,7 +648,22 @@ const Skins = (() => {
     return skin;
   }
 
-  return { SLOTS, COLORS, list, get, save, create, remove, palette, isLight, toHex, imageUrl, setImage, clearImage, paint, exportSkin, importSkin };
+  // 复制一份（内置皮肤想改的时候用）：颜色、CSS、图片都带上
+  async function copyOf(skin) {
+    const copy = create({
+      name: skin.name + '（我的）', colors: skin.colors, veil: skin.veil, radius: skin.radius, font: skin.font || '', css: resolveCss(skin),
+    });
+    for (const [k] of SLOTS) {
+      const url = await imageUrl(skin.id, k).catch(() => null);
+      if (!url) continue;
+      try {
+        await putBlob(copy.id, k, await (await P.fetch(url)).blob());
+      } catch (e) { /* 这一张没复制成也不影响 */ }
+    }
+    return copy;
+  }
+
+  return { SLOTS, COLORS, load, builtinNames, list, get, save, create, remove, copyOf, palette, isLight, toHex, imageUrl, setImage, clearImage, paint, exportSkin, importSkin };
 })();
 
 // 能切换的配色：三种自带的 + 自己做的皮肤（skin:编号）
@@ -628,7 +671,11 @@ const BASE_MODES = ['day', 'night', 'sync'];
 const skinOf = (mode) => (String(mode || '').startsWith('skin:') ? Skins.get(String(mode).slice(5)) : null);
 const allModes = () => [...BASE_MODES, ...Skins.list().map((s) => 'skin:' + s.id)];
 const modeIcon = (mode) => (skinOf(mode) ? '✿' : THEME_ICON[mode] || THEME_ICON.day);
-const modeName = (mode) => skinOf(mode)?.name || THEME_NAME[mode] || THEME_NAME.day;
+function modeName(mode) {
+  const s = skinOf(mode);
+  if (!s) return THEME_NAME[mode] || THEME_NAME.day;
+  return !s.builtin && Skins.builtinNames().has(s.name) ? `${s.name}（导入的）` : s.name;
+}
 function nextMode(mode) {
   const l = allModes();
   return l[(l.indexOf(mode) + 1) % l.length];
@@ -901,6 +948,7 @@ function buildWorkbench() {
   Hub.stage = stage;
 }
 async function openPanel() {
+  await Promise.race([Skins.load(), new Promise((r) => setTimeout(r, 1500))]);
   closePanel();
   buildWorkbench();
   // 顺便悄悄查一下有没有新版本（半小时内查过就不再查）
@@ -4090,7 +4138,7 @@ const Looks = safeModule('美化', () => {
       wrap.append(
         el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [
           el('span', { className: 'xfw-label', textContent: '工作台皮肤', style: { flex: '1' } }),
-          skinOf(mode) ? linkText(`编辑「${modeName(mode)}」›`, () => showSkinEditor(pane, mode.slice(5))) : null,
+          skinOf(mode) ? linkText(`${skinOf(mode).builtin ? '内置' : '编辑'}「${modeName(mode)}」›`, () => showSkinEditor(pane, mode.slice(5))) : null,
         ]),
         chips,
       );
@@ -4104,6 +4152,27 @@ const Looks = safeModule('美化', () => {
     if (!skin) return showHome(pane);
     setMode('skin:' + id); // 一边改一边看
     pane.innerHTML = '';
+    if (skin.builtin) {
+      wbHeader(pane, '内置皮肤', () => showHome(pane));
+      const copyBtn = btn('复制一份来改', async () => {
+        copyBtn.textContent = '复制中…';
+        try {
+          const c = await Skins.copyOf(skin);
+          toast('success', `已复制：${c.name}`);
+          showSkinEditor(pane, c.id);
+        } catch (e) {
+          copyBtn.textContent = '复制一份来改';
+          toast('error', '复制失败：' + errText(e));
+        }
+      }, { alignSelf: 'flex-start', fontWeight: 'bold' });
+      pane.append(el('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px', padding: '6px 2px' } }, [
+        el('b', { textContent: skin.name }),
+        skin.author ? muted('作者：' + skin.author) : null,
+        muted('这是跟着扩展一起来的内置皮肤：不占手机空间，以后有新版本会跟着 🔄 一起更新，所以不能直接改。想调颜色、换图，就复制一份来改，复制出来的那份完全是你自己的。'),
+        copyBtn,
+      ]));
+      return;
+    }
     wbHeader(pane, '编辑皮肤', () => showHome(pane));
     const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '14px', padding: '2px 0 10px' } });
     pane.append(box);
@@ -4523,6 +4592,7 @@ function warnOldScript() {
 }
 
 async function init() {
+  Skins.load(); // 内置皮肤先在后台读好
   let tries = 0;
   const attempt = () => {
     if (injectMenu()) return;
