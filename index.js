@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.5.3': '面板拉高了，基本占满屏幕；「当前」页把正在用的美化挪到最近聊过上面；世界书条目和预设一样：点勾才开关，点条目进详情；详情里的内容可以点 ⤢ 大屏看和改',
   '1.5.2': '「预设」页点条目名字就能看详情：内容、角色、位置、深度都能直接改；占位条目会告诉你它是干什么的',
   '1.5.1': '修好 TT 酒馆里「预设」页读不到预设的问题；TT 里卡片档案改世界书、人设这些也改走酒馆自己的接口，更稳',
   '1.5.0': '新增「预设」页签：切换预设、按柏宝箱分组开关条目、开关方案、删除预设；角色卡（连聊天记录和没人用的主世界书）、人设、美化都能在工作台里删；右上角改成「外观」设置，皮肤用海报当预览图挑，「当前」页不再放大横幅',
@@ -784,6 +785,72 @@ async function askConfirm(title, lines) {
   }
   return P.confirm(`${title}\n\n${html.replace(/<[^>]+>/g, '\n').replace(/\n+/g, '\n').trim()}`);
 }
+// 长文本：「内容」标题行（字数 + ⤢ 大屏），点 ⤢ 盖满整个面板来看 / 改，确定后写回原来的输入框
+function bigEditor(ta, title) {
+  const card = ta.closest('.wbm-card');
+  if (!card) return;
+  const solid = (() => {
+    const bg = P.getComputedStyle(card).backgroundColor || '';
+    const m = bg.match(/rgba?\(([^)]+)\)/);
+    if (!m) return bg || '#222';
+    const [r, g, b] = m[1].split(',').map((x) => x.trim());
+    return `rgb(${r}, ${g}, ${b})`;
+  })();
+  const readOnly = ta.readOnly || ta.disabled;
+  const big = el('textarea', {
+    className: 'text_pole',
+    style: { flex: '1', minHeight: '0', width: '100%', boxSizing: 'border-box', resize: 'none', margin: '0', lineHeight: '1.65', fontFamily: 'inherit', fontSize: '1em' },
+  });
+  big.value = ta.value;
+  big.readOnly = readOnly;
+  const count = el('span', { style: { fontSize: '0.8em', opacity: '0.6' } });
+  const recount = () => { count.textContent = `${big.value.length} 字`; };
+  big.addEventListener('input', recount);
+  recount();
+  const close = () => {
+    layer.remove();
+    card.removeEventListener('keydown', onKey, true);
+  };
+  const done = () => {
+    if (!readOnly && big.value !== ta.value) {
+      ta.value = big.value;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    close();
+  };
+  const onKey = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } };
+  card.addEventListener('keydown', onKey, true);
+  const layer = el('div', {
+    className: 'xfw-bigedit',
+    style: { position: 'absolute', inset: '0', zIndex: '20', display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', boxSizing: 'border-box', background: solid, borderRadius: 'inherit' },
+  }, [
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexShrink: '0' } }, [
+      el('b', { textContent: title || '内容', style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+      count,
+    ]),
+    big,
+    el('div', { style: { display: 'flex', gap: '6px', justifyContent: 'flex-end', flexShrink: '0' } }, readOnly
+      ? [btn('关闭', close, { fontWeight: 'bold' })]
+      : [btn('取消', close), btn('确定', done, { fontWeight: 'bold' })]),
+  ]);
+  card.append(layer);
+  big.focus({ preventScroll: true });
+}
+function contentField(label, ta, count, title) {
+  const expand = el('div', {
+    className: 'menu_button xfw-expand', title: '大屏查看 / 编辑',
+    onclick: () => bigEditor(ta, title),
+    style: { margin: '0', padding: '3px 7px', fontSize: '0.85em', lineHeight: '1', flexShrink: '0' },
+  }, [el('i', { className: 'fa-solid fa-maximize' })]);
+  return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '0' } }, [
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      el('span', { textContent: label, style: { fontSize: '0.82em', opacity: '0.75', flex: '1' } }),
+      count,
+      expand,
+    ]),
+    ta,
+  ]);
+}
 // 危险操作的按钮（删除）
 function dangerBtn(text, onClick) {
   const b = btn(text, onClick, { color: '#d6282f', borderColor: '#d6282f', textAlign: 'center' });
@@ -857,8 +924,8 @@ function buildShell() {
     style: {
       position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', zIndex: '99999',
       background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
-      overflowY: 'auto', boxSizing: 'border-box', padding: '12px 8px',
-      paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: 'max(12px, env(safe-area-inset-bottom))',
+      overflowY: 'auto', boxSizing: 'border-box', padding: '6px',
+      paddingTop: 'max(6px, env(safe-area-inset-top))', paddingBottom: 'max(6px, env(safe-area-inset-bottom))',
     },
     onclick: (ev) => { if (ev.target === overlay) closePanel(); },
   });
@@ -871,7 +938,7 @@ function buildShell() {
   const card = el('div', {
     className: 'wbm-card',
     style: {
-      width: 'min(460px, 100%)', height: 'min(760px, 100%)', margin: 'auto', display: 'flex', flexDirection: 'column',
+      width: 'min(500px, 100%)', height: 'min(1000px, 100%)', margin: 'auto', display: 'flex', flexDirection: 'column', position: 'relative',
       borderRadius: '14px', boxSizing: 'border-box', flexShrink: '0', overflow: 'hidden',
       background: 'var(--SmartThemeBlurTintColor, #222)', color: 'var(--SmartThemeBodyColor, #eee)',
       border: '1px solid var(--SmartThemeBorderColor, #555)', boxShadow: '0 8px 30px rgba(0,0,0,0.35)',
@@ -3826,28 +3893,23 @@ const Books = safeModule('世界书', () => {
           const box = checkbox(desired.get(i.uid));
           box.addEventListener('change', () => { desired.set(i.uid, box.checked); render(); });
           const changed = desired.get(i.uid) !== i.enabled;
+          const open = () => openDetail(i.uid);
           list.append(
-            el('label', {
+            el('div', {
+              className: 'xfw-entryrow',
               style: {
-                display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '0.92em',
+                display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.92em',
                 padding: '6px 2px 6px ' + (grouped.flat ? '2px' : '28px'),
                 borderBottom: '1px dashed var(--SmartThemeBorderColor, #444)',
               },
             }, [
-              box,
-              el('span', { textContent: i.title || `（无标题 #${i.uid}）`, style: { flex: '1' } }),
-              i.constant ? el('span', { textContent: '常驻', style: { fontSize: '0.8em', opacity: '0.7' } }) : null,
+              el('label', { style: { display: 'flex', alignItems: 'center', padding: '4px', margin: '-4px', cursor: 'pointer', flexShrink: '0' } }, [box]),
+              el('span', { textContent: i.title || `（无标题 #${i.uid}）`, onclick: open, style: { flex: '1', minWidth: '0', wordBreak: 'break-word', cursor: 'pointer' } }),
+              i.constant ? el('span', { textContent: '常驻', onclick: open, style: { fontSize: '0.8em', opacity: '0.7', flexShrink: '0', cursor: 'pointer' } }) : null,
               changed
-                ? el('span', { textContent: '•', title: '有未应用的改动', style: { color: 'var(--SmartThemeQuoteColor, orange)' } })
+                ? el('span', { textContent: '•', title: '有未应用的改动', style: { color: 'var(--SmartThemeQuoteColor, orange)', flexShrink: '0' } })
                 : null,
-              el('span', {
-                textContent: '详', title: '查看和修改这条条目',
-                onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); openDetail(i.uid); },
-                style: {
-                  fontSize: '0.8em', padding: '2px 8px', borderRadius: '6px', flexShrink: '0', cursor: 'pointer',
-                  border: '1px solid var(--SmartThemeBorderColor, #666)', opacity: '0.85',
-                },
-              }),
+              el('span', { textContent: '›', title: '查看和修改这条条目', onclick: open, style: { opacity: '0.5', padding: '0 4px', cursor: 'pointer', flexShrink: '0', fontSize: '1.15em' } }),
             ]),
           );
         }
@@ -4061,7 +4123,7 @@ const Books = safeModule('世界书', () => {
         noIn: tick('不可被递归激活', orig.noIn),
         noOut: tick('防止进一步递归', orig.noOut),
         content: textArea(orig.content, 10),
-        count: el('span', { style: { fontSize: '0.75em', opacity: '0.55', alignSelf: 'flex-end' } }),
+        count: el('span', { style: { fontSize: '0.75em', opacity: '0.55' } }),
       };
       form.append(
         field('标题', c.title),
@@ -4072,8 +4134,7 @@ const Books = safeModule('世界书', () => {
         row('1fr 1fr', [field('顺序', c.order), field('触发概率 %', c.prob)]),
         row('1fr 1fr 1fr', [field('粘性', c.sticky), field('冷却', c.cooldown), field('延迟', c.delay)]),
         el('div', { style: { display: 'flex', gap: '14px', flexWrap: 'wrap' } }, [c.noIn.node, c.noOut.node]),
-        field('内容', c.content),
-        c.count,
+        contentField('内容', c.content, c.count, orig.title || '内容'),
       );
       refresh();
     }
@@ -4269,10 +4330,7 @@ const Presets = safeModule('预设', () => {
       field('名称', c.name),
       grid([field('角色', c.role), field('位置', c.pos, '相对：按预设里的顺序放')]),
       grid([field('深度', c.depth, '0 = 最新一条消息之后'), field('顺序', c.order, '同一深度里，数字小的在前')]),
-      el('div', { style: { display: 'flex', flexDirection: 'column', gap: '3px' } }, [
-        el('div', { style: { display: 'flex', justifyContent: 'space-between' } }, [el('span', { textContent: '内容', style: { fontSize: '0.82em', opacity: '0.75' } }), count]),
-        c.content,
-      ]),
+      contentField('内容', c.content, count, orig.name || '内容'),
       trig.length ? muted('只在这些时候发送：' + trig.map((t) => TRIGGER_NAMES[t] || t).join('、') + '（在酒馆的条目编辑里改）', { fontSize: '0.8em' }) : null,
       muted('这里的「保存」改的是酒馆正在用的这一份；想写进预设文件，回到列表点右上角「保存」。', { fontSize: '0.8em' }),
     ].filter(Boolean));
@@ -4546,7 +4604,7 @@ const Presets = safeModule('预设', () => {
       const changed = !e.locked && desired.get(e.id) !== e.enabled;
       const open = () => openDetail(e.id);
       return el('div', {
-        className: 'xfw-presetrow',
+        className: 'xfw-entryrow xfw-presetrow',
         style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.92em',
           padding: '6px 2px 6px ' + (indent ? '28px' : '2px'), borderBottom: '1px dashed var(--SmartThemeBorderColor, #444)', opacity: e.locked ? '0.6' : '1' },
       }, [
@@ -5292,6 +5350,9 @@ async function showNow(pane) {
   const wbBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [muted('读取中…', { padding: '4px 2px' })]);
   box.append(block('生效中的世界书', [wbBox], linkText('全部世界书 ›', () => showTab('books', { fresh: true })), 'books'));
 
+  // 正在用的美化
+  const lookBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
+  box.append(block('正在用的美化', [lookBox], linkText('换一个 ›', () => showTab('looks', { fresh: true })), 'look'));
   // 最近聊过
   const recent = cards.filter((x) => x.avatar !== curAv && x.last).sort((a, b) => b.last - a.last).slice(0, 4);
   if (recent.length) {
@@ -5305,9 +5366,6 @@ async function showNow(pane) {
       })), linkText('全部角色卡 ›', () => showTab('cards', { fresh: true })), 'recent'));
   }
 
-  // 正在用的美化
-  const lookBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
-  box.append(block('正在用的美化', [lookBox], linkText('换一个 ›', () => showTab('looks', { fresh: true })), 'look'));
   const paintLook = async () => {
     let list = [];
     try {
