@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.5.4': '点 ⤢ 打开大屏时不再自动弹出键盘，想改的时候点一下文字就行',
   '1.5.3': '面板拉高了，基本占满屏幕；「当前」页把正在用的美化挪到最近聊过上面；世界书条目和预设一样：点勾才开关，点条目进详情；详情里的内容可以点 ⤢ 大屏看和改',
   '1.5.2': '「预设」页点条目名字就能看详情：内容、角色、位置、深度都能直接改；占位条目会告诉你它是干什么的',
   '1.5.1': '修好 TT 酒馆里「预设」页读不到预设的问题；TT 里卡片档案改世界书、人设这些也改走酒馆自己的接口，更稳',
@@ -833,8 +834,8 @@ function bigEditor(ta, title) {
       ? [btn('关闭', close, { fontWeight: 'bold' })]
       : [btn('取消', close), btn('确定', done, { fontWeight: 'bold' })]),
   ]);
+  // 不自动聚焦：手机上一聚焦就会弹出键盘，想改的时候点一下文字再打字
   card.append(layer);
-  big.focus({ preventScroll: true });
 }
 function contentField(label, ta, count, title) {
   const expand = el('div', {
