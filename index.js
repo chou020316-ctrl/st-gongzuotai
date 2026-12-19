@@ -80,6 +80,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.5.0': '新增「预设」页签：切换预设、按柏宝箱分组开关条目、开关方案、删除预设；角色卡（连聊天记录和没人用的主世界书）、人设、美化都能在工作台里删；右上角改成「外观」设置，皮肤用海报当预览图挑，「当前」页不再放大横幅',
   '1.4.0': '樱桃兔三套皮肤（野餐手帐、草莓甜品屋、星夜书房）直接内置了：在「美化」页或者右上角切换就能用，不用再导入，以后也会跟着一起更新',
   '1.3.0': '皮肤更稳了：每一页的标题行、「当前」页的每一块都有固定的名字，皮肤不会在世界书分类页、条目详情页走样；新增「空状态插图」位置；重新导入同名皮肤时可以直接覆盖',
   '1.2.0': '角色卡页能直接「＋ 导入角色卡」，导完新卡排在最上面；「美化」页新增工作台皮肤：颜色、背景图、首页横幅、标题小图、页签图标都能自己换，☀ 按钮也能切到皮肤',
@@ -289,12 +290,25 @@ ${sel('.menu_button')}, ${sel('.text_pole')} { border-radius: var(--xfw-radius, 
 #xfw-root[data-skin-imgs~="tab_personas"] .xfw-tab[data-k="personas"] .xfw-tabimg { display: block; background-image: var(--xfw-img-tab_personas); }
 #xfw-root[data-skin-imgs~="tab_books"] .xfw-tab[data-k="books"] i { display: none; }
 #xfw-root[data-skin-imgs~="tab_books"] .xfw-tab[data-k="books"] .xfw-tabimg { display: block; background-image: var(--xfw-img-tab_books); }
+#xfw-root[data-skin-imgs~="tab_presets"] .xfw-tab[data-k="presets"] i { display: none; }
+#xfw-root[data-skin-imgs~="tab_presets"] .xfw-tab[data-k="presets"] .xfw-tabimg { display: block; background-image: var(--xfw-img-tab_presets); }
 #xfw-root[data-skin-imgs~="tab_looks"] .xfw-tab[data-k="looks"] i { display: none; }
 #xfw-root[data-skin-imgs~="tab_looks"] .xfw-tab[data-k="looks"] .xfw-tabimg { display: block; background-image: var(--xfw-img-tab_looks); }
 .wbm-root .xfw-skinthumb { width: 52px; height: 52px; flex-shrink: 0; border-radius: 10px; box-sizing: border-box;
   border: 1.5px dashed var(--SmartThemeBorderColor, #888); background: center / contain no-repeat; display: flex;
   align-items: center; justify-content: center; font-size: 0.72em; opacity: 0.9; }
 .wbm-root .xfw-skinthumb.has { border-style: solid; }
+.wbm-root .xfw-skingrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wbm-root .xfw-skincard { position: relative; border: 1.5px solid var(--SmartThemeBorderColor, #888); border-radius: 12px; overflow: hidden;
+  cursor: pointer; background: var(--xfw-soft, transparent); min-width: 0; }
+.wbm-root .xfw-skincard.on { border-color: var(--SmartThemeQuoteColor, #d6282f); box-shadow: 0 0 0 2px var(--SmartThemeQuoteColor, #d6282f); }
+.wbm-root .xfw-skincard:active { transform: scale(0.98); }
+.wbm-root .xfw-skincard-img { height: 70px; background: center / cover no-repeat; display: flex; flex-direction: column; justify-content: center;
+  gap: 6px; padding: 0 14px; box-sizing: border-box; }
+.wbm-root .xfw-skincard-line { height: 6px; border-radius: 3px; }
+.wbm-root .xfw-skincard-name { font-size: 0.82em; padding: 6px 9px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wbm-root .xfw-skincard-check { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; font-size: 12px;
+  display: flex; align-items: center; justify-content: center; background: var(--SmartThemeQuoteColor, #d6282f); color: var(--wbm-on-accent, #fff); }
 .wbm-root .xfw-colors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 .wbm-root .xfw-colors label { display: flex; align-items: center; gap: 8px; font-size: 0.88em; cursor: pointer; }
 .wbm-root .xfw-colors input[type=color] { width: 34px; height: 28px; padding: 0; border: 1.5px solid var(--SmartThemeBorderColor, #888);
@@ -381,12 +395,13 @@ const Skins = (() => {
   // [位置, 名字, 说明, 最大宽, 最大高, 存成什么格式]
   const SLOTS = [
     ['bg', '背景图', '铺满整个面板，竖图最合适；太花的话把「背景淡化」调高', 1000, 1500, 'image/jpeg'],
-    ['banner', '首页横幅', '「当前」页最上面的一张宽图（大约 5:2），透明底更好看', 900, 360, 'image/png'],
+    ['banner', '封面图', '在「外观」里当这套皮肤的预览图，宽图（大约 5:2）', 900, 360, 'image/png'],
     ['title', '标题小图', '每一页标题左边的小图，方图、透明底', 160, 160, 'image/png'],
     ['tab_now', '页签 · 当前', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
     ['tab_cards', '页签 · 角色卡', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
     ['tab_personas', '页签 · 人设', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
     ['tab_books', '页签 · 世界书', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
+    ['tab_presets', '页签 · 预设', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
     ['tab_looks', '页签 · 美化', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
     ['empty', '空状态插图', '「没找到」「还没有」的时候配在提示上面，透明底', 480, 400, 'image/png'],
   ];
@@ -718,6 +733,27 @@ function chip(text, active, onClick, extra = {}) {
   });
 }
 const muted = (text, extra = {}) => el('div', { textContent: text, style: { fontSize: '0.8em', opacity: '0.6', ...extra } });
+const escHtml = (t) => String(t ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+// 确认框：用酒馆自己的弹窗（手机、TT 上都靠得住），没有的话退回浏览器自带的
+async function askConfirm(title, lines) {
+  const html = [].concat(lines).filter(Boolean).map((l) => `<div style="margin:4px 0">${l}</div>`).join('');
+  const c = ctx();
+  try {
+    if (c.Popup?.show?.confirm) return !!(await c.Popup.show.confirm(escHtml(title), html));
+    if (typeof c.callGenericPopup === 'function' && c.POPUP_TYPE) {
+      return !!(await c.callGenericPopup(`<h3>${escHtml(title)}</h3>${html}`, c.POPUP_TYPE.CONFIRM));
+    }
+  } catch (e) {
+    console.warn('[工作台] 弹窗失败，改用浏览器确认框', e);
+  }
+  return P.confirm(`${title}\n\n${html.replace(/<[^>]+>/g, '\n').replace(/\n+/g, '\n').trim()}`);
+}
+// 危险操作的按钮（删除）
+function dangerBtn(text, onClick) {
+  const b = btn(text, onClick, { color: '#d6282f', borderColor: '#d6282f', textAlign: 'center' });
+  b.classList.add('xfw-danger');
+  return b;
+}
 // 「没找到 / 还没有」这类空提示：皮肤里有「空状态插图」时会在上面配一张图
 function asEmpty(node) {
   node.classList.add('xfw-empty');
@@ -832,19 +868,24 @@ function buildShell() {
 function paintThemeButtons() {
   const mode = loadTheme();
   overlay?.querySelectorAll('.xfw-theme').forEach((b) => {
-    b.textContent = modeIcon(mode);
-    b.title = `${modeName(mode)}（点击切换：☀ 红白黑 → ☾ 夜间 → ★ 跟随酒馆美化 → ✿ 自己的皮肤）`;
+    b.title = `外观设置（现在：${modeName(mode)}）`;
   });
 }
+// 右上角的设置按钮：打开「外观」页（换工作台皮肤）
 function themeButton() {
-  const b = btn('', () => {
-    const mode = nextMode(loadTheme());
-    setMode(mode);
-    toast('info', '已切换：' + modeName(mode));
-  }, { padding: '4px 8px', minWidth: '34px', boxSizing: 'border-box', textAlign: 'center' });
+  const b = btn('', () => openSettings(), { padding: '4px 8px', minWidth: '34px', boxSizing: 'border-box', textAlign: 'center' });
   b.classList.add('xfw-theme');
-  b.textContent = modeIcon(loadTheme());
+  b.append(el('i', { className: 'fa-solid fa-gear' }));
+  b.title = '外观设置';
   return b;
+}
+async function openSettings() {
+  if (!overlay || !Hub.panes.settings) return;
+  if (Hub.active !== 'settings') Hub.settingsFrom = Hub.active || 'now';
+  const from = Hub.settingsFrom;
+  selectTab('settings');
+  Hub.mounted.settings = true;
+  await renderSafe('settings', Hub.panes.settings, (pane) => MODS.settings(pane, () => showTab(from)));
 }
 // 每一页顶上的一行：‹ 返回 / 标题 / 页面自己的按钮 / ☀ / ✕
 function wbHeader(container, titleText, backFn, extra) {
@@ -872,6 +913,7 @@ const TABS = [
   ['cards', '角色卡', 'fa-id-badge'],
   ['personas', '人设', 'fa-address-card'],
   ['books', '世界书', 'fa-book-open'],
+  ['presets', '预设', 'fa-sliders'],
   ['looks', '美化', 'fa-palette'],
 ];
 const Hub = { panes: {}, mounted: {}, tabs: {}, active: null };
@@ -883,7 +925,7 @@ async function renderSafe(key, pane, fn) {
   } catch (e) {
     console.error('[工作台]', key, e);
     pane.innerHTML = '';
-    wbHeader(pane, TABS.find((t) => t[0] === key)?.[1] || '工作台');
+    wbHeader(pane, TABS.find((t) => t[0] === key)?.[1] || (key === 'settings' ? '外观' : '工作台'));
     pane.append(muted('这一页出错了：' + errText(e), { padding: '8px 2px' }));
     pane.append(muted('其他页签不受影响，可以先用着；把这句话截图给我就能修。', { padding: '0 2px' }));
   }
@@ -944,6 +986,10 @@ function buildWorkbench() {
     bar.append(tab);
     Hub.tabs[key] = tab;
   }
+  const sp = el('div', { className: 'xfw-pane', style: { display: 'none' } });
+  sp.dataset.k = 'settings';
+  stage.append(sp);
+  Hub.panes.settings = sp;
   card.append(stage, bar);
   Hub.stage = stage;
 }
@@ -1850,6 +1896,108 @@ const Cards = safeModule('角色卡', () => {
           : muted('还没有人设挂在这张卡上，可以在「人设」页里挂'),
       ]),
     );
+
+    // 删除
+    const del = dangerBtn('🗑 删除这张卡', async () => {
+      try {
+        const r = await deleteCard(avatar);
+        if (!r) return;
+        toast('success', `已删除：${r.name}${r.book ? `，世界书「${r.book}」也删了` : ''}${r.kept ? `（世界书「${r.kept}」还有别处在用，留着）` : ''}`);
+        if (Hub.active === 'cards') showHome(card);
+      } catch (e) {
+        toast('error', '删除失败：' + errText(e));
+      }
+    });
+    del.style.marginTop = '10px';
+    box.append(del);
+  }
+
+  // 一本世界书还有谁在用（删卡时决定要不要连世界书一起删）
+  function bookUsers(name, exceptAvatar, wi) {
+    const out = [];
+    const others = chars().filter((x) => x && x.avatar !== exceptAvatar && x.data?.extensions?.world === name);
+    if (others.length) out.push(others.length > 2 ? `「${others[0].name}」等 ${others.length} 张卡` : others.map((x) => `「${x.name}」`).join('、'));
+    const lore = (wi?.world_info?.charLore || []).filter((e) => e.name !== charaFile(exceptAvatar) && (e.extraBooks || []).includes(name));
+    if (lore.length) out.push(`${lore.length} 张卡的附加世界书`);
+    if ((wi?.selected_world_info || []).includes(name)) out.push('全局世界书');
+    const pu = ctx().powerUserSettings || {};
+    if (Object.values(pu.persona_descriptions || {}).some((d) => d?.lorebook === name)) out.push('人设世界书');
+    if (ctx().chatMetadata?.world_info === name && currentCardAvatar() !== exceptAvatar) out.push('当前聊天');
+    return out;
+  }
+
+  // 删卡：和酒馆一样连聊天记录一起删；主世界书没有别处在用的话也一起删
+  async function deleteCard(avatar) {
+    let idx = charIndex(avatar);
+    if (idx < 0) throw new Error('找不到这张卡');
+    try {
+      await ctx().unshallowCharacter?.(idx);
+    } catch (e) { /* 用简要信息 */ }
+    idx = charIndex(avatar);
+    const c = chars()[idx];
+    const name = String(c.name || '');
+    const wi = await stModule('scripts/world-info.js');
+    const primary = String(c.data?.extensions?.world || '');
+    const hasBook = !!primary && Array.isArray(wi?.world_names) && wi.world_names.includes(primary);
+    const users = hasBook ? bookUsers(primary, avatar, wi) : [];
+    const lines = [`角色卡「${escHtml(name)}」和它的<b>所有聊天记录</b>都会删掉。`];
+    if (hasBook && !users.length) lines.push(`它的主世界书「${escHtml(primary)}」也会一起删掉。`);
+    if (hasBook && users.length) lines.push(`主世界书「${escHtml(primary)}」还在被${escHtml(users.join('、'))}用，会留着。`);
+    lines.push('<b>删了就找不回来了。</b>');
+    if (!(await askConfirm(`删除角色卡：${name}`, lines))) return null;
+
+    if (currentCardAvatar() === avatar) {
+      // 正在聊的卡：交给酒馆自己删（它会先关掉聊天）
+      const s = await stModule('script.js');
+      if (typeof s?.deleteCharacter !== 'function') throw new Error('这个酒馆版本删不了当前的卡，请在角色卡页删');
+      if (!(await s.deleteCharacter(avatar, { deleteChats: true }))) throw new Error('酒馆没有删掉这张卡');
+    } else {
+      // 别的卡：不打断现在的聊天
+      let past = [];
+      try {
+        const r = await P.fetch(stUrl('api/characters/chats'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ avatar_url: avatar }) });
+        if (r.ok) past = Object.values(await r.json()).filter((x) => x && x.file_name);
+      } catch (e) { /* 只影响通知别的扩展 */ }
+      const res = await P.fetch(stUrl('api/characters/delete'), {
+        method: 'POST', headers: reqHeaders(), cache: 'no-cache', body: JSON.stringify({ avatar_url: avatar, delete_chats: true }),
+      });
+      if (!res.ok) throw new Error('酒馆返回 ' + res.status);
+      const tm = tagMap();
+      if (tm) delete tm[avatar];
+      const es = ctx().eventSource;
+      const et = ctx().eventTypes || {};
+      try {
+        for (const ch of past) await es?.emit?.(et.CHAT_DELETED || 'chat_deleted', String(ch.file_name).replace('.jsonl', ''));
+        await es?.emit?.(et.CHARACTER_DELETED || 'characterDeleted', { id: idx, character: c });
+      } catch (e) { /* 别的扩展的事 */ }
+      const s = await stModule('script.js');
+      if (typeof s?.getCharacters === 'function') await s.getCharacters();
+      else if (typeof ctx().getCharacters === 'function') await ctx().getCharacters();
+    }
+
+    // 收尾：附加世界书的记录、版本夹、人设挂卡
+    try {
+      if (typeof wi?.charSetAuxWorlds === 'function') wi.charSetAuxWorlds(charaFile(avatar), []);
+    } catch (e) { /* 不影响 */ }
+    const store = loadStore();
+    for (const g of store.groups) g.members = g.members.filter((a) => a !== avatar);
+    store.groups = store.groups.filter((g) => g.members.length > 1);
+    saveStore(store);
+    const ps = ctx().extensionSettings?.persona_manager_xf;
+    if (ps?.personas) {
+      for (const info of Object.values(ps.personas)) info.cards = (info.cards || []).filter((r) => r.avatar !== avatar);
+    }
+    ctx().saveSettingsDebounced?.();
+
+    let book = null;
+    if (hasBook && !users.length && typeof wi?.deleteWorldInfo === 'function') {
+      try {
+        if (await wi.deleteWorldInfo(primary)) book = primary;
+      } catch (e) {
+        console.warn('[工作台] 世界书没删掉', e);
+      }
+    }
+    return { name, book, kept: hasBook && users.length ? primary : null };
   }
 
   // ==========================================================
@@ -2950,6 +3098,62 @@ const Personas = safeModule('人设', () => {
           saveDesc,
         ])),
     );
+
+    const del = dangerBtn('🗑 删除这个人设', async () => {
+      try {
+        if (!(await deletePersona(avatar))) return;
+        toast('success', `已删除人设：${p.name}${p.title ? ' · ' + p.title : ''}`);
+        descDirty = false;
+        if (backTo) backTo();
+        else showHome(card);
+      } catch (e) {
+        toast('error', '删除失败：' + errText(e));
+      }
+    });
+    del.style.marginTop = '6px';
+    box.append(del);
+  }
+
+  // 删人设：和酒馆人设面板里的删除做的事一样
+  async function deletePersona(avatar) {
+    const c = ctx();
+    const pu = c.powerUserSettings;
+    const name = String(pu.personas?.[avatar] ?? '');
+    const title = String(pu.persona_descriptions?.[avatar]?.title ?? '');
+    const ok = await askConfirm(`删除人设：${name}${title && title !== name ? ' · ' + title : ''}`, [
+      '头像、名字、描述、绑定的世界书和锁定关系都会删掉。', '<b>删了就找不回来了。</b>',
+    ]);
+    if (!ok) return false;
+    const wasCurrent = (await currentAvatar()) === avatar;
+    const res = await P.fetch(stUrl('api/avatars/delete'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ avatar }) });
+    if (!res.ok) throw new Error('酒馆返回 ' + res.status);
+    delete pu.personas[avatar];
+    if (pu.persona_descriptions) delete pu.persona_descriptions[avatar];
+    if (pu.default_persona === avatar) pu.default_persona = null;
+    if (c.chatMetadata?.persona === avatar) {
+      delete c.chatMetadata.persona;
+      await c.saveMetadata?.();
+    }
+    const store = loadStore();
+    delete store.personas[avatar];
+    store.seen = store.seen.filter((a) => a !== avatar);
+    saveStore(store);
+    if (avatarFiles) avatarFiles.delete(avatar);
+    c.saveSettingsDebounced?.();
+    try {
+      await c.eventSource?.emit?.(c.eventTypes?.PERSONA_DELETED || 'personaDeleted', { avatarId: avatar, name });
+    } catch (e) { /* 别的扩展的事 */ }
+    // 删的是正在用的：换到默认人设，没有就换到第一个
+    if (wasCurrent) {
+      const next = (pu.default_persona && pu.personas[pu.default_persona]) ? pu.default_persona : personaList()[0]?.avatar;
+      if (next) {
+        try {
+          await switchTo(next, false);
+        } catch (e) { /* 换不过去就算了 */ }
+      }
+    }
+    await refreshStList(null);
+    return true;
   }
 
   // ---------- 选卡 ----------
@@ -3873,6 +4077,376 @@ const Books = safeModule('世界书', () => {
 });
 
 // ==========================================================
+//  页签：预设（聊天补全预设：切换、条目开关、开关方案、删除）
+//  · 条目按柏宝箱的分组排；柏宝箱的「分组供电」也能在这里开关
+// ==========================================================
+const Presets = safeModule('预设', () => {
+  const STORE_KEY = 'xf_workbench';
+  const oai = () => ctx().chatCompletionSettings || null;
+  const mgr = () => {
+    try {
+      return ctx().getPresetManager?.('openai') || null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const isChatCompletion = () => {
+    const api = ctx().mainApi;
+    return !api || api === 'openai';
+  };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const cssId = (s) => (P.CSS?.escape ? P.CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&'));
+
+  async function promptManager() {
+    const m = await stModule('scripts/openai.js');
+    const pm = m?.promptManager;
+    return pm && typeof pm.getPromptOrderForCharacter === 'function' ? pm : null;
+  }
+  // 当前预设的条目（按预设里的顺序）
+  async function readEntries() {
+    const pm = await promptManager();
+    if (!pm) return null;
+    const order = pm.getPromptOrderForCharacter(pm.activeCharacter) || [];
+    return order.filter((e) => e && e.identifier).map((e, i) => {
+      const pr = pm.getPromptById?.(e.identifier) || { identifier: e.identifier };
+      let locked = false;
+      try {
+        locked = typeof pm.isPromptToggleAllowed === 'function' ? !pm.isPromptToggleAllowed(pr) : false;
+      } catch (err) { /* 当成能开关 */ }
+      return { id: e.identifier, name: String(pr.name || e.identifier), enabled: e.enabled !== false, marker: !!pr.marker, locked, order: i };
+    });
+  }
+
+  // ---------- 柏宝箱的分组 ----------
+  // 分组存在预设的扩展字段里：baibaiToolkit.presetPromptGroups = { groups: [{ id, name, order, enabled }], prompts: { 条目: { groupId } } }
+  function readGroups() {
+    const g = oai()?.extensions?.baibaiToolkit?.presetPromptGroups;
+    if (!g || !Array.isArray(g.groups) || !g.groups.length) return null;
+    const groups = g.groups.filter((x) => x && x.id)
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+      .map((x) => ({ id: String(x.id), name: String(x.name || '未命名分组'), powered: x.enabled !== false }));
+    const of = {};
+    for (const [pid, meta] of Object.entries(g.prompts || {})) if (meta?.groupId) of[pid] = String(meta.groupId);
+    // 柏宝箱列表上显示的供电状态最准（刚切过、还没存的时候也对）
+    for (const grp of groups) {
+      const li = doc.querySelector(`li.bai-bai-preset-group[data-preset-group-id="${cssId(grp.id)}"]`);
+      if (li) grp.powered = !li.classList.contains('bai-bai-preset-group-powered-off');
+    }
+    return { groups, of };
+  }
+  // 分组供电：点柏宝箱自己的开关，让它自己记、自己存
+  async function toggleGroupPower(id) {
+    const b = doc.querySelector(`li.bai-bai-preset-group[data-preset-group-id="${cssId(id)}"] .bai-bai-preset-group-enable-toggle`);
+    if (!b) throw new Error('找不到柏宝箱的分组开关（柏宝箱的「预设分组」要开着）');
+    b.click();
+    await sleep(200);
+  }
+
+  async function applyEntries(map) {
+    const pm = await promptManager();
+    if (!pm) throw new Error('读不到酒馆的预设条目');
+    for (const [id, on] of map) {
+      const e = pm.getPromptOrderEntry?.(pm.activeCharacter, id);
+      if (e) e.enabled = on;
+    }
+    try {
+      const counts = pm.tokenHandler?.getCounts?.();
+      if (counts) for (const [id] of map) counts[id] = null;
+    } catch (e) { /* 只影响 token 统计 */ }
+    await pm.saveServiceSettings?.();
+    pm.render?.();
+  }
+
+  // ---------- 方案：按预设存一套条目开关（和分组供电） ----------
+  function store() {
+    const c = ctx();
+    const s = c.extensionSettings?.[STORE_KEY] && typeof c.extensionSettings[STORE_KEY] === 'object' ? c.extensionSettings[STORE_KEY] : {};
+    s.presetSchemes = s.presetSchemes && typeof s.presetSchemes === 'object' ? s.presetSchemes : {};
+    return s;
+  }
+  function saveStore(s) {
+    const c = ctx();
+    if (!c.extensionSettings) return;
+    c.extensionSettings[STORE_KEY] = s;
+    c.saveSettingsDebounced?.();
+  }
+
+  // ==========================================================
+  const ui = { query: '', open: new Set() };
+
+  async function mount(pane) {
+    ui.query = '';
+    await showPage(pane);
+  }
+
+  async function showPage(pane) {
+    pane.innerHTML = '';
+    const saveBtn = btn('保存', async () => {
+      if (pending().size || pendingPower().size) return toast('warning', '还有没应用的改动，先点「应用」');
+      try {
+        // 和酒馆预设页的「保存」走同一条路
+        const native = doc.querySelector('#update_oai_preset');
+        if (native) native.click();
+        else await mgr()?.updatePreset?.();
+      } catch (e) {
+        toast('error', '保存失败：' + errText(e));
+      }
+    }, { padding: '4px 10px' });
+    saveBtn.title = '把现在的开关写进预设文件（和酒馆预设页的「保存」一样）';
+    wbHeader(pane, '预设', null, saveBtn);
+    if (!isChatCompletion()) {
+      pane.append(muted('预设页管的是「聊天补全（Chat Completion）」的预设；现在用的 API 不是这一类，所以先空着。', { padding: '8px 2px' }));
+      return;
+    }
+    const pmgr = mgr();
+    const pm = await promptManager();
+    if (!pmgr || !pm) {
+      pane.append(muted('读不到酒馆的预设，请把酒馆更新到新版本再试。', { padding: '8px 2px' }));
+      return;
+    }
+
+    const presetName = pmgr.getSelectedPresetName?.() || oai()?.preset_settings_openai || '';
+    let entries = (await readEntries()) || [];
+    let grouping = readGroups();
+    let desired = new Map(entries.map((e) => [e.id, e.enabled]));
+    let desiredPower = new Map((grouping?.groups || []).map((g) => [g.id, g.powered]));
+    pending = () => {
+      const m = new Map();
+      for (const e of entries) if (!e.locked && desired.get(e.id) !== e.enabled) m.set(e.id, desired.get(e.id));
+      return m;
+    };
+    pendingPower = () => {
+      const m = new Map();
+      for (const g of grouping?.groups || []) if (desiredPower.get(g.id) !== g.powered) m.set(g.id, desiredPower.get(g.id));
+      return m;
+    };
+
+    // 选预设 + 删除
+    const sel = el('select', { className: 'text_pole', style: { flex: '1', minWidth: '0', margin: '0' } });
+    for (const n of pmgr.getAllPresets?.() || []) sel.append(el('option', { value: n, textContent: n }));
+    sel.value = presetName;
+    sel.addEventListener('change', async () => {
+      if ((pending().size || pendingPower().size) && !(await askConfirm('切换预设', ['这一页还有没应用的改动，换预设会丢掉，确定吗？']))) {
+        sel.value = presetName;
+        return;
+      }
+      try {
+        await pmgr.selectPreset(pmgr.findPreset(sel.value));
+        toast('success', '已切换预设：' + sel.value);
+      } catch (e) {
+        toast('error', '切换失败：' + errText(e));
+      }
+      await sleep(150);
+      showPage(pane);
+    });
+    const delBtn = btn('删除', async () => {
+      const name = sel.value;
+      const others = (pmgr.getAllPresets?.() || []).filter((n) => n !== name);
+      if (!others.length) return toast('warning', '只剩这一个预设了，留着吧');
+      const ok = await askConfirm(`删除预设：${name}`, [`这个预设文件会从酒馆里删掉，删完换到「${escHtml(others[0])}」。`, '<b>删了就找不回来了。</b>']);
+      if (!ok) return;
+      try {
+        // 先换到别的预设再删：酒馆删「正在用的」预设时界面和设置会对不上
+        if (pmgr.getSelectedPresetName?.() === name) {
+          await pmgr.selectPreset(pmgr.findPreset(others[0]));
+          await sleep(400);
+        }
+        const done = await pmgr.deletePreset(name);
+        if (done === false) throw new Error('酒馆没有删掉');
+        try {
+          await ctx().eventSource?.emit?.(ctx().eventTypes?.PRESET_DELETED || 'preset_deleted', { apiId: 'openai', name });
+        } catch (e) { /* 别的扩展的事 */ }
+        const s = store();
+        delete s.presetSchemes[name];
+        saveStore(s);
+        ctx().saveSettingsDebounced?.();
+        toast('success', '已删除预设：' + name);
+      } catch (e) {
+        toast('error', '删除失败：' + errText(e));
+      }
+      await sleep(300);
+      showPage(pane);
+    }, { color: '#d6282f', borderColor: '#d6282f' });
+    pane.append(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexShrink: '0' } }, [sel, delBtn]));
+
+    // 搜索 + 方案
+    const search = el('input', {
+      className: 'text_pole', type: 'search', placeholder: '搜索条目…', value: ui.query,
+      style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
+    });
+    search.addEventListener('input', () => {
+      ui.query = search.value.trim();
+      render();
+    });
+    const schemeSel = el('select', { className: 'text_pole', style: { flex: '1', minWidth: '0', margin: '0' } });
+    const refreshSchemes = () => {
+      schemeSel.innerHTML = '';
+      schemeSel.append(el('option', { value: '', textContent: '— 选择一个方案 —' }));
+      for (const n of Object.keys(store().presetSchemes[presetName] || {})) schemeSel.append(el('option', { value: n, textContent: n }));
+    };
+    schemeSel.addEventListener('change', () => {
+      const sc = (store().presetSchemes[presetName] || {})[schemeSel.value];
+      if (!sc) return;
+      for (const e of entries) if (!e.locked && e.id in (sc.entries || {})) desired.set(e.id, !!sc.entries[e.id]);
+      for (const g of grouping?.groups || []) if (g.id in (sc.groups || {})) desiredPower.set(g.id, !!sc.groups[g.id]);
+      render();
+      toast('info', `已载入方案「${schemeSel.value}」，点「应用」生效`);
+    });
+    const saveScheme = btn('存为方案', () => {
+      const name = (P.prompt('给这个方案起个名字：', '') || '').trim();
+      if (!name) return;
+      const s = store();
+      s.presetSchemes[presetName] = s.presetSchemes[presetName] || {};
+      const sc = { entries: {}, groups: {} };
+      for (const e of entries) if (!e.locked) sc.entries[e.id] = !!desired.get(e.id);
+      for (const g of grouping?.groups || []) sc.groups[g.id] = !!desiredPower.get(g.id);
+      s.presetSchemes[presetName][name] = sc;
+      saveStore(s);
+      refreshSchemes();
+      schemeSel.value = name;
+      toast('success', `方案「${name}」已保存`);
+    });
+    const delScheme = btn('删除', async () => {
+      const name = schemeSel.value;
+      if (!name) return toast('warning', '先在下拉框里选一个方案');
+      if (!(await askConfirm(`删除方案：${name}`, ['只删这个开关方案，预设本身不受影响。']))) return;
+      const s = store();
+      delete (s.presetSchemes[presetName] || {})[name];
+      saveStore(s);
+      refreshSchemes();
+    });
+    pane.append(search, el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexShrink: '0' } }, [schemeSel, saveScheme, delScheme]));
+    refreshSchemes();
+
+    const info = el('div', { style: { fontSize: '0.82em', opacity: '0.75', flexShrink: '0' } });
+    const list = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '120px' } });
+    pane.append(info, list);
+    const applyBtn = btn('应用', async () => {
+      const m = pending();
+      const pw = pendingPower();
+      if (!m.size && !pw.size) return toast('info', '没有改动');
+      try {
+        if (m.size) await applyEntries(m);
+        for (const [gid] of pw) await toggleGroupPower(gid);
+        toast('success', `已应用 ${m.size + pw.size} 处改动；想一直这样，记得点右上角「保存」`);
+      } catch (e) {
+        toast('error', '应用失败：' + errText(e));
+      }
+      await sleep(250);
+      entries = (await readEntries()) || [];
+      grouping = readGroups();
+      desired = new Map(entries.map((e) => [e.id, e.enabled]));
+      desiredPower = new Map((grouping?.groups || []).map((g) => [g.id, g.powered]));
+      render();
+    }, { fontWeight: 'bold' });
+    const visible = () => entries.filter((e) => !ui.query || e.name.toLowerCase().includes(ui.query.toLowerCase()));
+    const setMany = (items, on) => {
+      for (const e of items) if (!e.locked) desired.set(e.id, on);
+      render();
+    };
+    pane.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: '0' } }, [
+      btn('全开', () => setMany(visible(), true)),
+      btn('全关', () => setMany(visible(), false)),
+      btn('还原', () => {
+        desired = new Map(entries.map((e) => [e.id, e.enabled]));
+        desiredPower = new Map((grouping?.groups || []).map((g) => [g.id, g.powered]));
+        render();
+      }),
+      applyBtn,
+    ]));
+
+    function checkbox(state, disabled) {
+      const box = el('input', { type: 'checkbox', style: { width: '18px', height: '18px', margin: '0', flexShrink: '0' } });
+      box.checked = state === true;
+      box.indeterminate = state === 'mixed';
+      box.disabled = !!disabled;
+      return box;
+    }
+    const stateOf = (items) => {
+      const can = items.filter((e) => !e.locked);
+      const on = can.filter((e) => desired.get(e.id)).length;
+      return !can.length ? false : on === 0 ? false : on === can.length ? true : 'mixed';
+    };
+    function entryRow(e, indent) {
+      const box = checkbox(!!desired.get(e.id), e.locked);
+      box.addEventListener('change', () => {
+        desired.set(e.id, box.checked);
+        render();
+      });
+      const changed = !e.locked && desired.get(e.id) !== e.enabled;
+      return el('label', {
+        style: { display: 'flex', alignItems: 'center', gap: '8px', cursor: e.locked ? 'default' : 'pointer', fontSize: '0.92em',
+          padding: '6px 2px 6px ' + (indent ? '28px' : '2px'), borderBottom: '1px dashed var(--SmartThemeBorderColor, #444)', opacity: e.locked ? '0.6' : '1' },
+      }, [
+        box,
+        el('span', { textContent: e.name, style: { flex: '1', minWidth: '0', wordBreak: 'break-word' } }),
+        e.marker ? el('span', { textContent: '占位', title: '酒馆的占位条目（比如聊天记录、角色描述放在哪）', style: { fontSize: '0.75em', opacity: '0.6', flexShrink: '0' } }) : null,
+        changed ? el('span', { textContent: '•', title: '有没应用的改动', style: { color: 'var(--SmartThemeQuoteColor, orange)', flexShrink: '0' } }) : null,
+      ]);
+    }
+
+    function render() {
+      const scroll = list.scrollTop;
+      list.innerHTML = '';
+      const q = ui.query.toLowerCase();
+      const match = (e) => !q || e.name.toLowerCase().includes(q);
+      const on = entries.filter((e) => desired.get(e.id)).length;
+      info.textContent = `${presetName || '（没有选预设）'} · 共 ${entries.length} 条、开着 ${on} 条` +
+        (grouping ? ` · ${grouping.groups.length} 个柏宝箱分组` : '') + '。勾好后点「应用」。';
+      const sections = [];
+      if (grouping) {
+        for (const g of grouping.groups) sections.push({ g, items: entries.filter((e) => grouping.of[e.id] === g.id) });
+        const loose = entries.filter((e) => !grouping.of[e.id] || !grouping.groups.some((g) => g.id === grouping.of[e.id]));
+        if (loose.length) sections.push({ g: { id: '__loose', name: '未分组', loose: true }, items: loose });
+      } else {
+        sections.push({ g: null, items: entries });
+      }
+      for (const { g, items } of sections) {
+        const vis = items.filter(match);
+        if (q && !vis.length) continue;
+        if (g) {
+          const open = ui.open.has(g.id) || !!q;
+          const st = stateOf(items);
+          const box = checkbox(st, !items.some((e) => !e.locked));
+          box.addEventListener('change', () => setMany(items, box.checked));
+          const toggleOpen = () => {
+            if (ui.open.has(g.id)) ui.open.delete(g.id);
+            else ui.open.add(g.id);
+            render();
+          };
+          const powered = g.loose ? true : desiredPower.get(g.id);
+          const powerChanged = !g.loose && desiredPower.get(g.id) !== g.powered;
+          list.append(el('div', {
+            style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '9px 2px', borderBottom: '1px solid var(--SmartThemeBorderColor, #444)',
+              opacity: powered ? '1' : '0.55' },
+          }, [
+            el('span', { textContent: open ? '▾' : '▸', onclick: toggleOpen, style: { width: '18px', textAlign: 'center', cursor: 'pointer', flexShrink: '0', opacity: '0.8' } }),
+            box,
+            el('span', { textContent: g.name, onclick: toggleOpen, style: { flex: '1', minWidth: '0', cursor: 'pointer', wordBreak: 'break-word' } }),
+            el('span', { textContent: `${items.filter((e) => desired.get(e.id)).length}/${items.length}`, style: { fontSize: '0.82em', opacity: '0.7', flexShrink: '0' } }),
+            g.loose ? null : Object.assign(chip(`${powered ? '⏻ 供电' : '⏻ 断电'}${powerChanged ? ' •' : ''}`, !!powered, () => {
+              desiredPower.set(g.id, !desiredPower.get(g.id));
+              render();
+            }), { title: '柏宝箱的分组供电：断电时这一组的条目都不发，不管单个开没开' }),
+          ]));
+          if (!open) continue;
+        }
+        for (const e of vis) list.append(entryRow(e, !!g));
+      }
+      if (!list.childElementCount) list.append(asEmpty(el('div', { textContent: q ? '没有匹配的条目' : '这个预设里没有条目', style: { opacity: '0.7', padding: '8px 2px' } })));
+      const n = pending().size + pendingPower().size;
+      applyBtn.textContent = n ? `应用（${n}）` : '应用';
+      list.scrollTop = scroll;
+    }
+    render();
+  }
+  let pending = () => new Map();
+  let pendingPower = () => new Map();
+
+  return { mount };
+});
+
+// ==========================================================
 //  页签：美化（切换酒馆「用户设置 → UI 主题」里的美化）
 // ==========================================================
 const Looks = safeModule('美化', () => {
@@ -4002,26 +4576,52 @@ const Looks = safeModule('美化', () => {
     el('div', { textContent: text, style: { fontSize: '0.8em', opacity: '0.7', padding: '10px 2px 4px', fontWeight: 'bold' } });
 
   // ==========================================================
-  const ui = { query: '', scroll: 0 };
+  const ui = { query: '', scroll: 0, manage: false };
 
   async function mount(pane) {
     ui.query = '';
     ui.scroll = 0;
+    ui.manage = false;
     await showHome(pane, true);
+  }
+
+  // 删酒馆美化：删的是正在用的，先换到别的再删
+  async function deleteLook(name, list) {
+    const ok = await askConfirm(`删除美化：${name}`, ['这套美化的文件会从酒馆里删掉。', '<b>删了就找不回来了</b>（导出过的文件不受影响）。']);
+    if (!ok) return false;
+    if (currentName() === name) {
+      const other = list.find((t) => t.name !== name);
+      if (other) await applyLook(other.name);
+    }
+    const res = await P.fetch(apiUrl('api/themes/delete'), { method: 'POST', headers: stHeaders(), body: JSON.stringify({ name }) });
+    if (!res.ok) throw new Error('酒馆返回 ' + res.status);
+    const sel = select();
+    [...(sel?.options || [])].filter((o) => o.value === name).forEach((o) => o.remove());
+    const st = loadStore();
+    if (Array.isArray(st.recentLooks)) {
+      st.recentLooks = st.recentLooks.filter((n) => n !== name);
+      ctx().saveSettingsDebounced?.();
+    }
+    cache = null;
+    return true;
   }
 
   async function showHome(pane, force = false) {
     pane.innerHTML = '';
     const imp = btn('＋ 导入', () => importLook(() => showHome(pane, true)), { padding: '4px 10px' });
     imp.title = '导入美化文件（.json），和「用户设置 → UI 主题」里的导入是同一个';
-    wbHeader(pane, '美化', null, imp);
+    const man = btn(ui.manage ? '完成' : '管理', () => {
+      ui.manage = !ui.manage;
+      showHome(pane);
+    }, { padding: '4px 10px', fontWeight: ui.manage ? 'bold' : '' });
+    wbHeader(pane, '美化', null, el('div', { style: { display: 'flex', gap: '6px', flexShrink: '0' } }, [man, imp]));
     const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column' } });
     const curBox = el('div', { style: { flexShrink: '0' } });
     const search = el('input', {
       className: 'text_pole', type: 'search', placeholder: '搜索美化…', value: ui.query,
       style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
     });
-    pane.append(skinBar(pane), el('div', { className: 'xfw-label', textContent: '酒馆美化', style: { paddingTop: '4px' } }), curBox, search, box);
+    pane.append(curBox, search, box);
     box.append(muted('读取中…', { padding: '6px 2px' }));
     const list = await loadLooks(force);
     if (!pane.isConnected) return;
@@ -4047,7 +4647,7 @@ const Looks = safeModule('美化', () => {
       return el('div', {
         className: 'pm-row',
         onclick: async () => {
-          if (isCur) return;
+          if (isCur || ui.manage) return;
           try {
             await applyLook(t.name);
             toast('success', `已换上：${t.name}`);
@@ -4065,13 +4665,24 @@ const Looks = safeModule('美化', () => {
           el('span', { textContent: t.name, style: { fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
           hasCss(t) ? tag('CSS') : null,
         ]),
-        isCur
-          ? el('span', {
-            textContent: '当前',
-            style: { fontSize: '0.72em', padding: '1px 6px', borderRadius: '6px', flexShrink: '0',
-              background: 'var(--SmartThemeQuoteColor, #c8885a)', color: 'var(--wbm-on-accent, #fff)' },
-          })
-          : chip('换上', false, () => {}, { pointerEvents: 'none' }),
+        ui.manage
+          ? chip('删除', false, async () => {
+            try {
+              if (await deleteLook(t.name, list)) {
+                toast('success', `已删除美化：${t.name}`);
+                showHome(pane, true);
+              }
+            } catch (e) {
+              toast('error', '删除失败：' + errText(e));
+            }
+          }, { color: '#d6282f', borderColor: '#d6282f', opacity: '1' })
+          : isCur
+            ? el('span', {
+              textContent: '当前',
+              style: { fontSize: '0.72em', padding: '1px 6px', borderRadius: '6px', flexShrink: '0',
+                background: 'var(--SmartThemeQuoteColor, #c8885a)', color: 'var(--wbm-on-accent, #fff)' },
+            })
+            : chip('换上', false, () => {}, { pointerEvents: 'none' }),
       ]);
     }
 
@@ -4094,7 +4705,7 @@ const Looks = safeModule('美化', () => {
       box.append(sectionTitle(`🎨 全部美化（${list.length}）`));
       sorted.forEach((t) => box.append(lookRow(t)));
       if (!list.length) box.append(asEmpty(muted('酒馆里还没有美化，可以点右上角「＋ 导入」', { padding: '6px 2px' })));
-      box.append(muted('这里换的是「用户设置 → UI 主题」里的美化，和在那边下拉框里选是一样的。', { padding: '12px 2px 4px' }));
+      box.append(muted(ui.manage ? '点「删除」会把那套美化从酒馆里删掉。' : '这里换的是「用户设置 → UI 主题」里的美化，和在那边下拉框里选是一样的。工作台自己的外观在右上角的设置里。', { padding: '12px 2px 4px' }));
     }
 
     search.addEventListener('input', () => { ui.query = search.value; render(); });
@@ -4106,54 +4717,103 @@ const Looks = safeModule('美化', () => {
 
 
   // ==========================================================
-  //  工作台皮肤：切换、新建、导入、编辑
+  //  「外观」设置页：工作台皮肤画廊（右上角设置按钮进来）
   // ==========================================================
-  function skinBar(pane) {
-    const wrap = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: '0' } });
-    const paint = () => {
-      wrap.innerHTML = '';
-      const mode = loadTheme();
-      const chips = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', padding: '2px 0' } });
-      for (const m of allModes()) {
-        chips.append(chip(`${modeIcon(m)} ${modeName(m)}`, m === mode, () => {
-          setMode(m);
-          paint();
-        }, { fontSize: '0.85em', padding: '4px 11px' }));
-      }
-      chips.append(
-        chip('＋ 新建', false, () => showSkinEditor(pane, Skins.create({ name: '新皮肤' }).id), { fontSize: '0.85em', padding: '4px 11px' }),
-        chip('导入皮肤', false, async () => {
-          const f = await pickFile('.json,application/json');
-          if (!f) return;
-          try {
-            const s = await Skins.importSkin(f);
-            setMode('skin:' + s.id);
-            toast('success', `已导入皮肤：${s.name}`);
-          } catch (e) {
-            toast('error', '导入失败：' + errText(e));
-          }
-          paint();
-        }, { fontSize: '0.85em', padding: '4px 11px' }),
-      );
-      wrap.append(
-        el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [
-          el('span', { className: 'xfw-label', textContent: '工作台皮肤', style: { flex: '1' } }),
-          skinOf(mode) ? linkText(`${skinOf(mode).builtin ? '内置' : '编辑'}「${modeName(mode)}」›`, () => showSkinEditor(pane, mode.slice(5))) : null,
-        ]),
-        chips,
+  let settingsBack = null;
+  function modePreview(m) {
+    const prev = el('div', { className: 'xfw-skincard-img' });
+    const skin = skinOf(m);
+    const pal = skin ? Skins.palette(skin) : THEMES[m] || overlay?.__synced || {};
+    const bg = pal['--SmartThemeBlurTintColor'] || '#888';
+    const text = pal['--SmartThemeBodyColor'] || '#000';
+    const accent = pal['--SmartThemeQuoteColor'] || '#d6282f';
+    const line = pal['--SmartThemeBorderColor'] || '#999';
+    // 没有封面图的：画一个迷你版的面板
+    const mini = () => {
+      prev.style.background = bg;
+      prev.append(
+        el('div', { className: 'xfw-skincard-line', style: { width: '45%', background: accent } }),
+        el('div', { className: 'xfw-skincard-line', style: { width: '80%', background: text, opacity: '0.55' } }),
+        el('div', { className: 'xfw-skincard-line', style: { width: '62%', background: line } }),
       );
     };
-    paint();
-    return wrap;
+    if (skin) {
+      Skins.imageUrl(skin.id, 'banner').then((url) => {
+        if (url) prev.style.backgroundImage = `url("${url}")`;
+        else mini();
+      }).catch(mini);
+    } else mini();
+    return prev;
+  }
+
+  function settingsHome(pane, back) {
+    if (back) settingsBack = back;
+    pane.innerHTML = '';
+    wbHeader(pane, '外观', () => (settingsBack ? settingsBack() : showTab('now')));
+    const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '2px 0 10px' } });
+    pane.append(box);
+    const mode = loadTheme();
+    box.append(el('div', { className: 'xfw-label', textContent: '工作台外观（点一张就换上）' }));
+    box.append(el('div', { className: 'xfw-skingrid' }, allModes().map((m) => {
+      const on = m === mode;
+      return el('div', {
+        className: 'xfw-skincard' + (on ? ' on' : ''),
+        onclick: () => {
+          if (on) return;
+          setMode(m);
+          settingsHome(pane);
+        },
+      }, [
+        modePreview(m),
+        el('div', { className: 'xfw-skincard-name', textContent: `${skinOf(m) ? '' : modeIcon(m) + ' '}${modeName(m)}` }),
+        on ? el('span', { className: 'xfw-skincard-check', textContent: '✓' }) : null,
+      ]);
+    })));
+    const cur = skinOf(mode);
+    box.append(el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' } }, [
+      cur ? btn(cur.builtin ? `复制「${modeName(mode)}」来改` : `编辑「${modeName(mode)}」`, async (ev) => {
+        if (!cur.builtin) return showSkinEditor(pane, cur.id);
+        // 内置的不能直接改：复制一份（连图片）再打开编辑
+        const b = ev.currentTarget;
+        b.textContent = '复制中…';
+        try {
+          const c = await Skins.copyOf(cur);
+          toast('success', `已复制：${c.name}，改这份就行`);
+          showSkinEditor(pane, c.id);
+        } catch (e) {
+          toast('error', '复制失败：' + errText(e));
+          settingsHome(pane);
+        }
+      }, { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }) : null,
+      btn('＋ 新建皮肤', () => showSkinEditor(pane, Skins.create({ name: '新皮肤' }).id)),
+      btn('导入皮肤', async () => {
+        const f = await pickFile('.json,application/json');
+        if (!f) return;
+        try {
+          const sk = await Skins.importSkin(f);
+          setMode('skin:' + sk.id);
+          toast('success', `已导入皮肤：${sk.name}`);
+        } catch (e) {
+          toast('error', '导入失败：' + errText(e));
+        }
+        settingsHome(pane);
+      }),
+    ]));
+    box.append(muted('红白黑、夜间是自带的；跟随酒馆美化会用酒馆当前美化的颜色；樱桃兔这几套是内置皮肤，会跟着更新。自己做的皮肤只存在这台手机上。'));
+    box.append(el('div', { className: 'xfw-label', textContent: '关于', style: { paddingTop: '6px' } }));
+    box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+      el('span', { textContent: `工作台 v${Upd.version || '?'}`, style: { flex: '1', fontSize: '0.9em' } }),
+      btn('检查更新', () => onUpdateClick()),
+    ]));
   }
 
   async function showSkinEditor(pane, id) {
     const skin = Skins.get(id);
-    if (!skin) return showHome(pane);
+    if (!skin) return settingsHome(pane);
     setMode('skin:' + id); // 一边改一边看
     pane.innerHTML = '';
     if (skin.builtin) {
-      wbHeader(pane, '内置皮肤', () => showHome(pane));
+      wbHeader(pane, '内置皮肤', () => settingsHome(pane));
       const copyBtn = btn('复制一份来改', async () => {
         copyBtn.textContent = '复制中…';
         try {
@@ -4173,7 +4833,7 @@ const Looks = safeModule('美化', () => {
       ]));
       return;
     }
-    wbHeader(pane, '编辑皮肤', () => showHome(pane));
+    wbHeader(pane, '编辑皮肤', () => settingsHome(pane));
     const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '14px', padding: '2px 0 10px' } });
     pane.append(box);
     const refresh = () => {
@@ -4320,12 +4980,12 @@ const Looks = safeModule('美化', () => {
         await Skins.remove(skin.id);
         setMode('day');
         toast('info', `已删除：${skin.name}`);
-        showHome(pane);
+        settingsHome(pane);
       }, small),
     ]));
   }
 
-  return { mount, loadLooks, currentName, swatch };
+  return { mount, loadLooks, currentName, swatch, settings: (pane, back) => settingsHome(pane, back) };
 });
 
 // ==========================================================
@@ -4393,7 +5053,6 @@ async function showNow(pane) {
   pane.innerHTML = '';
   wbHeader(pane, '工作台');
   const box = el('div', { className: 'xfw-now', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '18px', padding: '4px 0 8px' } });
-  box.append(el('div', { className: 'xfw-banner' })); // 皮肤里有「首页横幅」时显示
   pane.append(box);
   const back = () => showTab('now');
   const c = ctx();
@@ -4494,6 +5153,8 @@ MODS.now = showNow;
 MODS.cards = (pane) => Cards.mount(pane);
 MODS.personas = (pane) => Personas.mount(pane);
 MODS.books = (pane) => Books.mount(pane);
+MODS.presets = (pane) => Presets.mount(pane);
+MODS.settings = (pane, back) => Looks.settings(pane, back);
 MODS.looks = (pane) => Looks.mount(pane);
 
 // ==========================================================

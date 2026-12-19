@@ -27,7 +27,8 @@
     "tab_personas": "cherry/icon-persona.webp",
     "tab_books": "cherry/icon-worldbook.webp",
     "tab_looks": "cherry/icon-theme.webp",
-    "empty": "cherry/scene-empty.webp"
+    "empty": "cherry/scene-empty.webp",
+    "tab_presets": "cherry/icon-presets.webp"
    }
   },
   {
@@ -56,7 +57,8 @@
     "tab_personas": "cherry/icon-persona.webp",
     "tab_books": "cherry/icon-worldbook.webp",
     "tab_looks": "cherry/icon-theme.webp",
-    "empty": "cherry/scene-empty.webp"
+    "empty": "cherry/scene-empty.webp",
+    "tab_presets": "cherry/icon-presets.webp"
    }
   },
   {
@@ -85,7 +87,8 @@
     "tab_personas": "cherry/icon-persona.webp",
     "tab_books": "cherry/icon-worldbook.webp",
     "tab_looks": "cherry/icon-theme.webp",
-    "empty": "cherry/scene-empty.webp"
+    "empty": "cherry/scene-empty.webp",
+    "tab_presets": "cherry/icon-presets.webp"
    }
   }
  ]
