@@ -80,6 +80,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.2.0': '角色卡页右上角能直接「＋ 导入」，导完新卡排在最上面；「美化」页新增工作台皮肤：颜色、背景图、首页横幅、标题小图、页签图标都能自己换，☀ 按钮也能切到皮肤',
   '1.1.0': '右上角 🔄 一键更新，更新完自动刷新；角色卡能按「最近添加」排，同一天加的卡分在一段；新增「美化」页签，在工作台里就能换美化、导入美化',
 };
 
@@ -215,14 +216,14 @@ const THEMES = {
   },
 };
 const THEME_VARS = ['--SmartThemeBlurTintColor', '--SmartThemeBodyColor', '--SmartThemeBorderColor',
-  '--SmartThemeQuoteColor', '--SmartThemeBlurStrength', '--wbm-on-accent', '--wbm-btn', '--wbm-input', '--xfw-soft'];
+  '--SmartThemeQuoteColor', '--SmartThemeBlurStrength', '--wbm-on-accent', '--wbm-btn', '--wbm-input', '--xfw-soft',
+  '--xfw-veil', '--xfw-radius'];
 const THEME_ICON = { sync: '★', day: '☀︎', night: '☾' };
 const THEME_NAME = { sync: '跟随酒馆美化', day: '红白黑', night: '夜间模式' };
-const THEME_NEXT = { day: 'night', night: 'sync', sync: 'day' };
 const SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif';
 
 // 日间 / 夜间时盖过美化主题给按钮、输入框加的样式（用 id 提高优先级，美化主题里带 id 的规则也压得住）
-const FIXED = ['day', 'night'].map((m) => `#xfw-root[data-wbm-theme="${m}"]`);
+const FIXED = ['day', 'night', 'skin'].map((m) => `#xfw-root[data-wbm-theme="${m}"]`);
 const sel = (tail) => FIXED.map((r) => `${r} ${tail}`).join(', ');
 const THEME_CSS = `
 ${sel('.menu_button')} { background: var(--wbm-btn) !important; color: var(--SmartThemeBodyColor) !important;
@@ -262,14 +263,366 @@ ${sel('*')} { text-shadow: none !important; }
   background: var(--SmartThemeQuoteColor, #d6282f); border: 2px solid var(--SmartThemeBlurTintColor, #fff); box-sizing: border-box; }
 .wbm-root .xfw-day { font-size: 0.78em; opacity: 0.6; padding: 12px 2px 4px; font-weight: bold; display: flex; gap: 6px; align-items: baseline; }
 .wbm-root .xfw-day b { color: var(--SmartThemeQuoteColor, #d6282f); }
+/* 皮肤：圆角、线条、图片素材 */
+#xfw-root[data-wbm-theme="skin"] .wbm-card { border: 1.5px solid var(--SmartThemeBorderColor) !important; border-radius: calc(var(--xfw-radius) + 6px) !important; }
+${sel('.menu_button')}, ${sel('.text_pole')} { border-radius: var(--xfw-radius, 8px) !important; }
+#xfw-root[data-wbm-theme="skin"] .menu_button, #xfw-root[data-wbm-theme="skin"] .text_pole { border-width: 1.5px !important; }
+#xfw-root[data-wbm-theme="skin"] .xfw-boxrow { border-width: 1.5px; border-radius: calc(var(--xfw-radius) + 2px); }
+#xfw-root[data-skin-imgs~="bg"] .wbm-card { background: linear-gradient(var(--xfw-veil), var(--xfw-veil)), var(--xfw-img-bg) center / cover no-repeat, var(--SmartThemeBlurTintColor) !important; }
+.wbm-root .xfw-titleimg { display: none; width: 1.8em; height: 1.8em; flex-shrink: 0; background: center / contain no-repeat; }
+#xfw-root[data-skin-imgs~="title"] .xfw-titleimg { display: block; background-image: var(--xfw-img-title); }
+.wbm-root .xfw-banner { display: none; }
+#xfw-root[data-skin-imgs~="banner"] .xfw-banner { display: block; width: 100%; aspect-ratio: 5 / 2; max-height: 150px; flex-shrink: 0;
+  background: var(--xfw-img-banner) center / contain no-repeat; }
+.wbm-root .xfw-tabimg { display: none; width: 1.95em; height: 1.95em; background: center / contain no-repeat; }
+#xfw-root[data-skin-imgs~="tab_now"] .xfw-tab[data-k="now"] i { display: none; }
+#xfw-root[data-skin-imgs~="tab_now"] .xfw-tab[data-k="now"] .xfw-tabimg { display: block; background-image: var(--xfw-img-tab_now); }
+#xfw-root[data-skin-imgs~="tab_cards"] .xfw-tab[data-k="cards"] i { display: none; }
+#xfw-root[data-skin-imgs~="tab_cards"] .xfw-tab[data-k="cards"] .xfw-tabimg { display: block; background-image: var(--xfw-img-tab_cards); }
+#xfw-root[data-skin-imgs~="tab_personas"] .xfw-tab[data-k="personas"] i { display: none; }
+#xfw-root[data-skin-imgs~="tab_personas"] .xfw-tab[data-k="personas"] .xfw-tabimg { display: block; background-image: var(--xfw-img-tab_personas); }
+#xfw-root[data-skin-imgs~="tab_books"] .xfw-tab[data-k="books"] i { display: none; }
+#xfw-root[data-skin-imgs~="tab_books"] .xfw-tab[data-k="books"] .xfw-tabimg { display: block; background-image: var(--xfw-img-tab_books); }
+#xfw-root[data-skin-imgs~="tab_looks"] .xfw-tab[data-k="looks"] i { display: none; }
+#xfw-root[data-skin-imgs~="tab_looks"] .xfw-tab[data-k="looks"] .xfw-tabimg { display: block; background-image: var(--xfw-img-tab_looks); }
+.wbm-root .xfw-skinthumb { width: 52px; height: 52px; flex-shrink: 0; border-radius: 10px; box-sizing: border-box;
+  border: 1.5px dashed var(--SmartThemeBorderColor, #888); background: center / contain no-repeat; display: flex;
+  align-items: center; justify-content: center; font-size: 0.72em; opacity: 0.9; }
+.wbm-root .xfw-skinthumb.has { border-style: solid; }
+.wbm-root .xfw-colors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.wbm-root .xfw-colors label { display: flex; align-items: center; gap: 8px; font-size: 0.88em; cursor: pointer; }
+.wbm-root .xfw-colors input[type=color] { width: 34px; height: 28px; padding: 0; border: 1.5px solid var(--SmartThemeBorderColor, #888);
+  border-radius: 8px; background: none; flex-shrink: 0; cursor: pointer; }
 `;
 function loadTheme() {
   try {
     const t = P.localStorage.getItem(THEME_KEY);
-    return t in THEME_NEXT ? t : 'day';
+    return BASE_MODES.includes(t) || skinOf(t) ? t : 'day';
   } catch (e) {
     return 'day';
   }
+}
+
+// ==========================================================
+//  皮肤：自己做的工作台外观（颜色 + 图片素材）
+//  · 颜色、名字存在本机（localStorage），图片存在本机浏览器的 IndexedDB
+//  · 能导出成一个 .json 文件，换手机时导进去就行
+// ==========================================================
+const IDB = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = P.indexedDB.open('xfw_workbench', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('images');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => {
+      dbp = null;
+      rej(r.error || new Error('打不开本机图片库'));
+    };
+  }));
+  const run = async (mode, fn) => {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const t = db.transaction('images', mode);
+      const req = fn(t.objectStore('images'));
+      t.oncomplete = () => res(req ? req.result : undefined);
+      t.onerror = () => rej(t.error || new Error('本机图片库读写失败'));
+      t.onabort = () => rej(t.error || new Error('本机图片库读写失败（空间不够？）'));
+    });
+  };
+  return {
+    get: (k) => run('readonly', (s) => s.get(k)),
+    set: (k, v) => run('readwrite', (s) => s.put(v, k)),
+    del: (k) => run('readwrite', (s) => s.delete(k)),
+  };
+})();
+
+function pickFile(accept) {
+  return new Promise((resolve) => {
+    const input = doc.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.style.display = 'none';
+    input.addEventListener('change', () => {
+      const f = input.files && input.files[0];
+      input.remove();
+      resolve(f || null);
+    }, { once: true });
+    doc.body.append(input);
+    input.click();
+  });
+}
+function blobToDataUrl(blob) {
+  return new Promise((res, rej) => {
+    const r = new P.FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+function downloadText(text, filename) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = el('a', { href: url, download: filename, style: { display: 'none' } });
+  doc.body.append(a);
+  a.click();
+  setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, 2000);
+}
+
+const Skins = (() => {
+  const META_KEY = 'xfw_skins';
+  // [位置, 名字, 说明, 最大宽, 最大高, 存成什么格式]
+  const SLOTS = [
+    ['bg', '背景图', '铺满整个面板，竖图最合适；太花的话把「背景淡化」调高', 1000, 1500, 'image/jpeg'],
+    ['banner', '首页横幅', '「当前」页最上面的一张宽图（大约 5:2），透明底更好看', 900, 360, 'image/png'],
+    ['title', '标题小图', '每一页标题左边的小图，方图、透明底', 160, 160, 'image/png'],
+    ['tab_now', '页签 · 当前', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
+    ['tab_cards', '页签 · 角色卡', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
+    ['tab_personas', '页签 · 人设', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
+    ['tab_books', '页签 · 世界书', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
+    ['tab_looks', '页签 · 美化', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
+  ];
+  const COLORS = [
+    ['bg', '底色'], ['text', '文字'], ['line', '线条 / 边框'], ['accent', '强调色'],
+    ['onAccent', '强调色上的字'], ['button', '按钮底'], ['soft', '卡片浅底'], ['input', '输入框底'],
+  ];
+  // 线条风的底子：奶白底、黑线条、腮红粉点缀，素材到了往里放就行
+  const PUPPY = {
+    name: '线条小狗',
+    colors: { bg: '#fffdf7', text: '#2b2b2b', line: '#2b2b2b', accent: '#e47c90', onAccent: '#2b2b2b', button: '#ffffff', soft: '#fff6ea', input: '#ffffff' },
+    veil: 0.8, radius: 14, font: '', css: '',
+  };
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+
+  let meta = null;
+  function list() {
+    if (!meta) {
+      meta = lsGet(META_KEY, null);
+      if (!Array.isArray(meta)) {
+        meta = [{ ...clone(PUPPY), id: newId() }]; // 第一次用：先放好一套「线条小狗」的底子
+        lsSet(META_KEY, meta);
+      }
+    }
+    return meta;
+  }
+  const get = (id) => list().find((s) => s.id === id) || null;
+  const persist = () => lsSet(META_KEY, list());
+  function save(skin) {
+    const l = list();
+    const i = l.findIndex((s) => s.id === skin.id);
+    if (i >= 0) l[i] = skin;
+    else l.push(skin);
+    persist();
+  }
+  function uniqueName(name) {
+    const names = new Set(list().map((s) => s.name));
+    if (!names.has(name)) return name;
+    for (let i = 2; ; i++) if (!names.has(`${name} ${i}`)) return `${name} ${i}`;
+  }
+  function create(base = {}) {
+    const skin = {
+      ...clone(PUPPY), ...clone(base), id: newId(),
+      colors: { ...PUPPY.colors, ...(base.colors || {}) },
+    };
+    skin.name = uniqueName(String(base.name || '新皮肤').trim() || '新皮肤');
+    save(skin);
+    return skin;
+  }
+  async function remove(id) {
+    meta = list().filter((s) => s.id !== id);
+    persist();
+    for (const [k] of SLOTS) {
+      dropUrl(id, k);
+      try {
+        await IDB.del(`${id}:${k}`);
+      } catch (e) { /* 删不掉的图片不影响 */ }
+    }
+  }
+
+  // ---------- 颜色 ----------
+  function rgbOf(color) {
+    const s = String(color || '').trim();
+    const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(s);
+    if (m) return [+m[1], +m[2], +m[3]];
+    const h = /^#([0-9a-f]{3,8})$/i.exec(s);
+    if (!h) return null;
+    let x = h[1];
+    if (x.length <= 4) x = x.split('').map((ch) => ch + ch).join('');
+    return [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2, 4), 16), parseInt(x.slice(4, 6), 16)];
+  }
+  const rgba = (color, a) => {
+    const c = rgbOf(color);
+    return c ? `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})` : color;
+  };
+  const isLight = (color) => {
+    const c = rgbOf(color);
+    return c ? 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 150 : true;
+  };
+  const toHex = (color, fallback = '#000000') => {
+    const c = rgbOf(color);
+    return c ? '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('') : fallback;
+  };
+  function palette(skin) {
+    const c = { ...PUPPY.colors, ...(skin.colors || {}) };
+    const veil = Math.min(1, Math.max(0, Number(skin.veil ?? 0.8)));
+    return {
+      '--SmartThemeBlurTintColor': c.bg, '--SmartThemeBodyColor': c.text, '--SmartThemeBorderColor': c.line,
+      '--SmartThemeQuoteColor': c.accent, '--wbm-on-accent': c.onAccent, '--wbm-btn': c.button, '--wbm-input': c.input,
+      '--xfw-soft': rgba(c.soft, 0.9), '--xfw-veil': rgba(c.bg, veil), '--xfw-radius': `${Number(skin.radius ?? 14)}px`,
+    };
+  }
+
+  // ---------- 图片 ----------
+  const urls = new Map(); // 「皮肤:位置」→ 图片地址
+  function dropUrl(id, slot) {
+    const k = `${id}:${slot}`;
+    if (urls.has(k)) URL.revokeObjectURL(urls.get(k));
+    urls.delete(k);
+  }
+  async function readBlob(id, slot) {
+    const rec = await IDB.get(`${id}:${slot}`);
+    return rec && rec.buf ? new Blob([rec.buf], { type: rec.type || 'image/png' }) : null;
+  }
+  async function imageUrl(id, slot) {
+    const k = `${id}:${slot}`;
+    if (urls.has(k)) return urls.get(k);
+    const blob = await readBlob(id, slot);
+    if (!blob) return null;
+    const url = URL.createObjectURL(blob);
+    urls.set(k, url);
+    return url;
+  }
+  // 素材图一般很大：按位置缩到合适的尺寸再存，又快又省地方
+  async function shrink(file, maxW, maxH, type, fill) {
+    const src = URL.createObjectURL(file);
+    try {
+      const im = await new Promise((res, rej) => {
+        const i = new P.Image();
+        i.onload = () => res(i);
+        i.onerror = () => rej(new Error('这张图读不出来'));
+        i.src = src;
+      });
+      const scale = Math.min(1, maxW / im.naturalWidth, maxH / im.naturalHeight);
+      const w = Math.max(1, Math.round(im.naturalWidth * scale));
+      const h = Math.max(1, Math.round(im.naturalHeight * scale));
+      const cv = doc.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      const g = cv.getContext('2d');
+      if (fill) {
+        g.fillStyle = fill; // 存成 jpg 时没有透明，先垫底色
+        g.fillRect(0, 0, w, h);
+      }
+      g.drawImage(im, 0, 0, w, h);
+      return await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('图片处理失败'))), type, 0.88));
+    } finally {
+      URL.revokeObjectURL(src);
+    }
+  }
+  async function putBlob(id, slot, blob) {
+    await IDB.set(`${id}:${slot}`, { type: blob.type, buf: await blob.arrayBuffer() });
+    dropUrl(id, slot);
+  }
+  async function setImage(skin, slot, file) {
+    const def = SLOTS.find((s) => s[0] === slot);
+    if (!def) throw new Error('没有这个位置');
+    const [, , , w, h, type] = def;
+    const blob = await shrink(file, w, h, type, type === 'image/jpeg' ? (skin.colors?.bg || '#ffffff') : null);
+    await putBlob(skin.id, slot, blob);
+  }
+  async function clearImage(skin, slot) {
+    await IDB.del(`${skin.id}:${slot}`);
+    dropUrl(skin.id, slot);
+  }
+
+  // ---------- 贴到面板上 ----------
+  let seq = 0;
+  async function paint(skin) {
+    const root = overlay;
+    if (!root) return;
+    const my = ++seq;
+    let st = root.querySelector('style.xfw-skin-css');
+    if (!st) {
+      st = el('style', { className: 'xfw-skin-css' });
+      root.append(st);
+    }
+    st.textContent = skin?.css || '';
+    if (!skin) {
+      delete root.dataset.skinImgs;
+      for (const [k] of SLOTS) root.style.removeProperty('--xfw-img-' + k);
+      return;
+    }
+    const have = [];
+    for (const [k] of SLOTS) {
+      let url = null;
+      try {
+        url = await imageUrl(skin.id, k);
+      } catch (e) { /* 读不到就当没有 */ }
+      if (my !== seq || root !== overlay) return; // 中途又换了皮肤
+      if (url) {
+        root.style.setProperty('--xfw-img-' + k, `url("${url}")`);
+        have.push(k);
+      } else root.style.removeProperty('--xfw-img-' + k);
+    }
+    root.dataset.skinImgs = have.join(' ');
+  }
+
+  // ---------- 导出 / 导入 ----------
+  async function exportSkin(skin) {
+    const images = {};
+    for (const [k] of SLOTS) {
+      const blob = await readBlob(skin.id, k).catch(() => null);
+      if (blob) images[k] = await blobToDataUrl(blob);
+    }
+    const data = {
+      type: 'xfw-skin', version: 1, name: skin.name, colors: skin.colors, veil: skin.veil, radius: skin.radius,
+      font: skin.font || '', css: skin.css || '', images,
+    };
+    const safe = String(skin.name || '皮肤').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || '皮肤';
+    downloadText(JSON.stringify(data), `工作台皮肤-${safe}.json`);
+  }
+  async function importSkin(file) {
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch (e) {
+      throw new Error('读不懂这个文件');
+    }
+    if (!data || data.type !== 'xfw-skin' || typeof data.colors !== 'object') throw new Error('这不是工作台皮肤文件');
+    const skin = create({
+      name: data.name, colors: data.colors, veil: data.veil, radius: data.radius,
+      font: typeof data.font === 'string' ? data.font : '', css: typeof data.css === 'string' ? data.css : '',
+    });
+    for (const [k] of SLOTS) {
+      const src = data.images?.[k];
+      if (typeof src !== 'string' || !/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(src)) continue;
+      const blob = await (await P.fetch(src)).blob();
+      await putBlob(skin.id, k, blob);
+    }
+    return skin;
+  }
+
+  return { SLOTS, COLORS, list, get, save, create, remove, palette, isLight, toHex, imageUrl, setImage, clearImage, paint, exportSkin, importSkin };
+})();
+
+// 能切换的配色：三种自带的 + 自己做的皮肤（skin:编号）
+const BASE_MODES = ['day', 'night', 'sync'];
+const skinOf = (mode) => (String(mode || '').startsWith('skin:') ? Skins.get(String(mode).slice(5)) : null);
+const allModes = () => [...BASE_MODES, ...Skins.list().map((s) => 'skin:' + s.id)];
+const modeIcon = (mode) => (skinOf(mode) ? '✿' : THEME_ICON[mode] || THEME_ICON.day);
+const modeName = (mode) => skinOf(mode)?.name || THEME_NAME[mode] || THEME_NAME.day;
+function nextMode(mode) {
+  const l = allModes();
+  return l[(l.indexOf(mode) + 1) % l.length];
+}
+function setMode(mode) {
+  try {
+    P.localStorage.setItem(THEME_KEY, mode);
+  } catch (e) { /* 存不了也照样切换 */ }
+  applyTheme(mode);
+  paintThemeButtons();
 }
 
 // ---------- 小工具（「当前」页和外壳用；三个页签各有自己的一份，和原来一样） ----------
@@ -325,17 +678,19 @@ function closePanel() {
 }
 function applyTheme(mode) {
   if (!overlay) return;
-  const pal = THEMES[mode] || overlay.__synced;
+  const skin = skinOf(mode);
+  const pal = skin ? Skins.palette(skin) : THEMES[mode] || overlay.__synced;
   for (const v of THEME_VARS) {
     if (pal[v]) overlay.style.setProperty(v, pal[v]);
     else overlay.style.removeProperty(v);
   }
-  overlay.dataset.wbmTheme = mode;
-  overlay.style.colorScheme = mode === 'day' ? 'light' : mode === 'night' ? 'dark' : '';
-  // 红白黑 / 夜间用清爽的黑体；跟随美化时用美化自己的字体
-  const font = THEMES[mode] ? SANS : overlay.__font;
+  overlay.dataset.wbmTheme = skin ? 'skin' : mode;
+  overlay.style.colorScheme = skin ? (Skins.isLight(skin.colors?.bg) ? 'light' : 'dark') : mode === 'day' ? 'light' : mode === 'night' ? 'dark' : '';
+  // 红白黑 / 夜间 / 皮肤用清爽的黑体（皮肤可以自己指定字体）；跟随美化时用美化自己的字体
+  const font = skin ? skin.font || SANS : THEMES[mode] ? SANS : overlay.__font;
   overlay.style.fontFamily = font;
   overlay.style.setProperty('--mainFontFamily', font);
+  Skins.paint(skin);
 }
 // 「★ 跟随酒馆美化」用的颜色：从酒馆页面上读当前美化的颜色和字体
 function readSynced() {
@@ -409,22 +764,18 @@ function buildShell() {
 function paintThemeButtons() {
   const mode = loadTheme();
   overlay?.querySelectorAll('.xfw-theme').forEach((b) => {
-    b.textContent = THEME_ICON[mode];
-    b.title = `${THEME_NAME[mode]}（点击切换：☀ 红白黑 → ☾ 夜间 → ★ 跟随酒馆美化）`;
+    b.textContent = modeIcon(mode);
+    b.title = `${modeName(mode)}（点击切换：☀ 红白黑 → ☾ 夜间 → ★ 跟随酒馆美化 → ✿ 自己的皮肤）`;
   });
 }
 function themeButton() {
   const b = btn('', () => {
-    const mode = THEME_NEXT[loadTheme()];
-    try {
-      P.localStorage.setItem(THEME_KEY, mode);
-    } catch (e) { /* 存不了也照样切换 */ }
-    applyTheme(mode);
-    paintThemeButtons();
-    toast('info', '已切换：' + THEME_NAME[mode]);
+    const mode = nextMode(loadTheme());
+    setMode(mode);
+    toast('info', '已切换：' + modeName(mode));
   }, { padding: '4px 8px', minWidth: '34px', boxSizing: 'border-box', textAlign: 'center' });
   b.classList.add('xfw-theme');
-  b.textContent = THEME_ICON[loadTheme()];
+  b.textContent = modeIcon(loadTheme());
   return b;
 }
 // 每一页顶上的一行：‹ 返回 / 标题 / 页面自己的按钮 / ☀ / ✕
@@ -432,6 +783,7 @@ function wbHeader(container, titleText, backFn, extra) {
   container.append(
     el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexShrink: '0' } }, [
       backFn ? btn('‹ 返回', backFn, { padding: '4px 10px' }) : null,
+      el('span', { className: 'xfw-titleimg' }),
       el('b', {
         textContent: titleText,
         style: { fontSize: '1.1em', flex: '1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
@@ -517,7 +869,8 @@ function buildWorkbench() {
         if (Hub.active === key) showTab(key, { fresh: true });
         else showTab(key);
       },
-    }, [el('i', { className: 'fa-solid ' + icon }), el('span', { textContent: label })]);
+    }, [el('i', { className: 'fa-solid ' + icon }), el('span', { className: 'xfw-tabimg' }), el('span', { textContent: label })]);
+    tab.dataset.k = key;
     bar.append(tab);
     Hub.tabs[key] = tab;
   }
@@ -1115,8 +1468,11 @@ const Cards = safeModule('角色卡', () => {
       const q = ui.query.trim().toLowerCase();
       const list = all.filter((c) => matchFilter(c) && matchQuery(c, q)).sort(sorters[ui.sort] || sorters.recent);
       info.innerHTML = '';
+      // 导入角色卡（png / json / charx…，可以一次选好几张），和酒馆角色卡页的导入是同一个
+      const imp = chip('＋ 导入角色卡', false, () => importCards(card), { fontWeight: 'bold', borderColor: 'var(--SmartThemeQuoteColor, #d6282f)', color: 'var(--SmartThemeQuoteColor, #d6282f)', opacity: '1' });
       info.append(
         el('span', { textContent: `${list.length} 张`, style: { flex: '1' } }),
+        imp,
         chip(SORTS[ui.sort], false, () => {
           ui.sort = SORT_NEXT[ui.sort] || 'recent';
           lsSet(SORT_KEY, ui.sort);
@@ -1186,6 +1542,39 @@ const Cards = safeModule('角色卡', () => {
     renderChips();
     render();
     box.scrollTop = ui.scroll;
+  }
+
+  // 导入角色卡：用酒馆自己的导入入口，导完切到「按最近添加」，刚导入的那批排在最上面
+  function importCards(card) {
+    const input = doc.getElementById('character_import_file');
+    if (!input) return toast('warning', '找不到酒馆的角色卡导入入口，请在酒馆的角色卡页导入');
+    const before = new Set(chars().map((c) => c && c.avatar));
+    input.addEventListener('change', () => {
+      const total = input.files ? input.files.length : 0;
+      if (!total) return;
+      toast('info', `正在导入 ${total} 个文件…`);
+      let last = -1;
+      let still = 0;
+      let ticks = 0;
+      const timer = setInterval(() => {
+        ticks++;
+        const added = chars().filter((c) => c && c.avatar && !before.has(c.avatar));
+        still = added.length === last ? still + 1 : 0;
+        last = added.length;
+        const done = (added.length >= total && still >= 2) || (added.length > 0 && still >= 8) || (!added.length && ticks >= 40) || ticks >= 240;
+        if (!done) return;
+        clearInterval(timer);
+        if (!added.length) return toast('warning', '没有导入新卡（文件不对，或者被酒馆拦下了）');
+        ui.sort = 'added';
+        lsSet(SORT_KEY, 'added');
+        ui.filter = 'all';
+        ui.query = '';
+        ui.scroll = 0;
+        toast('success', `导入了 ${added.length} 张卡，已按最近添加排好`);
+        if (card.isConnected && Hub.active === 'cards') showHome(card);
+      }, 500);
+    }, { once: true });
+    input.click();
   }
 
   // ==========================================================
@@ -3560,7 +3949,7 @@ const Looks = safeModule('美化', () => {
       className: 'text_pole', type: 'search', placeholder: '搜索美化…', value: ui.query,
       style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
     });
-    pane.append(curBox, search, box);
+    pane.append(skinBar(pane), el('div', { className: 'xfw-label', textContent: '酒馆美化', style: { paddingTop: '4px' } }), curBox, search, box);
     box.append(muted('读取中…', { padding: '6px 2px' }));
     const list = await loadLooks(force);
     if (!pane.isConnected) return;
@@ -3643,6 +4032,206 @@ const Looks = safeModule('美化', () => {
     box.scrollTop = ui.scroll;
   }
 
+
+  // ==========================================================
+  //  工作台皮肤：切换、新建、导入、编辑
+  // ==========================================================
+  function skinBar(pane) {
+    const wrap = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: '0' } });
+    const paint = () => {
+      wrap.innerHTML = '';
+      const mode = loadTheme();
+      const chips = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', padding: '2px 0' } });
+      for (const m of allModes()) {
+        chips.append(chip(`${modeIcon(m)} ${modeName(m)}`, m === mode, () => {
+          setMode(m);
+          paint();
+        }, { fontSize: '0.85em', padding: '4px 11px' }));
+      }
+      chips.append(
+        chip('＋ 新建', false, () => showSkinEditor(pane, Skins.create({ name: '新皮肤' }).id), { fontSize: '0.85em', padding: '4px 11px' }),
+        chip('导入皮肤', false, async () => {
+          const f = await pickFile('.json,application/json');
+          if (!f) return;
+          try {
+            const s = await Skins.importSkin(f);
+            setMode('skin:' + s.id);
+            toast('success', `已导入皮肤：${s.name}`);
+          } catch (e) {
+            toast('error', '导入失败：' + errText(e));
+          }
+          paint();
+        }, { fontSize: '0.85em', padding: '4px 11px' }),
+      );
+      wrap.append(
+        el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [
+          el('span', { className: 'xfw-label', textContent: '工作台皮肤', style: { flex: '1' } }),
+          skinOf(mode) ? linkText(`编辑「${modeName(mode)}」›`, () => showSkinEditor(pane, mode.slice(5))) : null,
+        ]),
+        chips,
+      );
+    };
+    paint();
+    return wrap;
+  }
+
+  async function showSkinEditor(pane, id) {
+    const skin = Skins.get(id);
+    if (!skin) return showHome(pane);
+    setMode('skin:' + id); // 一边改一边看
+    pane.innerHTML = '';
+    wbHeader(pane, '编辑皮肤', () => showHome(pane));
+    const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '14px', padding: '2px 0 10px' } });
+    pane.append(box);
+    const refresh = () => {
+      Skins.save(skin);
+      applyTheme(loadTheme());
+      paintThemeButtons();
+    };
+    const field = (label, ...children) =>
+      el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [
+        el('span', { textContent: label, style: { fontSize: '0.85em', opacity: '0.75', fontWeight: 'bold' } }),
+        ...children,
+      ]);
+    const small = { padding: '4px 10px', fontSize: '0.85em', textAlign: 'center' };
+
+    box.append(muted('改的时候面板会马上跟着变。图片只存在这台手机的浏览器里；换手机或者怕丢，就用最下面的「导出皮肤文件」备份一份。'));
+
+    // 名字
+    const name = el('input', { className: 'text_pole', value: skin.name, style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
+    name.addEventListener('change', () => {
+      const v = name.value.trim();
+      if (!v) {
+        name.value = skin.name;
+        return;
+      }
+      skin.name = v;
+      refresh();
+    });
+    box.append(field('名字', name));
+
+    // 颜色
+    skin.colors = skin.colors || {};
+    box.append(field('颜色', el('div', { className: 'xfw-colors' }, Skins.COLORS.map(([k, label]) => {
+      const inp = el('input', { type: 'color', value: Skins.toHex(skin.colors[k], '#ffffff') });
+      inp.addEventListener('input', () => {
+        skin.colors[k] = inp.value;
+        refresh();
+      });
+      return el('label', {}, [inp, el('span', { textContent: label })]);
+    }))));
+
+    // 浓淡、圆角
+    const range = (label, min, max, value, unit, onInput) => {
+      const out = el('span', { textContent: value + unit, style: { width: '3.2em', textAlign: 'right', fontSize: '0.85em', flexShrink: '0' } });
+      const r = el('input', { type: 'range', min: String(min), max: String(max), value: String(value), style: { flex: '1', minWidth: '0', accentColor: 'var(--SmartThemeQuoteColor)' } });
+      r.addEventListener('input', () => {
+        out.textContent = r.value + unit;
+        onInput(Number(r.value));
+      });
+      return el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, [
+        el('span', { textContent: label, style: { fontSize: '0.88em', width: '6.5em', flexShrink: '0' } }), r, out,
+      ]);
+    };
+    box.append(field('细节',
+      range('背景淡化', 0, 100, Math.round((skin.veil ?? 0.8) * 100), '%', (v) => {
+        skin.veil = v / 100;
+        refresh();
+      }),
+      range('圆角', 0, 24, Number(skin.radius ?? 14), 'px', (v) => {
+        skin.radius = v;
+        refresh();
+      }),
+    ));
+
+    // 图片素材
+    const slotRow = ([k, label, hint]) => {
+      const thumb = el('div', { className: 'xfw-skinthumb', textContent: '空' });
+      const paintThumb = async () => {
+        let url = null;
+        try {
+          url = await Skins.imageUrl(skin.id, k);
+        } catch (e) { /* 当没有 */ }
+        thumb.classList.toggle('has', !!url);
+        thumb.style.backgroundImage = url ? `url("${url}")` : '';
+        thumb.textContent = url ? '' : '空';
+        clear.style.display = url ? '' : 'none';
+      };
+      const up = btn('上传', async () => {
+        const f = await pickFile('image/*');
+        if (!f) return;
+        up.textContent = '处理中…';
+        try {
+          await Skins.setImage(skin, k, f);
+          toast('success', `${label} 已换上`);
+        } catch (e) {
+          toast('error', '上传失败：' + errText(e));
+        }
+        up.textContent = '上传';
+        await paintThumb();
+        applyTheme(loadTheme());
+      }, small);
+      const clear = btn('清除', async () => {
+        try {
+          await Skins.clearImage(skin, k);
+        } catch (e) {
+          toast('error', errText(e));
+        }
+        await paintThumb();
+        applyTheme(loadTheme());
+      }, small);
+      paintThumb();
+      return el('div', {
+        style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 0', borderBottom: '1px solid var(--SmartThemeBorderColor, #444)' },
+      }, [
+        thumb,
+        el('div', { style: { flex: '1', minWidth: '0' } }, [
+          el('div', { textContent: label, style: { fontWeight: 'bold', fontSize: '0.92em' } }),
+          muted(hint, { lineHeight: '1.45' }),
+        ]),
+        el('div', { style: { display: 'flex', flexDirection: 'column', gap: '5px', flexShrink: '0' } }, [up, clear]),
+      ]);
+    };
+    box.append(field('图片素材', ...Skins.SLOTS.map(slotRow)));
+
+    // 自定义 CSS（以后需要更细的调整时用）
+    const css = el('textarea', {
+      className: 'text_pole', rows: 6, placeholder: '#xfw-root .xfw-tab { … }',
+      style: { width: '100%', margin: '0', boxSizing: 'border-box', resize: 'vertical', fontFamily: 'monospace', fontSize: '0.85em' },
+    });
+    css.value = skin.css || '';
+    box.append(el('details', {}, [
+      el('summary', { textContent: '高级：自定义 CSS（不用管也行）', style: { fontSize: '0.85em', opacity: '0.75', cursor: 'pointer', padding: '2px 0' } }),
+      el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' } }, [
+        css,
+        btn('保存 CSS', () => {
+          skin.css = css.value;
+          refresh();
+          toast('success', 'CSS 已保存');
+        }, { ...small, alignSelf: 'flex-end' }),
+      ]),
+    ]));
+
+    // 导出 / 删除
+    box.append(el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', paddingTop: '4px' } }, [
+      btn('导出皮肤文件', async () => {
+        try {
+          await Skins.exportSkin(skin);
+          toast('success', '已导出，换手机时在「导入皮肤」里选这个文件');
+        } catch (e) {
+          toast('error', '导出失败：' + errText(e));
+        }
+      }, small),
+      btn('删除这个皮肤', async () => {
+        if (!P.confirm(`删除皮肤「${skin.name}」？放进去的图片也会一起删掉（导出过的文件不受影响）。`)) return;
+        await Skins.remove(skin.id);
+        setMode('day');
+        toast('info', `已删除：${skin.name}`);
+        showHome(pane);
+      }, small),
+    ]));
+  }
+
   return { mount, loadLooks, currentName, swatch };
 });
 
@@ -3707,6 +4296,7 @@ async function showNow(pane) {
   pane.innerHTML = '';
   wbHeader(pane, '工作台');
   const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '18px', padding: '4px 0 8px' } });
+  box.append(el('div', { className: 'xfw-banner' })); // 皮肤里有「首页横幅」时显示
   pane.append(box);
   const back = () => showTab('now');
   const c = ctx();
