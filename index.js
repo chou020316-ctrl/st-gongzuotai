@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.5.2': '「预设」页点条目名字就能看详情：内容、角色、位置、深度都能直接改；占位条目会告诉你它是干什么的',
   '1.5.1': '修好 TT 酒馆里「预设」页读不到预设的问题；TT 里卡片档案改世界书、人设这些也改走酒馆自己的接口，更稳',
   '1.5.0': '新增「预设」页签：切换预设、按柏宝箱分组开关条目、开关方案、删除预设；角色卡（连聊天记录和没人用的主世界书）、人设、美化都能在工作台里删；右上角改成「外观」设置，皮肤用海报当预览图挑，「当前」页不再放大横幅',
   '1.4.0': '樱桃兔三套皮肤（野餐手帐、草莓甜品屋、星夜书房）直接内置了：在「美化」页或者右上角切换就能用，不用再导入，以后也会跟着一起更新',
@@ -4206,6 +4207,136 @@ const Presets = safeModule('预设', () => {
     c.saveSettingsDebounced?.();
   }
 
+  // ---------- 条目详情 ----------
+  const ROLE_OPTIONS = [['system', '⚙ 系统'], ['user', '👤 用户'], ['assistant', '🤖 AI']];
+  const POS_OPTIONS = [['0', '相对位置'], ['1', '聊天中 @深度']];
+  const TRIGGER_NAMES = { normal: '普通', continue: '继续', impersonate: '代入', swipe: '滑动', regenerate: '重新生成', quiet: '后台' };
+  function showPromptDetail(dpage, pm, pr, ent, back, onSaved) {
+    let dirty = 0;
+    wbHeader(dpage, '条目详情', () => {
+      if (dirty && !P.confirm('有修改还没保存，直接返回吗？')) return;
+      back();
+    });
+    const form = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '10px', padding: '2px' } });
+    dpage.append(form);
+    const field = (label, control, hint) => el('label', { style: { display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '0' } }, [
+      el('span', { textContent: label, style: { fontSize: '0.82em', opacity: '0.75' } }),
+      control,
+      hint ? el('span', { textContent: hint, style: { fontSize: '0.75em', opacity: '0.55' } }) : null,
+    ]);
+    const input = (v, extra = {}) => el('input', { className: 'text_pole', value: v, ...extra, style: { margin: '0', width: '100%', boxSizing: 'border-box', minWidth: '0' } });
+    const select = (opts, v) => {
+      const sl = el('select', { className: 'text_pole', style: { margin: '0', width: '100%', minWidth: '0' } });
+      for (const [val, t] of opts.some(([x]) => x === v) ? opts : [...opts, [v, v]]) sl.append(el('option', { value: val, textContent: t }));
+      sl.value = v;
+      return sl;
+    };
+    const tags = [];
+    if (pr.marker) tags.push('占位条目');
+    if (pr.system_prompt) tags.push('酒馆自带');
+    if (ent) tags.push(ent.enabled ? '开着' : '关着');
+    form.append(el('div', { style: { fontSize: '0.8em', opacity: '0.65', wordBreak: 'break-all' } }, [
+      `标识：${pr.identifier}` + (tags.length ? ' · ' + tags.join(' · ') : ''),
+    ]));
+    const trig = Array.isArray(pr.injection_trigger) ? pr.injection_trigger.filter(Boolean) : [];
+    if (pr.marker) {
+      form.append(
+        field('名称', input(String(pr.name || pr.identifier), { disabled: true })),
+        muted('这是占位条目：它本身没有内容，只是告诉酒馆把「' + String(pr.name || pr.identifier) + '」放在预设的这个位置。内容由酒馆自动填进去（比如聊天记录、角色描述、世界书）。', { lineHeight: '1.6' }),
+      );
+      return;
+    }
+    const orig = {
+      name: String(pr.name ?? ''),
+      role: String(pr.role || 'system'),
+      pos: String(Number(pr.injection_position) === 1 ? 1 : 0),
+      depth: String(pr.injection_depth ?? 4),
+      order: String(pr.injection_order ?? 100),
+      content: String(pr.content ?? ''),
+    };
+    const c = {
+      name: input(orig.name),
+      role: select(ROLE_OPTIONS, orig.role),
+      pos: select(POS_OPTIONS, orig.pos),
+      depth: input(orig.depth, { inputMode: 'numeric' }),
+      order: input(orig.order, { inputMode: 'numeric' }),
+      content: el('textarea', { className: 'text_pole', rows: 11, style: { margin: '0', width: '100%', boxSizing: 'border-box', resize: 'vertical', lineHeight: '1.5', fontFamily: 'inherit' } }),
+    };
+    c.content.value = orig.content;
+    const count = el('span', { style: { fontSize: '0.75em', opacity: '0.55' } });
+    const grid = (kids) => el('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', alignItems: 'start' } }, kids);
+    form.append(...[
+      field('名称', c.name),
+      grid([field('角色', c.role), field('位置', c.pos, '相对：按预设里的顺序放')]),
+      grid([field('深度', c.depth, '0 = 最新一条消息之后'), field('顺序', c.order, '同一深度里，数字小的在前')]),
+      el('div', { style: { display: 'flex', flexDirection: 'column', gap: '3px' } }, [
+        el('div', { style: { display: 'flex', justifyContent: 'space-between' } }, [el('span', { textContent: '内容', style: { fontSize: '0.82em', opacity: '0.75' } }), count]),
+        c.content,
+      ]),
+      trig.length ? muted('只在这些时候发送：' + trig.map((t) => TRIGGER_NAMES[t] || t).join('、') + '（在酒馆的条目编辑里改）', { fontSize: '0.8em' }) : null,
+      muted('这里的「保存」改的是酒馆正在用的这一份；想写进预设文件，回到列表点右上角「保存」。', { fontSize: '0.8em' }),
+    ].filter(Boolean));
+    const saveBtn = btn('保存', save, { fontWeight: 'bold' });
+    dpage.append(el('div', { style: { display: 'flex', gap: '6px', justifyContent: 'flex-end', flexShrink: '0' } }, [btn('还原', fill), saveBtn]));
+    const cur = () => ({ name: c.name.value, role: c.role.value, pos: c.pos.value, depth: c.depth.value.trim(), order: c.order.value.trim(), content: c.content.value });
+    function refresh() {
+      const now = cur();
+      dirty = Object.keys(orig).filter((k) => now[k] !== orig[k]).length;
+      saveBtn.textContent = dirty ? `保存（${dirty}）` : '保存';
+      const inChat = c.pos.value === '1';
+      for (const k of ['depth', 'order']) {
+        c[k].disabled = !inChat;
+        c[k].style.opacity = inChat ? '1' : '0.45';
+      }
+      count.textContent = `${c.content.value.length} 字`;
+    }
+    function fill() {
+      c.name.value = orig.name;
+      c.role.value = orig.role;
+      c.pos.value = orig.pos;
+      c.depth.value = orig.depth;
+      c.order.value = orig.order;
+      c.content.value = orig.content;
+      refresh();
+    }
+    for (const k of Object.keys(c)) {
+      c[k].addEventListener('input', refresh);
+      c[k].addEventListener('change', refresh);
+    }
+    async function save() {
+      if (!dirty) return toast('info', '没有改动');
+      const now = cur();
+      const num = (v, label) => {
+        if (!/^-?\d+$/.test(v)) throw new Error(`「${label}」要填整数`);
+        return Number(v);
+      };
+      try {
+        const depth = num(now.depth, '深度');
+        const order = num(now.order, '顺序');
+        if (depth < 0) throw new Error('「深度」不能小于 0');
+        pr.name = now.name.trim() || pr.identifier;
+        pr.role = now.role;
+        pr.injection_position = Number(now.pos);
+        pr.injection_depth = depth;
+        pr.injection_order = order;
+        pr.content = now.content;
+        try {
+          const counts = pm.tokenHandler?.getCounts?.();
+          if (counts) counts[pr.identifier] = null;
+        } catch (e) { /* 只影响 token 统计 */ }
+        await pm.saveServiceSettings?.();
+        pm.render?.();
+        Object.assign(orig, { ...now, name: pr.name, depth: String(depth), order: String(order) });
+        onSaved?.();
+        fill();
+        toast('success', '条目已保存');
+      } catch (e) {
+        toast('error', '保存失败：' + errText(e));
+      }
+    }
+    refresh();
+  }
+
   // ==========================================================
   const ui = { query: '', open: new Set() };
 
@@ -4216,6 +4347,9 @@ const Presets = safeModule('预设', () => {
 
   async function showPage(pane) {
     pane.innerHTML = '';
+    // 列表页放在 page 里，条目详情盖在上面；返回时勾选、展开、滚动都还在
+    const page = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', flex: '1', minHeight: '0' } });
+    pane.append(page);
     const saveBtn = btn('保存', async () => {
       if (pending().size || pendingPower().size) return toast('warning', '还有没应用的改动，先点「应用」');
       try {
@@ -4228,16 +4362,16 @@ const Presets = safeModule('预设', () => {
       }
     }, { padding: '4px 10px' });
     saveBtn.title = '把现在的开关写进预设文件（和酒馆预设页的「保存」一样）';
-    wbHeader(pane, '预设', null, saveBtn);
+    wbHeader(page, '预设', null, saveBtn);
     if (!isChatCompletion()) {
-      pane.append(muted('预设页管的是「聊天补全（Chat Completion）」的预设；现在用的 API 不是这一类，所以先空着。', { padding: '8px 2px' }));
+      page.append(muted('预设页管的是「聊天补全（Chat Completion）」的预设；现在用的 API 不是这一类，所以先空着。', { padding: '8px 2px' }));
       return;
     }
     const pmgr = mgr();
     const pm = await promptManager();
     if (!pmgr || !pm) {
       const why = !pmgr ? '这个酒馆版本没有预设管理接口，请更新酒馆。' : '找不到酒馆的预设条目（提示词管理器）。先点开酒馆顶栏第一个图标（预设设置）看一眼，再回来点一下这个页签。';
-      pane.append(muted('读不到酒馆的预设：' + why, { padding: '8px 2px' }));
+      page.append(muted('读不到酒馆的预设：' + why, { padding: '8px 2px' }));
       return;
     }
 
@@ -4303,7 +4437,7 @@ const Presets = safeModule('预设', () => {
       await sleep(300);
       showPage(pane);
     }, { color: '#d6282f', borderColor: '#d6282f' });
-    pane.append(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexShrink: '0' } }, [sel, delBtn]));
+    page.append(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexShrink: '0' } }, [sel, delBtn]));
 
     // 搜索 + 方案
     const search = el('input', {
@@ -4351,12 +4485,12 @@ const Presets = safeModule('预设', () => {
       saveStore(s);
       refreshSchemes();
     });
-    pane.append(search, el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexShrink: '0' } }, [schemeSel, saveScheme, delScheme]));
+    page.append(search, el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexShrink: '0' } }, [schemeSel, saveScheme, delScheme]));
     refreshSchemes();
 
     const info = el('div', { style: { fontSize: '0.82em', opacity: '0.75', flexShrink: '0' } });
     const list = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '120px' } });
-    pane.append(info, list);
+    page.append(info, list);
     const applyBtn = btn('应用', async () => {
       const m = pending();
       const pw = pendingPower();
@@ -4380,7 +4514,7 @@ const Presets = safeModule('预设', () => {
       for (const e of items) if (!e.locked) desired.set(e.id, on);
       render();
     };
-    pane.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: '0' } }, [
+    page.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: '0' } }, [
       btn('全开', () => setMany(visible(), true)),
       btn('全关', () => setMany(visible(), false)),
       btn('还原', () => {
@@ -4410,17 +4544,40 @@ const Presets = safeModule('预设', () => {
         render();
       });
       const changed = !e.locked && desired.get(e.id) !== e.enabled;
-      return el('label', {
-        style: { display: 'flex', alignItems: 'center', gap: '8px', cursor: e.locked ? 'default' : 'pointer', fontSize: '0.92em',
+      const open = () => openDetail(e.id);
+      return el('div', {
+        className: 'xfw-presetrow',
+        style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.92em',
           padding: '6px 2px 6px ' + (indent ? '28px' : '2px'), borderBottom: '1px dashed var(--SmartThemeBorderColor, #444)', opacity: e.locked ? '0.6' : '1' },
       }, [
-        box,
-        el('span', { textContent: e.name, style: { flex: '1', minWidth: '0', wordBreak: 'break-word' } }),
+        el('label', { style: { display: 'flex', alignItems: 'center', padding: '4px', margin: '-4px', cursor: e.locked ? 'default' : 'pointer', flexShrink: '0' } }, [box]),
+        el('span', { textContent: e.name, onclick: open, style: { flex: '1', minWidth: '0', wordBreak: 'break-word', cursor: 'pointer' } }),
         e.marker ? el('span', { textContent: '占位', title: '酒馆的占位条目（比如聊天记录、角色描述放在哪）', style: { fontSize: '0.75em', opacity: '0.6', flexShrink: '0' } }) : null,
         changed ? el('span', { textContent: '•', title: '有没应用的改动', style: { color: 'var(--SmartThemeQuoteColor, orange)', flexShrink: '0' } }) : null,
+        el('span', { textContent: '›', onclick: open, style: { opacity: '0.5', padding: '0 4px', cursor: 'pointer', flexShrink: '0', fontSize: '1.15em' } }),
       ]);
     }
 
+    // 条目详情：看 / 改内容、角色、位置
+    async function openDetail(id) {
+      const pm = await promptManager();
+      const pr = pm?.getPromptById?.(id);
+      if (!pr) return toast('warning', '找不到这个条目，可能已经被删掉了');
+      const ent = entries.find((x) => x.id === id);
+      const keepScroll = list.scrollTop;
+      page.style.display = 'none';
+      const dpage = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', flex: '1', minHeight: '0' } });
+      pane.append(dpage);
+      const back = () => {
+        dpage.remove();
+        page.style.display = 'flex';
+        render();
+        list.scrollTop = keepScroll;
+      };
+      showPromptDetail(dpage, pm, pr, ent, back, () => {
+        if (ent) ent.name = String(pr.name || id);
+      });
+    }
     function render() {
       const scroll = list.scrollTop;
       list.innerHTML = '';
