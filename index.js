@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.2.2': '问问 AI 不再只带前 300 张了，卡池里的卡全部给它挑（还是一次请求）～',
   '2.2.1': '心愿单拿掉啦，想玩的直接去玩就好～',
   '2.2.0': '抽卡加了「避开」（沾上就不抽）、心愿单（概率 ×5）、今日 UP 题材（×3）、50 抽 SSR 大保底，还能「🤖 问问 AI」：说想玩什么，它从卡池里挑几张；AI 分类和问 AI 发送前会把露骨的字词遮掉，少触发内容审核～',
   '2.1.4': '修了卡里的世界书导好以后点开是空的：那是酒馆记着的旧内容，重进一次就好；以后存的时候会顺手核对，AI 分类也不会再去读还不存在的世界书～',
@@ -2865,13 +2866,15 @@ const Cards = safeModule('角色卡', () => {
   }
 
   // 问问 AI：说一句想玩什么，从卡池里挑几张（一次请求）
-  const PICK_MAX = 300; // 卡太多时只带这么多张给 AI
+  // 卡池里的卡全部带上（还是一次请求）；卡越多，每张的简介越短，免得太长
+  const pickNoteLen = (n) => (n <= 150 ? 80 : n <= 400 ? 50 : n <= 800 ? 30 : 0);
   async function aiPick(store, pool, ask) {
     tameOn = store.ai.tame !== false;
-    const list = pool.slice(0, PICK_MAX);
+    const list = pool;
+    const L = pickNoteLen(list.length);
     const lines = list.map((c, i) => {
       const tags = shownTagsOf(store, c.avatar).map((e) => e.it.n).join('、');
-      const notes = tame(fill(c.notes || '', c.name).replace(/\s+/g, ' ').trim()).slice(0, 80);
+      const notes = L ? tame(fill(c.notes || '', c.name).replace(/\s+/g, ' ').trim()).slice(0, L) : '';
       return `#${i + 1} ${c.name}${tags ? `【${tags}】` : ''}${notes ? ' ' + notes : ''}${c.last ? '' : '（没聊过）'}`;
     });
     const sys = `你在帮一位成年用户从她自己收藏的角色扮演角色卡（虚构设定）里挑一张今天玩。你只看到每张卡的名字、标签和一句简介，不需要复述或展开卡的内容。${tameOn ? '部分露骨的字词已经用 □ 代替。' : ''}
@@ -3014,7 +3017,7 @@ const Cards = safeModule('角色卡', () => {
             gacha.aiBusy = false;
             if (card.isConnected) paint();
           }, { padding: '6px 14px', fontWeight: 'bold' }),
-          muted(`从卡池的 ${Math.min(pool.length, PICK_MAX)} 张里挑 · 一次请求`, { flex: '1' }),
+          muted(`从卡池的 ${pool.length} 张里挑 · 一次请求${pool.length > 800 ? ' · 卡太多，只发名字和标签' : ''}`, { flex: '1' }),
         ]),
       ]));
       // AI 挑的
