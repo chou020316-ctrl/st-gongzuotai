@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.7.4': '点亮成就时会响一声小铃铛啦，稀有度越高越热闹；在 陪伴 → 成就 → 小设置 里能开关、调音量、试听',
   '1.7.3': '日报、月报、年报翻到以前时，右边会出现「今天 / 本月 / 今年」，点一下就回来了',
   '1.7.2': '解锁成就的提醒挪到了顶栏下面靠右，不会再挡住正在滑动的手指啦',
   '1.7.1': '修好了生日选不上的问题；成就墙旁边多了「成就包 ▾」「稀有度 ▾」两个折叠筛选，点开再选，页面清爽多了',
@@ -6371,6 +6372,7 @@ const Ach = (() => {
       ]),
     ]);
     doc.body.append(box);
+    Sfx.play(it.rar);
     requestAnimationFrame(() => requestAnimationFrame(() => { box.style.transform = 'translateX(0)'; }));
     setTimeout(hide, more ? 3000 : 4800);
   }
@@ -6461,6 +6463,9 @@ function kickScan(kind) {
 }
 // 聊天时：每次有新消息，过几秒在后台更新一下正在聊的这个聊天，看看有没有新点亮的
 function hookCompanion() {
+  try {
+    Sfx.arm();
+  } catch (e) { /* 没有声音也不影响别的 */ }
   const c = ctx();
   const es = c.eventSource;
   const et = c.eventTypes || {};
@@ -6995,6 +7000,95 @@ const Judge = (() => {
   return { kick, go, test, models, endpoint, configured, enabled, every, log: () => log, busy: () => !!busy, bodyOf };
 })();
 
+// ---------- 解锁提示音：现场合成的小铃声，稀有度越高音越多（不用音频文件） ----------
+const CHIME_NOTES = { 1: [784, 1047], 2: [659, 784, 1047], 3: [523, 659, 784, 1047], 4: [523, 659, 784, 1047, 1319] };
+function chime(a, dest, rar, vol, t0) {
+  const master = a.createGain();
+  master.gain.value = 0.45 * vol;
+  const comp = a.createDynamicsCompressor();
+  master.connect(comp);
+  comp.connect(dest);
+  const bell = (f, t, dur, g = 0.6) => {
+    for (const [mul, gg, dd] of [[1, g, dur], [2.01, g * 0.22, dur * 0.45], [3.02, g * 0.08, dur * 0.25]]) {
+      const o = a.createOscillator();
+      const e = a.createGain();
+      o.type = 'sine';
+      o.frequency.value = f * mul;
+      e.gain.setValueAtTime(0.0001, t);
+      e.gain.exponentialRampToValueAtTime(gg, t + 0.006);
+      e.gain.exponentialRampToValueAtTime(0.0001, t + dd);
+      o.connect(e);
+      e.connect(master);
+      o.start(t);
+      o.stop(t + dd + 0.05);
+    }
+  };
+  const notes = CHIME_NOTES[rar] || CHIME_NOTES[1];
+  const step = 0.085;
+  notes.forEach((f, i) => bell(f, t0 + i * step, i === notes.length - 1 ? 1.3 : 0.6));
+  const tEnd = t0 + notes.length * step;
+  if (rar >= 3) for (const f of rar === 4 ? [1047, 1319, 1568] : [784, 1047]) bell(f, tEnd, 1.7, 0.3); // 收尾和弦
+  if (rar === 4) for (let i = 0; i < 7; i++) bell([2093, 2637, 3136][i % 3], tEnd + 0.12 + i * 0.055, 0.4, 0.1); // 亮晶晶
+  return tEnd + 2;
+}
+const Sfx = (() => {
+  const AC = P.AudioContext || P.webkitAudioContext;
+  let ac = null;
+  let idle = 0;
+  const on = () => Ach.cfg().sound !== false && Ach.cfg().pop !== false;
+  function get() {
+    if (!AC) return null;
+    if (!ac) {
+      try {
+        ac = new AC();
+      } catch (e) {
+        return null;
+      }
+    }
+    return ac;
+  }
+  // 不用的时候让声音设备歇着，省电
+  const sleepLater = (ms) => {
+    clearTimeout(idle);
+    idle = setTimeout(() => ac?.state === 'running' && ac.suspend().catch(() => {}), ms);
+  };
+  // iPhone 要先在一次点按里把声音「叫醒」一次，之后才能自己出声：随便点一下屏幕就行
+  function arm() {
+    const wake = () => {
+      if (!on()) return;
+      const a = get();
+      if (!a) return;
+      if (a.state !== 'running') a.resume().catch(() => {});
+      if (!wake.done) {
+        try {
+          const src = a.createBufferSource();
+          src.buffer = a.createBuffer(1, 1, 22050);
+          src.connect(a.destination);
+          src.start(0);
+          wake.done = true;
+        } catch (e) { /* 下次再试 */ }
+      }
+      sleepLater(30000);
+    };
+    for (const t of ['pointerdown', 'touchend', 'keydown']) doc.addEventListener(t, wake, { capture: true, passive: true });
+  }
+  async function play(rar, { force = false, vol } = {}) {
+    if (!force && !on()) return;
+    const a = get();
+    if (!a) return;
+    const v = (vol ?? Ach.cfg().vol ?? 60) / 100;
+    if (v <= 0) return;
+    try {
+      if (a.state !== 'running') await a.resume();
+    } catch (e) {
+      return;
+    }
+    const end = chime(a, a.destination, rar, v, a.currentTime + 0.03);
+    sleepLater((end - a.currentTime) * 1000 + 1500);
+  }
+  return { arm, play };
+})();
+
 async function openCompanion(opts = {}) {
   if (!overlay) await openPanel();
   if (!overlay) return;
@@ -7512,6 +7606,21 @@ const Comp = (() => {
     sm.onchange = saveB;
     sd.onchange = saveB;
     const pop = el('input', { type: 'checkbox', checked: cfg.pop !== false, style: { margin: '0' }, onchange: (e) => Ach.saveCfg((a) => { a.pop = e.target.checked; }) });
+    const snd = el('input', { type: 'checkbox', checked: cfg.sound !== false, style: { margin: '0' }, onchange: (e) => Ach.saveCfg((a) => { a.sound = e.target.checked; }) });
+    const volIn = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(cfg.vol ?? 60), style: { flex: '1', minWidth: '0', margin: '0', accentColor: ACC } });
+    const volTxt = el('span', { textContent: String(cfg.vol ?? 60), style: { width: '2.2em', textAlign: 'right', fontSize: '0.85em', opacity: '0.7' } });
+    volIn.oninput = () => { volTxt.textContent = volIn.value; };
+    volIn.onchange = () => {
+      Ach.saveCfg((a) => { a.vol = Number(volIn.value); });
+      Sfx.play(2, { force: true, vol: Number(volIn.value) });
+    };
+    const tryOut = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center' } }, [
+      el('span', { textContent: '试听 ♪', style: { fontSize: '0.8em', opacity: '0.7' } }),
+      ...[1, 2, 3, 4].map((r) => el('span', {
+        className: 'xfw-sfxtry', onclick: () => Sfx.play(r, { force: true, vol: Number(volIn.value) }),
+        style: { display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.76em', padding: '2px 8px', borderRadius: '999px', cursor: 'pointer', border: `1px solid ${BD}`, whiteSpace: 'nowrap' },
+      }, [el('span', { style: { width: '7px', height: '7px', borderRadius: '50%', background: RAR_COLOR[r] } }), RAR_NAME[r]])),
+    ]);
     const row = (label, ctl) => el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [el('span', { textContent: label, style: { flex: '1' } }), ctl]);
     const last = cfg.api?.lastRun;
     return block('小设置', [box([
@@ -7525,6 +7634,10 @@ const Comp = (() => {
       ]),
       row('我的生日（「生日快乐」要用）', el('div', { style: { display: 'flex', flexDirection: 'column', gap: '3px' } }, [el('div', { style: { display: 'flex', gap: '4px' } }, [sm, sd]), bNote])),
       el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时点亮成就，右上角弹提醒', style: { flex: '1' } }), pop]),
+      el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '弹提醒时响一声（稀有度越高越热闹）', style: { flex: '1' } }), snd]),
+      el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [el('span', { textContent: '音量' }), volIn, volTxt]),
+      tryOut,
+      el('div', { textContent: '手机开着静音时可能听不到。iPhone 要在酒馆里随便点一下屏幕之后才能自己出声（聊天时点发送就算）。', style: { fontSize: '0.72em', opacity: '0.55', lineHeight: '1.45' } }),
       row(`统计更新于 ${Stats.lastScan() ? fmtStamp(Stats.lastScan()) : '—'}`, btn('从头重新统计', async () => {
         if (!(await askConfirm('从头重新统计？', ['会把所有聊天记录重新翻一遍（聊天多的话要等一会儿）。', '已经点亮的成就不会丢。']))) return;
         kickScan('reset');
