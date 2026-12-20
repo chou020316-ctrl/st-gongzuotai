@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.1.2': '导入时碰到同名但内容不一样的卡，可以选「更新原来的卡」：换成新文件的内容，聊天记录、标签、在追都留着；导入前那一页也只列需要你拿主意的卡了～',
   '2.1.1': '一次导入很多张卡也没问题了：列表上方有进度条（先检查、再一张张导），可以停下，导不进来的会写出是哪个文件、为什么～',
   '2.1.0': '角色卡页多了「抽卡」：稀有度看运气，R 随便一张、SR 吃灰的卡、SSR 吃灰最久或从没聊过的；十连保底一张 SR；卡池可以选全部 / 吃灰池，还能按标签筛～',
   '2.0.5': '角色卡的「标签 ▾」筛选面板也改成一组一行：平时只露出性向 / 规模 / 题材 / 元素，后面跟着这组选中的词，点哪组展开哪组～',
@@ -2415,58 +2416,102 @@ const Cards = safeModule('角色卡', () => {
     pick.click();
   }
   // 有重复：列出来，一模一样的默认不导，同名但内容不同的默认照常导
+  // 有同名的：只列要拿主意的那几个。一模一样的默认不导；同名但内容不一样的可以当新卡导入，也可以「更新」原来那张（聊天记录、标签都留着）
   function showImportCheck(card, checked) {
     card.innerHTML = '';
     header(card, '导入前看一眼', () => showHome(card));
     const box = scrollBox();
     box.style.gap = '10px';
     card.append(box);
-    const take = new Map(checked.map((r) => [r, !(r.same.length || r.twin)]));
+    const ask = checked.filter((r) => r.twin || r.same.length || r.similar.length);
+    const plain = checked.filter((r) => !ask.includes(r));
+    const choice = new Map(ask.map((r) => [r, r.twin || r.same.length ? { mode: 'skip' } : { mode: 'new' }]));
     const go = el('div');
     const paintGo = () => {
       go.innerHTML = '';
-      const n = [...take.values()].filter(Boolean).length;
-      go.append(btn(n ? `导入勾选的 ${n} 个` : '一个都不导', () => {
-        const files = checked.filter((r) => take.get(r)).map((r) => r.file);
-        if (!files.length) return showHome(card);
-        runImport(card, files);
+      const vals = [...choice.values()];
+      const nNew = plain.length + vals.filter((v) => v.mode === 'new').length;
+      const nUp = vals.filter((v) => v.mode === 'update').length;
+      const label = [nNew ? `导入 ${nNew} 张新卡` : '', nUp ? `更新 ${nUp} 张` : ''].filter(Boolean).join('，') || '一个都不导';
+      go.append(btn(label, async () => {
+        const items = [...plain.map((r) => r.file), ...ask.filter((r) => choice.get(r).mode !== 'skip').map((r) => {
+          const v = choice.get(r);
+          return v.mode === 'update' ? { file: r.file, update: v.target } : r.file;
+        })];
+        if (!items.length) return showHome(card);
+        if (nUp) {
+          const names = ask.filter((r) => choice.get(r).mode === 'update').map((r) => `「${escHtml(chars()[charIndex(choice.get(r).target)]?.name || '')}」`).slice(0, 8).join('、');
+          if (!(await askConfirm(`更新 ${nUp} 张卡？`, [`${names}${nUp > 8 ? ` 等 ${nUp} 张` : ''}会换成新文件里的内容（设定、开场白、头像）。`, '聊天记录、标签、在追都会留着。', '<b>旧的卡内容会被覆盖，找不回来。</b>']))) return;
+        }
+        runImport(card, items);
       }, { width: '100%', boxSizing: 'border-box', textAlign: 'center' }));
     };
-    box.append(muted('酒馆里已经有同名的卡了。一模一样的（设定和开场白都相同）默认不再导入；同名但内容不一样的，可能是新版本，默认照常导入。'));
-    for (const r of checked) {
-      const cb = el('input', { type: 'checkbox', checked: take.get(r), style: { margin: '0' }, onchange: (e) => { take.set(r, e.target.checked); paintGo(); } });
-      let why = '新卡';
-      if (r.twin) why = '和这次选的另一个文件一模一样';
-      else if (r.same.length) why = r.same.length > 1 ? `酒馆里已经有 ${r.same.length} 张一模一样的` : '酒馆里已经有一张一模一样的';
-      else if (r.similar.length) why = `酒馆里有同名的 ${r.similar.length} 张，但内容不一样`;
-      else if (!r.meta) why = '看不出里面是哪张卡，照常导入';
-      const warn = !!(r.same.length || r.twin);
-      box.append(el('label', {
-        style: { display: 'flex', gap: '10px', alignItems: 'center', padding: '8px', borderRadius: '10px', cursor: 'pointer',
-          border: `1px solid ${warn ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'var(--SmartThemeBorderColor, #555)'}` },
-      }, [
-        cb,
-        el('div', { style: { flex: '1', minWidth: '0' } }, [
-          el('b', { textContent: r.meta?.name || r.file.name, style: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
-          muted(why),
-          r.meta ? muted(r.file.name, { fontSize: '0.72em' }) : null,
-        ]),
-      ]));
+    box.append(muted(`这次选了 ${checked.length} 个文件${plain.length ? `，其中 ${plain.length} 个是新卡，会直接导入` : ''}。下面这几个酒馆里已经有同名的了，选一下怎么处理：`));
+    const sm = { fontSize: '0.85em', padding: '4px 11px' };
+    for (const r of ask) {
+      const row = el('div', {
+        style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', borderRadius: '10px',
+          border: `1px solid ${r.twin || r.same.length ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'var(--SmartThemeBorderColor, #555)'}` },
+      });
+      const paintRow = () => {
+        row.innerHTML = '';
+        const v = choice.get(r);
+        let why;
+        if (r.twin) why = '和这次选的另一个文件一模一样';
+        else if (r.same.length) why = r.same.length > 1 ? `酒馆里已经有 ${r.same.length} 张一模一样的` : '酒馆里已经有一张一模一样的';
+        else why = `酒馆里有同名的 ${r.similar.length} 张，但内容不一样（可能是新版本）`;
+        const set = (next) => {
+          choice.set(r, next);
+          paintRow();
+          paintGo();
+        };
+        const opts = [];
+        if (r.twin || r.same.length) {
+          opts.push(chip('不导', v.mode === 'skip', () => set({ mode: 'skip' }), sm), chip('仍然导入', v.mode === 'new', () => set({ mode: 'new' }), sm));
+        } else {
+          opts.push(chip('当新卡导入', v.mode === 'new', () => set({ mode: 'new' }), sm));
+          for (const av of r.similar.slice(0, 3)) {
+            const c = chars()[charIndex(av)];
+            // 同名有好几张时写上添加时间和上次聊天，好分清是哪张
+            const when = [addedAt(c) ? addedText(addedAt(c)) : '', Number(c?.date_last_chat) ? `上次聊天 ${ago(Number(c.date_last_chat))}` : '没聊过'].filter(Boolean).join(' · ');
+            opts.push(chip(r.similar.length > 1 ? `更新这张（${when}）` : '更新原来的卡', v.mode === 'update' && v.target === av, () => set({ mode: 'update', target: av }), sm));
+          }
+          opts.push(chip('不导', v.mode === 'skip', () => set({ mode: 'skip' }), sm));
+        }
+        row.append(
+          el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center' } }, [
+            r.similar.length || r.same.length ? img(thumbUrl('avatar', (v.mode === 'update' && v.target) || r.similar[0] || r.same[0]), '36px') : null,
+            el('div', { style: { flex: '1', minWidth: '0' } }, [
+              el('b', { textContent: r.meta?.name || r.file.name, style: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+              muted(why),
+              muted(r.file.name, { fontSize: '0.72em' }),
+            ]),
+          ].filter(Boolean)),
+          el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, opts),
+        );
+        if (v.mode === 'update') row.append(muted('会用新文件替换这张卡的内容，聊天记录、标签、在追都留着。', { fontSize: '0.75em' }));
+      };
+      paintRow();
+      box.append(row);
     }
     paintGo();
     card.append(go);
   }
-  async function runImport(card, files) {
+  // items：文件，或者 { file, update: 要更新的那张卡 }（用同一个文件名覆盖它，聊天记录跟着文件名走，所以都留着）
+  async function runImport(card, items) {
     importCard = card;
     const before = new Set(chars().map((c) => c && c.avatar));
-    importState = { stage: 'import', total: files.length, done: 0, ok: 0, fails: [], stop: false };
+    const updated = [];
+    importState = { stage: 'import', total: items.length, done: 0, ok: 0, fails: [], stop: false };
     if (card.isConnected && Hub.active === 'cards') showHome(card);
-    for (const f of files) {
+    for (const it of items) {
       if (importState.stop) break;
+      const f = it.file || it;
       try {
         const form = new FormData();
         form.append('avatar', f);
         form.append('file_type', (f.name.split('.').pop() || 'png').toLowerCase());
+        if (it.update) form.append('preserved_name', String(it.update).replace(/\.png$/i, ''));
         const ctrl = new AbortController();
         const tm = setTimeout(() => ctrl.abort(), 90000);
         let res;
@@ -2483,6 +2528,10 @@ const Cards = safeModule('角色卡', () => {
         if (!res.ok) throw new Error(`酒馆返回 ${res.status}`);
         if (!j || j.error || !j.file_name) throw new Error('酒馆说导不进来（格式不对或者文件坏了）');
         importState.ok++;
+        if (it.update) {
+          updated.push(it.update);
+          bust[it.update] = Date.now(); // 头像换了，缩略图别用旧的
+        }
       } catch (e) {
         importState.fails.push({ name: f.name, why: e?.name === 'AbortError' ? '超时了' : errText(e) });
       }
@@ -2499,7 +2548,6 @@ const Cards = safeModule('角色卡', () => {
     const fails = importState.fails.length;
     const stopped = importState.stop && importState.done < importState.total;
     importState.stage = 'done';
-    importState.ok = added.length || importState.ok;
     if (added.length) {
       lastImported = added.map((c) => c.avatar);
       ui.sort = 'added';
@@ -2508,7 +2556,7 @@ const Cards = safeModule('角色卡', () => {
       ui.query = '';
       ui.scroll = 0;
     }
-    toast(fails || stopped ? 'warning' : 'success', `导入了 ${added.length} 张卡${fails ? `，${fails} 个没导进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没导（停下了）` : ''}`);
+    toast(fails || stopped ? 'warning' : 'success', `导入了 ${added.length} 张卡${updated.length ? `，更新了 ${updated.length} 张` : ''}${fails ? `，${fails} 个没导进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没导（停下了）` : ''}`);
     if (!fails && !stopped) importState = null; // 全部成功就不留这一条了，上面会出现「让 AI 贴标签」
     if (card.isConnected && Hub.active === 'cards' && (card.querySelector('.pm-filter') || card.querySelector('.pm-importbar'))) showHome(card);
   }
