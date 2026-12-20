@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.8.5': '角色卡的分区、人设的名字都收进了「▾」里，点开一次看全部，点一下选上、再点一下取消，可以多选；导入角色卡前会先看看酒馆里有没有一模一样的，旁边还多了个「查重」～',
   '1.8.4': '白金钻石框上多了几颗一闪一闪的小星星（g老师画的）；连续聊天那一组成就不再数次数、不挂装饰，想要更厉害就冲上一档～',
   '1.8.3': '50 次的大蝴蝶结换成 g老师画的新版：蝴蝶结更大，飘带短一点，戴在框上更显眼',
   '1.8.2': '达成 50 次的装饰换成了 g老师新画的大蝴蝶结：两条飘带顺着圆框搭在右上角',
@@ -1584,7 +1585,8 @@ const Cards = safeModule('角色卡', () => {
   const SORTS = { recent: '按最近聊天', added: '按最近添加', name: '按名字' };
   const SORT_NEXT = { recent: 'added', added: 'name', name: 'recent' };
   const SORT_KEY = 'xfw_card_sort'; // 排序方式记在本机，下次打开还是这个
-  const ui = { filter: 'all', sort: SORTS[lsGet(SORT_KEY, 'recent')] ? lsGet(SORT_KEY, 'recent') : 'recent', query: '', open: new Set(), scroll: 0 };
+  // sel：选中的分区（可以多选，还有 fav = 在追、none = 未分区）；mode：and = 都要有，or = 有一个就行
+  const ui = { sel: new Set(), mode: 'and', panel: false, sort: SORTS[lsGet(SORT_KEY, 'recent')] ? lsGet(SORT_KEY, 'recent') : 'recent', query: '', open: new Set(), scroll: 0 };
 
   async function mount(card) {
     card.innerHTML = '';
@@ -1636,22 +1638,21 @@ const Cards = safeModule('角色卡', () => {
       style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
     });
     card.append(search);
-    const chipRow = el('div', {
-      className: 'pm-chips',
-      style: { display: 'flex', gap: '6px', overflowX: 'auto', flexShrink: '0', padding: '2px 0', scrollbarWidth: 'none' },
-    });
+    const chipRow = el('div', { className: 'pm-filter', style: { display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: '0' } });
     card.append(chipRow);
     const info = el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', flexShrink: '0', fontSize: '0.8em', opacity: '0.75' } });
     card.append(info);
     const box = scrollBox();
     card.append(box);
 
-    const matchFilter = (c) => {
+    const hasKey = (k, c) => {
       const zs = zonesOf(store, c.avatar);
-      if (ui.filter === 'fav') return c.fav;
-      if (ui.filter === 'none') return !zs.length;
-      if (ui.filter !== 'all') return zs.includes(ui.filter);
-      return true;
+      return k === 'fav' ? !!c.fav : k === 'none' ? !zs.length : zs.includes(k);
+    };
+    const matchFilter = (c) => {
+      if (!ui.sel.size) return true;
+      const keys = [...ui.sel];
+      return ui.mode === 'or' ? keys.some((k) => hasKey(k, c)) : keys.every((k) => hasKey(k, c));
     };
     const matchQuery = (c, q) => {
       if (!q) return true;
@@ -1666,13 +1667,36 @@ const Cards = safeModule('角色卡', () => {
       name: byName,
     };
 
+    // 分区筛选：平时收成一个「分区 ▾」，点开铺出全部分区，点一下选上、再点一下取消，可以多选
     function renderChips() {
       chipRow.innerHTML = '';
-      const count = (f) => all.filter((c) => { const s = ui.filter; ui.filter = f; const r = matchFilter(c); ui.filter = s; return r; }).length;
-      const mk = (key, label) => chip(`${label} ${count(key)}`, ui.filter === key, () => { ui.filter = key; ui.scroll = 0; render(); renderChips(); }, { fontSize: '0.85em', padding: '4px 11px' });
-      chipRow.append(mk('all', '全部'), mk('fav', '⭐在追'));
-      for (const id of store.zones) chipRow.append(mk(id, tagById(id)?.name || '?'));
-      chipRow.append(mk('none', '未分区'));
+      for (const k of [...ui.sel]) if (k !== 'fav' && k !== 'none' && !store.zones.includes(k)) ui.sel.delete(k);
+      const sm = { fontSize: '0.85em', padding: '4px 11px' };
+      const label = (k) => (k === 'fav' ? '⭐在追' : k === 'none' ? '未分区' : tagById(k)?.name || '?');
+      const after = () => {
+        ui.scroll = 0;
+        render();
+        renderChips();
+      };
+      const sel = [...ui.sel];
+      const top = el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } }, [
+        chip(`分区${sel.length ? ' · ' + sel.length : ''} ${ui.panel ? '▴' : '▾'}`, ui.panel || sel.length > 0, () => { ui.panel = !ui.panel; renderChips(); }, sm),
+        ...sel.map((k) => chip(`${label(k)} ×`, true, () => { ui.sel.delete(k); after(); }, { ...sm, padding: '4px 9px' })),
+        sel.length > 1 ? chip(`${ui.mode === 'or' ? '有一个就行' : '都要有'} ⇄`, false, () => { ui.mode = ui.mode === 'or' ? 'and' : 'or'; after(); }, sm) : null,
+        sel.length ? linkText('清除', () => { ui.sel.clear(); after(); }) : null,
+      ].filter(Boolean));
+      chipRow.append(top);
+      if (ui.panel) {
+        const keys = ['fav', ...store.zones, 'none'];
+        chipRow.append(el('div', {
+          className: 'pm-filterpanel',
+          style: { display: 'flex', gap: '6px', flexWrap: 'wrap', padding: '8px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #666)', maxHeight: '38vh', overflowY: 'auto' },
+        }, keys.map((k) => chip(`${label(k)} ${all.filter((c) => hasKey(k, c)).length}`, ui.sel.has(k), () => {
+          if (ui.sel.has(k)) ui.sel.delete(k);
+          else ui.sel.add(k);
+          after();
+        }, sm))));
+      }
     }
 
     function row(c, indent) {
@@ -1712,6 +1736,7 @@ const Cards = safeModule('角色卡', () => {
       const imp = chip('＋ 导入角色卡', false, () => importCards(card), { fontWeight: 'bold', borderColor: 'var(--SmartThemeQuoteColor, #d6282f)', color: 'var(--SmartThemeQuoteColor, #d6282f)', opacity: '1' });
       info.append(
         el('span', { textContent: `${list.length} 张`, style: { flex: '1' } }),
+        chip('查重', false, () => showDupes(card)),
         imp,
         chip(SORTS[ui.sort], false, () => {
           ui.sort = SORT_NEXT[ui.sort] || 'recent';
@@ -1784,14 +1809,157 @@ const Cards = safeModule('角色卡', () => {
     box.scrollTop = ui.scroll;
   }
 
-  // 导入角色卡：用酒馆自己的导入入口，导完切到「按最近添加」，刚导入的那批排在最上面
+  // ---------- 查重：同名的卡，比一比设定和开场白是不是一模一样 ----------
+  const textHash = (str) => {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+    return `${str.length}:${h}`;
+  };
+  const cardSig = (d) => textHash(['description', 'first_mes', 'personality', 'scenario', 'mes_example'].map((k) => String(d?.[k] || '').replace(/\s+/g, '')).join('|'));
+  const normName = (n) => String(n || '').trim().toLowerCase();
+  // 从导入的文件里读出卡名和内容（png 里的 chara / ccv3，或者 json）；读不出来的就不查
+  function pngCardJson(buf) {
+    const v = new DataView(buf);
+    const latin = (u8) => { let t = ''; for (const x of u8) t += String.fromCharCode(x); return t; };
+    let p = 8;
+    let found = null;
+    while (p + 12 <= v.byteLength) {
+      const len = v.getUint32(p);
+      const type = latin(new Uint8Array(buf, p + 4, 4));
+      if (type === 'tEXt' && p + 8 + len <= v.byteLength) {
+        const data = new Uint8Array(buf, p + 8, len);
+        const z = data.indexOf(0);
+        const key = latin(data.slice(0, z));
+        if (key === 'ccv3' || (key === 'chara' && !found)) {
+          const bin = atob(latin(data.slice(z + 1)));
+          found = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0))));
+          if (key === 'ccv3') break;
+        }
+      }
+      if (type === 'IEND') break;
+      p += 12 + len;
+    }
+    return found;
+  }
+  async function fileCard(file) {
+    try {
+      const n = file.name.toLowerCase();
+      let j = null;
+      if (n.endsWith('.json')) j = JSON.parse(await file.text());
+      else if (n.endsWith('.png')) j = pngCardJson(await file.arrayBuffer());
+      const d = j?.data && typeof j.data === 'object' ? j.data : j;
+      return d && d.name ? { name: String(d.name), sig: cardSig(d) } : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  // 酒馆里某张卡的完整内容（列表里只有简要信息，要先读出来）
+  async function fullSig(avatar) {
+    try {
+      await ctx().unshallowCharacter?.(charIndex(avatar));
+    } catch (e) { /* 读不到就用现有的 */ }
+    const c = chars()[charIndex(avatar)];
+    return c ? cardSig(c.data && typeof c.data === 'object' ? { ...c, ...c.data } : c) : '';
+  }
+  async function checkFiles(files) {
+    const out = [];
+    for (const f of files) {
+      const meta = await fileCard(f);
+      const r = { file: f, meta, same: [], similar: [] };
+      if (meta) {
+        for (const c of chars()) {
+          if (!c?.avatar || normName(c.name) !== normName(meta.name)) continue;
+          if ((await fullSig(c.avatar)) === meta.sig) r.same.push(c.avatar);
+          else r.similar.push(c.avatar);
+        }
+      }
+      out.push(r);
+    }
+    // 这一批里自己重复的
+    const seen = new Map();
+    for (const r of out) {
+      if (!r.meta) continue;
+      const k = normName(r.meta.name) + '|' + r.meta.sig;
+      if (seen.has(k)) r.twin = seen.get(k);
+      else seen.set(k, r);
+    }
+    return out;
+  }
+
+  // 导入角色卡：先看看酒馆里有没有一样的；用的还是酒馆自己的导入，导完切到「按最近添加」，刚导入的那批排在最上面
   function importCards(card) {
     const input = doc.getElementById('character_import_file');
     if (!input) return toast('warning', '找不到酒馆的角色卡导入入口，请在酒馆的角色卡页导入');
+    let canHand = true;
+    try {
+      new DataTransfer(); // eslint-disable-line no-new
+    } catch (e) {
+      canHand = false;
+    }
+    if (!canHand) return runImport(card, null); // 太旧的浏览器：直接用酒馆的选文件，不查重
+    const pick = doc.createElement('input');
+    pick.type = 'file';
+    pick.multiple = true;
+    pick.accept = input.accept || '.png,.json,.charx,.byaf,.yaml,.yml';
+    pick.style.display = 'none';
+    pick.addEventListener('change', async () => {
+      const files = [...(pick.files || [])];
+      pick.remove();
+      if (!files.length) return;
+      const checked = await checkFiles(files);
+      if (checked.some((r) => r.same.length || r.similar.length || r.twin)) showImportCheck(card, checked);
+      else runImport(card, files);
+    }, { once: true });
+    doc.body.append(pick);
+    pick.click();
+  }
+  // 有重复：列出来，一模一样的默认不导，同名但内容不同的默认照常导
+  function showImportCheck(card, checked) {
+    card.innerHTML = '';
+    header(card, '导入前看一眼', () => showHome(card));
+    const box = scrollBox();
+    box.style.gap = '10px';
+    card.append(box);
+    const take = new Map(checked.map((r) => [r, !(r.same.length || r.twin)]));
+    const go = el('div');
+    const paintGo = () => {
+      go.innerHTML = '';
+      const n = [...take.values()].filter(Boolean).length;
+      go.append(btn(n ? `导入勾选的 ${n} 个` : '一个都不导', () => {
+        const files = checked.filter((r) => take.get(r)).map((r) => r.file);
+        if (!files.length) return showHome(card);
+        runImport(card, files);
+      }, { width: '100%', boxSizing: 'border-box', textAlign: 'center' }));
+    };
+    box.append(muted('酒馆里已经有同名的卡了。一模一样的（设定和开场白都相同）默认不再导入；同名但内容不一样的，可能是新版本，默认照常导入。'));
+    for (const r of checked) {
+      const cb = el('input', { type: 'checkbox', checked: take.get(r), style: { margin: '0' }, onchange: (e) => { take.set(r, e.target.checked); paintGo(); } });
+      let why = '新卡';
+      if (r.twin) why = '和这次选的另一个文件一模一样';
+      else if (r.same.length) why = r.same.length > 1 ? `酒馆里已经有 ${r.same.length} 张一模一样的` : '酒馆里已经有一张一模一样的';
+      else if (r.similar.length) why = `酒馆里有同名的 ${r.similar.length} 张，但内容不一样`;
+      else if (!r.meta) why = '看不出里面是哪张卡，照常导入';
+      const warn = !!(r.same.length || r.twin);
+      box.append(el('label', {
+        style: { display: 'flex', gap: '10px', alignItems: 'center', padding: '8px', borderRadius: '10px', cursor: 'pointer',
+          border: `1px solid ${warn ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'var(--SmartThemeBorderColor, #555)'}` },
+      }, [
+        cb,
+        el('div', { style: { flex: '1', minWidth: '0' } }, [
+          el('b', { textContent: r.meta?.name || r.file.name, style: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+          muted(why),
+          r.meta ? muted(r.file.name, { fontSize: '0.72em' }) : null,
+        ]),
+      ]));
+    }
+    paintGo();
+    card.append(go);
+  }
+  function runImport(card, files) {
+    const input = doc.getElementById('character_import_file');
+    if (!input) return toast('warning', '找不到酒馆的角色卡导入入口，请在酒馆的角色卡页导入');
     const before = new Set(chars().map((c) => c && c.avatar));
-    input.addEventListener('change', () => {
-      const total = input.files ? input.files.length : 0;
-      if (!total) return;
+    const watch = (total) => {
       toast('info', `正在导入 ${total} 个文件…`);
       let last = -1;
       let still = 0;
@@ -1807,14 +1975,111 @@ const Cards = safeModule('角色卡', () => {
         if (!added.length) return toast('warning', '没有导入新卡（文件不对，或者被酒馆拦下了）');
         ui.sort = 'added';
         lsSet(SORT_KEY, 'added');
-        ui.filter = 'all';
+        ui.sel.clear();
         ui.query = '';
         ui.scroll = 0;
         toast('success', `导入了 ${added.length} 张卡，已按最近添加排好`);
         if (card.isConnected && Hub.active === 'cards') showHome(card);
       }, 500);
+    };
+    if (files) {
+      // 把选好的文件交给酒馆自己的导入；交不过去的话（个别浏览器不让改文件框），直接走酒馆的导入接口
+      let handed = false;
+      try {
+        const dt = new DataTransfer();
+        for (const f of files) dt.items.add(f);
+        input.files = dt.files;
+        handed = input.files && input.files.length === files.length;
+      } catch (e) {
+        handed = false;
+      }
+      watch(files.length);
+      if (handed) input.dispatchEvent(new Event('change', { bubbles: true }));
+      else importByApi(files);
+      if (card.isConnected) showHome(card);
+      return;
+    }
+    input.addEventListener('change', () => {
+      const total = input.files ? input.files.length : 0;
+      if (total) watch(total);
     }, { once: true });
     input.click();
+  }
+
+  async function importByApi(files) {
+    for (const f of files) {
+      try {
+        const form = new FormData();
+        form.append('avatar', f);
+        form.append('file_type', (f.name.split('.').pop() || 'png').toLowerCase());
+        const res = await P.fetch(stUrl('api/characters/import'), { method: 'POST', headers: reqHeaders({ omitContentType: true }), body: form, cache: 'no-cache' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } catch (e) {
+        toast('error', `「${f.name}」导入失败：${errText(e)}`);
+      }
+    }
+    try {
+      await ctx().getCharacters?.();
+    } catch (e) { /* 刷新失败就等酒馆自己刷 */ }
+  }
+
+  // 找酒馆里已经重复的卡：同名的放在一起，比一比内容
+  async function showDupes(card) {
+    card.innerHTML = '';
+    header(card, '找重复的卡', () => showHome(card));
+    const box = scrollBox();
+    box.style.gap = '10px';
+    card.append(box);
+    const wait = muted('正在比对同名的卡…');
+    box.append(wait);
+    const groups = new Map();
+    for (const c of chars()) {
+      if (!c?.avatar) continue;
+      const k = normName(c.name);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(c.avatar);
+    }
+    const found = [];
+    for (const avs of groups.values()) {
+      if (avs.length < 2) continue;
+      const sigs = new Map();
+      for (const av of avs) {
+        const sg = await fullSig(av);
+        if (!sigs.has(sg)) sigs.set(sg, []);
+        sigs.get(sg).push(av);
+      }
+      found.push({ avs, sigs });
+    }
+    if (!card.isConnected) return;
+    wait.remove();
+    if (!found.length) {
+      box.append(asEmpty(muted('没有同名的卡，干干净净 ✓', { padding: '8px 2px' })));
+      return;
+    }
+    const same = found.filter((g) => [...g.sigs.values()].some((x) => x.length > 1));
+    box.append(muted(`有 ${found.length} 组同名的卡，其中 ${same.length} 组里有内容一模一样的。点进档案可以看聊天、删掉多出来的那张。`));
+    found.sort((a, b) => Number([...b.sigs.values()].some((x) => x.length > 1)) - Number([...a.sigs.values()].some((x) => x.length > 1)));
+    for (const g of found) {
+      const name = chars()[charIndex(g.avs[0])]?.name || '';
+      box.append(sectionTitle(`🎴 ${name}（${g.avs.length} 张）`));
+      for (const [, avs] of g.sigs) {
+        for (const av of avs) {
+          const c = chars()[charIndex(av)];
+          if (!c) continue;
+          box.append(el('div', {
+            className: 'pm-row', onclick: () => showProfile(card, av, () => showDupes(card)),
+            style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 2px', cursor: 'pointer', borderBottom: '1px solid var(--SmartThemeBorderColor, #444)' },
+          }, [
+            img(thumbUrl('avatar', av), '42px'),
+            el('div', { style: { flex: '1', minWidth: '0' } }, [
+              el('b', { textContent: c.name, style: { display: 'block' } }),
+              muted([avs.length > 1 ? `和另外 ${avs.length - 1} 张一模一样` : '内容和其他同名的不一样', addedAt(c) ? addedText(addedAt(c)) : '', Number(c.date_last_chat) ? `上次聊天 ${ago(Number(c.date_last_chat))}` : '还没聊过'].filter(Boolean).join(' · ')),
+            ]),
+            avs.length > 1 ? badge('重复') : null,
+          ]));
+        }
+      }
+    }
   }
 
   // ==========================================================
@@ -2727,8 +2992,8 @@ const Personas = safeModule('人设', () => {
   // ==========================================================
   //  首页：当前人设 / 本卡可用 / 新来的 / 名字 → 卡 → 人设
   // ==========================================================
-  const ui = { selName: null, query: '', scroll: 0 };
-  const ALL = '\u0000all';
+  // names：选中的名字（可以多选，空 = 全部）；null = 还没定，打开时默认选当前人设的名字
+  const ui = { names: null, panel: false, singles: false, query: '', scroll: 0 };
 
   async function mount(card) {
     card.innerHTML = '';
@@ -2738,7 +3003,8 @@ const Personas = safeModule('人设', () => {
       return;
     }
     ui.query = '';
-    ui.selName = null;
+    ui.names = null;
+    ui.panel = false;
     ui.scroll = 0;
     card.append(muted('读取中…'));
     await refreshAvatarFiles();
@@ -2771,7 +3037,7 @@ const Personas = safeModule('人设', () => {
     const lockAv = lockedAvatar();
     const curCard = currentCard();
     const curP = byAvatar.get(cur);
-    if (!ui.selName) ui.selName = curP ? curP.name : ALL;
+    if (!ui.names) ui.names = new Set(curP ? [curP.name] : []);
     const home = () => showHome(card);
     const cardsLabel = (p) => cardsOf(store, p.avatar).map(cardName).join('、');
 
@@ -2845,32 +3111,46 @@ const Personas = safeModule('人设', () => {
       if (!names.length) {
         box.append(asEmpty(muted('酒馆里还没有人设', { padding: '8px 2px' })));
       } else {
-        if (ui.selName !== ALL && !byName.has(ui.selName)) ui.selName = ALL;
+        for (const n of [...ui.names]) if (!byName.has(n)) ui.names.delete(n);
         box.append(sectionTitle('👤 按名字'));
-        box.append(
-          el('div', {
-            className: 'pm-chips',
-            style: { display: 'flex', gap: '6px', overflowX: 'auto', padding: '2px 2px 6px', flexShrink: '0', scrollbarWidth: 'none' },
-          }, [
-            chip(`全部 ${all.length}`, ui.selName === ALL, () => { ui.selName = ALL; render(); }, { fontSize: '0.85em', padding: '4px 11px' }),
-            ...names.map((n) =>
-              chip(`${n} ${byName.get(n).length}`, n === ui.selName, () => { ui.selName = n; render(); },
-                { fontSize: '0.85em', padding: '4px 11px', maxWidth: '12em', overflow: 'hidden', textOverflow: 'ellipsis' }),
-            ),
-          ]),
-        );
-
-        if (ui.selName === ALL) {
-          // 全部：一个名字一组，每行写上挂在哪些卡
-          for (const n of names) {
-            box.append(sectionTitle(`　👤 ${n}（${byName.get(n).length}）`));
-            for (const p of byName.get(n)) box.append(row(p, { indent: true, cards: cardsLabel(p) }));
+        // 名字筛选：平时收成一个「名字 ▾」，点开铺出全部名字，点一下选上、再点一下取消
+        const sm = { fontSize: '0.85em', padding: '4px 11px' };
+        const long = { maxWidth: '12em', overflow: 'hidden', textOverflow: 'ellipsis' };
+        const toggle = (n) => {
+          if (ui.names.has(n)) ui.names.delete(n);
+          else ui.names.add(n);
+          render();
+        };
+        const picked = [...ui.names];
+        box.append(el('div', { className: 'pm-filter', style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap', padding: '2px 2px 6px' } }, [
+          chip(`名字${picked.length ? ' · ' + picked.length : ' · 全部'} ${ui.panel ? '▴' : '▾'}`, ui.panel || picked.length > 0, () => { ui.panel = !ui.panel; render(); }, sm),
+          ...picked.map((n) => chip(`${n} ×`, true, () => toggle(n), { ...sm, padding: '4px 9px', ...long })),
+          picked.length ? linkText('看全部', () => { ui.names.clear(); render(); }) : null,
+        ].filter(Boolean)));
+        const multi = names.filter((n) => byName.get(n).length > 1);
+        const singles = names.filter((n) => byName.get(n).length === 1);
+        if (ui.panel) {
+          const nameChip = (n) => chip(`${n} ${byName.get(n).length}`, ui.names.has(n), () => toggle(n), { ...sm, ...long });
+          const kids = [el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, multi.map(nameChip))];
+          if (singles.length) {
+            kids.push(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8em', opacity: '0.75', marginTop: multi.length ? '4px' : '0' } }, [
+              el('span', { textContent: `只有一个的（${singles.length}）` }),
+              linkText(ui.singles ? '收起' : '展开', () => { ui.singles = !ui.singles; render(); }),
+            ]));
+            if (ui.singles) kids.push(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, singles.map(nameChip)));
           }
-        } else {
-          // 某个名字：按卡分组，最后是没挂卡的
+          box.append(el('div', {
+            className: 'pm-filterpanel',
+            style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px', margin: '0 2px 6px', borderRadius: '12px',
+              border: '1px dashed var(--SmartThemeBorderColor, #666)', maxHeight: '38vh', overflowY: 'auto', flexShrink: '0' },
+          }, kids));
+        }
+
+        if (picked.length === 1) {
+          // 只看一个名字：按卡分组，最后是没挂卡的
           const groups = new Map();
           const loose = [];
-          for (const p of byName.get(ui.selName)) {
+          for (const p of byName.get(picked[0])) {
             const refs = cardsOf(store, p.avatar);
             if (!refs.length) loose.push(p);
             for (const r of refs) {
@@ -2890,6 +3170,22 @@ const Personas = safeModule('人设', () => {
           if (loose.length) {
             box.append(sectionTitle(`　📂 还没挂卡（${loose.length}）`));
             for (const p of loose) box.append(row(p, { indent: true }));
+          }
+        } else {
+          // 全部 / 选了好几个名字：一个名字一组，每行写上挂在哪些卡；只有一个的名字合成一组
+          const shown = picked.length ? names.filter((n) => ui.names.has(n)) : names;
+          const solo = [];
+          for (const n of shown) {
+            if (byName.get(n).length === 1 && !picked.length) {
+              solo.push(byName.get(n)[0]);
+              continue;
+            }
+            box.append(sectionTitle(`　👤 ${n}（${byName.get(n).length}）`));
+            for (const p of byName.get(n)) box.append(row(p, { indent: true, cards: cardsLabel(p) }));
+          }
+          if (solo.length) {
+            box.append(sectionTitle(`　👤 只有一个的名字（${solo.length}）`));
+            for (const p of solo) box.append(row(p, { indent: true, showName: true, cards: cardsLabel(p) }));
           }
         }
       }
