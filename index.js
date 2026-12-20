@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.7.6': '提示音换成了圆滚滚的「果壳」声，原来的铃铛还在，小设置里可以换回来',
   '1.7.5': '修好了已点亮成就的原文会消失的问题：状态栏、变量被别的脚本改动时不再误以为「换了回复」；点亮时的原句还会另外存一份',
   '1.7.4': '点亮成就时会响一声小铃铛啦，稀有度越高越热闹；在 陪伴 → 成就 → 小设置 里能开关、调音量、试听',
   '1.7.3': '日报、月报、年报翻到以前时，右边会出现「今天 / 本月 / 今年」，点一下就回来了',
@@ -7022,36 +7023,70 @@ const Judge = (() => {
   return { kick, go, test, models, endpoint, configured, enabled, every, log: () => log, busy: () => !!busy, bodyOf, notesFor };
 })();
 
-// ---------- 解锁提示音：现场合成的小铃声，稀有度越高音越多（不用音频文件） ----------
+// ---------- 解锁提示音：现场合成，不用音频文件；稀有度越高音越多 ----------
+// 圆润（默认）：像敲木头果壳的「啵、咚」，音低、收得快；清脆：小铃铛
 const CHIME_NOTES = { 1: [784, 1047], 2: [659, 784, 1047], 3: [523, 659, 784, 1047], 4: [523, 659, 784, 1047, 1319] };
-function chime(a, dest, rar, vol, t0) {
+const NUT_NOTES = { 1: [392, 523], 2: [392, 494, 587], 3: [392, 494, 587, 784], 4: [392, 494, 587, 784] };
+function chime(a, dest, rar, vol, t0, style = 'nut') {
   const master = a.createGain();
-  master.gain.value = 0.45 * vol;
   const comp = a.createDynamicsCompressor();
-  master.connect(comp);
+  if (style === 'bell') {
+    master.gain.value = 0.45 * vol;
+    master.connect(comp);
+  } else {
+    master.gain.value = 0.55 * vol;
+    const lp = a.createBiquadFilter(); // 把尖的部分削掉，听起来更圆
+    lp.type = 'lowpass';
+    lp.frequency.value = 2200;
+    lp.Q.value = 0.6;
+    master.connect(lp);
+    lp.connect(comp);
+  }
   comp.connect(dest);
-  const bell = (f, t, dur, g = 0.6) => {
-    for (const [mul, gg, dd] of [[1, g, dur], [2.01, g * 0.22, dur * 0.45], [3.02, g * 0.08, dur * 0.25]]) {
-      const o = a.createOscillator();
-      const e = a.createGain();
-      o.type = 'sine';
-      o.frequency.value = f * mul;
-      e.gain.setValueAtTime(0.0001, t);
-      e.gain.exponentialRampToValueAtTime(gg, t + 0.006);
-      e.gain.exponentialRampToValueAtTime(0.0001, t + dd);
-      o.connect(e);
-      e.connect(master);
-      o.start(t);
-      o.stop(t + dd + 0.05);
-    }
+  const tone = (f, t, dur, g, { bend = 1, type = 'sine', attack = 0.005 } = {}) => {
+    const o = a.createOscillator();
+    const e = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f * bend, t);
+    if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f, t + 0.045);
+    e.gain.setValueAtTime(0.0001, t);
+    e.gain.exponentialRampToValueAtTime(g, t + attack);
+    e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(e);
+    e.connect(master);
+    o.start(t);
+    o.stop(t + dur + 0.05);
   };
-  const notes = CHIME_NOTES[rar] || CHIME_NOTES[1];
-  const step = 0.085;
-  notes.forEach((f, i) => bell(f, t0 + i * step, i === notes.length - 1 ? 1.3 : 0.6));
+  if (style === 'bell') {
+    const bell = (f, t, dur, g = 0.6) => {
+      tone(f, t, dur, g);
+      tone(f * 2.01, t, dur * 0.45, g * 0.22);
+      tone(f * 3.02, t, dur * 0.25, g * 0.08);
+    };
+    const notes = CHIME_NOTES[rar] || CHIME_NOTES[1];
+    const step = 0.085;
+    notes.forEach((f, i) => bell(f, t0 + i * step, i === notes.length - 1 ? 1.3 : 0.6));
+    const tEnd = t0 + notes.length * step;
+    if (rar >= 3) for (const f of rar === 4 ? [1047, 1319, 1568] : [784, 1047]) bell(f, tEnd, 1.7, 0.3);
+    if (rar === 4) for (let i = 0; i < 7; i++) bell([2093, 2637, 3136][i % 3], tEnd + 0.12 + i * 0.055, 0.4, 0.1);
+    return tEnd + 2;
+  }
+  // 果壳：一点点往下滑的音高（「啵」）+ 很短的木头声（「笃」）+ 低八度垫底（圆）
+  const nut = (f, t, dur = 0.3, g = 0.7) => {
+    tone(f, t, dur, g, { bend: 1.12, attack: 0.008 });
+    tone(f / 2, t, dur * 0.7, g * 0.3, { attack: 0.01 });
+    tone(f * 3.9, t, 0.045, g * 0.1);
+  };
+  const notes = NUT_NOTES[rar] || NUT_NOTES[1];
+  const step = 0.115;
+  notes.forEach((f, i) => nut(f, t0 + i * step, i === notes.length - 1 ? 0.45 : 0.28));
   const tEnd = t0 + notes.length * step;
-  if (rar >= 3) for (const f of rar === 4 ? [1047, 1319, 1568] : [784, 1047]) bell(f, tEnd, 1.7, 0.3); // 收尾和弦
-  if (rar === 4) for (let i = 0; i < 7; i++) bell([2093, 2637, 3136][i % 3], tEnd + 0.12 + i * 0.055, 0.4, 0.1); // 亮晶晶
-  return tEnd + 2;
+  if (rar === 3) for (const f of [587, 784]) nut(f, tEnd + 0.04, 0.55, 0.32);
+  if (rar === 4) {
+    for (const f of [523, 659, 784]) nut(f, tEnd + 0.05, 0.75, 0.3); // 收尾软软的一下和弦
+    [1047, 1175, 1319].forEach((f, i) => tone(f, tEnd + 0.32 + i * 0.075, 0.16, 0.11, { bend: 1.15 })); // 三颗小泡泡
+  }
+  return tEnd + 1.2;
 }
 const Sfx = (() => {
   const AC = P.AudioContext || P.webkitAudioContext;
@@ -7105,7 +7140,7 @@ const Sfx = (() => {
     } catch (e) {
       return;
     }
-    const end = chime(a, a.destination, rar, v, a.currentTime + 0.03);
+    const end = chime(a, a.destination, rar, v, a.currentTime + 0.03, Ach.cfg().sfx === 'bell' ? 'bell' : 'nut');
     sleepLater((end - a.currentTime) * 1000 + 1500);
   }
   return { arm, play };
@@ -7636,6 +7671,16 @@ const Comp = (() => {
       Ach.saveCfg((a) => { a.vol = Number(volIn.value); });
       Sfx.play(2, { force: true, vol: Number(volIn.value) });
     };
+    const styleBox = el('div', { style: { flex: '1', minWidth: '0' } });
+    const paintStyle = () => {
+      styleBox.innerHTML = '';
+      styleBox.append(segCtl([['nut', '圆润 · 果壳'], ['bell', '清脆 · 铃铛']], Ach.cfg().sfx === 'bell' ? 'bell' : 'nut', (k) => {
+        Ach.saveCfg((a) => { a.sfx = k; });
+        paintStyle();
+        Sfx.play(2, { force: true, vol: Number(volIn.value) });
+      }, true));
+    };
+    paintStyle();
     const tryOut = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center' } }, [
       el('span', { textContent: '试听 ♪', style: { fontSize: '0.8em', opacity: '0.7' } }),
       ...[1, 2, 3, 4].map((r) => el('span', {
@@ -7657,6 +7702,7 @@ const Comp = (() => {
       row('我的生日（「生日快乐」要用）', el('div', { style: { display: 'flex', flexDirection: 'column', gap: '3px' } }, [el('div', { style: { display: 'flex', gap: '4px' } }, [sm, sd]), bNote])),
       el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时点亮成就，右上角弹提醒', style: { flex: '1' } }), pop]),
       el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '弹提醒时响一声（稀有度越高越热闹）', style: { flex: '1' } }), snd]),
+      el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [el('span', { textContent: '音色' }), styleBox]),
       el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [el('span', { textContent: '音量' }), volIn, volTxt]),
       tryOut,
       el('div', { textContent: '手机开着静音时可能听不到。iPhone 要在酒馆里随便点一下屏幕之后才能自己出声（聊天时点发送就算）。', style: { fontSize: '0.72em', opacity: '0.55', lineHeight: '1.45' } }),
