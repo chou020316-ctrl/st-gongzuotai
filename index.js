@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.9.4': '世界书「🏷 贴标签」时只列你后加的书，角色卡自带的不会混进来～',
   '1.9.3': '世界书也能贴标签了：下面一排页签，角色卡自带的自动归到「🎴 角色卡」，你自己加的按用途分（文风 / 世界观 / 行为矫正 / NSFW，可以改），没贴的在「其他」；点「🏷 贴标签」一本本点就行～',
   '1.9.2': '「整理」里多了「✨ AI 分类」：副 API 只读卡本身的内容（不看你贴过的标签），从你的标签方案里挑词，结果列成清单打勾再贴，覆盖 / 只补充随你选；方案里没有的词单独列成新词建议。世界书列表把「其他世界书」「角色卡的世界书」「人设的世界书」分开了～',
   '1.9.1': '贴标签的面板每组都能收起来了：平时只露出「性向 / 规模 / 题材 / 元素」一行行，后面跟着已经贴上的词，点哪组展开哪组～',
@@ -5021,7 +5022,7 @@ const Books = safeModule('世界书', () => {
     // 管理标签：加新的、点一个改名或删掉
     function tagManager(bt) {
       const wrap = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px 10px', margin: '0 0 6px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } });
-      wrap.append(el('div', { textContent: '点书下面的标签贴上 / 撕掉，可以贴好几个。点这里的标签能改名、删掉：', style: { fontSize: '0.8em', opacity: '0.7' } }));
+      wrap.append(el('div', { textContent: '这里只列你后加的世界书（角色卡自带的不用贴）。点书下面的标签贴上 / 撕掉，可以贴好几个；点这里的标签能改名、删掉：', style: { fontSize: '0.8em', opacity: '0.7' } }));
       const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } });
       for (const c of bt.cats) row.append(tabChip(c.name, tagEditing === c.id, () => { tagEditing = tagEditing === c.id ? null : c.id; render(); }));
       const addBox = el('input', { className: 'text_pole', placeholder: '＋ 新标签', style: { width: '7em', margin: '0', padding: '3px 9px', fontSize: '0.85em', borderRadius: '999px' } });
@@ -5110,6 +5111,7 @@ const Books = safeModule('世界书', () => {
       // 页签行
       const tabRow = el('div', { className: 'wbm-booktabs', style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '12px 0 6px' } });
       for (const [k, label, books] of tabs) {
+        if (bookEdit && k === 'card') continue; // 角色卡自带的不用贴标签
         tabRow.append(tabChip(`${label} ${q ? books.filter(match).length : books.length}`, !q && bookTab === k, () => {
           bookTab = k;
           lsSet(TAB_KEY, k);
@@ -5123,12 +5125,14 @@ const Books = safeModule('世界书', () => {
         bookEdit = !bookEdit;
         tagEditing = null;
         frozen = null;
+        if (bookEdit && bookTab === 'card') bookTab = 'none';
         render();
       }, true));
       list.append(tabRow);
       if (bookEdit) list.append(tagManager(bt));
       // 搜索时不分页签，搜到的全列出来
       let cur = q ? sorted.filter(match) : tabs.find((t) => t[0] === bookTab)[2];
+      if (bookEdit) cur = cur.filter((n) => !owners.has(n)); // 贴标签时只列后加的，角色卡自带的不出现
       if (bookEdit && !q) {
         if (!frozen || frozen.tab !== bookTab) frozen = { tab: bookTab, list: cur };
         cur = frozen.list.filter((n) => names.includes(n));
