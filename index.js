@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.0.3': '去掉了每张建议上的 🔄：想重分就点「跳过」，再按「开始分类」一起读，更省次数～',
   '2.0.2': 'AI 现在按 性向 → 规模 → 题材 → 元素 一组组判断，建议也按这个顺序排；哪一组拿不准就空着，下面用「❓」写出原因～',
   '2.0.1': 'AI 分类会读世界书了：卡的设定很短、开场白只是占位时，摘一段它自带的世界书给 AI 看（也可以选每张都读 / 不读）；每张建议多了 🔄，可以单独重分～',
   '2.0.0': 'AI 分类可以选「每次带几张卡」：4 / 10 / 20 / 50 / 全部一次，按次收费的接口一次多带更省～',
@@ -3319,12 +3320,6 @@ const Cards = safeModule('角色卡', () => {
             el('b', { textContent: c?.name || av, onclick: () => showProfile(card, av, again), style: { cursor: 'pointer' } }),
             sg.why ? muted(sg.why) : null,
           ]),
-          chip('🔄', false, () => {
-            if (aiRun.on) return toast('info', '等这一轮分完再重分');
-            delete sug[av];
-            saveStore(store);
-            runAi(store, [av]);
-          }, { padding: '3px 8px' }),
           chip('跳过', false, () => { delete sug[av]; saveStore(store); again(); }),
           chip('应用', true, async () => {
             await applySug(store, av, mode);
