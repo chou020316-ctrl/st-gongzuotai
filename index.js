@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.8.1': '白金钻石框上的钻石拿掉了；小王冠挪到框外，底边正好贴着框',
   '1.8.0': '点亮过的成就也会继续记：每次再发生都存进回忆录，详情里能看到「已达成几次」；达成 5 / 20 / 50 次，徽章右上角会斜挂蝴蝶结、小花、小王冠，100 次换成白金钻石框（g老师画的～）。角色页点进去还能看到和他一起点亮的成就',
   '1.7.9': '提示音直接用柏宝箱自带的那几段：默认普通·稀有是果壳铃、史诗·传说是塞尔达·获取，小设置里可以换；工作台自己合成的声音拿掉了。顺手修掉了勾选框上多出来的黑色 √',
   '1.7.8': '提示音可以分开选啦：普通·稀有一个、史诗·传说一个；装了柏宝箱的话，它自带的那几段（果壳铃、塞尔达…）也能直接用，还能选自己的音频。咕噜噜也改成了摇果壳的声音',
@@ -6494,8 +6495,10 @@ const Ach = (() => {
 })();
 
 // 徽章：外圈颜色 = 稀有度；没点亮的是灰的，隐藏的再暗一点
-// 达成次数到了 5 / 20 / 50 次，右上角顺着圆框斜挂一个小装饰（蝴蝶结 → 蝴蝶结和小花 → 小王冠）；100 次换成白金钻石框加一颗钻石（图：g老师）
-const TIERS = [[100, 'gem'], [50, 'crown'], [20, 'flowers'], [5, 'bow']];
+// 达成次数到了 5 / 20 / 50 次，右上角顺着圆框斜挂一个小装饰（蝴蝶结 → 蝴蝶结和小花 → 小王冠）；100 次换成白金钻石框（图：g老师）
+const TIERS = [[100, ''], [50, 'crown'], [20, 'flowers'], [5, 'bow']];
+// 小装饰的位置（相对徽章）：蝴蝶结压在框上；王冠整个戴在框外，底边正好贴着框
+const ORNAMENT_POS = { bow: ['86%', '14%', '54%'], flowers: ['86%', '14%', '54%'], crown: ['100%', '0%', '50%'] };
 // 累计到某个数就算的（时长、角色数、人设数），只会达成一次，不挂装饰
 const ONCE_ONLY = new Set([246, 247, 249, 252, 255, 283, 285, 286, 288, 290]);
 function badgeEl(it, opts = {}) {
@@ -6512,9 +6515,10 @@ function badgeEl(it, opts = {}) {
     wrap.append(el('img', { src: diamond, alt: '', className: 'xfw-frame', draggable: false, style: { position: 'absolute', left: '-11%', top: '-11%', width: '122%', height: '122%', pointerEvents: 'none' } }));
   }
   if (corner) {
+    const [left, top, width] = ORNAMENT_POS[tier] || ORNAMENT_POS.bow;
     wrap.append(el('img', {
-      src: corner, alt: '', className: 'xfw-ornament', draggable: false,
-      style: { position: 'absolute', left: '86%', top: '14%', width: '54%', height: 'auto', transform: 'translate(-50%, -50%) rotate(45deg)', pointerEvents: 'none', filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25))' },
+      src: corner, alt: '', className: 'xfw-ornament ' + tier, draggable: false,
+      style: { position: 'absolute', left, top, width, height: 'auto', transform: 'translate(-50%, -50%) rotate(45deg)', pointerEvents: 'none', filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25))' },
     }));
   }
   return wrap;
@@ -7959,7 +7963,7 @@ const Comp = (() => {
     const data = Ach.data();
     const scroll = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '6px 2px 10px' } });
     dp.append(scroll);
-    scroll.append(el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', padding: '8px 0 2px' } }, [
+    scroll.append(el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', padding: '26px 0 2px' } }, [
       badgeEl(it, { got, size: '132px', secret }),
       el('div', { textContent: secret ? '？？？' : it.name, style: { fontSize: '1.25em', fontWeight: 'bold', marginTop: '6px', textAlign: 'center' } }),
       el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' } }, [
@@ -7974,7 +7978,7 @@ const Comp = (() => {
       secret ? null : chipRow([it.target ? `目标：${it.target}` : null, it.scope && it.scope !== '—' ? `范围：${it.scope}` : null, got ? `已达成：${fmtNum(Ach.countOf(id))} 次` : null]),
       got && !ONCE_ONLY.has(+id) ? (() => {
         const n = Ach.countOf(id);
-        const next = [[5, '右上角的小蝴蝶结'], [20, '蝴蝶结和小花'], [50, '小王冠和更多小花'], [100, '闪闪的白金钻石框']].find(([x]) => n < x);
+        const next = [[5, '右上角的小蝴蝶结'], [20, '蝴蝶结和小花'], [50, '小王冠和小花'], [100, '闪闪的白金钻石框']].find(([x]) => n < x);
         return el('div', { textContent: next ? `再达成 ${next[0] - n} 次，徽章会多出${next[1]}` : '已经是最高的白金钻石框啦', style: { fontSize: '0.75em', opacity: '0.6' } });
       })() : null,
     ]));
