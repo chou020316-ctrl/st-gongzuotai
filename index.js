@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.9.1': '贴标签的面板每组都能收起来了：平时只露出「性向 / 规模 / 题材 / 元素」一行行，后面跟着已经贴上的词，点哪组展开哪组～',
   '1.9.0': '标签换成新的「标签方案」：性向 / 规模 / 题材（大类›小类）/ 元素四组，每组一个颜色；卡片档案点「🏷 贴标签」就能贴，「＋」随手加新词；筛选按组铺开，同组有一个就行、不同组都要有；旧标签可以并进方案或一键清掉，都能撤销～',
   '1.8.5': '角色卡的分区、人设的名字都收进了「▾」里，点开一次看全部，点一下选上、再点一下取消，可以多选；导入角色卡前会先看看酒馆里有没有一模一样的，旁边还多了个「查重」～',
   '1.8.4': '白金钻石框上多了几颗一闪一闪的小星星（g老师画的）；连续聊天那一组成就不再数次数、不挂装饰，想要更厉害就冲上一档～',
@@ -1847,10 +1848,33 @@ const Cards = safeModule('角色卡', () => {
     reset();
     return wrap;
   }
-  // 贴标签：每组的词点一下贴上、再点一下撕掉；「＋」随手加新词，加完直接贴上
+  // 贴标签面板里哪几组是展开的（这次打开酒馆期间记着，换一张卡还是同样的展开状态）
+  const pickerOpen = new Set();
+  // 每组一个标题行：收起时后面跟着这组已经贴上的词，点标题展开 / 收起
+  function foldHead(key, g, onTags, refresh) {
+    const open = pickerOpen.has(key);
+    return el('div', {
+      className: 'pm-taghead',
+      onclick: () => {
+        if (open) pickerOpen.delete(key);
+        else pickerOpen.add(key);
+        refresh();
+      },
+      style: { display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', padding: '4px 0', userSelect: 'none' },
+    }, [
+      el('span', { style: { width: '9px', height: '9px', borderRadius: '50%', background: g.color || 'var(--SmartThemeBorderColor, #888)', flexShrink: '0' } }),
+      el('b', { textContent: g.name, style: { fontSize: '0.9em', flexShrink: '0' } }),
+      el('div', { style: { flex: '1', minWidth: '0', display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center' } },
+        open
+          ? [g.note ? el('span', { textContent: g.note, style: { fontSize: '0.75em', opacity: '0.6' } }) : null].filter(Boolean)
+          : onTags.length ? onTags : [el('span', { textContent: '没贴', style: { fontSize: '0.75em', opacity: '0.45' } })]),
+      el('span', { textContent: open ? '▴' : '▾', style: { fontSize: '0.8em', opacity: '0.6', flexShrink: '0' } }),
+    ]);
+  }
+  // 贴标签：每组平时收起，点开以后点一下贴上、再点一下撕掉；「＋」随手加新词，加完直接贴上
   function tagPicker(store, avatar, refresh) {
     const sc = store.scheme;
-    const wrap = el('div', { className: 'pm-tagpicker', style: { display: 'flex', flexDirection: 'column', gap: '10px' } });
+    const wrap = el('div', { className: 'pm-tagpicker', style: { display: 'flex', flexDirection: 'column', gap: '4px' } });
     const toggle = async (e) => {
       try {
         await toggleItem(store, e, avatar);
@@ -1866,8 +1890,15 @@ const Cards = safeModule('角色卡', () => {
       await toggle(e);
     };
     const line = (kids) => el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, kids);
+    const shown = shownTagsOf(store, avatar);
     for (const g of sc.groups) {
-      const body = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
+      const key = 'g:' + g.id;
+      const head = foldHead(key, g, shown.filter((e) => e.g === g).map((e) => colorTag(e.it.n, g.color, true)), refresh);
+      if (!pickerOpen.has(key)) {
+        wrap.append(el('div', { className: 'pm-taggroup' }, [head]));
+        continue;
+      }
+      const body = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '2px 0 4px 15px' } });
       if (g.nest) {
         for (const it of g.items) {
           body.append(line([
@@ -1881,16 +1912,18 @@ const Cards = safeModule('角色卡', () => {
       } else {
         body.append(line([...g.items.map((it) => sChip(it.n, hasItem(avatar, it), g.color, () => toggle({ g, it, parent: null }))), addChip('＋', add(g, null))]));
       }
-      wrap.append(el('div', { className: 'pm-taggroup' }, [groupTitle(g), body]));
+      wrap.append(el('div', { className: 'pm-taggroup' }, [head, body]));
     }
     const old = oldTagsOf(store, avatar);
     if (old.length) {
+      const og = { name: '旧标签', color: '', note: '点一下从这张卡上撕掉' };
+      const head = foldHead('old', og, old.map((id) => colorTag(tagById(id)?.name || '?', null, true)), refresh);
       wrap.append(el('div', { className: 'pm-taggroup' }, [
-        el('div', { textContent: '旧标签 · 点一下从这张卡上撕掉', style: { fontSize: '0.8em', opacity: '0.6', marginBottom: '5px' } }),
-        line(old.map((id) => chip(`${tagById(id)?.name || '?'} ×`, false, async () => {
+        head,
+        pickerOpen.has('old') ? el('div', { style: { padding: '2px 0 4px 15px' } }, [line(old.map((id) => chip(`${tagById(id)?.name || '?'} ×`, false, async () => {
           await putTag(avatar, id, false);
           refresh();
-        }, { fontSize: '0.85em', padding: '4px 10px', opacity: '0.75', borderStyle: 'dashed' }))),
+        }, { fontSize: '0.85em', padding: '4px 10px', opacity: '0.75', borderStyle: 'dashed' })))]) : null,
       ]));
     }
     return wrap;
