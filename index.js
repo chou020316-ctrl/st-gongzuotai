@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.7.3': '日报、月报、年报翻到以前时，右边会出现「今天 / 本月 / 今年」，点一下就回来了',
   '1.7.2': '解锁成就的提醒挪到了顶栏下面靠右，不会再挡住正在滑动的手指啦',
   '1.7.1': '修好了生日选不上的问题；成就墙旁边多了「成就包 ▾」「稀有度 ▾」两个折叠筛选，点开再选，页面清爽多了',
   '1.7.0': '剧情成就开始判定啦：在 陪伴 → 成就 → 小设置 里填好副 API（地址、密钥、模型名，可以先点「测试连接」），聊天时就会读最近几楼正文来点亮剧情成就，累计的会在详情里留下每一次的原文～',
@@ -7091,10 +7092,23 @@ const Comp = (() => {
     ]));
   }
   const facts = (items) => items.map(([e, t]) => el('div', { style: { display: 'flex', gap: '8px', fontSize: '0.85em', lineHeight: '1.5' } }, [el('span', { textContent: e }), el('span', { textContent: t, style: { flex: '1' } })]));
-  function period(label, prev, next) {
+  // ‹ 日期 ›；不在今天（本月 / 今年）时，右边多一个「回到今天」一下跳回来
+  function period(label, prev, next, home, homeLabel) {
     const arrow = (t, fn) => el('span', { textContent: t, onclick: fn || null, style: { padding: '2px 12px', cursor: fn ? 'pointer' : 'default', opacity: fn ? '0.8' : '0.2', fontSize: '1.1em' } });
-    return el('div', { className: 'xfw-period', style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '0.92em' } }, [arrow('‹', prev), el('b', { textContent: label }), arrow('›', next)]);
+    return el('div', { className: 'xfw-period', style: { position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '0.92em', minHeight: '1.8em' } }, [
+      arrow('‹', prev), el('b', { textContent: label }), arrow('›', next),
+      home ? el('span', {
+        className: 'xfw-today', textContent: homeLabel, onclick: home,
+        style: { position: 'absolute', right: '0', top: '50%', transform: 'translateY(-50%)', fontSize: '0.78em', padding: '2px 9px', borderRadius: '999px', cursor: 'pointer', whiteSpace: 'nowrap',
+          border: `1px solid ${ACC}`, color: ACC },
+      }) : null,
+    ]);
   }
+  const goToday = (rerender) => () => {
+    ui.anchor = dayNo(Date.now());
+    ui.pick = null;
+    rerender();
+  };
   const unlockedIn = (a, b) => Object.entries(Ach.unlocked()).filter(([, r]) => r[0] >= a && r[0] < b).sort((x, y) => x[1][0] - y[1][0]);
   const byTime = (u, a, b) => (C) => clip(C.union, a, b);
   const jumpRole = (av) => ((ctx().characters || []).some((x) => x && x.avatar === av) ? () => jumpCard(av, () => openCompanion({ view: ui.view })) : null);
@@ -7108,7 +7122,8 @@ const Comp = (() => {
     const isToday = d === today;
     const got = unlockedIn(a, b);
     const dt = dayDate(d);
-    body.append(period(`${fmtDay(d)} · 周${WEEK[dt.getDay()]}`, () => { ui.anchor = d - 1; rerender(); }, d < today ? () => { ui.anchor = d + 1; rerender(); } : null));
+    body.append(period(`${fmtDay(d)} · 周${WEEK[dt.getDay()]}`, () => { ui.anchor = d - 1; rerender(); }, d < today ? () => { ui.anchor = d + 1; rerender(); } : null,
+      d !== today ? goToday(rerender) : null, '今天'));
     body.append(box([
       headline(isToday ? '今天陪你' : '这天陪你', clip(A.union, a, b), String(D ? D.n : 0), '条消息', false),
       chipRow([`聊了 ${D ? D.ch.size : 0} 位`, D ? `最高到 ${fmtNum(D.floor)} 楼` : null, got.length ? `解锁 ${got.length} 个成就` : null]),
@@ -7149,7 +7164,8 @@ const Comp = (() => {
     const b = dayStart(d0 + nd);
     const isCur = today >= d0 && today < d0 + nd;
     body.append(period(`${y} 年 ${mo + 1} 月`, () => { ui.anchor = dayOf(y, mo - 1, 1); ui.pick = null; rerender(); },
-      d0 + nd <= today ? () => { ui.anchor = dayOf(y, mo + 1, 1); ui.pick = null; rerender(); } : null));
+      d0 + nd <= today ? () => { ui.anchor = dayOf(y, mo + 1, 1); ui.pick = null; rerender(); } : null,
+      isCur ? null : goToday(rerender), '本月'));
     const vals = [];
     let active = 0;
     let msgs = 0;
@@ -7244,7 +7260,8 @@ const Comp = (() => {
     const a = dayStart(d0);
     const b = dayStart(d0 + nd);
     const isCur = today >= d0 && today < d0 + nd;
-    body.append(period(`${y} 年`, () => { ui.anchor = dayOf(y - 1, 0, 1); rerender(); }, d0 + nd <= today ? () => { ui.anchor = dayOf(y + 1, 0, 1); rerender(); } : null));
+    body.append(period(`${y} 年`, () => { ui.anchor = dayOf(y - 1, 0, 1); rerender(); }, d0 + nd <= today ? () => { ui.anchor = dayOf(y + 1, 0, 1); rerender(); } : null,
+      isCur ? null : goToday(rerender), '今年'));
     let active = 0;
     let msgs = 0;
     const perDay = [];
