@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.9.3': '世界书也能贴标签了：下面一排页签，角色卡自带的自动归到「🎴 角色卡」，你自己加的按用途分（文风 / 世界观 / 行为矫正 / NSFW，可以改），没贴的在「其他」；点「🏷 贴标签」一本本点就行～',
   '1.9.2': '「整理」里多了「✨ AI 分类」：副 API 只读卡本身的内容（不看你贴过的标签），从你的标签方案里挑词，结果列成清单打勾再贴，覆盖 / 只补充随你选；方案里没有的词单独列成新词建议。世界书列表把「其他世界书」「角色卡的世界书」「人设的世界书」分开了～',
   '1.9.1': '贴标签的面板每组都能收起来了：平时只露出「性向 / 规模 / 题材 / 元素」一行行，后面跟着已经贴上的词，点哪组展开哪组～',
   '1.9.0': '标签换成新的「标签方案」：性向 / 规模 / 题材（大类›小类）/ 元素四组，每组一个颜色；卡片档案点「🏷 贴标签」就能贴，「＋」随手加新词；筛选按组铺开，同组有一个就行、不同组都要有；旧标签可以并进方案或一键清掉，都能撤销～',
@@ -4797,7 +4798,34 @@ const Books = safeModule('世界书', () => {
     await showCategories(card, api, name, '', back);
   }
 
-  const bookFold = new Set(); // 列表里展开了的分块（这次打开酒馆期间记着）
+  // ---------- 世界书的标签：按用途分（文风、世界观……），角色卡自带的自动归到「角色卡」 ----------
+  const TAG_KEY = 'book_tags_xf';
+  const SEED_BOOK_TAGS = ['文风', '世界观', '行为矫正', 'NSFW'];
+  function loadBookTags() {
+    const es = ctx().extensionSettings;
+    let s = es?.[TAG_KEY];
+    if (!s || !Array.isArray(s.cats)) {
+      s = { cats: SEED_BOOK_TAGS.map((n, i) => ({ id: 'bt' + i, name: n })), map: {} };
+      if (es) {
+        es[TAG_KEY] = s;
+        ctx().saveSettingsDebounced?.();
+      }
+    }
+    if (!s.map || typeof s.map !== 'object') s.map = {};
+    return s;
+  }
+  function saveBookTags(s) {
+    const es = ctx().extensionSettings;
+    if (!es) return;
+    es[TAG_KEY] = s;
+    ctx().saveSettingsDebounced?.();
+  }
+  const TAB_KEY = 'xfw_book_tab';
+  let bookTab = lsGet(TAB_KEY, 'card'); // card = 角色卡，none = 其他，别的 = 标签 id
+  let bookEdit = false; // 「贴标签」模式：每行下面出现标签，点一下贴上 / 撕掉
+  let tagEditing = null; // 正在改名的标签
+  let frozen = null; // 贴标签模式下先把这一页的书定住，贴完不会马上从「其他」里消失，可以接着贴第二个
+  let shallowFilled = false; // 卡没读全的，这次打开酒馆期间只补读一次
   async function showBookList(card, api, initialQuery) {
     card.innerHTML = '';
     header(card, '世界书');
@@ -4813,7 +4841,7 @@ const Books = safeModule('世界书', () => {
     card.append(list);
     card.append(
       el('div', {
-        textContent: '标签亮着表示已绑定：「全局」对所有卡生效；「主」「附加」只对当前角色卡生效。点书名进入分类开关。',
+        textContent: '「全局」「主」「附加」亮着表示已绑定：全局对所有卡生效，主 / 附加只对当前角色卡生效。点书名进入条目的分类开关。',
         style: { fontSize: '0.78em', opacity: '0.6' },
       }),
     );
@@ -4853,6 +4881,32 @@ const Books = safeModule('世界书', () => {
       for (const [av, d] of Object.entries(pu.persona_descriptions || {})) {
         if (d && d.lorebook) add(personaOwners, d.lorebook, (pu.personas || {})[av] || av);
       }
+    }
+
+    // 酒馆开了「懒加载角色卡」时，卡里只有简要信息，不知道绑了哪本世界书：后台一张张读全，读完再归类
+    let filling = null;
+    async function fillShallow() {
+      if (shallowFilled || typeof ctx().unshallowCharacter !== 'function') return;
+      const todo = (ctx().characters || []).filter((c) => c && c.shallow);
+      shallowFilled = true;
+      if (!todo.length) return;
+      filling = { done: 0, total: todo.length };
+      render();
+      for (const c of todo) {
+        if (!card.isConnected) break;
+        try {
+          await ctx().unshallowCharacter((ctx().characters || []).indexOf(c));
+        } catch (e) { /* 这张读不到就算了 */ }
+        filling.done++;
+        if (filling.done % 15 === 0 && card.isConnected) {
+          await loadOwners();
+          render();
+        }
+      }
+      filling = null;
+      if (!card.isConnected) return;
+      await loadOwners();
+      render();
     }
 
     async function load() {
@@ -4907,6 +4961,7 @@ const Books = safeModule('世界书', () => {
     }
 
     function bookRow(name, sub) {
+      if (bookEdit) return tagRow(name, sub);
       const isGlobal = globals.includes(name);
       const isPrimary = !!charWb && charWb.primary === name;
       const isAdd = !!charWb && charWb.additional.includes(name);
@@ -4932,55 +4987,161 @@ const Books = safeModule('世界书', () => {
       );
     }
 
+    // 页签用的小标签（比绑定用的那种大一点）
+    function tabChip(text, on, onClick, dashed) {
+      return el('span', {
+        textContent: text,
+        onclick: (ev) => { ev.stopPropagation(); onClick(); },
+        style: {
+          fontSize: '0.85em', padding: '4px 11px', borderRadius: '999px', cursor: 'pointer', whiteSpace: 'nowrap', userSelect: 'none',
+          border: `1px ${dashed && !on ? 'dashed' : 'solid'} var(--SmartThemeBorderColor, #666)`,
+          background: on ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'transparent', color: on ? 'var(--wbm-on-accent, #fff)' : 'inherit',
+        },
+      });
+    }
+    // 贴标签模式下的一行：书名 + 这本书的标签，点一下贴上 / 撕掉（可以贴好几个）
+    function tagRow(name, sub) {
+      const bt = loadBookTags();
+      const on = bt.map[name] || [];
+      const flip = (id) => {
+        const next = on.includes(id) ? on.filter((x) => x !== id) : [...on, id];
+        if (next.length) bt.map[name] = next;
+        else delete bt.map[name];
+        saveBookTags(bt);
+        render();
+      };
+      return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '9px 2px', borderBottom: '1px solid var(--SmartThemeBorderColor, #444)' } }, [
+        el('div', { style: { minWidth: '0' } }, [
+          el('div', { textContent: name, style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+          sub ? el('div', { textContent: sub, style: { fontSize: '0.75em', opacity: '0.6', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }) : null,
+        ]),
+        el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, bt.cats.map((c) => tabChip(c.name, on.includes(c.id), () => flip(c.id)))),
+      ]);
+    }
+    // 管理标签：加新的、点一个改名或删掉
+    function tagManager(bt) {
+      const wrap = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px 10px', margin: '0 0 6px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } });
+      wrap.append(el('div', { textContent: '点书下面的标签贴上 / 撕掉，可以贴好几个。点这里的标签能改名、删掉：', style: { fontSize: '0.8em', opacity: '0.7' } }));
+      const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } });
+      for (const c of bt.cats) row.append(tabChip(c.name, tagEditing === c.id, () => { tagEditing = tagEditing === c.id ? null : c.id; render(); }));
+      const addBox = el('input', { className: 'text_pole', placeholder: '＋ 新标签', style: { width: '7em', margin: '0', padding: '3px 9px', fontSize: '0.85em', borderRadius: '999px' } });
+      const doAdd = () => {
+        const v = addBox.value.trim();
+        addBox.value = ''; // 回车和失焦都会触发，清空了第二次就不会再加
+        if (!v) return;
+        if (bt.cats.some((c) => c.name === v)) return toast('warning', `已经有「${v}」了`);
+        bt.cats.push({ id: 'bt' + Date.now().toString(36), name: v });
+        saveBookTags(bt);
+        render();
+      };
+      addBox.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') doAdd(); });
+      addBox.addEventListener('change', doAdd);
+      row.append(addBox);
+      wrap.append(row);
+      const c = bt.cats.find((x) => x.id === tagEditing);
+      if (c) {
+        const inp = el('input', { className: 'text_pole', value: c.name, style: { flex: '1', minWidth: '0', margin: '0' } });
+        const n = Object.values(bt.map).filter((l) => l.includes(c.id)).length;
+        wrap.append(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, [
+          inp,
+          btn('改名', () => {
+            const v = inp.value.trim();
+            if (!v || v === c.name) return;
+            if (bt.cats.some((x) => x !== c && x.name === v)) return toast('warning', `已经有「${v}」了`);
+            c.name = v;
+            saveBookTags(bt);
+            tagEditing = null;
+            render();
+          }, { padding: '4px 10px' }),
+          btn('删掉', async () => {
+            if (n && !(await askConfirm(`删掉标签「${c.name}」？`, [`${n} 本世界书贴着它，会一起撕下来（世界书本身不受影响）。`]))) return;
+            bt.cats = bt.cats.filter((x) => x !== c);
+            for (const k of Object.keys(bt.map)) {
+              bt.map[k] = bt.map[k].filter((x) => x !== c.id);
+              if (!bt.map[k].length) delete bt.map[k];
+            }
+            saveBookTags(bt);
+            tagEditing = null;
+            if (bookTab === c.id) bookTab = 'card';
+            render();
+          }, { padding: '4px 10px' }),
+        ]));
+      }
+      return wrap;
+    }
+
     function render() {
       const q = searchInput.value.trim().toLowerCase();
       const match = (n) => !q || n.toLowerCase().includes(q);
       const charBooks = charWb ? [charWb.primary, ...charWb.additional].filter((n) => n && names.includes(n)) : [];
       const globalBooks = globals.filter((n) => names.includes(n) && !charBooks.includes(n));
-      const rest = names
-        .filter((n) => !charBooks.includes(n) && !globalBooks.includes(n))
-        .sort((a, b) => a.localeCompare(b, 'zh'));
-      // 剩下的分三块：自己单独加的 / 角色卡自带（绑在某张卡上）/ 人设的
-      const cardBooks = rest.filter((n) => owners.has(n));
-      const personaBooks = rest.filter((n) => !owners.has(n) && personaOwners.has(n));
-      const others = rest.filter((n) => !owners.has(n) && !personaOwners.has(n));
+      const bt = loadBookTags();
+      for (const k of Object.keys(bt.map)) if (!names.includes(k)) delete bt.map[k];
+      const tagsOf = (n) => (bt.map[n] || []).filter((id) => bt.cats.some((c) => c.id === id));
       const whoText = (icon, list) => (list && list.length ? `${icon} ${list.slice(0, 2).join('、')}${list.length > 2 ? ` 等 ${list.length} 个` : ''}` : '');
+      const subOf = (n) => [whoText('🎴', owners.get(n)), whoText('👤', personaOwners.get(n))].filter(Boolean).join(' · ');
+      const sorted = [...names].sort((a2, b2) => a2.localeCompare(b2, 'zh'));
+      // 页签：角色卡（绑在某张卡上的，自动）/ 每个标签 / 其他（不是角色卡的、也没贴标签）
+      const tabs = [
+        ['card', '🎴 角色卡', sorted.filter((n) => owners.has(n))],
+        ...bt.cats.map((c) => [c.id, c.name, sorted.filter((n) => tagsOf(n).includes(c.id))]),
+        ['none', '其他', sorted.filter((n) => !owners.has(n) && !tagsOf(n).length)],
+      ];
+      if (!tabs.some((t) => t[0] === bookTab)) bookTab = 'card';
 
       info.textContent =
         `共 ${names.length} 本世界书 · ` +
-        (charWb ? `当前角色：${charName || '（未命名）'}` : '当前没有打开角色卡，只能设置全局');
+        (charWb ? `当前角色：${charName || '（未命名）'}` : '当前没有打开角色卡，只能设置全局') +
+        (filling ? ` · 正在读角色卡 ${filling.done}/${filling.total}` : '');
 
       const scroll = list.scrollTop;
       list.innerHTML = '';
-      // 最后两块书多，可以收起来（搜索时自动展开）
-      const sections = [
-        ['now', '🎴 本角色卡绑定', charBooks, false],
-        ['global', '🌐 全局启用', globalBooks, false],
-        ['own', '📚 其他世界书', others, false],
-        ['card', '🗂 角色卡的世界书', cardBooks, true],
-        ['persona', '👤 人设的世界书', personaBooks, true],
-      ];
       let shown = 0;
-      for (const [key, title, books, foldable] of sections) {
-        const vis = books.filter(match);
-        if (!vis.length) continue;
-        const open = !foldable || !!q || bookFold.has(key);
-        const head = sectionTitle(`${title}（${vis.length}）${foldable && !q ? (open ? '  ▴' : '  ▾') : ''}`);
-        if (foldable && !q) {
-          head.style.cursor = 'pointer';
-          head.addEventListener('click', () => {
-            if (bookFold.has(key)) bookFold.delete(key);
-            else bookFold.add(key);
-            render();
-          });
+      // 正在用的：本卡绑定、全局
+      if (!bookEdit) {
+        for (const [title, books] of [['🎴 本角色卡绑定', charBooks], ['🌐 全局启用', globalBooks]]) {
+          const vis = books.filter(match);
+          if (!vis.length) continue;
+          list.append(sectionTitle(`${title}（${vis.length}）`));
+          for (const n of vis) list.append(bookRow(n));
+          shown += vis.length;
         }
-        list.append(head);
-        shown += vis.length;
-        if (!open) continue;
-        for (const n of vis) {
-          const sub = key === 'card' ? whoText('🎴', owners.get(n)) : key === 'persona' ? whoText('👤', personaOwners.get(n)) : '';
-          list.append(bookRow(n, sub));
-        }
+      }
+      // 页签行
+      const tabRow = el('div', { className: 'wbm-booktabs', style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '12px 0 6px' } });
+      for (const [k, label, books] of tabs) {
+        tabRow.append(tabChip(`${label} ${q ? books.filter(match).length : books.length}`, !q && bookTab === k, () => {
+          bookTab = k;
+          lsSet(TAB_KEY, k);
+          tagEditing = null;
+          frozen = null;
+          render();
+          list.scrollTop = 0;
+        }));
+      }
+      tabRow.append(tabChip(bookEdit ? '✓ 贴好了' : '🏷 贴标签', bookEdit, () => {
+        bookEdit = !bookEdit;
+        tagEditing = null;
+        frozen = null;
+        render();
+      }, true));
+      list.append(tabRow);
+      if (bookEdit) list.append(tagManager(bt));
+      // 搜索时不分页签，搜到的全列出来
+      let cur = q ? sorted.filter(match) : tabs.find((t) => t[0] === bookTab)[2];
+      if (bookEdit && !q) {
+        if (!frozen || frozen.tab !== bookTab) frozen = { tab: bookTab, list: cur };
+        cur = frozen.list.filter((n) => names.includes(n));
+      }
+      if (q) list.append(sectionTitle(`🔍 搜到 ${cur.length} 本`));
+      for (const n of cur) list.append(bookRow(n, subOf(n)));
+      shown += cur.length;
+      if (!q && !cur.length) {
+        list.append(el('div', {
+          textContent: bookTab === 'card' ? (filling ? '正在读角色卡，读完就知道哪些世界书是卡自带的…' : '没有绑在角色卡上的世界书') : bookTab === 'none' ? '都分好啦 ✓' : '这个标签下还没有世界书：点「🏷 贴标签」去贴',
+          style: { opacity: '0.6', padding: '8px 2px', fontSize: '0.9em' },
+        }));
+        shown++;
       }
       if (!shown) list.append(asEmpty(el('div', { textContent: '没有匹配的世界书', style: { opacity: '0.7', padding: '8px 2px' } })));
       list.scrollTop = scroll;
@@ -4996,6 +5157,7 @@ const Books = safeModule('世界书', () => {
       return;
     }
     render();
+    fillShallow();
   }
 
   // ==========================================================
