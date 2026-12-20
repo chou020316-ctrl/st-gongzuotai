@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.3.0': '抽卡页可以让 AI 给每张卡写一句简介（一次读一批，存下来一直能用），「问问 AI」挑卡时看的就是简介，不再只靠几十个字了；以后 AI 分类也会顺手写简介～',
   '2.2.2': '问问 AI 不再只带前 300 张了，卡池里的卡全部给它挑（还是一次请求）～',
   '2.2.1': '心愿单拿掉啦，想玩的直接去玩就好～',
   '2.2.0': '抽卡加了「避开」（沾上就不抽）、心愿单（概率 ×5）、今日 UP 题材（×3）、50 抽 SSR 大保底，还能「🤖 问问 AI」：说想玩什么，它从卡池里挑几张；AI 分类和问 AI 发送前会把露骨的字词遮掉，少触发内容审核～',
@@ -2672,6 +2673,11 @@ const Cards = safeModule('角色卡', () => {
         if (it.update) {
           updated.push(it.update);
           bust[it.update] = Date.now(); // 头像换了，缩略图别用旧的
+          const st = loadStore();
+          if (st.sum?.[it.update]) {
+            delete st.sum[it.update]; // 卡换了内容，旧简介作废
+            saveStore(st);
+          }
         }
       } catch (e) {
         importState.fails.push({ name: f.name, why: e?.name === 'AbortError' ? '超时了' : errText(e) });
@@ -2848,7 +2854,8 @@ const Cards = safeModule('角色卡', () => {
     const c = chars()[charIndex(r.av)];
     if (!c) return muted('这张卡不见了');
     const shown = shownTagsOf(store, r.av);
-    const notes = fill(c.data?.creator_notes || c.creatorcomment || '', c.name).replace(/\s+/g, ' ').trim();
+    const sum = sums(store)[r.av];
+    const notes = sum ? '📝 ' + sum : fill(c.data?.creator_notes || c.creatorcomment || '', c.name).replace(/\s+/g, ' ').trim();
     const meet = r.tier === 'SSR' ? (r.last ? `✨ 久别重逢 · 上次聊天 ${ago(r.last)}` : '✨ 初次见面 · 还没聊过') : r.last ? `上次聊天：${ago(r.last)}` : '还没聊过';
     const extra = r.up ? '今日 UP' : '';
     return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', textAlign: 'center' } }, [
@@ -2856,7 +2863,7 @@ const Cards = safeModule('角色卡', () => {
       el('div', { textContent: meet + (extra ? ' · ' + extra : ''), style: { fontSize: '0.85em', color: r.tier === 'SSR' ? TIER_COLOR.SSR : 'inherit', opacity: r.tier === 'SSR' ? '1' : '0.7' } }),
       r.why ? el('div', { textContent: '🤖 ' + r.why, style: { fontSize: '0.85em', lineHeight: '1.5' } }) : null,
       shown.length ? el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'center' } }, shown.map((e) => colorTag(e.it.n, e.g.color, true))) : null,
-      notes ? el('div', { textContent: notes.length > 90 ? notes.slice(0, 90) + '……' : notes, style: { fontSize: '0.85em', lineHeight: '1.55', opacity: '0.8', padding: '8px 10px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)', textAlign: 'left', alignSelf: 'stretch' } }) : null,
+      notes ? el('div', { textContent: !sum && notes.length > 90 ? notes.slice(0, 90) + '……' : notes, style: { fontSize: '0.85em', lineHeight: '1.55', opacity: '0.8', padding: '8px 10px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)', textAlign: 'left', alignSelf: 'stretch' } }) : null,
       el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' } }, [
         btn('💬 就你了', () => openCard(r.av).catch((e) => toast('error', errText(e))), { fontWeight: 'bold', padding: '8px 16px' }),
         btn('档案', () => showProfile(card, r.av, () => showGacha(card)), { padding: '8px 12px' }),
@@ -2866,18 +2873,19 @@ const Cards = safeModule('角色卡', () => {
   }
 
   // 问问 AI：说一句想玩什么，从卡池里挑几张（一次请求）
-  // 卡池里的卡全部带上（还是一次请求）；卡越多，每张的简介越短，免得太长
+  // 卡池里的卡全部带上；有 AI 简介的发简介（一句话讲清这张卡在讲什么），没有的只能发作者备注的开头
   const pickNoteLen = (n) => (n <= 150 ? 80 : n <= 400 ? 50 : n <= 800 ? 30 : 0);
   async function aiPick(store, pool, ask) {
     tameOn = store.ai.tame !== false;
     const list = pool;
     const L = pickNoteLen(list.length);
+    const S = sums(store);
     const lines = list.map((c, i) => {
       const tags = shownTagsOf(store, c.avatar).map((e) => e.it.n).join('、');
-      const notes = L ? tame(fill(c.notes || '', c.name).replace(/\s+/g, ' ').trim()).slice(0, L) : '';
-      return `#${i + 1} ${c.name}${tags ? `【${tags}】` : ''}${notes ? ' ' + notes : ''}${c.last ? '' : '（没聊过）'}`;
+      const about = S[c.avatar] ? tame(S[c.avatar]) : L ? '（作者备注）' + tame(fill(c.notes || '', c.name).replace(/\s+/g, ' ').trim()).slice(0, L) : '';
+      return `#${i + 1} ${c.name}${tags ? `【${tags}】` : ''}${about && about !== '（作者备注）' ? ' ' + about : ''}${c.last ? '' : '（没聊过）'}`;
     });
-    const sys = `你在帮一位成年用户从她自己收藏的角色扮演角色卡（虚构设定）里挑一张今天玩。你只看到每张卡的名字、标签和一句简介，不需要复述或展开卡的内容。${tameOn ? '部分露骨的字词已经用 □ 代替。' : ''}
+    const sys = `你在帮一位成年用户从她自己收藏的角色扮演角色卡（虚构设定）里挑一张今天玩。你只看到每张卡的名字、标签和一句简介（简介是之前概括好的；标着「作者备注」的卡还没有简介，只有作者备注的开头），不需要复述或展开卡的内容。${tameOn ? '部分露骨的字词已经用 □ 代替。' : ''}
 规则：
 1. 按她说的想法挑 3～5 张最合适的，按合适程度排序；她没说的方面不用管。
 2. 每张写一句理由（20～40 字），说清楚为什么合她这次的想法。
@@ -2906,6 +2914,38 @@ const Cards = safeModule('角色卡', () => {
     const box = scrollBox();
     box.style.gap = '10px';
     card.append(box);
+    // 简介：有了简介 AI 才知道每张卡讲什么；没有的可以先让 AI 写（一批批，写一次存下来）
+    const sumLine = () => {
+      const S = sums(store);
+      const live = new Set(all.map((c) => c.avatar));
+      for (const av of Object.keys(S)) if (!live.has(av)) delete S[av];
+      const miss = all.filter((c) => !S[c.avatar]).map((c) => c.avatar);
+      const size = Math.min(batchOf(store) || SUM_BATCH, SUM_BATCH);
+      const kids = [];
+      if (sumRun.on) {
+        kids.push(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
+          muted(`📝 正在写简介 ${sumRun.done}/${sumRun.total}…`, { flex: '1' }),
+          btn(sumRun.stop ? '停下中…' : '停', () => { sumRun.stop = true; paint(); }, { padding: '4px 12px' }),
+        ]));
+      } else if (miss.length) {
+        kids.push(muted(`📝 ${all.length} 张卡里有 ${miss.length} 张还没有简介，AI 只能看到名字、标签和作者备注的开头，不太知道它们讲什么。先让 AI 一张张读一遍、各写一句简介，存下来以后一直能用。`, { fontSize: '0.8em', lineHeight: '1.5' }));
+        kids.push(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
+          btn(`📝 写简介`, async () => {
+            if (!Judge.configured()) return toast('warning', '先在「AI 分类」或成就设置里填好副 API');
+            await runSum(store, miss);
+            if (sumRun.err) toast('error', '简介没写完：' + sumRun.err);
+            else toast('success', `简介写好了${sumRun.fails ? `（${sumRun.fails} 张没写上，可以再点一次）` : ''}`);
+          }, { padding: '6px 14px' }),
+          muted(`每次 ${size} 张 · 约 ${Math.ceil(miss.length / size)} 次请求（「每次带几张」跟 AI 分类页一样）`, { flex: '1', fontSize: '0.78em' }),
+        ]));
+      } else kids.push(muted(`📝 ${all.length} 张卡都有简介了 ✓`, { fontSize: '0.8em' }));
+      if (!sumRun.on && sumRun.err) kids.push(el('div', { textContent: '上次没写完：' + sumRun.err, style: { fontSize: '0.78em', color: 'var(--warning, #c0563f)', lineHeight: '1.5' } }));
+      return el('div', { className: 'xfw-gsum', style: { display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '6px', borderTop: '1px dashed var(--SmartThemeBorderColor, #666)' } }, kids);
+    };
+    sumPaint = () => {
+      if (box.isConnected) paint();
+      else sumPaint = null;
+    };
     const paint = () => {
       const y = box.scrollTop;
       box.innerHTML = '';
@@ -3017,8 +3057,9 @@ const Cards = safeModule('角色卡', () => {
             gacha.aiBusy = false;
             if (card.isConnected) paint();
           }, { padding: '6px 14px', fontWeight: 'bold' }),
-          muted(`从卡池的 ${pool.length} 张里挑 · 一次请求${pool.length > 800 ? ' · 卡太多，只发名字和标签' : ''}`, { flex: '1' }),
+          muted(`从卡池的 ${pool.length} 张里挑 · 一次请求`, { flex: '1' }),
         ]),
+        sumLine(),
       ]));
       // AI 挑的
       if (gacha.ai) {
@@ -3678,7 +3719,8 @@ const Cards = safeModule('角色卡', () => {
 6. 「作者写的标签」只是参考，一切以卡的内容为准；有的卡会附上「世界书摘录」（这张卡自带的世界书），一样可以拿来判断。
 7. 卡里有很明显、但标签表里没有的元素或题材，可以写进 new（每张最多 2 个，用常见说法，2～5 个字），并写明放进哪一组；不要硬造。
 8. 只输出 JSON，不要别的话，tags 按上面的分组顺序写，格式：
-{"cards":[{"i":1,"tags":${example},"unsure":${unsureEx},"new":[{"g":"元素","n":"替身文"}],"why":"一句话说这张卡是什么样的"}]}`;
+{"cards":[{"i":1,"tags":${example},"unsure":${unsureEx},"new":[{"g":"元素","n":"替身文"}],"why":"一句话简介"}]}
+why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 user 什么关系、在什么背景下、故事的看点是什么；用平实的说法，不写露骨细节。`;
   }
   const clip = (t, n) => {
     const v = String(t || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -3811,7 +3853,60 @@ const Cards = safeModule('角色卡', () => {
       const g = x && typeof x === 'object' ? sc.groups.find((gg) => sameName(gg.name, x.g || x.group || '')) : null;
       if (n) take(n, g);
     }
-    return { t: Date.now(), tags, neu: neu.slice(0, 3), unsure, why: String(r.why || '').slice(0, 80), off: [] };
+    return { t: Date.now(), tags, neu: neu.slice(0, 3), unsure, why: String(r.why || '').slice(0, 100), off: [] };
+  }
+  // AI 写的一句话简介：{ 头像文件名: 简介 }，分类时顺手写，也可以在抽卡页单独补
+  const sums = (store) => (store.sum && typeof store.sum === 'object' && !Array.isArray(store.sum) ? store.sum : (store.sum = {}));
+  const SUM_BATCH = 50; // 简介一次最多写这么多张，再多 AI 的回答会太长
+  const sumRun = { on: false, stop: false, done: 0, total: 0, err: '', fails: 0 };
+  let sumPaint = null;
+  function sumSys() {
+    return `你在帮一位成年用户整理她自己收藏的 SillyTavern 角色卡（虚构的角色扮演设定），给每张卡写一句简介，方便她以后挑卡。
+卡里可能有成人向的虚构情节，这很正常；简介不用提这些细节，也不用评价，写清楚这张卡在讲什么就好。${tameOn ? '部分露骨的字词已经用 □ 代替，按上下文理解就好。' : ''}
+规则：
+1. 每张 40～70 字：主要角色是谁（身份、和 user 的关系）、在什么背景下、故事的看点或核心矛盾是什么。多人卡、大世界卡就说清楚是什么样的群像或世界。
+2. 用平实的说法概括，不照抄原文，不写露骨内容。
+3. 实在读不出内容的卡，sum 写「内容太少，看不出来」。
+4. 只输出 JSON，不要别的话：{"cards":[{"i":1,"sum":"……"}]}`;
+  }
+  async function runSum(store, avs) {
+    if (sumRun.on || !avs.length) return;
+    Object.assign(sumRun, { on: true, stop: false, done: 0, total: avs.length, err: '', fails: 0 });
+    tameOn = store.ai.tame !== false;
+    sumPaint?.();
+    const size = Math.min(batchOf(store) || SUM_BATCH, SUM_BATCH);
+    const L = clipsFor(size);
+    for (let i = 0; i < avs.length && !sumRun.stop; i += size) {
+      const part = avs.slice(i, i + size);
+      let reply;
+      try {
+        const texts = [];
+        for (const av of part) texts.push(await cardText(av, L, bookMode(store)));
+        const user = '【角色卡】' + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
+        reply = await Judge.chat([{ role: 'system', content: sumSys() }, { role: 'user', content: user }], undefined, part.length > 10 ? 420000 : 180000);
+      } catch (e) {
+        sumRun.err = errText(e);
+        break;
+      }
+      let got = 0;
+      for (const r of parseAi(reply.text) || []) {
+        const av = part[(Number(r.i) || 0) - 1];
+        const t = String(r.sum || r.why || '').trim();
+        if (av && t) {
+          sums(store)[av] = t.slice(0, 100);
+          got++;
+        }
+      }
+      if (got < part.length) {
+        sumRun.fails += part.length - got;
+        if (!got) sumRun.err = badAnswer(reply.text, reply.finish);
+      }
+      saveStore(store);
+      sumRun.done = i + part.length;
+      sumPaint?.();
+    }
+    sumRun.on = false;
+    sumPaint?.();
   }
   const aiRun = { on: false, stop: false, done: 0, total: 0, err: '' };
   let aiPaint = null; // 「AI 分类」页开着时用来刷新
@@ -3843,6 +3938,7 @@ const Cards = safeModule('角色卡', () => {
       let got = 0;
       for (const r of cards || []) {
         const av = part[(Number(r.i) || 0) - 1];
+        if (av && String(r.why || '').trim()) sums(store)[av] = String(r.why).trim().slice(0, 100); // 简介留着给「问问 AI」用
         if (av && !store.ai.sug[av]) {
           store.ai.sug[av] = normSug(store, r);
           got++;
