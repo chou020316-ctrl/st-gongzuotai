@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.6.0': '「当前」页最上面多了「陪伴小结」：点进去有日报、月报、年报和成就墙。第一次打开会把以前的聊天记录翻一遍，补算能点亮的成就～',
   '1.5.4': '点 ⤢ 打开大屏时不再自动弹出键盘，想改的时候点一下文字就行',
   '1.5.3': '面板拉高了，基本占满屏幕；「当前」页把正在用的美化挪到最近聊过上面；世界书条目和预设一样：点勾才开关，点条目进详情；详情里的内容可以点 ⤢ 大屏看和改',
   '1.5.2': '「预设」页点条目名字就能看详情：内容、角色、位置、深度都能直接改；占位条目会告诉你它是干什么的',
@@ -5309,6 +5310,13 @@ async function showNow(pane) {
   const back = () => showTab('now');
   const c = ctx();
 
+  // 陪伴小结（今天陪了多久、连续几天、最近点亮的成就）
+  try {
+    box.append(Comp.nowCard());
+  } catch (e) {
+    console.warn('[工作台] 陪伴小结', e);
+  }
+
   // 正在聊的卡
   const cards = Cards.cardList?.() || [];
   const curAv = Cards.currentCardAvatar?.();
@@ -5408,6 +5416,1676 @@ MODS.books = (pane) => Books.mount(pane);
 MODS.presets = (pane) => Presets.mount(pane);
 MODS.settings = (pane, back) => Looks.settings(pane, back);
 MODS.looks = (pane) => Looks.mount(pane);
+
+// ==========================================================
+//  陪伴与成就：翻聊天记录算陪伴时长、连续天数、楼层，点亮成就
+//  只读聊天记录，不改任何东西。每个聊天算好的摘要存在本机（IndexedDB），之后只重算有变化的聊天
+// ==========================================================
+const GAP = 30 * 60000; // 相邻两条消息不足 30 分钟，算同一段在聊
+const DAY = 86400000;
+const HOUR = 3600000;
+const MIN_TS = Date.UTC(2015, 0, 1);
+const RAR_NAME = ['', '普通', '稀有', '史诗', '传说'];
+const RAR_COLOR = ['', '#8fb79a', '#6f9fd8', '#a47ad6', '#e0a93b'];
+
+// ---------- 日期：按本机时区算「哪一天」「几点」 ----------
+const TZ_FIXED = (() => {
+  const y = new Date().getFullYear();
+  const a = new Date(y, 0, 1).getTimezoneOffset();
+  const b = new Date(y, 6, 1).getTimezoneOffset();
+  return a === b ? a * 60000 : null; // 没有夏令时的地方（比如国内）直接用固定时差，快
+})();
+const tzOff = (t) => (TZ_FIXED ?? new Date(t).getTimezoneOffset() * 60000);
+const dayNo = (t) => Math.floor((t - tzOff(t)) / DAY);
+const hourOf = (t) => Math.floor((((t - tzOff(t)) % DAY) + DAY) % DAY / HOUR);
+const dayStart = (d) => d * DAY + tzOff(d * DAY);
+const dayDate = (d) => new Date(dayStart(d) + 12 * HOUR); // 那天中午，取年月日用
+const dayOf = (y, m, d) => dayNo(new Date(y, m, d, 12).getTime());
+const pad2 = (n) => String(n).padStart(2, '0');
+const mdOf = (dt) => `${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+
+// 聊天记录里的时间有好几种写法：ISO、毫秒数、「June 19, 2023 2:20pm」、「2024-7-12@01h31m37s」、「2024年7月12日 13:31」……
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const atLocal = (y, mo, d, h = 0, mi = 0, s = 0, ms = 0) => {
+  const t = new Date(y, mo, d, h, mi, s, ms).getTime();
+  return Number.isFinite(t) ? t : 0;
+};
+const unixMs = (n) => (!Number.isFinite(n) || n <= 0 ? 0 : n < 1e11 ? n * 1000 : n);
+function to24(h, ap) {
+  const a = String(ap || '').toLowerCase();
+  if (/^p|下午|晚上|오후/.test(a) && h < 12) return h + 12;
+  if (/中午/.test(a) && h < 11) return h + 12;
+  if (/^a|上午|凌晨|早上|오전/.test(a) && h === 12) return 0;
+  return h;
+}
+function parseTs(v) {
+  if (v == null || v === '') return 0;
+  if (v instanceof Date) return v.getTime() || 0;
+  if (typeof v === 'number') return unixMs(v);
+  const s = String(v).trim();
+  if (/^\d+(\.\d+)?$/.test(s)) return unixMs(Number(s));
+  let m;
+  if (/^\d{4}-\d{2}-\d{2}T\d/.test(s)) {
+    const t = Date.parse(s);
+    if (Number.isFinite(t)) return t;
+  }
+  if ((m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})\s*@\s*(\d{1,2})h\s*(\d{1,2})m\s*(\d{1,2})s(?:\s*(\d{1,3})ms)?/))) {
+    return atLocal(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6], +(m[7] || 0));
+  }
+  if ((m = s.match(/([A-Za-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4}),?\s+(?:at\s+)?(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?\s?m\.?)?/i))) {
+    const mo = MONTHS[m[1].slice(0, 3).toLowerCase()];
+    if (mo != null) return atLocal(+m[3], mo, +m[2], to24(+m[4], m[7]), +m[5], +(m[6] || 0));
+  }
+  if ((m = s.match(/(\d{1,2})\s+([A-Za-z]{3,})\.?,?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?\s?m\.?)?/i))) {
+    const mo = MONTHS[m[2].slice(0, 3).toLowerCase()];
+    if (mo != null) return atLocal(+m[3], mo, +m[1], to24(+m[4], m[7]), +m[5], +(m[6] || 0));
+  }
+  if ((m = s.match(/(\d{4})\s*[年년]\s*(\d{1,2})\s*[月월]\s*(\d{1,2})\s*[日일号]?[^\d]*?(上午|下午|中午|晚上|凌晨|早上|오전|오후|AM|PM|am|pm)?\s*(\d{1,2})\s*[:：時时]\s*(\d{1,2})(?:\s*[:：分]\s*(\d{1,2}))?/))) {
+    return atLocal(+m[1], m[2] - 1, +m[3], to24(+m[5], m[4]), +m[6], +(m[7] || 0));
+  }
+  if ((m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[\sT,]+(\d{1,2}):(\d{2})(?::(\d{2}))?/))) {
+    return atLocal(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  }
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? t : 0;
+}
+
+// ---------- 节日（春节、元宵、七夕、中秋按官方日历；表外的年份用浏览器自带的农历） ----------
+const LUNAR = {
+  2022: ['02-01', '02-15', '08-04', '09-10'],
+  2023: ['01-22', '02-05', '08-22', '09-29'],
+  2024: ['02-10', '02-24', '08-10', '09-17'],
+  2025: ['01-29', '02-12', '08-29', '10-06'],
+  2026: ['02-17', '03-03', '08-19', '09-25'],
+  2027: ['02-06', '02-20', '08-08', '09-15'],
+  2028: ['01-26', '02-09', '08-26', '10-03'],
+  2029: ['02-13', '02-27', '08-16', '09-22'],
+  2030: ['02-03', '02-17', '08-05', '09-12'],
+};
+const LUNAR_KEYS = ['1-1', '1-15', '7-7', '8-15'];
+let lunarFmt = null;
+let lunarOk = null;
+function lunarIntl(dt) {
+  try {
+    lunarFmt = lunarFmt || new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { month: 'numeric', day: 'numeric' });
+    const parts = lunarFmt.formatToParts(dt);
+    const mo = parts.find((p) => p.type === 'month')?.value || '';
+    const d = parts.find((p) => p.type === 'day')?.value || '';
+    if (/闰|bis|leap/i.test(mo)) return null;
+    const a = parseInt(mo, 10);
+    const b = parseInt(d, 10);
+    return a && b ? `${a}-${b}` : null;
+  } catch (e) {
+    return null;
+  }
+}
+function lunarKey(dt) {
+  const tb = LUNAR[dt.getFullYear()];
+  if (tb) {
+    const i = tb.indexOf(mdOf(dt));
+    return i >= 0 ? LUNAR_KEYS[i] : null;
+  }
+  if (lunarOk == null) lunarOk = lunarIntl(new Date(2026, 1, 17, 12)) === '1-1' && lunarIntl(new Date(2026, 8, 25, 12)) === '8-15';
+  if (!lunarOk) return null;
+  const k = lunarIntl(dt);
+  return LUNAR_KEYS.includes(k) ? k : null;
+}
+const festMemo = new Map();
+function festOf(d, bday) {
+  const mk = d + '|' + bday;
+  if (festMemo.has(mk)) return festMemo.get(mk);
+  const dt = dayDate(d);
+  const md = mdOf(dt);
+  const out = [];
+  if (md === '01-01') out.push('yuandan');
+  if (md === '02-14') out.push('qingren');
+  if (md === '12-25') out.push('shengdan');
+  if (bday && md === bday) out.push('birthday');
+  const lk = lunarKey(dt);
+  if (lk === '1-1') out.push('chunjie');
+  if (lk === '1-15') out.push('yuanxiao');
+  if (lk === '7-7') out.push('qixi');
+  if (lk === '8-15') out.push('zhongqiu');
+  if (lunarKey(dayDate(d + 1)) === '1-1') out.push('chuxi');
+  festMemo.set(mk, out);
+  return out;
+}
+
+// ---------- 时间段的并集：几个聊天同时开着时，重叠的时间只算一次 ----------
+function mergeSegs(list) {
+  const a = list.map((x) => [x.s ?? x[0], x.e ?? x[1]]).sort((p, q) => p[0] - q[0]);
+  const out = [];
+  for (const [s, e] of a) {
+    const last = out[out.length - 1];
+    if (last && s <= last[1]) {
+      if (e > last[1]) last[1] = e;
+    } else out.push([s, e]);
+  }
+  return out;
+}
+const segSum = (u) => u.reduce((n, [s, e]) => n + (e - s), 0);
+// 并集落在 [a, b) 里的总时长
+function clip(u, a, b) {
+  let lo = 0;
+  let hi = u.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (u[mid][1] <= a) lo = mid + 1;
+    else hi = mid;
+  }
+  let sum = 0;
+  for (let i = lo; i < u.length && u[i][0] < b; i++) sum += Math.max(0, Math.min(b, u[i][1]) - Math.max(a, u[i][0]));
+  return sum;
+}
+// 累计到 ms 那一刻是什么时候（没到返回 0）
+function reachAt(u, ms) {
+  let acc = 0;
+  for (const [s, e] of u) {
+    if (acc + (e - s) >= ms) return s + (ms - acc);
+    acc += e - s;
+  }
+  return 0;
+}
+
+const Stats = (() => {
+  const VER = 1;
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = P.indexedDB.open('xfw_stats', 1);
+    r.onupgradeneeded = () => {
+      r.result.createObjectStore('chats', { keyPath: 'k' });
+      r.result.createObjectStore('meta');
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => {
+      dbp = null;
+      rej(r.error || new Error('打不开本机统计库'));
+    };
+  }));
+  const tx = async (store, mode, fn) => {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const t = db.transaction(store, mode);
+      const req = fn(t.objectStore(store));
+      t.oncomplete = () => res(req ? req.result : undefined);
+      t.onerror = () => rej(t.error || new Error('本机统计库读写失败'));
+      t.onabort = () => rej(t.error || new Error('本机统计库读写失败（空间不够？）'));
+    });
+  };
+  const quiet = (p) => p.catch((e) => console.warn('[工作台] 统计库', e));
+  const putRec = (rec) => quiet(tx('chats', 'readwrite', (s) => s.put(rec)));
+  const delRec = (k) => quiet(tx('chats', 'readwrite', (s) => s.delete(k)));
+
+  let mem = null; // 每个聊天一条摘要：key = 卡/聊天文件名
+  let meta = { chars: {}, last: 0 };
+  let agg = null; // 汇总结果（有变化就清掉，下次用时再算）
+  let loading = null;
+  const st = { running: null, done: 0, total: 0, err: '' };
+  const subs = new Set();
+  const notify = () => {
+    for (const f of [...subs]) {
+      try {
+        f(st);
+      } catch (e) { /* 某个界面出错不影响别的 */ }
+    }
+  };
+  function on(fn) {
+    subs.add(fn);
+    return () => subs.delete(fn);
+  }
+  function ready() {
+    if (mem) return Promise.resolve();
+    if (!loading) {
+      loading = (async () => {
+        try {
+          const all = await tx('chats', 'readonly', (s) => s.getAll());
+          mem = new Map((all || []).filter((r) => r && r.v === VER).map((r) => [r.k, r]));
+          meta = { chars: {}, last: 0, ...((await tx('meta', 'readonly', (s) => s.get('meta'))) || {}) };
+        } catch (e) {
+          console.warn('[工作台] 本机统计库读不了，这次只在内存里算', e);
+          mem = mem || new Map();
+        }
+      })();
+    }
+    return loading;
+  }
+  const saveMeta = () => quiet(tx('meta', 'readwrite', (s) => s.put(meta, 'meta')));
+
+  // ---------- 把一个聊天的全部消息压成一条小摘要 ----------
+  function textLen(s) {
+    const x = String(s || '').replace(/\s+/g, '');
+    let n = 0;
+    for (const _ of x) n++;
+    return n;
+  }
+  function personaKey(m) {
+    const fa = String(m.force_avatar || '');
+    const hit = fa && decodeURIComponent(fa).match(/([^/=&?]+\.(?:png|jpe?g|webp|gif|avif))/i);
+    return hit ? 'a:' + hit[1] : 'n:' + String(m.name || '');
+  }
+  function summarize(arr, { av, nm, f }, sig) {
+    const msgs = (Array.isArray(arr) ? arr : []).filter((m) => m && typeof m === 'object' && ('is_user' in m || 'mes' in m));
+    const n = msgs.length;
+    const t = new Array(n);
+    let u = '';
+    let swN = 0;
+    let swT = 0;
+    let ulMax = 0;
+    let ul500 = 0;
+    let ul2000 = 0;
+    const per = {};
+    const max = Date.now() + 2 * DAY;
+    for (let i = 0; i < n; i++) {
+      const m = msgs[i];
+      let ts = parseTs(m.send_date) || parseTs(m.gen_finished) || parseTs(m.gen_started);
+      if (ts && (ts < MIN_TS || ts > max)) ts = 0;
+      t[i] = ts;
+      const isU = !!m.is_user;
+      u += isU ? '1' : '0';
+      if (isU) {
+        const len = textLen(m.mes);
+        if (len > ulMax) ulMax = len;
+        if (ts) {
+          if (len >= 500 && (!ul500 || ts < ul500)) ul500 = ts;
+          if (len >= 2000 && (!ul2000 || ts < ul2000)) ul2000 = ts;
+          const pk = personaKey(m);
+          if (!per[pk] || ts < per[pk]) per[pk] = ts;
+        }
+      } else if (Array.isArray(m.swipes) && m.swipes.length > 1) {
+        const k = new Set(m.swipes.filter((x) => typeof x === 'string' && x.trim())).size - 1;
+        if (k > swN) {
+          swN = k;
+          swT = (k >= 20 ? parseTs(m.swipe_info?.[20]?.send_date) : 0) || ts;
+        }
+      }
+    }
+    return { k: av + '/' + f, v: VER, av, nm, f, sig, n, t, u, swN, swT, ulMax, ul500, ul2000, per };
+  }
+
+  async function postJson(path, body) {
+    const res = await P.fetch(apiUrl(path), { method: 'POST', headers: stHeaders(), body: JSON.stringify(body) });
+    if (!res.ok) throw new Error(`${path} ${res.status}`);
+    return res.json();
+  }
+  async function scanChar(ch, full) {
+    const sig = `${ch.date_last_chat || 0}|${ch.chat_size || 0}`;
+    const mine = [...mem.values()].filter((r) => r.av === ch.avatar);
+    if (!full && meta.chars[ch.avatar] === sig && (sig !== '0|0' || !mine.length)) {
+      for (const r of mine) if (r.nm !== ch.name) {
+        r.nm = ch.name;
+        putRec(r);
+      }
+      return;
+    }
+    const list = await postJson('/api/characters/chats', { avatar_url: ch.avatar });
+    const files = (Array.isArray(list) ? list : list && typeof list === 'object' && !list.error ? Object.values(list) : [])
+      .filter((x) => x && x.file_name);
+    const seen = new Set();
+    for (const fi of files) {
+      const file = String(fi.file_name).replace(/\.jsonl$/i, '');
+      const k = ch.avatar + '/' + file;
+      seen.add(k);
+      const fsig = [fi.file_size ?? '', fi.chat_items ?? fi.message_count ?? '', fi.last_mes ?? ''].join('|');
+      const old = mem.get(k);
+      if (!full && old && old.sig === fsig) continue;
+      const arr = await postJson('/api/chats/get', { ch_name: ch.name, file_name: file, avatar_url: ch.avatar });
+      const rec = summarize(arr, { av: ch.avatar, nm: ch.name, f: file }, fsig);
+      mem.set(k, rec);
+      putRec(rec);
+      agg = null;
+    }
+    for (const r of mine) {
+      if (!seen.has(r.k)) {
+        mem.delete(r.k);
+        delRec(r.k);
+        agg = null;
+      }
+    }
+    meta.chars[ch.avatar] = sig;
+  }
+  // 翻一遍所有角色卡的聊天：第一次全翻，之后只翻有变化的
+  function scan({ full = false } = {}) {
+    if (st.running) return st.running;
+    st.running = (async () => {
+      await ready();
+      const chars = (ctx().characters || []).filter((x) => x && x.avatar);
+      if (!chars.length) return; // 角色列表还没读好：这次先不翻，免得把统计当成「卡都删了」清掉
+      st.done = 0;
+      st.total = chars.length;
+      st.err = '';
+      notify();
+      const alive = new Set(chars.map((x) => x.avatar));
+      for (const [k, r] of mem) {
+        if (!alive.has(r.av)) { // 卡删掉了，它的统计也不留
+          mem.delete(k);
+          delRec(k);
+          agg = null;
+        }
+      }
+      let i = 0;
+      const worker = async () => {
+        while (i < chars.length) {
+          const ch = chars[i++];
+          try {
+            await scanChar(ch, full);
+          } catch (e) {
+            st.err = errText(e);
+            console.warn('[工作台] 读聊天记录失败', ch.name, e);
+          }
+          st.done++;
+          notify();
+        }
+      };
+      await Promise.all([worker(), worker()]);
+      meta.last = Date.now();
+      await saveMeta();
+    })();
+    notify();
+    const p = st.running;
+    p.catch((e) => {
+      st.err = errText(e);
+    }).finally(() => {
+      st.running = null;
+      notify();
+    });
+    return p;
+  }
+  // 打开工作台时：从没翻过、或者十分钟内没翻过，就在后台翻一遍
+  async function autoScan() {
+    await ready();
+    if (st.running) return st.running;
+    if (meta.last && Date.now() - meta.last < 10 * 60000) return null;
+    return scan();
+  }
+  async function reset() {
+    await ready();
+    mem = new Map();
+    meta = { chars: {}, last: 0 };
+    agg = null;
+    await quiet(tx('chats', 'readwrite', (s) => s.clear()));
+    await saveMeta();
+    return scan({ full: true });
+  }
+  // 正在聊的这个聊天：直接用内存里的消息更新，不用再找后端要
+  async function live() {
+    const c = ctx();
+    if (c.groupId) return false;
+    const ch = c.characters?.[c.characterId];
+    const chat = c.chat;
+    if (!ch?.avatar || !Array.isArray(chat) || !chat.length) return false;
+    const id = (typeof c.getCurrentChatId === 'function' ? c.getCurrentChatId() : c.chatId) || '';
+    if (!id) return false;
+    await ready();
+    const rec = summarize(chat, { av: ch.avatar, nm: ch.name, f: String(id).replace(/\.jsonl$/i, '') }, 'live');
+    const old = mem.get(rec.k);
+    if (old && old.n === rec.n && old.u === rec.u && old.t[rec.n - 1] === rec.t[rec.n - 1] && old.swN === rec.swN && old.ulMax === rec.ulMax) return false;
+    mem.set(rec.k, rec);
+    putRec(rec);
+    agg = null;
+    return true;
+  }
+
+  // ---------- 汇总：所有聊天合在一起算 ----------
+  function build() {
+    const recs = [...mem.values()].filter((r) => r.n && r.u.indexOf('1') >= 0); // 只有开场白、一句没回的不算「聊过」
+    const chars = new Map();
+    const days = new Map();
+    const runs = [];
+    const ny = [];
+    const per = new Map();
+    const floors = {};
+    let msgs = 0;
+    let m3 = null;
+    let sun = null;
+    let sw = { n: 0, t: 0, av: '' };
+    let ulMax = 0;
+    let ul500 = null;
+    let ul2000 = null;
+    let maxFloor = 0;
+    for (const r of recs) {
+      let C = chars.get(r.av);
+      if (!C) chars.set(r.av, C = { av: r.av, nm: r.nm, segs: [], msgs: 0, first: 0, last: 0, days: new Set(), floor: 0, chats: 0 });
+      C.chats++;
+      C.msgs += r.n;
+      msgs += r.n;
+      if (r.n > C.floor) C.floor = r.n;
+      if (r.n > maxFloor) maxFloor = r.n;
+      for (const N of [100, 500, 1000, 3000]) {
+        if (r.n < N) continue;
+        let tt = 0;
+        for (let j = N - 1; j < r.n && !tt; j++) tt = r.t[j];
+        if (tt && (!floors[N] || tt < floors[N].t)) floors[N] = { t: tt, av: r.av };
+      }
+      if (r.swN > sw.n || (r.swN === sw.n && r.swT && r.swT < sw.t)) sw = { n: r.swN, t: r.swT, av: r.av };
+      if (r.ulMax > ulMax) ulMax = r.ulMax;
+      if (r.ul500 && (!ul500 || r.ul500 < ul500.t)) ul500 = { t: r.ul500, av: r.av };
+      if (r.ul2000 && (!ul2000 || r.ul2000 < ul2000.t)) ul2000 = { t: r.ul2000, av: r.av };
+      for (const [pk, pt] of Object.entries(r.per || {})) if (!per.has(pk) || pt < per.get(pk).t) per.set(pk, { t: pt, av: r.av });
+
+      let sS = 0;
+      let sE = 0;
+      let sN = 0;
+      let sMid = 0;
+      let sM3 = 0;
+      let sSun = 0;
+      let prev = 0;
+      let prevD = 0;
+      const close = () => {
+        if (!sN) return;
+        const run = { s: sS, e: sE, n: sN, av: r.av };
+        runs.push(run);
+        C.segs.push(run);
+        if (sM3 && (!m3 || sM3 < m3.t)) m3 = { t: sM3, av: r.av };
+        if (sSun && (!sun || sSun < sun.t)) sun = { t: sSun, av: r.av };
+      };
+      for (let i = 0; i < r.n; i++) {
+        const t = r.t[i];
+        if (!t) continue;
+        const isU = r.u.charCodeAt(i) === 49;
+        const d = dayNo(t);
+        const h = hourOf(t);
+        let D = days.get(d);
+        if (!D) days.set(d, D = { d, n: 0, un: 0, first: t, fav: r.av, last: t, lav: r.av, hf: [], hl: [], ch: new Map(), uts: [], floor: 0 });
+        D.n++;
+        if (isU) {
+          D.un++;
+          D.uts.push(t);
+        }
+        if (t < D.first) {
+          D.first = t;
+          D.fav = r.av;
+        }
+        if (t > D.last) {
+          D.last = t;
+          D.lav = r.av;
+        }
+        if (!D.hf[h] || t < D.hf[h].t) D.hf[h] = { t, av: r.av };
+        if (!D.hl[h] || t > D.hl[h].t) D.hl[h] = { t, av: r.av };
+        const cf = D.ch.get(r.av);
+        if (!cf) D.ch.set(r.av, { t, n: 1 });
+        else {
+          cf.n++;
+          if (t < cf.t) cf.t = t;
+        }
+        if (i + 1 > D.floor) D.floor = i + 1;
+        C.days.add(d);
+        if (!C.first || t < C.first) C.first = t;
+        if (t > C.last) C.last = t;
+        if (prev && t >= prev && t - prev < GAP) {
+          sE = t;
+          sN++;
+          if (d === prevD + 1) { // 跨过了零点
+            const pdt = dayDate(prevD);
+            if (pdt.getMonth() === 11 && pdt.getDate() === 31) ny.push({ t, av: r.av });
+          }
+        } else {
+          close();
+          sS = t;
+          sE = t;
+          sN = 1;
+          sMid = dayStart(d + 1);
+          sM3 = 0;
+          sSun = 0;
+        }
+        if (!sM3 && sE - sS >= 3 * HOUR) sM3 = t;
+        if (!sSun && t >= sMid + 5 * HOUR) sSun = t;
+        prev = t;
+        prevD = d;
+      }
+      close();
+    }
+    for (const C of chars.values()) {
+      C.union = mergeSegs(C.segs);
+      C.ms = segSum(C.union);
+      delete C.segs;
+    }
+    runs.sort((a, b) => a.s - b.s);
+    const union = mergeSegs(runs);
+    return {
+      at: Date.now(), msgs, chars, days, runs, union, total: segSum(union), sortedDays: [...days.keys()].sort((a, b) => a - b),
+      m3, sun, ny, sw, ulMax, ul500, ul2000, per, maxFloor, floors,
+    };
+  }
+  let lastAgg = null;
+  function get() {
+    if (!mem) return null;
+    if (!agg) agg = lastAgg = build();
+    return agg;
+  }
+  return { ready, scan, autoScan, reset, live, get, peek: () => agg || lastAgg, on, touch: notify, state: () => st, lastScan: () => meta.last };
+})();
+
+// 那一刻正在和谁聊
+function whoAt(A, t) {
+  if (!t || !A.runs.length) return '';
+  let lo = 0;
+  let hi = A.runs.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (A.runs[mid].s <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  for (let i = lo - 1, k = 0; i >= 0 && k < 60; i--, k++) if (A.runs[i].e >= t) return A.runs[i].av;
+  return A.runs[Math.max(0, lo - 1)]?.av || '';
+}
+function streakNow(A) {
+  const today = dayNo(Date.now());
+  let d = A.days.has(today) ? today : A.days.has(today - 1) ? today - 1 : null;
+  if (d == null) return 0;
+  let n = 0;
+  while (A.days.has(d)) {
+    n++;
+    d--;
+  }
+  return n;
+}
+function bestStreak(A, from = -Infinity, to = Infinity) {
+  let best = 0;
+  let run = 0;
+  let prev = null;
+  for (const d of A.sortedDays) {
+    if (d < from || d > to) continue;
+    run = prev === d - 1 ? run + 1 : 1;
+    prev = d;
+    if (run > best) best = run;
+  }
+  return best;
+}
+
+// ---------- 数据统计类成就：全部从聊天记录里算，不用 API ----------
+const FEST_ID = { yuandan: 264, shengdan: 265, chunjie: 266, chuxi: 267, yuanxiao: 268, qingren: 269, qixi: 270, zhongqiu: 271, birthday: 273 };
+const round1 = (x) => Math.floor(x * 10) / 10;
+function evalData(A, bday) {
+  const R = {};
+  const put = (id, ok, t, av, cur, max) => {
+    R[id] = { ok: !!ok, t: ok ? t || 0 : 0, av: ok ? av || '' : '', cur: Math.min(cur || 0, max), max };
+  };
+  const chars = [...A.chars.values()];
+  const ds = A.sortedDays;
+  // 初次见面
+  const firsts = chars.map((C) => ({ t: C.first, av: C.av })).filter((x) => x.t).sort((a, b) => a.t - b.t);
+  put(1, firsts.length, firsts[0]?.t, firsts[0]?.av, firsts.length ? 1 : 0, 1);
+  // 累计陪伴
+  for (const [id, h] of [[246, 1], [247, 10], [249, 100], [252, 500], [255, 1000]]) {
+    const t = reachAt(A.union, h * HOUR);
+    put(id, t > 0, t, whoAt(A, t), round1(A.total / HOUR), h);
+  }
+  // 连续天数
+  let run = 0;
+  let best = 0;
+  const hit = {};
+  for (let i = 0; i < ds.length; i++) {
+    run = i && ds[i] === ds[i - 1] + 1 ? run + 1 : 1;
+    if (run > best) best = run;
+    for (const N of [3, 7, 30, 100]) if (run === N && hit[N] == null) hit[N] = ds[i];
+  }
+  for (const [id, N] of [[248, 3], [251, 7], [253, 30], [256, 100]]) {
+    const D = hit[N] != null ? A.days.get(hit[N]) : null;
+    put(id, D, D?.first, D?.fav, best, N);
+  }
+  // 一口气聊完
+  let longest = 0;
+  for (const r of A.runs) if (r.e - r.s > longest) longest = r.e - r.s;
+  put(250, A.m3, A.m3?.t, A.m3?.av, round1(longest / HOUR), 3);
+  // 情有独钟
+  let one = null;
+  let maxC = 0;
+  for (const C of chars) {
+    if (C.ms > maxC) maxC = C.ms;
+    const t = reachAt(C.union, 100 * HOUR);
+    if (t && (!one || t < one.t)) one = { t, av: C.av };
+  }
+  put(254, one, one?.t, one?.av, round1(maxC / HOUR), 100);
+  // 几点在聊
+  const firstIn = (D, hs) => {
+    let f = null;
+    for (const h of hs) {
+      const x = D.hf[h];
+      if (x && (!f || x.t < f.t)) f = x;
+    }
+    return f;
+  };
+  for (const [id, hs] of [[257, [0, 1, 2, 3, 4]], [258, [6, 7]], [259, [12, 13]], [260, [3, 4]]]) {
+    let b = null;
+    for (const D of A.days.values()) {
+      const x = firstIn(D, hs);
+      if (x && (!b || x.t < b.t)) b = x;
+    }
+    put(id, b, b?.t, b?.av, b ? 1 : 0, 1);
+  }
+  // 全天候陪伴：早上、午后、晚上、深夜都聊过
+  const P4 = [[6, 7, 8, 9, 10], [11, 12, 13, 14, 15, 16], [17, 18, 19, 20, 21, 22], [0, 1, 2, 3, 4, 5, 23]];
+  let allDay = null;
+  let maxP = 0;
+  for (const D of A.days.values()) {
+    let cnt = 0;
+    let last = null;
+    for (const hs of P4) {
+      const f = firstIn(D, hs);
+      if (!f) continue;
+      cnt++;
+      if (!last || f.t > last.t) last = f;
+    }
+    if (cnt > maxP) maxP = cnt;
+    if (cnt === 4 && (!allDay || last.t < allDay.t)) allDay = last;
+  }
+  put(261, allDay, allDay?.t, allDay?.av, maxP, 4);
+  put(262, A.sun, A.sun?.t, A.sun?.av, A.sun ? 1 : 0, 1);
+  // 熬夜冠军：同一个月里有 10 天聊过凌晨 2 点
+  const months = new Map();
+  for (const d of ds) {
+    const f = firstIn(A.days.get(d), [2, 3, 4]);
+    if (!f) continue;
+    const dt = dayDate(d);
+    const key = dt.getFullYear() * 12 + dt.getMonth();
+    if (!months.has(key)) months.set(key, []);
+    months.get(key).push(f);
+  }
+  let owl = null;
+  let maxOwl = 0;
+  for (const arr of months.values()) {
+    if (arr.length > maxOwl) maxOwl = arr.length;
+    if (arr.length >= 10 && (!owl || arr[9].t < owl.t)) owl = arr[9];
+  }
+  put(263, owl, owl?.t, owl?.av, maxOwl, 10);
+  // 节日
+  const festFirst = {};
+  const perYear = new Map();
+  const yearAdd = (y, k, t) => {
+    if (!perYear.has(y)) perYear.set(y, new Map());
+    const m = perYear.get(y);
+    if (!m.has(k) || t < m.get(k)) m.set(k, t);
+  };
+  for (const d of ds) {
+    const keys = festOf(d, bday);
+    if (!keys.length) continue;
+    const D = A.days.get(d);
+    for (const k of keys) {
+      if (!festFirst[k]) festFirst[k] = { t: D.first, av: D.fav };
+      yearAdd(dayDate(d).getFullYear(), k, D.first);
+    }
+  }
+  for (const [k, id] of Object.entries(FEST_ID)) {
+    const x = festFirst[k];
+    put(id, x, x?.t, x?.av, x ? 1 : 0, 1);
+  }
+  let ny = null;
+  for (const x of A.ny) {
+    if (!ny || x.t < ny.t) ny = x;
+    yearAdd(new Date(x.t).getFullYear(), 'kuanian', x.t);
+  }
+  put(272, ny, ny?.t, ny?.av, ny ? 1 : 0, 1);
+  let yy = 0;
+  let maxF = 0;
+  for (const m of perYear.values()) {
+    const ts = [...m.values()].sort((a, b) => a - b);
+    if (ts.length > maxF) maxF = ts.length;
+    if (ts.length >= 8 && (!yy || ts[7] < yy)) yy = ts[7];
+  }
+  put(274, yy, yy, whoAt(A, yy), maxF, 8);
+  // 字数、楼层
+  put(275, A.ul500, A.ul500?.t, A.ul500?.av, A.ulMax, 500);
+  put(281, A.ul2000, A.ul2000?.t, A.ul2000?.av, A.ulMax, 2000);
+  for (const [id, N] of [[276, 100], [277, 500], [280, 1000], [282, 3000]]) {
+    const x = A.floors[N];
+    put(id, x, x?.t, x?.av, A.maxFloor, N);
+  }
+  // 话痨本痨：一天里自己发了 100 条
+  let talk = null;
+  let maxU = 0;
+  for (const D of A.days.values()) {
+    if (D.un > maxU) maxU = D.un;
+    if (D.uts.length < 100) continue;
+    const t = D.uts.slice().sort((a, b) => a - b)[99];
+    if (!talk || t < talk.t) talk = { t, av: whoAt(A, t) };
+  }
+  put(278, talk, talk?.t, talk?.av, maxU, 100);
+  put(279, A.sw.n >= 20, A.sw.t, A.sw.av, A.sw.n, 20);
+  // 角色数
+  for (const [id, N] of [[283, 10], [285, 50], [288, 100], [290, 200]]) {
+    const x = firsts[N - 1];
+    put(id, x, x?.t, x?.av, firsts.length, N);
+  }
+  let flip = null;
+  let maxCh = 0;
+  for (const D of A.days.values()) {
+    if (D.ch.size > maxCh) maxCh = D.ch.size;
+    if (D.ch.size < 5) continue;
+    const x = [...D.ch.entries()].map(([av, v]) => ({ t: v.t, av })).sort((a, b) => a.t - b.t)[4];
+    if (!flip || x.t < flip.t) flip = x;
+  }
+  put(284, flip, flip?.t, flip?.av, maxCh, 5);
+  const ps = [...A.per.values()].sort((a, b) => a.t - b.t);
+  put(286, ps.length >= 10, ps[9]?.t, ps[9]?.av, ps.length, 10);
+  // 好久不见：和同一个角色隔了 90 天又聊起来
+  let again = null;
+  let maxGap = 0;
+  for (const C of chars) {
+    const u = C.union;
+    for (let i = 1; i < u.length; i++) {
+      const g = u[i][0] - u[i - 1][1];
+      if (g > maxGap) maxGap = g;
+      if (g >= 90 * DAY && (!again || u[i][0] < again.t)) again = { t: u[i][0], av: C.av };
+    }
+  }
+  put(287, again, again?.t, again?.av, Math.floor(maxGap / DAY), 90);
+  // 从一而终：连续 30 天只和同一个角色聊
+  let loyal = null;
+  let runL = 0;
+  let bestL = 0;
+  let prevD = null;
+  let prevAv = null;
+  for (const d of ds) {
+    const D = A.days.get(d);
+    const only = D.ch.size === 1 ? [...D.ch.keys()][0] : null;
+    runL = only && prevD === d - 1 && prevAv === only ? runL + 1 : only ? 1 : 0;
+    prevD = d;
+    prevAv = only;
+    if (runL > bestL) bestL = runL;
+    if (runL === 30 && !loyal) loyal = { t: D.first, av: only };
+  }
+  put(289, loyal, loyal?.t, loyal?.av, bestL, 30);
+  return R;
+}
+
+// ---------- 成就清单、点亮记录、解锁提醒 ----------
+function charName(av) {
+  if (!av) return '';
+  const ch = (ctx().characters || []).find((x) => x && x.avatar === av);
+  return ch?.name || Stats.get()?.chars.get(av)?.nm || '';
+}
+const Ach = (() => {
+  let data = null;
+  let loading = null;
+  let prog = {};
+  let progFor = null;
+  let progBday = null;
+  function load() {
+    if (data) return Promise.resolve(data);
+    if (!loading) {
+      loading = P.fetch(new URL('achievements/achievements.json', EXT_URL), { cache: 'no-cache' })
+        .then((r) => {
+          if (!r.ok) throw new Error(`成就清单读不到（${r.status}）`);
+          return r.json();
+        })
+        .then((j) => {
+          j.byId = new Map(j.items.map((x) => [x.id, x]));
+          data = j;
+          return j;
+        })
+        .catch((e) => {
+          loading = null;
+          throw e;
+        });
+    }
+    return loading;
+  }
+  const badgeUrl = (id) => new URL(`achievements/badges/${id}.webp`, EXT_URL).href;
+  // 点亮记录和小设置都存在酒馆的扩展设置里（跟着酒馆走，不会因为清缓存丢）
+  function cfg() {
+    const s = ctx().extensionSettings?.xf_workbench;
+    return s && typeof s === 'object' && s.ach && typeof s.ach === 'object' ? s.ach : {};
+  }
+  function saveCfg(mut) {
+    const c = ctx();
+    if (!c.extensionSettings) return;
+    let s = c.extensionSettings.xf_workbench;
+    if (!s || typeof s !== 'object') s = c.extensionSettings.xf_workbench = {};
+    if (!s.ach || typeof s.ach !== 'object') s.ach = {};
+    mut(s.ach);
+    c.saveSettingsDebounced?.();
+  }
+  const unlocked = () => cfg().u || {};
+  // 每个数据成就现在的进度（聊天记录有变化才重算）
+  function progress() {
+    const A = Stats.get();
+    const bday = cfg().bday || '';
+    if (A && (progFor !== A || progBday !== bday)) {
+      prog = evalData(A, bday);
+      progFor = A;
+      progBday = bday;
+    }
+    return prog;
+  }
+  async function evaluate({ quiet = false } = {}) {
+    await load();
+    await Stats.ready();
+    if (!Stats.get()) return [];
+    const res = progress();
+    const u = { ...unlocked() };
+    const fresh = [];
+    let changed = false;
+    for (const [id, r] of Object.entries(res)) {
+      if (!r.ok || !data.byId.has(+id)) continue;
+      const old = u[id];
+      if (!old) {
+        u[id] = [r.t || Date.now(), r.av || '', charName(r.av), Date.now()];
+        fresh.push(+id);
+        changed = true;
+      } else if (r.t && old[0] && r.t < old[0] - 60000) { // 翻到了更早的记录
+        u[id] = [r.t, r.av || '', charName(r.av), old[3] || Date.now()];
+        changed = true;
+      }
+    }
+    if (changed) {
+      saveCfg((a) => { a.u = u; });
+      Stats.touch(); // 让「当前」页的最近解锁跟着变
+    }
+    if (!quiet && fresh.length && cfg().pop !== false) popup(fresh);
+    return fresh;
+  }
+  // ---------- 右下角的「解锁成就」 ----------
+  const queue = [];
+  let showing = false;
+  function popup(ids) {
+    queue.push(...ids);
+    if (!showing) next();
+  }
+  function next() {
+    const id = queue.shift();
+    if (id == null || !data) {
+      showing = false;
+      return;
+    }
+    showing = true;
+    const it = data.byId.get(id);
+    if (!it) return next();
+    const more = queue.length > 2 ? queue.length : 0;
+    let gone = false;
+    const hide = () => {
+      if (gone) return;
+      gone = true;
+      box.style.transform = 'translateX(130%)';
+      box.style.opacity = '0';
+      setTimeout(() => {
+        box.remove();
+        next();
+      }, 380);
+    };
+    const box = el('div', {
+      className: 'xfw-achpop r' + it.rar,
+      onclick: () => {
+        hide();
+        openCompanion({ view: 'ach', ach: id }).catch((e) => console.warn(e));
+      },
+      style: {
+        position: 'fixed', right: '10px', bottom: 'calc(86px + env(safe-area-inset-bottom, 0px))', zIndex: '100001',
+        display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 14px 8px 9px', maxWidth: 'min(320px, calc(100vw - 20px))',
+        borderRadius: '16px', background: 'var(--SmartThemeBlurTintColor, rgba(30, 30, 30, 0.96))', color: 'var(--SmartThemeBodyColor, #eee)',
+        border: `1.5px solid ${RAR_COLOR[it.rar]}`, boxShadow: `0 8px 24px rgba(0, 0, 0, 0.28), 0 0 14px ${RAR_COLOR[it.rar]}66`,
+        transform: 'translateX(130%)', opacity: '1', transition: 'transform 0.38s ease, opacity 0.38s ease', cursor: 'pointer', boxSizing: 'border-box',
+        backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)',
+      },
+    }, [
+      badgeEl(it, { got: true, size: '46px' }),
+      el('div', { style: { minWidth: '0', lineHeight: '1.3' } }, [
+        el('div', { textContent: more ? `解锁成就 · 还有 ${more} 个` : '解锁成就', style: { fontSize: '0.72em', opacity: '0.7' } }),
+        el('div', { textContent: it.name, style: { fontWeight: 'bold', fontSize: '1em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }),
+        el('div', { textContent: `${RAR_NAME[it.rar]} · ${data.packs[it.pack] || ''}`, style: { fontSize: '0.72em', color: RAR_COLOR[it.rar], fontWeight: 'bold', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }),
+      ]),
+    ]);
+    doc.body.append(box);
+    requestAnimationFrame(() => requestAnimationFrame(() => { box.style.transform = 'translateX(0)'; }));
+    setTimeout(hide, more ? 3000 : 4800);
+  }
+  return {
+    load, data: () => data, item: (id) => data?.byId.get(+id) || null, badgeUrl, cfg, saveCfg, unlocked, progress, evaluate, popup,
+  };
+})();
+
+// 徽章：外圈颜色 = 稀有度；没点亮的是灰的，隐藏的再暗一点
+function badgeEl(it, { got = false, size = '56px', secret = false } = {}) {
+  const ring = RAR_COLOR[it.rar] || '#999';
+  const face = el('div', {
+    className: `xfw-badge r${it.rar}${got ? ' got' : ' locked'}${secret ? ' secret' : ''}`,
+    style: {
+      width: size, height: size, borderRadius: '50%', flexShrink: '0', position: 'relative', overflow: 'hidden', boxSizing: 'border-box',
+      background: got ? 'transparent' : 'rgba(127, 127, 127, 0.14)',
+      boxShadow: got ? `0 0 0 3px ${ring}, 0 2px 6px rgba(0, 0, 0, 0.22)${it.rar === 4 ? `, 0 0 12px ${ring}aa` : ''}` : `0 0 0 2px ${ring}99`,
+    },
+  });
+  face.append(el('img', {
+    src: Ach.badgeUrl(it.id), loading: 'lazy', alt: '', draggable: false,
+    style: {
+      width: '116%', height: '116%', margin: '-8%', display: 'block', pointerEvents: 'none',
+      filter: got ? 'none' : secret ? 'grayscale(1) brightness(0.3)' : 'grayscale(1)', opacity: got ? '1' : secret ? '0.35' : '0.42',
+    },
+  }));
+  if (!got) {
+    face.append(el('span', {
+      textContent: secret ? '?' : '🔒',
+      style: { position: 'absolute', inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: `calc(${size} * 0.32)`, fontWeight: 'bold', opacity: '0.75' },
+    }));
+  }
+  return face;
+}
+
+// ---------- 小格式 ----------
+const fmtNum = (n) => (n >= 10000 ? `${round1(n / 10000)} 万` : Number(n || 0).toLocaleString('en-US'));
+const fmtCount = (n, unit) => (n >= 10000 ? `${round1(n / 10000)} 万${unit}` : `${fmtNum(n)} ${unit}`);
+function fmtDur(ms) {
+  const h = Math.floor(ms / HOUR);
+  const m = Math.floor((ms % HOUR) / 60000);
+  return h ? `${h} 小时 ${pad2(m)} 分` : `${m} 分`;
+}
+const fmtHours = (ms) => (ms >= 10 * HOUR ? `${Math.round(ms / HOUR)} 小时` : ms >= HOUR ? `${round1(ms / HOUR)} 小时` : `${Math.floor(ms / 60000)} 分`);
+const WEEK = '日一二三四五六';
+function fmtDay(d, withYear) {
+  const dt = dayDate(d);
+  return `${withYear || dt.getFullYear() !== new Date().getFullYear() ? dt.getFullYear() + ' 年 ' : ''}${dt.getMonth() + 1} 月 ${dt.getDate()} 日`;
+}
+function clockWord(t) {
+  const dt = new Date(t);
+  const h = dt.getHours();
+  const word = h < 5 ? '凌晨' : h < 8 ? '早上' : h < 11 ? '上午' : h < 13 ? '中午' : h < 17 ? '下午' : h < 19 ? '傍晚' : '晚上';
+  const h12 = h > 12 && word !== '凌晨' ? h - 12 : h;
+  return `${word} ${h12}:${pad2(dt.getMinutes())}`;
+}
+const fmtStamp = (t) => {
+  const dt = new Date(t);
+  return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())} ${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+};
+const hourWord = (h) => {
+  const x = ((h % 24) + 24) % 24;
+  if (x === 0) return '午夜 12 点';
+  if (x < 5) return `凌晨 ${x} 点`;
+  if (x < 12) return `${x < 8 ? '早上' : '上午'} ${x} 点`;
+  if (x === 12) return '中午 12 点';
+  return `${x < 18 ? '下午' : '晚上'} ${x - 12} 点`;
+};
+
+// 扫描 → 算成就；第一次是补算，只说一声总数，不一个个弹
+async function syncAch() {
+  try {
+    const first = !Ach.cfg().scanned;
+    if (first && !Stats.lastScan()) return; // 还没真正翻完过一遍
+    const fresh = await Ach.evaluate({ quiet: first });
+    if (first) {
+      Ach.saveCfg((a) => { a.scanned = Date.now(); });
+      if (fresh.length) toast('success', `以前的聊天记录翻完啦，一口气点亮了 ${fresh.length} 个成就 ✨`);
+    }
+  } catch (e) {
+    console.warn('[工作台] 成就没算出来', e);
+  }
+}
+function kickScan(kind) {
+  const p = kind === 'reset' ? Stats.reset() : kind === 'full' ? Stats.scan({ full: true }) : Stats.autoScan();
+  Promise.resolve(p).then((r) => (r === null && !Ach.cfg().scanned ? null : syncAch())).catch((e) => toast('warning', '聊天记录没翻完：' + errText(e)));
+  return p;
+}
+// 聊天时：每次有新消息，过几秒在后台更新一下正在聊的这个聊天，看看有没有新点亮的
+function hookCompanion() {
+  const c = ctx();
+  const es = c.eventSource;
+  const et = c.eventTypes || {};
+  if (!es?.on) return;
+  let timer = 0;
+  const kick = () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      try {
+        if (!Ach.cfg().scanned) return; // 还没补算过：等第一次打开工作台再说
+        if (await Stats.live()) await Ach.evaluate();
+      } catch (e) {
+        console.warn('[工作台] 陪伴统计没更新上', e);
+      }
+    }, 4000);
+  };
+  for (const k of ['MESSAGE_RECEIVED', 'MESSAGE_SENT', 'MESSAGE_SWIPED', 'MESSAGE_DELETED', 'MESSAGE_EDITED']) if (et[k]) es.on(et[k], kick);
+}
+
+async function openCompanion(opts = {}) {
+  if (!overlay) await openPanel();
+  if (!overlay) return;
+  selectTab('now');
+  Hub.mounted.now = true;
+  await renderSafe('now', Hub.panes.now, (pane) => Comp.mount(pane, () => showTab('now'), opts));
+}
+
+// ==========================================================
+//  陪伴页（从「当前」的陪伴小结点进来）：报告 / 角色 / 成就
+// ==========================================================
+const Comp = (() => {
+  const ui = { view: 'report', rep: 'month', anchor: null, pick: null, roleSort: 'time', achFilter: 'all', achAll: false, pack: null };
+  const ACC = 'var(--SmartThemeQuoteColor, #c8885a)';
+  const BD = 'var(--SmartThemeBorderColor, #666)';
+  const ON_ACC = 'var(--wbm-on-accent, #fff)';
+
+  const box = (children, col = true, extra = {}) =>
+    el('div', { className: 'xfw-boxrow xfw-compbox', style: { ...(col ? { flexDirection: 'column', alignItems: 'stretch' } : {}), gap: '8px', ...extra } }, children);
+  const statChip = (t) => el('span', { className: 'xfw-statchip', textContent: t, style: { fontSize: '0.75em', padding: '2px 8px', borderRadius: '999px', border: `1px dashed ${BD}`, whiteSpace: 'nowrap' } });
+  const chipRow = (list) => el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, list.filter(Boolean).map(statChip));
+  const note = (t, extra = {}) => el('div', { textContent: t, style: { fontSize: '0.75em', opacity: '0.6', textAlign: 'center', ...extra } });
+
+  function segCtl(items, on, pick, small) {
+    return el('div', {
+      className: 'xfw-seg' + (small ? ' small' : ''),
+      style: { display: 'flex', gap: '4px', padding: '3px', borderRadius: '999px', border: `1px solid ${BD}`, flexShrink: '0', background: 'rgba(127, 127, 127, 0.08)' },
+    }, items.map(([k, label]) => el('span', {
+      className: 'xfw-segitem' + (k === on ? ' on' : ''), textContent: label,
+      onclick: () => k !== on && pick(k),
+      style: {
+        flex: '1', textAlign: 'center', padding: small ? '3px 0' : '5px 0', borderRadius: '999px', fontSize: small ? '0.8em' : '0.92em',
+        cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap',
+        ...(k === on ? { background: ACC, color: ON_ACC, fontWeight: 'bold' } : { opacity: '0.75' }),
+      },
+    })));
+  }
+  function durNode(ms, size = '1.5em') {
+    const h = Math.floor(ms / HOUR);
+    const m = Math.floor((ms % HOUR) / 60000);
+    const unit = (t) => el('small', { textContent: t, style: { fontSize: '0.58em', fontWeight: 'normal' } });
+    return el('div', { className: 'xfw-bignum', style: { fontSize: size, fontWeight: 'bold', lineHeight: '1.25' } },
+      h ? [String(h), unit(' 小时 '), String(m), unit(' 分')] : [String(m), unit(' 分')]);
+  }
+  function headline(pre, ms, right, rightSub, accent = true) {
+    return el('div', { style: { display: 'flex', alignItems: 'flex-end', gap: '8px' } }, [
+      el('div', { style: { flex: '1', minWidth: '0' } }, [el('div', { textContent: pre, style: { fontSize: '0.78em', opacity: '0.65' } }), durNode(ms)]),
+      right != null ? el('div', { style: { textAlign: 'right', flexShrink: '0' } }, [
+        el('div', { textContent: right, style: { fontSize: '1.1em', fontWeight: 'bold', ...(accent ? { color: ACC } : {}) } }),
+        el('div', { textContent: rightSub, style: { fontSize: '0.78em', opacity: '0.65' } }),
+      ]) : null,
+    ]);
+  }
+  function bars(vals, labels, { hi = null, sel = null, h = 70, pick = null } = {}) {
+    const mx = Math.max(...vals, 1);
+    return el('div', { className: 'xfw-bars', style: { display: 'flex', alignItems: 'flex-end', gap: '1px', height: `${h + 14}px` } }, vals.map((v, i) => {
+      const strong = i === hi || i === sel;
+      return el('div', {
+        onclick: pick ? () => pick(i) : null,
+        style: { flex: '1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: '2px', minWidth: '0', height: '100%', cursor: pick ? 'pointer' : 'default' },
+      }, [
+        el('div', {
+          className: 'xfw-bar' + (strong ? ' on' : ''),
+          style: { width: '70%', maxWidth: '12px', height: `${Math.max(3, (v / mx) * h)}px`, borderRadius: '3px', background: ACC,
+            opacity: v <= 0 ? '0.18' : strong ? '1' : String(0.35 + (0.45 * v) / mx), outline: i === sel ? `1.5px solid ${ACC}` : 'none', outlineOffset: '1px' },
+        }),
+        el('div', { textContent: labels[i] || '', style: { fontSize: '9px', height: '11px', lineHeight: '11px', opacity: strong ? '1' : '0.5', fontWeight: strong ? 'bold' : 'normal', whiteSpace: 'nowrap' } }),
+      ]);
+    }));
+  }
+  function face(av, size, round) {
+    const has = (ctx().characters || []).some((x) => x && x.avatar === av);
+    const node = has ? img(Cards.thumbUrl('avatar', av), size)
+      : el('div', { textContent: (charName(av) || '?').slice(0, 1), style: { width: size, height: size, borderRadius: '10px', flexShrink: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${BD}`, opacity: '0.7' } });
+    if (round) node.style.borderRadius = '50%';
+    return node;
+  }
+  function topList(rows) {
+    const mx = Math.max(...rows.map((r) => r.v), 1);
+    return rows.map((r, i) => el('div', {
+      className: 'xfw-toprow', onclick: r.go || null,
+      style: { display: 'flex', alignItems: 'center', gap: '8px', cursor: r.go ? 'pointer' : 'default' },
+    }, [
+      el('span', { textContent: i < 3 ? ['🥇', '🥈', '🥉'][i] : String(i + 1), style: { width: '18px', textAlign: 'center', flexShrink: '0', fontSize: '0.85em' } }),
+      face(r.av, '34px'),
+      el('div', { style: { flex: '1', minWidth: '0' } }, [
+        el('div', { style: { display: 'flex', justifyContent: 'space-between', gap: '6px' } }, [
+          el('b', { textContent: charName(r.av) || '（已删除的卡）', style: { fontSize: '0.9em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }),
+          el('span', { textContent: r.sub, style: { fontSize: '0.8em', opacity: '0.75', whiteSpace: 'nowrap' } }),
+        ]),
+        el('div', { style: { height: '6px', borderRadius: '3px', background: 'rgba(127, 127, 127, 0.18)', marginTop: '4px' } }, [
+          el('div', { className: 'xfw-meter', style: { width: `${Math.max(3, (r.v / mx) * 100)}%`, height: '100%', borderRadius: '3px', background: ACC, opacity: '0.75' } }),
+        ]),
+      ]),
+    ]));
+  }
+  const facts = (items) => items.map(([e, t]) => el('div', { style: { display: 'flex', gap: '8px', fontSize: '0.85em', lineHeight: '1.5' } }, [el('span', { textContent: e }), el('span', { textContent: t, style: { flex: '1' } })]));
+  function period(label, prev, next) {
+    const arrow = (t, fn) => el('span', { textContent: t, onclick: fn || null, style: { padding: '2px 12px', cursor: fn ? 'pointer' : 'default', opacity: fn ? '0.8' : '0.2', fontSize: '1.1em' } });
+    return el('div', { className: 'xfw-period', style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '0.92em' } }, [arrow('‹', prev), el('b', { textContent: label }), arrow('›', next)]);
+  }
+  const unlockedIn = (a, b) => Object.entries(Ach.unlocked()).filter(([, r]) => r[0] >= a && r[0] < b).sort((x, y) => x[1][0] - y[1][0]);
+  const byTime = (u, a, b) => (C) => clip(C.union, a, b);
+  const jumpRole = (av) => ((ctx().characters || []).some((x) => x && x.avatar === av) ? () => jumpCard(av, () => openCompanion({ view: ui.view })) : null);
+
+  // ---------- 报告 ----------
+  function reportDay(body, A, d, rerender) {
+    const today = dayNo(Date.now());
+    const a = dayStart(d);
+    const b = dayStart(d + 1);
+    const D = A.days.get(d);
+    const isToday = d === today;
+    const got = unlockedIn(a, b);
+    const dt = dayDate(d);
+    body.append(period(`${fmtDay(d)} · 周${WEEK[dt.getDay()]}`, () => { ui.anchor = d - 1; rerender(); }, d < today ? () => { ui.anchor = d + 1; rerender(); } : null));
+    body.append(box([
+      headline(isToday ? '今天陪你' : '这天陪你', clip(A.union, a, b), String(D ? D.n : 0), '条消息', false),
+      chipRow([`聊了 ${D ? D.ch.size : 0} 位`, D ? `最高到 ${fmtNum(D.floor)} 楼` : null, got.length ? `解锁 ${got.length} 个成就` : null]),
+    ]));
+    const hours = [];
+    for (let h = 0; h < 24; h++) hours.push(clip(A.union, a + h * HOUR, a + (h + 1) * HOUR) / 60000);
+    const peak = hours.indexOf(Math.max(...hours));
+    body.append(block('什么时候在聊', [box([bars(hours, hours.map((_, h) => (h % 6 === 0 ? String(h) : '')), { hi: isToday ? new Date().getHours() : hours[peak] > 0 ? peak : null, h: 64 })])]));
+    const who = D ? [...D.ch.entries()].map(([av, x]) => {
+      const C = A.chars.get(av);
+      const ms = C ? clip(C.union, a, b) : 0;
+      return { av, v: ms || 0.01, sub: `${fmtHours(ms)} · ${x.n} 条`, go: jumpRole(av) };
+    }).sort((p, q) => q.v - p.v) : [];
+    body.append(block(isToday ? '今天陪你的' : '这天陪你的', [box(who.length ? topList(who.slice(0, 8)) : [note('这天没有聊天', { padding: '6px 0' })])]));
+    body.append(block(isToday ? '今天解锁' : '这天解锁', [box(got.length ? [unlockList(got)] : [note('这天没有点亮新成就', { padding: '6px 0' })])]));
+  }
+  function unlockList(list) {
+    return el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 8px' } }, list.map(([id, r]) => {
+      const it = Ach.item(id);
+      if (!it) return null;
+      return el('div', { onclick: () => openAchDetail(+id), style: { display: 'flex', alignItems: 'center', gap: '8px', minWidth: '0', cursor: 'pointer' } }, [
+        badgeEl(it, { got: true, size: '36px' }),
+        el('div', { style: { minWidth: '0' } }, [
+          el('b', { textContent: it.name, style: { fontSize: '0.85em', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }),
+          el('div', { textContent: `${RAR_NAME[it.rar]}${r[2] ? ' · ' + r[2] : ''}`, style: { fontSize: '0.72em', opacity: '0.65', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }),
+        ]),
+      ]);
+    }));
+  }
+  function reportMonth(body, A, anchor, rerender) {
+    const today = dayNo(Date.now());
+    const dt = dayDate(anchor);
+    const y = dt.getFullYear();
+    const mo = dt.getMonth();
+    const d0 = dayOf(y, mo, 1);
+    const nd = new Date(y, mo + 1, 0).getDate();
+    const a = dayStart(d0);
+    const b = dayStart(d0 + nd);
+    const isCur = today >= d0 && today < d0 + nd;
+    body.append(period(`${y} 年 ${mo + 1} 月`, () => { ui.anchor = dayOf(y, mo - 1, 1); ui.pick = null; rerender(); },
+      d0 + nd <= today ? () => { ui.anchor = dayOf(y, mo + 1, 1); ui.pick = null; rerender(); } : null));
+    const vals = [];
+    let active = 0;
+    let msgs = 0;
+    for (let i = 0; i < nd; i++) {
+      vals.push(clip(A.union, dayStart(d0 + i), dayStart(d0 + i + 1)) / 60000);
+      const D = A.days.get(d0 + i);
+      if (D) {
+        active++;
+        msgs += D.n;
+      }
+    }
+    const chars = [...A.chars.values()];
+    const fresh = chars.filter((C) => C.first >= a && C.first < b).length;
+    body.append(box([
+      headline(isCur ? '本月陪你' : '这个月陪你', clip(A.union, a, b), `🔥 ${isCur ? streakNow(A) : bestStreak(A, d0, d0 + nd - 1)}`, isCur ? '连续天数' : '最长连续'),
+      chipRow([`聊了 ${active} 天`, fmtCount(msgs, '条消息'), fresh ? `新认识 ${fresh} 位` : null]),
+    ]));
+    const labels = vals.map((_, i) => (i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : ''));
+    const hi = isCur ? today - d0 : null;
+    if (hi != null) labels[hi] = String(hi + 1);
+    const pickLine = el('div', { style: { fontSize: '0.78em', textAlign: 'center', minHeight: '1.2em' } });
+    if (ui.pick != null && ui.pick < nd) {
+      const pd = d0 + ui.pick;
+      const D = A.days.get(pd);
+      const pa = dayStart(pd);
+      const pb = dayStart(pd + 1);
+      const who = D ? [...D.ch.keys()].map((av) => [av, clip(A.chars.get(av)?.union || [], pa, pb)]).sort((p, q) => q[1] - p[1]) : [];
+      pickLine.append(
+        el('b', { textContent: `${mo + 1} 月 ${ui.pick + 1} 日` }),
+        D ? `：${who.slice(0, 4).map(([av, ms]) => `${charName(av) || '？'} ${fmtHours(ms)}`).join('、')}${who.length > 4 ? ` 等 ${who.length} 位` : ''} ` : '：这天没聊 ',
+        D ? linkText('看日报 ›', () => { ui.rep = 'day'; ui.anchor = pd; ui.pick = null; rerender(); }) : '',
+      );
+    } else pickLine.append(el('span', { textContent: '点柱子看那一天聊了谁', style: { opacity: '0.6' } }));
+    body.append(block('每天陪了多久', [box([bars(vals, labels, { hi, sel: ui.pick, h: 72, pick: (i) => { ui.pick = ui.pick === i ? null : i; rerender(true); } }), pickLine])]));
+    const top = chars.map((C) => {
+      const ms = clip(C.union, a, b);
+      let dn = 0;
+      for (const d of C.days) if (d >= d0 && d < d0 + nd) dn++;
+      return { av: C.av, v: ms, dn };
+    }).filter((x) => x.dn).sort((p, q) => q.v - p.v || q.dn - p.dn).slice(0, 3);
+    body.append(block(isCur ? '本月最常陪伴' : '这个月最常陪伴', [box(top.length
+      ? topList(top.map((x) => ({ ...x, v: x.v || 0.01, sub: `${fmtHours(x.v)} · ${x.dn} 天`, go: jumpRole(x.av) })))
+      : [note('这个月没有聊天', { padding: '6px 0' })])], linkText('全部角色 ›', () => { ui.view = 'roles'; rerender(); })));
+    const found = discoveries(A, d0, d0 + nd);
+    if (found.length) body.append(block('小发现', [box(facts(found))]));
+  }
+  function discoveries(A, from, to) {
+    const out = [];
+    // 最晚的一次：凌晨 0–5 点算前一天的「很晚」
+    let late = null;
+    const order = [5, 4, 3, 2, 1, 0, 23, 22, 21, 20, 19, 18];
+    for (let d = from; d < to; d++) {
+      const D = A.days.get(d);
+      if (!D) continue;
+      for (let i = 0; i < order.length; i++) {
+        const x = D.hl[order[i]];
+        if (!x) continue;
+        const score = (order.length - i) * 100000 + (x.t - dayStart(d)) / 60000 % 60;
+        if (!late || score > late.score) late = { ...x, score, d };
+        break;
+      }
+    }
+    if (late) out.push(['🌙', `最晚的一次：${fmtDay(late.d)}${clockWord(late.t)}，还在和${charName(late.av) || '他'}说话`]);
+    const a = dayStart(from);
+    const b = dayStart(to);
+    let long = null;
+    for (const r of A.runs) if (r.s >= a && r.s < b && (!long || r.e - r.s > long.e - long.s)) long = r;
+    if (long && long.e - long.s >= 10 * 60000) out.push(['⏳', `最长一口气：和${charName(long.av) || '他'}连续聊了 ${fmtDur(long.e - long.s)}（${fmtDay(dayNo(long.s))}）`]);
+    const hours = new Array(24).fill(0);
+    for (let d = from; d < to; d++) {
+      if (!A.days.has(d)) continue;
+      const s = dayStart(d);
+      for (let h = 0; h < 24; h++) hours[h] += clip(A.union, s + h * HOUR, s + (h + 1) * HOUR);
+    }
+    let bh = 0;
+    let bv = 0;
+    for (let h = 0; h < 24; h++) {
+      const v = hours[h] + hours[(h + 1) % 24] + hours[(h + 2) % 24];
+      if (v > bv) {
+        bv = v;
+        bh = h;
+      }
+    }
+    if (bv >= 20 * 60000) out.push(['🕰', `最常出没：${hourWord(bh)}到${hourWord(bh + 3)}`]);
+    return out;
+  }
+  function reportYear(body, A, anchor, rerender) {
+    const today = dayNo(Date.now());
+    const y = dayDate(anchor).getFullYear();
+    const d0 = dayOf(y, 0, 1);
+    const nd = dayOf(y + 1, 0, 1) - d0;
+    const a = dayStart(d0);
+    const b = dayStart(d0 + nd);
+    const isCur = today >= d0 && today < d0 + nd;
+    body.append(period(`${y} 年`, () => { ui.anchor = dayOf(y - 1, 0, 1); rerender(); }, d0 + nd <= today ? () => { ui.anchor = dayOf(y + 1, 0, 1); rerender(); } : null));
+    let active = 0;
+    let msgs = 0;
+    const perDay = [];
+    for (let i = 0; i < nd; i++) {
+      const D = A.days.get(d0 + i);
+      if (D) {
+        active++;
+        msgs += D.n;
+      }
+      perDay.push(D ? clip(A.union, dayStart(d0 + i), dayStart(d0 + i + 1)) : 0);
+    }
+    const chars = [...A.chars.values()];
+    const fresh = chars.filter((C) => C.first >= a && C.first < b).length;
+    body.append(box([
+      headline(isCur ? '今年陪你' : '这一年陪你', clip(A.union, a, b), String(active), '天'),
+      chipRow([fmtCount(msgs, '条消息'), fresh ? `认识 ${fresh} 位` : null, `最长连续 ${bestStreak(A, d0, d0 + nd - 1)} 天`]),
+    ]));
+    // 热力图：一列一周（周一在上）
+    const lead = (dayDate(d0).getDay() + 6) % 7;
+    const cells = [];
+    for (let i = -lead; i < nd; i++) {
+      if (i < 0) {
+        cells.push(el('div', { style: { aspectRatio: '1' } }));
+        continue;
+      }
+      const v = perDay[i] / 60000;
+      const lv = v <= 0 ? 0 : v < 15 ? 1 : v < 60 ? 2 : v < 180 ? 3 : 4;
+      const d = d0 + i;
+      cells.push(el('div', {
+        className: 'xfw-heat l' + lv, title: fmtDay(d),
+        onclick: v > 0 ? () => { ui.rep = 'day'; ui.anchor = d; rerender(); } : null,
+        style: { aspectRatio: '1', borderRadius: '1.5px', background: lv ? ACC : 'rgba(127, 127, 127, 0.16)', opacity: lv ? String([0, 0.3, 0.5, 0.75, 1][lv]) : '1',
+          outline: d === today ? `1px solid ${ACC}` : 'none', cursor: v > 0 ? 'pointer' : 'default' },
+      }));
+    }
+    const heat = el('div', { className: 'xfw-heatmap', style: { display: 'grid', gridTemplateRows: 'repeat(7, auto)', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', gap: '1px' } }, cells);
+    const ml = el('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: '9px', opacity: '0.5', padding: '0 2px' } }, ['1 月', '4 月', '7 月', '10 月', '12 月'].map((t) => el('span', { textContent: t })));
+    body.append(block('每一天', [box([heat, ml, note('颜色越深，那天聊得越久；点一格看那天的日报')])]));
+    const mv = [];
+    for (let m = 0; m < 12; m++) mv.push(clip(A.union, dayStart(dayOf(y, m, 1)), dayStart(dayOf(y, m + 1, 1))) / HOUR);
+    body.append(block('每个月', [box([bars(mv, mv.map((_, m) => String(m + 1)), { hi: isCur ? new Date().getMonth() : null, h: 60, pick: (m) => { ui.rep = 'month'; ui.anchor = dayOf(y, m, 1); ui.pick = null; rerender(); } }), note('点柱子看那个月的月报')])]));
+    let bestC = null;
+    let bestMs = 0;
+    for (const C of chars) {
+      const ms = clip(C.union, a, b);
+      if (ms > bestMs) {
+        bestMs = ms;
+        bestC = C;
+      }
+    }
+    if (bestC) {
+      const known = today - dayNo(bestC.first) + 1;
+      body.append(block(isCur ? '年度最佳搭档' : '那一年的最佳搭档', [box([el('div', { onclick: jumpRole(bestC.av), style: { display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' } }, [
+        face(bestC.av, '52px', true),
+        el('div', { style: { flex: '1', minWidth: '0' } }, [
+          el('b', { textContent: charName(bestC.av) }),
+          el('div', { textContent: `陪了你 ${fmtHours(bestMs)} · 认识 ${known} 天 · 最高 ${fmtNum(bestC.floor)} 楼`, style: { fontSize: '0.8em', opacity: '0.75', marginTop: '2px' } }),
+          el('div', { textContent: `你们第一次说话是 ${fmtDay(dayNo(bestC.first), true)}`, style: { fontSize: '0.78em', opacity: '0.6', marginTop: '2px' } }),
+        ]),
+      ])], false)]));
+    }
+  }
+  function viewReport(body, A, rerender) {
+    body.append(segCtl([['day', '日报'], ['month', '月报'], ['year', '年报']], ui.rep, (k) => { ui.rep = k; ui.pick = null; rerender(); }, true));
+    if (!A.sortedDays.length) return body.append(emptyNote());
+    const today = dayNo(Date.now());
+    if (ui.anchor == null || ui.anchor > today) ui.anchor = today;
+    if (ui.rep === 'day') reportDay(body, A, ui.anchor, rerender);
+    else if (ui.rep === 'year') reportYear(body, A, ui.anchor, rerender);
+    else reportMonth(body, A, ui.anchor, rerender);
+  }
+  const emptyNote = () => box([note('还没有聊天记录。去和他说说话，回来这里就有东西看啦～', { padding: '14px 0', fontSize: '0.85em' })]);
+
+  // ---------- 角色 ----------
+  function viewRoles(body, A, rerender) {
+    const today = dayNo(Date.now());
+    const list = [...A.chars.values()];
+    const key = { time: (C) => C.ms, days: (C) => C.days.size, floor: (C) => C.floor, recent: (C) => C.last }[ui.roleSort] || ((C) => C.ms);
+    list.sort((p, q) => key(q) - key(p) || q.last - p.last);
+    body.append(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
+      el('span', { textContent: `${list.length} 位 · 按`, style: { fontSize: '0.8em', opacity: '0.65', flexShrink: '0' } }),
+      el('div', { style: { flex: '1', minWidth: '0' } }, [segCtl([['time', '时长'], ['days', '天数'], ['floor', '楼层'], ['recent', '最近']], ui.roleSort, (k) => { ui.roleSort = k; rerender(); }, true)]),
+    ]));
+    if (!list.length) return body.append(emptyNote());
+    for (const C of list) {
+      const right = ui.roleSort === 'recent' ? Cards.ago(C.last) : ui.roleSort === 'floor' ? `${fmtNum(C.floor)} 楼` : ui.roleSort === 'days' ? `${C.days.size} 天` : fmtHours(C.ms);
+      const sub2 = ui.roleSort === 'floor' ? fmtHours(C.ms) : `最高 ${fmtNum(C.floor)} 楼`;
+      const row = box([
+        face(C.av, '44px'),
+        el('div', { style: { flex: '1', minWidth: '0' } }, [
+          el('b', { textContent: charName(C.av) || '（已删除的卡）', style: { fontSize: '0.95em', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }),
+          el('div', { textContent: `认识 ${today - dayNo(C.first) + 1} 天 · 聊了 ${C.days.size} 天`, style: { fontSize: '0.75em', opacity: '0.65', marginTop: '2px' } }),
+        ]),
+        el('div', { style: { textAlign: 'right', flexShrink: '0' } }, [
+          el('b', { textContent: right, style: { color: ACC } }),
+          el('div', { textContent: sub2, style: { fontSize: '0.72em', opacity: '0.6' } }),
+        ]),
+      ], false, { alignItems: 'center', gap: '10px', cursor: jumpRole(C.av) ? 'pointer' : 'default' });
+      row.onclick = jumpRole(C.av);
+      body.append(row);
+    }
+  }
+
+  // ---------- 成就 ----------
+  const showSecret = () => !!Ach.cfg().showHidden;
+  const unitOf = (it) => String(it.target || '').replace(/^.*?\d[\d,.]*\s*/, '').trim();
+  function cell(it, u, size) {
+    const got = !!u[it.id];
+    const secret = !got && it.hidden && !showSecret();
+    const p = Ach.progress()[it.id];
+    const cnt = !got && !secret && p && p.max > 1 && p.cur > 0 ? `${fmtNum(p.cur)}/${fmtNum(p.max)}` : '';
+    return el('div', { className: 'xfw-achcell' + (got ? ' got' : ''), onclick: () => openAchDetail(it.id), style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', minWidth: '0', cursor: 'pointer' } }, [
+      badgeEl(it, { got, size, secret }),
+      el('div', { textContent: secret ? '？？？' : it.name, style: { fontSize: '11.5px', textAlign: 'center', lineHeight: '1.25', opacity: got ? '1' : '0.72', width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+      el('div', { textContent: cnt || RAR_NAME[it.rar], style: { fontSize: '9.5px', color: RAR_COLOR[it.rar], fontWeight: 'bold', marginTop: '-3px' } }),
+    ]);
+  }
+  function achOrder(items, u, prog) {
+    const ratio = (it) => {
+      const p = prog[it.id];
+      return p && p.max ? p.cur / p.max : 0;
+    };
+    return items.slice().sort((a, b) => {
+      const ga = u[a.id];
+      const gb = u[b.id];
+      if (ga && gb) return gb[0] - ga[0];
+      if (ga || gb) return ga ? -1 : 1;
+      return ratio(b) - ratio(a) || a.rar - b.rar || a.id - b.id;
+    });
+  }
+  function viewAch(body, A, rerender) {
+    const data = Ach.data();
+    if (!data) return body.append(box([note('成就清单没读到，等一下再点进来试试', { padding: '10px 0' })]));
+    const u = Ach.unlocked();
+    const prog = Ach.progress();
+    const total = data.items.length;
+    const nGot = data.items.filter((it) => u[it.id]).length;
+    const toggle = el('input', { type: 'checkbox', checked: showSecret(), style: { margin: '0' }, onchange: (e) => { Ach.saveCfg((a) => { a.showHidden = e.target.checked; }); rerender(true); } });
+    const legend = el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap' } }, [1, 2, 3, 4].map((r) =>
+      el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.72em' } }, [el('span', { style: { width: '8px', height: '8px', borderRadius: '50%', background: RAR_COLOR[r] } }), RAR_NAME[r]])));
+    const nAI = data.items.filter((it) => it.kind !== 'data').length;
+    body.append(box([
+      el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, [
+        el('div', { style: { flex: '1' } }, [
+          el('div', { textContent: '已解锁', style: { fontSize: '0.78em', opacity: '0.65' } }),
+          el('div', { style: { fontSize: '1.4em', fontWeight: 'bold' } }, [String(nGot), el('small', { textContent: ` / ${total}`, style: { fontSize: '0.6em', opacity: '0.6' } })]),
+        ]),
+        el('label', { style: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8em', cursor: 'pointer' } }, [toggle, '显示隐藏条件']),
+      ]),
+      el('div', { style: { height: '7px', borderRadius: '4px', background: 'rgba(127, 127, 127, 0.18)' } }, [el('div', { className: 'xfw-meter', style: { width: `${(nGot / total) * 100}%`, minWidth: nGot ? '4px' : '0', height: '100%', borderRadius: '4px', background: ACC } })]),
+      legend,
+      el('div', { textContent: `剧情类的 ${nAI} 个要靠 AI 读剧情来判断，接上副 API 之后才会开始点亮；现在先点亮看聊天记录就能算的那 ${total - nAI} 个。`, style: { fontSize: '0.72em', opacity: '0.6', lineHeight: '1.45' } }),
+    ]));
+    const pack = ui.pack;
+    if (pack == null) body.append(segCtl([['all', '全部'], ['got', '已解锁'], ['locked', '未解锁']], ui.achFilter, (k) => { ui.achFilter = k; ui.achAll = false; rerender(); }, true));
+    let items = pack != null ? data.items.filter((it) => it.pack === pack) : data.items;
+    if (pack == null && ui.achFilter === 'got') items = items.filter((it) => u[it.id]);
+    if (pack == null && ui.achFilter === 'locked') items = items.filter((it) => !u[it.id]);
+    items = achOrder(items, u, prog);
+    const all = pack != null || ui.achAll;
+    const shown = all ? items : items.slice(0, 9);
+    const wall = el('div', { className: 'xfw-achwall', style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px 6px', padding: '4px 0 2px' } }, shown.map((it) => cell(it, u, '62px')));
+    const kids = [items.length ? wall : note(ui.achFilter === 'got' ? '还没有点亮的成就，多聊聊就会有啦～' : '全都点亮了！', { padding: '10px 0' })];
+    if (pack == null && items.length > 9) {
+      kids.push(el('div', {
+        textContent: ui.achAll ? '收起 ›' : `展开全部 ${items.length} 个 ›`, className: 'xfw-more',
+        onclick: () => { ui.achAll = !ui.achAll; rerender(true); },
+        style: { textAlign: 'center', fontSize: '0.85em', color: ACC, paddingTop: '6px', borderTop: `1px dashed ${BD}`, cursor: 'pointer' },
+      }));
+    }
+    const packGot = (p) => data.items.filter((it) => it.pack === p && u[it.id]).length;
+    const packAll = (p) => data.items.filter((it) => it.pack === p).length;
+    body.append(block(pack != null ? `${data.packs[pack]} · ${packGot(pack)}/${packAll(pack)}` : '成就墙', [box(kids)],
+      pack != null ? linkText('‹ 全部成就', () => { ui.pack = null; rerender(); }) : null, 'wall'));
+    // 成就包：只露名字和小图标，点开才知道里面有什么
+    const packChip = (p) => {
+      const lead = data.items.find((it) => it.pack === p && it.name === data.packs[p]) || data.items.filter((it) => it.pack === p).sort((x, y) => y.rar - x.rar)[0];
+      const n = packGot(p);
+      return el('span', {
+        className: 'xfw-packchip' + (p === pack ? ' on' : ''),
+        onclick: () => { ui.pack = p === pack ? null : p; rerender(); },
+        style: { display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78em', padding: '3px 9px 3px 3px', borderRadius: '999px', cursor: 'pointer',
+          border: `1px solid ${p === pack ? ACC : BD}`, ...(p === pack ? { background: ACC, color: ON_ACC } : {}) },
+      }, [lead ? badgeEl(lead, { got: n > 0, size: '20px' }) : null, data.packs[p], el('span', { textContent: `${n}/${packAll(p)}`, style: { opacity: '0.6', fontSize: '0.9em' } })]);
+    };
+    body.append(block('成就包', [box([el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, data.packs.map((_, p) => packChip(p)))])]));
+    body.append(achSettings(rerender));
+  }
+  function achSettings(rerender) {
+    const cfg = Ach.cfg();
+    const [bm, bd] = String(cfg.bday || '').split('-').map((x) => parseInt(x, 10));
+    const sel = (n, v, unit) => {
+      const s = el('select', { className: 'text_pole', style: { margin: '0', width: 'auto', minWidth: '0', padding: '2px 6px' } });
+      s.append(el('option', { value: '', textContent: '—' }));
+      for (let i = 1; i <= n; i++) s.append(el('option', { value: String(i), textContent: `${i} ${unit}` }));
+      s.value = v ? String(v) : '';
+      return s;
+    };
+    const sm = sel(12, bm, '月');
+    const sd = sel(31, bd, '日');
+    const saveB = async () => {
+      const v = sm.value && sd.value ? `${pad2(sm.value)}-${pad2(sd.value)}` : '';
+      Ach.saveCfg((a) => { a.bday = v; });
+      if (Ach.cfg().scanned) await Ach.evaluate();
+      rerender(true);
+    };
+    sm.onchange = saveB;
+    sd.onchange = saveB;
+    const pop = el('input', { type: 'checkbox', checked: cfg.pop !== false, style: { margin: '0' }, onchange: (e) => Ach.saveCfg((a) => { a.pop = e.target.checked; }) });
+    const row = (label, ctl) => el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [el('span', { textContent: label, style: { flex: '1' } }), ctl]);
+    return block('小设置', [box([
+      row('我的生日（「生日快乐」要用）', el('div', { style: { display: 'flex', gap: '4px' } }, [sm, sd])),
+      el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时点亮成就，右下角弹提醒', style: { flex: '1' } }), pop]),
+      row(`统计更新于 ${Stats.lastScan() ? fmtStamp(Stats.lastScan()) : '—'}`, btn('从头重新统计', async () => {
+        if (!(await askConfirm('从头重新统计？', ['会把所有聊天记录重新翻一遍（聊天多的话要等一会儿）。', '已经点亮的成就不会丢。']))) return;
+        kickScan('reset');
+        rerender();
+      }, { padding: '4px 10px', fontSize: '0.9em' })),
+    ])]);
+  }
+
+  // ---------- 成就详情 ----------
+  let cur = null; // 正打开的陪伴页
+  function openAchDetail(id) {
+    const it = Ach.item(id);
+    if (!it || !cur?.page?.isConnected) return;
+    const { pane, page, body } = cur;
+    const y = body.scrollTop;
+    page.style.display = 'none';
+    const dp = el('div', { className: 'xfw-achdetail', style: { display: 'flex', flexDirection: 'column', gap: '8px', flex: '1', minHeight: '0' } });
+    pane.append(dp);
+    const back = () => {
+      dp.remove();
+      page.style.display = 'flex';
+      cur.rerender?.(true);
+      body.scrollTop = y;
+    };
+    wbHeader(dp, '成就详情', back);
+    const u = Ach.unlocked()[id];
+    const got = !!u;
+    const secret = !got && it.hidden && !showSecret();
+    const p = Ach.progress()[id];
+    const data = Ach.data();
+    const scroll = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '6px 2px 10px' } });
+    dp.append(scroll);
+    scroll.append(el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', padding: '8px 0 2px' } }, [
+      badgeEl(it, { got, size: '132px', secret }),
+      el('div', { textContent: secret ? '？？？' : it.name, style: { fontSize: '1.25em', fontWeight: 'bold', marginTop: '6px', textAlign: 'center' } }),
+      el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' } }, [
+        el('span', { textContent: RAR_NAME[it.rar], style: { fontSize: '0.75em', fontWeight: 'bold', color: '#fff', background: RAR_COLOR[it.rar], padding: '1px 9px', borderRadius: '999px' } }),
+        statChip(data.packs[it.pack]),
+        statChip(it.kind === 'data' ? '看聊天记录算' : it.kind === 'mix' ? 'AI + 聊天记录' : 'AI 读剧情判断'),
+      ]),
+    ]));
+    const sec = (label, kids) => block(label, [box(kids)]);
+    scroll.append(sec('怎么解锁', [
+      el('div', { textContent: secret ? '隐藏成就：达成以后才揭晓。（成就页上方勾「显示隐藏条件」可以先看）' : it.cond, style: { fontSize: '0.92em', lineHeight: '1.55' } }),
+      secret ? null : chipRow([it.target ? `目标：${it.target}` : null, it.scope && it.scope !== '—' ? `范围：${it.scope}` : null]),
+    ]));
+    if (!got && p && p.max > 1 && !secret) {
+      scroll.append(sec('进度', [
+        el('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: '0.85em' } }, [el('span', { textContent: `${fmtNum(p.cur)} / ${fmtNum(p.max)} ${unitOf(it)}` }), el('b', { textContent: `${Math.floor((p.cur / p.max) * 100)}%`, style: { color: ACC } })]),
+        el('div', { style: { height: '7px', borderRadius: '4px', background: 'rgba(127, 127, 127, 0.18)' } }, [el('div', { className: 'xfw-meter', style: { width: `${Math.min(100, (p.cur / p.max) * 100)}%`, height: '100%', borderRadius: '4px', background: ACC } })]),
+      ]));
+    }
+    if (got) {
+      scroll.append(sec('第一次点亮', [
+        el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, [
+          u[1] ? face(u[1], '40px', true) : null,
+          el('div', { style: { flex: '1', minWidth: '0' } }, [
+            el('b', { textContent: fmtStamp(u[0]) }),
+            el('div', { textContent: u[1] || u[2] ? `那时在和 ${charName(u[1]) || u[2]} 聊天` : '', style: { fontSize: '0.8em', opacity: '0.7', marginTop: '2px' } }),
+          ]),
+        ]),
+      ]));
+    } else if (it.kind !== 'data') {
+      scroll.append(note('这是剧情类成就：等副 API 接上以后，AI 会在你聊天时读最近几楼的正文来判断，点亮时把当时的那句话也留下来。', { textAlign: 'left', lineHeight: '1.5', padding: '0 4px' }));
+    } else if (it.id === 273 && !Ach.cfg().bday) {
+      scroll.append(note('还没填生日：成就页最下面「小设置」里填好就能算。', { textAlign: 'left', padding: '0 4px' }));
+    }
+    if (!secret && it.hint && it.kind !== 'ai') scroll.append(sec('怎么算的', [el('div', { textContent: it.hint, style: { fontSize: '0.8em', opacity: '0.75', lineHeight: '1.55' } })]));
+  }
+
+  // ---------- 整页 ----------
+  async function mount(pane, back, opts = {}) {
+    if (opts.view) ui.view = opts.view;
+    if (opts.ach) {
+      ui.view = 'ach';
+      ui.pack = null;
+    }
+    pane.innerHTML = '';
+    const page = el('div', { className: 'xfw-comp', style: { display: 'flex', flexDirection: 'column', gap: '8px', flex: '1', minHeight: '0' } });
+    pane.append(page);
+    wbHeader(page, '陪伴', back);
+    const top = el('div', { style: { flexShrink: '0', display: 'flex', flexDirection: 'column', gap: '6px' } });
+    const body = el('div', { className: 'xfw-compbody', style: { flex: '1', minHeight: '0', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', padding: '2px 1px 8px' } });
+    page.append(top, body);
+    cur = { pane, page, body, rerender: null };
+    const bar = el('div', { style: { display: 'none', flexDirection: 'column', gap: '3px' } });
+    const paintBar = () => {
+      const st = Stats.state();
+      bar.style.display = st.running ? 'flex' : 'none';
+      if (!st.running) return;
+      bar.innerHTML = '';
+      bar.append(
+        el('div', { textContent: Ach.cfg().scanned ? `正在更新聊天记录… ${st.done} / ${st.total}` : `第一次要把以前的聊天记录翻一遍… ${st.done} / ${st.total} 个角色`, style: { fontSize: '0.75em', opacity: '0.7' } }),
+        el('div', { style: { height: '4px', borderRadius: '2px', background: 'rgba(127, 127, 127, 0.18)' } }, [el('div', { style: { width: `${st.total ? (st.done / st.total) * 100 : 0}%`, height: '100%', borderRadius: '2px', background: ACC, transition: 'width 0.3s' } })]),
+      );
+    };
+    const rerender = (keep) => {
+      if (!page.isConnected) return;
+      const y = body.scrollTop;
+      top.innerHTML = '';
+      top.append(segCtl([['report', '报告'], ['roles', '角色'], ['ach', '成就']], ui.view, (k) => { ui.view = k; rerender(); }), bar);
+      paintBar();
+      body.innerHTML = '';
+      const A = Stats.get();
+      if (!A) body.append(box([note('读取中…', { padding: '10px 0' })]));
+      else if (ui.view === 'roles') viewRoles(body, A, rerender);
+      else if (ui.view === 'ach') viewAch(body, A, rerender);
+      else viewReport(body, A, rerender);
+      body.scrollTop = keep ? y : 0;
+    };
+    cur.rerender = rerender;
+    await Promise.all([Stats.ready(), Ach.load().catch(() => null)]);
+    rerender();
+    const off = Stats.on((st) => {
+      if (!page.isConnected) return off();
+      if (st.running) paintBar();
+      else if (dpOpen()) paintBar();
+      else rerender(true);
+    });
+    const dpOpen = () => page.style.display === 'none';
+    kickScan();
+    if (opts.ach) openAchDetail(opts.ach);
+  }
+
+  // ---------- 「当前」页上的陪伴小结 ----------
+  function nowCard() {
+    const card = el('div', {
+      className: 'xfw-boxrow xfw-compcard',
+      onclick: () => openCompanion({ view: 'report' }),
+      style: { flexDirection: 'column', alignItems: 'stretch', gap: '8px', cursor: 'pointer' },
+    }, [note('读取中…', { textAlign: 'left', padding: '4px 0' })]);
+    const paint = () => {
+      if (!card.isConnected) return false;
+      const st = Stats.state();
+      const A = st.running ? Stats.peek() : Stats.get(); // 翻记录的时候不反复重算，先用上一次的结果
+      card.innerHTML = '';
+      const progress = st.running ? el('div', { style: { display: 'flex', flexDirection: 'column', gap: '3px' } }, [
+        el('div', { textContent: Ach.cfg().scanned ? `正在更新… ${st.done} / ${st.total}` : `第一次要把以前的聊天记录翻一遍… ${st.done} / ${st.total} 个角色`, style: { fontSize: '0.75em', opacity: '0.7' } }),
+        el('div', { style: { height: '4px', borderRadius: '2px', background: 'rgba(127, 127, 127, 0.18)' } }, [el('div', { style: { width: `${st.total ? (st.done / st.total) * 100 : 0}%`, height: '100%', borderRadius: '2px', background: ACC } })]),
+      ]) : null;
+      if (!A || (!A.sortedDays.length && (st.running || !Ach.cfg().scanned))) {
+        card.append(note(st.running ? '正在算你们一起聊了多久…' : '读取中…', { textAlign: 'left', padding: '2px 0' }));
+        if (progress) card.append(progress);
+        return true;
+      }
+      const today = dayNo(Date.now());
+      const D = A.days.get(today);
+      const now = new Date();
+      const m0 = dayOf(now.getFullYear(), now.getMonth(), 1);
+      let active = 0;
+      for (let d = m0; d <= today; d++) if (A.days.has(d)) active++;
+      card.append(
+        headline('今天陪你', clip(A.union, dayStart(today), dayStart(today + 1)), `🔥 ${streakNow(A)}`, '连续天数'),
+        chipRow([`本月第 ${active} 天`, `今天 ${fmtNum(D ? D.n : 0)} 条`, `最高 ${fmtNum(A.maxFloor)} 楼`]),
+      );
+      if (progress) card.append(progress);
+      const recent = Object.entries(Ach.unlocked()).sort((x, y) => y[1][0] - x[1][0]).slice(0, 3).map(([id]) => Ach.item(id)).filter(Boolean);
+      const foot = el('div', { className: 'xfw-recentach', style: { borderTop: `1px dashed ${BD}`, paddingTop: '6px' } }, [el('div', { textContent: '最近解锁', style: { fontSize: '0.78em', opacity: '0.65', marginBottom: '5px' } })]);
+      if (recent.length) {
+        foot.append(el('div', { style: { display: 'flex', justifyContent: 'space-around', gap: '4px' } }, recent.map((it) => el('div', {
+          onclick: (ev) => { ev.stopPropagation(); openCompanion({ view: 'ach', ach: it.id }); },
+          style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', flex: '1', minWidth: '0' },
+        }, [badgeEl(it, { got: true, size: '42px' }), el('div', { textContent: it.name, style: { fontSize: '10.5px', lineHeight: '1.2', textAlign: 'center', opacity: '0.85', width: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } })]))));
+      } else {
+        foot.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '2px' } }, [
+          el('div', { style: { width: '34px', height: '34px', borderRadius: '50%', border: `2px dashed ${BD}`, flexShrink: '0', opacity: '0.6', display: 'flex', alignItems: 'center', justifyContent: 'center' } }, ['✦']),
+          el('div', { textContent: '暂未解锁新成就，去多和他聊聊吧～', style: { fontSize: '0.85em', opacity: '0.7' } }),
+        ]));
+      }
+      card.append(foot);
+      return true;
+    };
+    (async () => {
+      await Promise.all([Stats.ready(), Ach.load().catch(() => null)]);
+      paint();
+      const off = Stats.on(() => {
+        if (!paint()) off();
+      });
+      kickScan();
+    })().catch((e) => {
+      card.innerHTML = '';
+      card.append(note('陪伴统计没算出来：' + errText(e), { textAlign: 'left' }));
+    });
+    return block('陪伴小结', [card], linkText('陪伴报告 ›', () => openCompanion({ view: 'report' })), 'stats');
+  }
+
+  return { mount, nowCard, openAchDetail };
+})();
 
 // ==========================================================
 //  入口：☰ 菜单（放在「管理聊天文件」下面）+ 扩展设置里的一块
@@ -5516,6 +7194,11 @@ async function init() {
   try {
     Cards.init?.();
   } catch (e) { /* 只影响版本夹跟着改名 */ }
+  try {
+    hookCompanion();
+  } catch (e) {
+    console.warn('[工作台] 陪伴统计没挂上', e);
+  }
   const manifest = await readManifest();
   Upd.version = String(manifest.version || '');
   buildSettings(manifest.version);
