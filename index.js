@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.2.0': '抽卡加了「避开」（沾上就不抽）、心愿单（概率 ×5）、今日 UP 题材（×3）、50 抽 SSR 大保底，还能「🤖 问问 AI」：说想玩什么，它从卡池里挑几张；AI 分类和问 AI 发送前会把露骨的字词遮掉，少触发内容审核～',
   '2.1.4': '修了卡里的世界书导好以后点开是空的：那是酒馆记着的旧内容，重进一次就好；以后存的时候会顺手核对，AI 分类也不会再去读还不存在的世界书～',
   '2.1.3': '角色卡自带的世界书现在会自己导进来了：导入新卡时顺手导好、绑上；以前导入、还没有世界书的卡，在世界书「🎴 角色卡」页签里点「全部导入」一次补齐～',
   '2.1.2': '导入时碰到同名但内容不一样的卡，可以选「更新原来的卡」：换成新文件的内容，聊天记录、标签、在追都留着；导入前那一页也只列需要你拿主意的卡了～',
@@ -2722,12 +2723,22 @@ const Cards = safeModule('角色卡', () => {
   // ==========================================================
   //  抽卡：稀有度看运气，决定这张卡从多深的地方被翻出来
   //  R：卡池里随便一张 / SR：吃灰的（没聊过或 30 天以上没聊）/ SSR：吃灰最久的那一批、从没聊过的
-  //  十连保底一张 SR 以上；一两天内刚聊过的卡少出现
+  //  十连保底一张 SR；50 抽没出 SSR 下一抽必出（跨多次累计）
+  //  同一档里按权重挑：心愿单 ×5、今日 UP 题材 ×3；一两天内刚聊过的 ×0.2
   // ==========================================================
   const DUST_DAYS = 30;
   const RATES = { SSR: 0.05, SR: 0.25 };
+  const PITY_SSR = 50;
   const TIER_COLOR = { R: '#7d8fa8', SR: '#9b6bd6', SSR: '#d9a21b' };
-  const gacha = { sel: new Set(), dust: false, open: new Set(), panel: false, last: null, pick: 0 };
+  // want：想要的标签；avoid：不想抽到的标签；panel：哪个面板开着（want / avoid / null）
+  const gacha = { want: new Set(), avoid: new Set(), dust: false, open: new Set(), panel: null, last: null, pick: 0, ask: '', ai: null, aiBusy: false };
+  const gstate = (store) => {
+    store.gacha = store.gacha && typeof store.gacha === 'object' ? store.gacha : {};
+    const g = store.gacha;
+    if (!Array.isArray(g.wish)) g.wish = [];
+    if (typeof g.pity !== 'number') g.pity = 0;
+    return g;
+  };
   const isDusty = (c, now) => !c.last || now - c.last > DUST_DAYS * 86400000;
   function gachaPools(pool, now) {
     const dusty = pool.filter((c) => isDusty(c, now));
@@ -2735,46 +2746,68 @@ const Cards = safeModule('角色卡', () => {
     const old = dusty.filter((c) => c.last).sort((a, b) => a.last - b.last);
     return { R: pool, SR: dusty, SSR: [...never, ...old.slice(0, Math.max(3, Math.ceil(old.length * 0.3)))] };
   }
-  const weightOf = (c, now) => (c.last && now - c.last < 2 * 86400000 ? 0.2 : 1);
-  function pickFrom(list, taken, now) {
+  // 今日 UP：每天从题材里挑一个（至少 2 张卡有它），同一天都是同一个
+  function todayUp(store, pool) {
+    const g = store.scheme.groups.find((x) => x.nest) || store.scheme.groups.find((x) => x.name === '题材');
+    if (!g) return null;
+    const words = [];
+    for (const it of g.items) for (const w of [...(it.kids || []), it]) if (pool.filter((c) => hasItem(c.avatar, w)).length >= 2) words.push(w);
+    if (!words.length) return null;
+    const d = new Date();
+    const seed = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+    return { g, it: words[(seed * 2654435761 >>> 0) % words.length] };
+  }
+  function weightOf(c, now, ctx2) {
+    let w = c.last && now - c.last < 2 * 86400000 ? 0.2 : 1; // 一两天内刚聊过的少出现
+    if (ctx2.wish.includes(c.avatar)) w *= 5;
+    if (ctx2.up && hasItem(c.avatar, ctx2.up.it)) w *= 3;
+    return w;
+  }
+  function pickFrom(list, taken, now, ctx2) {
     const free = list.filter((c) => !taken.has(c.avatar));
     const src = free.length ? free : list;
-    let r = Math.random() * src.reduce((x, c) => x + weightOf(c, now), 0);
+    let r = Math.random() * src.reduce((x, c) => x + weightOf(c, now, ctx2), 0);
     for (const c of src) {
-      r -= weightOf(c, now);
+      r -= weightOf(c, now, ctx2);
       if (r <= 0) return c;
     }
     return src[src.length - 1];
   }
-  function drawCards(pool, n) {
+  function drawCards(store, pool, n, up) {
     const now = Date.now();
+    const gs = gstate(store);
     const P = gachaPools(pool, now);
+    const ctx2 = { wish: gs.wish, up };
     const taken = new Set();
     const out = [];
     const left = (t) => P[t].some((c) => !taken.has(c.avatar));
     for (let i = 0; i < n; i++) {
       const x = Math.random();
       let tier = x < RATES.SSR ? 'SSR' : x < RATES.SSR + RATES.SR ? 'SR' : 'R';
+      if (gs.pity + 1 >= PITY_SSR && left('SSR')) tier = 'SSR'; // 大保底
       if (n >= 10 && i === n - 1 && tier === 'R' && out.every((o) => o.tier === 'R')) tier = 'SR'; // 十连保底
       if (tier === 'SSR' && !left('SSR')) tier = 'SR'; // 这一档没卡了就往下落
       if (tier === 'SR' && !left('SR')) tier = 'R';
-      const c = pickFrom(P[tier], taken, now);
+      const c = pickFrom(P[tier], taken, now, ctx2);
       taken.add(c.avatar);
-      out.push({ av: c.avatar, tier, last: c.last });
+      gs.pity = tier === 'SSR' ? 0 : gs.pity + 1;
+      out.push({ av: c.avatar, tier, last: c.last, wish: gs.wish.includes(c.avatar), up: !!(up && hasItem(c.avatar, up.it)) });
     }
+    saveStore(store);
     return out;
   }
-  // 抽卡用的标签筛选：同一组里有一个就行、不同组都要有
+  // 想要：同一组里有一个就行、不同组都要有；避开：沾上任何一个就不要
   function gachaMatch(store) {
     const keyEntry = new Map(schemeEntries(store.scheme).map((e) => ['i:' + e.it.n, e]));
     const by = new Map();
-    for (const k of gacha.sel) {
+    for (const k of gacha.want) {
       const e = keyEntry.get(k);
       if (!e) continue;
       if (!by.has(e.g.id)) by.set(e.g.id, []);
       by.get(e.g.id).push(e);
     }
-    return (c) => [...by.values()].every((es) => es.some((e) => hasItem(c.avatar, e.it)));
+    const bad = [...gacha.avoid].map((k) => keyEntry.get(k)).filter(Boolean);
+    return (c) => [...by.values()].every((es) => es.some((e) => hasItem(c.avatar, e.it))) && !bad.some((e) => hasItem(c.avatar, e.it));
   }
   const fullImg = (av) => stUrl('characters/' + encodeURIComponent(av));
   function bigImg(av) {
@@ -2795,7 +2828,7 @@ const Cards = safeModule('角色卡', () => {
         style: { position: 'absolute', left: '0', right: '0', bottom: '0', padding: size === 'big' ? '22px 10px 8px' : '10px 3px 3px', textAlign: 'center',
           background: 'linear-gradient(transparent, rgba(0,0,0,0.72))', color: '#fff' },
       }, [
-        el('div', { textContent: r.tier, style: { fontWeight: 'bold', fontSize: size === 'big' ? '1.1em' : '0.72em', color: r.tier === 'R' ? '#fff' : color, textShadow: '0 1px 3px rgba(0,0,0,.6)', letterSpacing: '1px' } }),
+        el('div', { textContent: r.tier + (r.wish ? ' ★' : ''), style: { fontWeight: 'bold', fontSize: size === 'big' ? '1.1em' : '0.72em', color: r.tier === 'R' ? '#fff' : color, textShadow: '0 1px 3px rgba(0,0,0,.6)', letterSpacing: '1px' } }),
         size === 'big' ? el('div', { textContent: c?.name || '', style: { fontWeight: 'bold', fontSize: '1.05em', marginTop: '2px' } }) : null,
       ]),
     ]);
@@ -2809,30 +2842,76 @@ const Cards = safeModule('角色卡', () => {
     }
     return box;
   }
-  // 卡面下面的说明：上次聊天、标签、作者备注、两个按钮
-  function gachaInfo(card, store, r, redraw) {
+  // 心愿单开关
+  function wishChip(store, av, after) {
+    const gs = gstate(store);
+    const on = gs.wish.includes(av);
+    return chip(on ? '★ 在心愿单' : '☆ 心愿单', on, () => {
+      gs.wish = on ? gs.wish.filter((x) => x !== av) : [...gs.wish, av];
+      saveStore(store);
+      toast('success', on ? '从心愿单拿掉了' : '加进心愿单啦，抽中的机会 ×5');
+      after();
+    }, { padding: '8px 12px', fontSize: '0.9em' });
+  }
+  // 卡面下面的说明：上次聊天、标签、作者备注、按钮
+  function gachaInfo(card, store, r, redraw, after) {
     const c = chars()[charIndex(r.av)];
     if (!c) return muted('这张卡不见了');
     const shown = shownTagsOf(store, r.av);
     const notes = fill(c.data?.creator_notes || c.creatorcomment || '', c.name).replace(/\s+/g, ' ').trim();
     const meet = r.tier === 'SSR' ? (r.last ? `✨ 久别重逢 · 上次聊天 ${ago(r.last)}` : '✨ 初次见面 · 还没聊过') : r.last ? `上次聊天：${ago(r.last)}` : '还没聊过';
+    const extra = [r.wish ? '★ 心愿单' : '', r.up ? '今日 UP' : ''].filter(Boolean).join(' · ');
     return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', textAlign: 'center' } }, [
       el('b', { textContent: c.name, style: { fontSize: '1.15em' } }),
-      el('div', { textContent: meet, style: { fontSize: '0.85em', color: r.tier === 'SSR' ? TIER_COLOR.SSR : 'inherit', opacity: r.tier === 'SSR' ? '1' : '0.7' } }),
+      el('div', { textContent: meet + (extra ? ' · ' + extra : ''), style: { fontSize: '0.85em', color: r.tier === 'SSR' ? TIER_COLOR.SSR : 'inherit', opacity: r.tier === 'SSR' ? '1' : '0.7' } }),
+      r.why ? el('div', { textContent: '🤖 ' + r.why, style: { fontSize: '0.85em', lineHeight: '1.5' } }) : null,
       shown.length ? el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'center' } }, shown.map((e) => colorTag(e.it.n, e.g.color, true))) : null,
       notes ? el('div', { textContent: notes.length > 90 ? notes.slice(0, 90) + '……' : notes, style: { fontSize: '0.85em', lineHeight: '1.55', opacity: '0.8', padding: '8px 10px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)', textAlign: 'left', alignSelf: 'stretch' } }) : null,
       el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' } }, [
         btn('💬 就你了', () => openCard(r.av).catch((e) => toast('error', errText(e))), { fontWeight: 'bold', padding: '8px 16px' }),
         btn('档案', () => showProfile(card, r.av, () => showGacha(card)), { padding: '8px 12px' }),
+        wishChip(store, r.av, after),
         redraw ? btn('再抽一次', redraw, { padding: '8px 12px' }) : null,
       ].filter(Boolean)),
     ].filter(Boolean));
+  }
+
+  // 问问 AI：说一句想玩什么，从卡池里挑几张（一次请求）
+  const PICK_MAX = 300; // 卡太多时只带这么多张给 AI（想要的、心愿单、今日 UP 的排前面）
+  async function aiPick(store, pool, ask) {
+    const gs = gstate(store);
+    tameOn = store.ai.tame !== false;
+    const list = [...pool].sort((a, b) => Number(gs.wish.includes(b.avatar)) - Number(gs.wish.includes(a.avatar))).slice(0, PICK_MAX);
+    const lines = list.map((c, i) => {
+      const tags = shownTagsOf(store, c.avatar).map((e) => e.it.n).join('、');
+      const notes = tame(fill(c.notes || '', c.name).replace(/\s+/g, ' ').trim()).slice(0, 80);
+      return `#${i + 1} ${c.name}${tags ? `【${tags}】` : ''}${notes ? ' ' + notes : ''}${c.last ? '' : '（没聊过）'}`;
+    });
+    const sys = `你在帮一位成年用户从她自己收藏的角色扮演角色卡（虚构设定）里挑一张今天玩。你只看到每张卡的名字、标签和一句简介，不需要复述或展开卡的内容。${tameOn ? '部分露骨的字词已经用 □ 代替。' : ''}
+规则：
+1. 按她说的想法挑 3～5 张最合适的，按合适程度排序；她没说的方面不用管。
+2. 每张写一句理由（20～40 字），说清楚为什么合她这次的想法。
+3. 只能挑清单里的卡，用编号 i 指代。
+4. 只输出 JSON，不要别的话：{"picks":[{"i":12,"why":"……"}]}`;
+    const user = `她想玩：${tame(ask)}\n\n【卡清单】\n${lines.join('\n')}`;
+    const { text, finish } = await Judge.chat([{ role: 'system', content: sys }, { role: 'user', content: user }], undefined, 180000);
+    const t = String(text || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/```(?:json)?/gi, '');
+    const a = t.indexOf('{');
+    const b = t.lastIndexOf('}');
+    let picks = [];
+    try {
+      if (a >= 0 && b > a) picks = JSON.parse(t.slice(a, b + 1)).picks || [];
+    } catch (e) { /* 下面报错 */ }
+    const out = picks.map((p) => ({ c: list[(Number(p.i) || 0) - 1], why: String(p.why || '').slice(0, 80) })).filter((p) => p.c);
+    if (!out.length) throw new Error(badAnswer(text, finish));
+    return out.slice(0, 5);
   }
 
   function showGacha(card) {
     card.innerHTML = '';
     header(card, '🎴 抽卡', () => showHome(card));
     const store = loadStore();
+    const gs = gstate(store);
     const all = cardList();
     const box = scrollBox();
     box.style.gap = '10px';
@@ -2841,33 +2920,49 @@ const Cards = safeModule('角色卡', () => {
       const y = box.scrollTop;
       box.innerHTML = '';
       const now = Date.now();
-      const match = gachaMatch(store);
-      let pool = all.filter(match);
+      let pool = all.filter(gachaMatch(store));
       if (gacha.dust) pool = pool.filter((c) => isDusty(c, now));
       const P = gachaPools(pool, now);
-      // 卡池
+      const up = todayUp(store, all); // 用全部卡来挑，一天里不会因为换卡池而变
+      // 卡池：全部 / 吃灰池 + 想要 / 避开 两个标签面板
       const keyEntry = new Map(schemeEntries(store.scheme).map((e) => ['i:' + e.it.n, e]));
-      for (const k of [...gacha.sel]) if (!keyEntry.has(k)) gacha.sel.delete(k);
-      const flip = (k) => {
-        if (gacha.sel.has(k)) gacha.sel.delete(k);
-        else gacha.sel.add(k);
+      for (const set of [gacha.want, gacha.avoid]) for (const k of [...set]) if (!keyEntry.has(k)) set.delete(k);
+      const sm = { fontSize: '0.85em', padding: '4px 11px' };
+      const flipIn = (set, other) => (k) => {
+        if (set.has(k)) set.delete(k);
+        else {
+          set.add(k);
+          other.delete(k);
+        }
         paint();
       };
-      const sm = { fontSize: '0.85em', padding: '4px 11px' };
+      const flipWant = flipIn(gacha.want, gacha.avoid);
+      const flipAvoid = flipIn(gacha.avoid, gacha.want);
       box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
         el('span', { textContent: '卡池：', style: { fontSize: '0.85em', opacity: '0.75' } }),
         chip('全部', !gacha.dust, () => { gacha.dust = false; paint(); }, sm),
         chip(`吃灰池（${DUST_DAYS} 天没聊）`, gacha.dust, () => { gacha.dust = true; paint(); }, sm),
-        chip(`标签${gacha.sel.size ? ' · ' + gacha.sel.size : ''} ${gacha.panel ? '▴' : '▾'}`, gacha.panel || gacha.sel.size > 0, () => { gacha.panel = !gacha.panel; paint(); }, sm),
-        ...[...gacha.sel].map((k) => sChip(`${k.slice(2)} ×`, true, keyEntry.get(k)?.g.color, () => flip(k), { padding: '4px 9px' })),
+      ]));
+      box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', marginTop: '-4px' } }, [
+        chip(`想要${gacha.want.size ? ' · ' + gacha.want.size : ''} ${gacha.panel === 'want' ? '▴' : '▾'}`, gacha.panel === 'want' || gacha.want.size > 0, () => { gacha.panel = gacha.panel === 'want' ? null : 'want'; paint(); }, sm),
+        ...[...gacha.want].map((k) => sChip(`${k.slice(2)} ×`, true, keyEntry.get(k)?.g.color, () => flipWant(k), { padding: '4px 9px' })),
+        chip(`避开${gacha.avoid.size ? ' · ' + gacha.avoid.size : ''} ${gacha.panel === 'avoid' ? '▴' : '▾'}`, gacha.panel === 'avoid', () => { gacha.panel = gacha.panel === 'avoid' ? null : 'avoid'; paint(); }, { ...sm, borderStyle: 'dashed' }),
+        ...[...gacha.avoid].map((k) => chip(`🚫 ${k.slice(2)} ×`, false, () => flipAvoid(k), { ...sm, padding: '4px 9px', textDecoration: 'line-through', borderStyle: 'dashed' })),
       ]));
       if (gacha.panel) {
+        const isAvoid = gacha.panel === 'avoid';
+        const set = isAvoid ? gacha.avoid : gacha.want;
+        const flip = isAvoid ? flipAvoid : flipWant;
         const parts = [];
         for (const g of store.scheme.groups) {
           const cnt = (it) => all.filter((c) => hasItem(c.avatar, it)).length;
           const wc = (it, bold) => {
             const n = cnt(it);
-            return n || gacha.sel.has('i:' + it.n) ? sChip(`${it.n} ${n}`, gacha.sel.has('i:' + it.n), g.color, () => flip('i:' + it.n), bold ? { fontWeight: 'bold' } : {}) : null;
+            const k = 'i:' + it.n;
+            if (!n && !set.has(k)) return null;
+            return isAvoid
+              ? chip(`${set.has(k) ? '🚫 ' : ''}${it.n} ${n}`, set.has(k), () => flip(k), { ...sm, ...(bold ? { fontWeight: 'bold' } : {}), borderColor: g.color })
+              : sChip(`${it.n} ${n}`, set.has(k), g.color, () => flip(k), bold ? { fontWeight: 'bold' } : {});
           };
           const lines = [];
           if (g.nest) {
@@ -2880,24 +2975,26 @@ const Cards = safeModule('角色卡', () => {
             if (ws.length) lines.push(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, ws));
           }
           if (!lines.length) continue;
-          const key = 'g:' + g.id;
-          const picked = [...gacha.sel].filter((k) => keyEntry.get(k)?.g === g).map((k) => colorTag(k.slice(2), g.color, true));
+          const key = gacha.panel + ':' + g.id;
+          const picked = [...set].filter((k) => keyEntry.get(k)?.g === g).map((k) => colorTag(k.slice(2), isAvoid ? null : g.color, true));
           parts.push(el('div', { className: 'pm-taggroup' }, [
             foldHead(key, g, picked, paint, gacha.open, '没选'),
             gacha.open.has(key) ? el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '2px 0 4px 15px' } }, lines) : null,
           ]));
         }
         box.append(el('div', { className: 'pm-filterpanel', style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [
-          el('div', { textContent: '同一组里选几个，有一个就行；不同组的都要有', style: { fontSize: '0.78em', opacity: '0.6' } }),
+          el('div', { textContent: isAvoid ? '点的词：沾上任何一个的卡都不抽' : '同一组里选几个，有一个就行；不同组的都要有', style: { fontSize: '0.78em', opacity: '0.6' } }),
           ...parts,
         ]));
       }
-      box.append(muted(`卡池 ${pool.length} 张 · 吃灰 ${P.SR.length} 张 · 从没聊过 ${pool.filter((c) => !c.last).length} 张`));
+      box.append(muted(`卡池 ${pool.length} 张 · 吃灰 ${P.SR.length} 张 · 从没聊过 ${pool.filter((c) => !c.last).length} 张${gs.wish.length ? ` · 心愿单 ${gs.wish.length} 张` : ''}`));
+      if (up) box.append(el('div', { style: { fontSize: '0.85em' } }, ['🎐 今日 UP：', colorTag(up.it.n, up.g.color, true), el('span', { textContent: '　这个题材的卡概率 ×3', style: { opacity: '0.6', fontSize: '0.9em' } })]));
       // 抽
       const go = (n) => {
-        if (!pool.length) return toast('warning', '卡池里没有卡：换个卡池或少选几个标签');
-        gacha.last = { list: drawCards(pool, n), at: Date.now(), n, fresh: true };
+        if (!pool.length) return toast('warning', '卡池里没有卡：换个卡池，或者少选 / 少避开几个标签');
+        gacha.last = { list: drawCards(store, pool, n, up), at: Date.now(), n, fresh: true };
         gacha.pick = n === 1 ? 0 : -1;
+        gacha.ai = null;
         paint();
         reveal();
       };
@@ -2905,16 +3002,69 @@ const Cards = safeModule('角色卡', () => {
         btn('✦ 抽一次', () => go(1), { flex: '1', textAlign: 'center', fontWeight: 'bold', padding: '10px' }),
         btn('✦✦ 十连', () => go(10), { flex: '1', textAlign: 'center', fontWeight: 'bold', padding: '10px' }),
       ]));
-      box.append(muted(`R 70%：卡池里随便一张 · SR 25%：吃灰的卡 · SSR 5%：吃灰最久或从没聊过的；十连保底一张 SR 以上，一两天内刚聊过的卡少出现。`, { fontSize: '0.75em' }));
-      // 结果
+      box.append(muted(`R 70%：卡池里随便一张 · SR 25%：吃灰的卡 · SSR 5%：吃灰最久或从没聊过的。十连保底一张 SR；${PITY_SSR} 抽保底一张 SSR，还差 ${Math.max(1, PITY_SSR - gs.pity)} 抽。心愿单的卡 ×5，刚聊过的少出现。`, { fontSize: '0.75em' }));
+      // 问问 AI
+      const askBox = el('textarea', { className: 'text_pole', rows: 2, placeholder: '跟 AI 说说今天想玩什么，比如：想要虐一点的古风，男主是师尊', value: gacha.ask, style: { width: '100%', boxSizing: 'border-box', margin: '0', resize: 'vertical' } });
+      askBox.addEventListener('input', () => { gacha.ask = askBox.value; });
+      box.append(el('div', { className: 'xfw-gask', style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
+        el('b', { textContent: '🤖 问问 AI', style: { fontSize: '0.9em' } }),
+        askBox,
+        el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
+          btn(gacha.aiBusy ? '挑选中…' : '✨ 帮我挑', async () => {
+            if (gacha.aiBusy) return;
+            if (!Judge.configured()) return toast('warning', '先在「AI 分类」或成就设置里填好副 API');
+            if (!gacha.ask.trim()) return toast('info', '先说说想玩什么');
+            if (!pool.length) return toast('warning', '卡池里没有卡');
+            gacha.aiBusy = true;
+            paint();
+            try {
+              gacha.ai = await aiPick(store, pool, gacha.ask.trim());
+              gacha.last = null;
+              gacha.pick = 0;
+            } catch (e) {
+              toast('error', 'AI 没挑出来：' + errText(e));
+            }
+            gacha.aiBusy = false;
+            if (card.isConnected) paint();
+          }, { padding: '6px 14px', fontWeight: 'bold' }),
+          muted(`从卡池的 ${Math.min(pool.length, PICK_MAX)} 张里挑 · 一次请求`, { flex: '1' }),
+        ]),
+      ]));
+      // AI 挑的
+      if (gacha.ai) {
+        const stage = el('div', { className: 'xfw-gacha', style: { display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '4px' } });
+        stage.append(el('b', { textContent: `🤖 AI 挑了 ${gacha.ai.length} 张`, style: { fontSize: '0.9em' } }));
+        gacha.ai.forEach((p, i) => {
+          const sel = gacha.pick === i;
+          stage.append(el('div', {
+            onclick: () => { gacha.pick = i; paint(); },
+            style: { display: 'flex', gap: '10px', alignItems: 'center', padding: '8px', borderRadius: '10px', cursor: 'pointer',
+              border: `1px solid ${sel ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'var(--SmartThemeBorderColor, #555)'}` },
+          }, [
+            img(thumbUrl('avatar', p.c.avatar), '44px'),
+            el('div', { style: { flex: '1', minWidth: '0' } }, [
+              el('b', { textContent: `${i + 1}. ${p.c.name}` }),
+              el('div', { textContent: p.why, style: { fontSize: '0.82em', opacity: '0.8', lineHeight: '1.5' } }),
+            ]),
+          ]));
+          if (sel) stage.append(gachaInfo(card, store, { av: p.c.avatar, tier: 'R', last: p.c.last, why: '', wish: gs.wish.includes(p.c.avatar) }, null, paint));
+        });
+        box.append(stage);
+        box.scrollTop = y;
+        return;
+      }
+      // 抽到的
       const L = gacha.last;
-      if (!L) return;
+      if (!L) {
+        box.scrollTop = y;
+        return;
+      }
       const stage = el('div', { className: 'xfw-gacha', style: { display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center', paddingTop: '6px' } });
       box.append(stage);
       if (L.n === 1) {
         const r = L.list[0];
         stage.append(flipCard(r, 'big'));
-        const info = gachaInfo(card, store, r, () => go(1));
+        const info = gachaInfo(card, store, r, () => go(1), paint);
         info.classList.add('xfw-ginfo');
         if (L.fresh) info.style.opacity = '0'; // 翻过来以后再出现，不提前剧透
         stage.append(info);
@@ -2931,7 +3081,7 @@ const Cards = safeModule('角色卡', () => {
             return f;
           })));
         stage.append(muted(gacha.pick < 0 ? `这一抽最好的是 ${best} · 点一张看看` : '点别的卡可以换着看', { textAlign: 'center' }));
-        if (gacha.pick >= 0) stage.append(gachaInfo(card, store, L.list[gacha.pick], () => go(10)));
+        if (gacha.pick >= 0) stage.append(gachaInfo(card, store, L.list[gacha.pick], () => go(10), paint));
         else stage.append(btn('再来十连', () => go(10), { padding: '8px 16px' }));
       }
       // 已经翻开的直接显示正面；刚抽的由 reveal() 一张张翻
@@ -3511,6 +3661,15 @@ const Cards = safeModule('角色卡', () => {
     BG: '男女向', BL: '男男向', 限左: '卡里的角色只当左位（攻）', 限右: '卡里的角色只当右位（受）', 全性向: '不限 user 的性别和性向',
     多人卡: '卡里有好几个主要角色', 大世界: '以世界观为主、角色很多的开放世界',
   };
+  // 发给 AI 之前把露骨的字词换成 □：分类用不着这些词，少发它们也少触发模型的内容审核（可以在 AI 分类页关掉）
+  const TAME_WORDS = [
+    '性交', '做爱', '交合', '交媾', '性爱', '性器', '下体', '肏', '屌', '鸡巴', '阴茎', '阳具', '肉棒', '龟头', '阴蒂', '阴唇', '阴道', '小穴', '蜜穴', '花穴', '骚穴', '后穴', '菊穴',
+    '乳头', '乳尖', '奶头', '巨乳', '精液', '射精', '内射', '潮吹', '淫水', '淫荡', '淫乱', '淫靡', '自慰', '手淫', '口交', '肛交', '抽插', '勃起', '春药', '媚药',
+    '强奸', '轮奸', '奸淫', '性奴', '肉便器', '全裸', '色情', 'R18', '18禁',
+  ];
+  const TAME_RE = new RegExp(TAME_WORDS.join('|') + '|\\b(?:sex\\w*|fuck\\w*|cock|dick|pussy|cum|nsfw|nude|naked|rape\\w*|orgasm\\w*|penis|vagina|nipples?|erotic\\w*|horny|slut\\w*|whore\\w*|bdsm)\\b', 'gi');
+  let tameOn = true;
+  const tame = (t) => (tameOn ? String(t || '').replace(TAME_RE, '□') : String(t || ''));
   // 系统提示：按标签表的分组顺序一组一组判断（默认 性向 → 规模 → 题材 → 元素），拿不准的那组空着、写一句原因
   function aiSys(sc) {
     const names = sc.groups.map((g) => g.name);
@@ -3518,7 +3677,8 @@ const Cards = safeModule('角色卡', () => {
     // 例子：第一组拿不准（空着、写原因），倒数第二组有题材，最后一组有元素
     const example = '{' + names.map((n, i) => `"${n}":${i === names.length - 1 && i > 0 ? '["火葬场"]' : i === names.length - 2 && i > 0 ? '["宫斗"]' : '[]'}`).join(',') + '}';
     const unsureEx = names[0] ? `{"${names[0]}":"卡里没写 user 的性别"}` : '{}';
-    return `你是角色卡分类助手，帮用户给 SillyTavern 的角色卡贴标签。
+    return `你是角色卡分类助手，帮一位成年用户整理她自己收藏的 SillyTavern 角色卡（虚构的角色扮演设定），给每张卡贴分类标签。
+卡里可能有成人向的虚构情节，这很正常；你不需要复述、续写或评价卡的内容，只按规则输出标签。${tameOn ? '部分露骨的字词已经用 □ 代替，按上下文判断就好。' : ''}
 规则：
 1. 每张卡都按【标签表】的分组顺序，一组一组判断：${order}。
 2. 只能从【标签表】里挑词，一字不差地照抄；每一组都可以选好几个，也可以一个都不选。
@@ -3565,7 +3725,7 @@ const Cards = safeModule('角色卡', () => {
         book = bookExcerpt(entries, L.book);
       } catch (e) { /* 读不到世界书就只看卡 */ }
     }
-    return [
+    return tame([
       `名字：${c.name}`,
       own.length ? `作者写的标签（参考）：${own.join('、')}` : '',
       notes ? `作者备注：${clip(notes, L.notes)}` : '',
@@ -3574,7 +3734,7 @@ const Cards = safeModule('角色卡', () => {
       d.scenario ? `场景：${clip(d.scenario, L.scen)}` : '',
       d.first_mes ? `开场白：${clip(d.first_mes, L.first)}` : '',
       book ? `世界书摘录：\n${book}` : '',
-    ].filter(Boolean).join('\n');
+    ].filter(Boolean).join('\n'));
   }
   // 从 start 那个「{」开始，找到和它配对的「}」（跳过字符串里的括号）
   function matchBrace(t, start) {
@@ -3671,6 +3831,7 @@ const Cards = safeModule('角色卡', () => {
   async function runAi(store, avs) {
     if (aiRun.on || !avs.length) return;
     Object.assign(aiRun, { on: true, stop: false, done: 0, total: avs.length, err: '', fails: [] });
+    tameOn = store.ai.tame !== false;
     aiPaint?.();
     const size = batchOf(store) || avs.length;
     const L = clipsFor(size);
@@ -3802,7 +3963,13 @@ const Cards = safeModule('角色卡', () => {
         el('span', { textContent: '世界书：', style: { fontSize: '0.85em', opacity: '0.75' } }),
         ...BOOK_OPTS.map(([k, label]) => chip(label, bookMode(store) === k, () => { store.ai.book = k; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' })),
       ]));
+      box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+        el('span', { textContent: '露骨的词：', style: { fontSize: '0.85em', opacity: '0.75' } }),
+        chip('遮掉再发', store.ai.tame !== false, () => { store.ai.tame = true; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
+        chip('原样发', store.ai.tame === false, () => { store.ai.tame = false; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
+      ]));
       box.append(muted((batchOf(store) === 4 ? '一次带得少，AI 看得最细；按次收费的接口可以一次多带几张，更省。' : '一次带得多更省次数，每张卡会摘得短一点；卡特别多时可能超出模型一次能读的长度，没分到的卡重新点开始就会补上。')
+        + (store.ai.tame !== false ? ' 发给 AI 前会把露骨的字词换成 □（分类用不着，少触发模型的内容审核）。' : '')
         + (bookMode(store) === 'thin' ? ' 卡的设定很短、开场白只是占位时，会顺便摘一段它自带的世界书给 AI 看。' : bookMode(store) === 'all' ? ' 每张卡都附上一段它自带的世界书，更准但更长。' : ''), { marginTop: '-6px' }));
       box.append(btn(todo.length ? `✨ 开始分类（${todo.length} 张 · ${batches} 次请求）` : '这些卡都已经有建议了', () => {
         if (!ok) return toast('warning', '先设置副 API');
