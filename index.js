@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.0.0': 'AI 分类可以选「每次带几张卡」：4 / 10 / 20 / 50 / 全部一次，按次收费的接口一次多带更省～',
   '1.9.9': 'AI 建议能改了：点建议的词就去掉（带删除线），点「✏️ 改标签」按组加别的词，再点「应用」；AI 分类页顶上也能一键撕掉以前的旧标签～',
   '1.9.8': '「🎴 角色卡」里提醒你删的那条，旁边多了「都留着」，也能展开一本本选「留着 / 删掉」；留着的以后就不再提醒～',
   '1.9.7': '世界书详情页最底下加了「🗑 删除这本世界书」；方案那行的「删除」改叫「删方案」（它只删存下来的开关方案，不删世界书）～',
@@ -2961,7 +2962,16 @@ const Cards = safeModule('角色卡', () => {
   //  AI 分类：副 API 只读卡本身的内容（名字、作者备注、设定、开场白，作者写在卡里的标签当参考），
   //  不看小凡贴过的标签；只能从方案里挑词，方案里没有的单独列成「新词建议」，点头了才加
   // ==========================================================
-  const AI_BATCH = 4; // 每次请求带几张卡
+  // 每次请求带几张卡：按次收费的接口带得越多越省；带得多时每张卡摘得短一点，免得超出模型一次能读的长度
+  const BATCH_OPTS = [4, 10, 20, 50, 0]; // 0 = 全部一次
+  const batchOf = (store) => (BATCH_OPTS.includes(store.ai.batch) ? store.ai.batch : 4);
+  const CLIPS = [
+    [4, { notes: 500, desc: 1500, pers: 300, scen: 400, first: 700 }],
+    [10, { notes: 400, desc: 1000, pers: 200, scen: 300, first: 500 }],
+    [20, { notes: 300, desc: 700, pers: 150, scen: 200, first: 350 }],
+    [Infinity, { notes: 250, desc: 450, pers: 100, scen: 150, first: 250 }],
+  ];
+  const clipsFor = (n) => CLIPS.find(([max]) => n <= max)[1];
   const HINTS = {
     BG: '男女向', BL: '男男向', 限左: '卡里的角色只当左位（攻）', 限右: '卡里的角色只当右位（受）', 全性向: '不限 user 的性别和性向',
     多人卡: '卡里有好几个主要角色', 大世界: '以世界观为主、角色很多的开放世界',
@@ -2988,7 +2998,7 @@ const Cards = safeModule('角色卡', () => {
       return `${head}：${g.items.map(word).join('、')}`;
     }).join('\n');
   }
-  async function cardText(av) {
+  async function cardText(av, L = CLIPS[0][1]) {
     try {
       await ctx().unshallowCharacter?.(charIndex(av));
     } catch (e) { /* 读不全就用现有的 */ }
@@ -3000,11 +3010,11 @@ const Cards = safeModule('角色卡', () => {
     return [
       `名字：${c.name}`,
       own.length ? `作者写的标签（参考）：${own.join('、')}` : '',
-      notes ? `作者备注：${clip(notes, 500)}` : '',
-      d.description ? `设定：${clip(d.description, 1500)}` : '',
-      d.personality ? `性格：${clip(d.personality, 300)}` : '',
-      d.scenario ? `场景：${clip(d.scenario, 400)}` : '',
-      d.first_mes ? `开场白：${clip(d.first_mes, 700)}` : '',
+      notes ? `作者备注：${clip(notes, L.notes)}` : '',
+      d.description ? `设定：${clip(d.description, L.desc)}` : '',
+      d.personality ? `性格：${clip(d.personality, L.pers)}` : '',
+      d.scenario ? `场景：${clip(d.scenario, L.scen)}` : '',
+      d.first_mes ? `开场白：${clip(d.first_mes, L.first)}` : '',
     ].filter(Boolean).join('\n');
   }
   function parseAi(text) {
@@ -3046,13 +3056,15 @@ const Cards = safeModule('角色卡', () => {
     if (aiRun.on || !avs.length) return;
     Object.assign(aiRun, { on: true, stop: false, done: 0, total: avs.length, err: '' });
     aiPaint?.();
+    const size = batchOf(store) || avs.length;
+    const L = clipsFor(size);
     try {
-      for (let i = 0; i < avs.length && !aiRun.stop; i += AI_BATCH) {
-        const part = avs.slice(i, i + AI_BATCH);
+      for (let i = 0; i < avs.length && !aiRun.stop; i += size) {
+        const part = avs.slice(i, i + size);
         const texts = [];
-        for (const av of part) texts.push(await cardText(av));
+        for (const av of part) texts.push(await cardText(av, L));
         const user = `【标签表】\n${schemeTable(store.scheme)}\n\n【角色卡】` + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
-        const { text } = await Judge.chat([{ role: 'system', content: AI_SYS }, { role: 'user', content: user }], undefined, 180000);
+        const { text } = await Judge.chat([{ role: 'system', content: AI_SYS }, { role: 'user', content: user }], undefined, part.length > 10 ? 420000 : 180000);
         for (const r of parseAi(text)) {
           const av = part[(Number(r.i) || 0) - 1];
           if (av) store.ai.sug[av] = normSug(store, r);
@@ -3062,7 +3074,7 @@ const Cards = safeModule('角色卡', () => {
         aiPaint?.();
       }
     } catch (e) {
-      aiRun.err = errText(e);
+      aiRun.err = errText(e) + (size > 10 ? '（一次带的卡多，可能超出模型一次能读的长度，可以把「每次带」调小一点再试）' : '');
     }
     aiRun.on = false;
     aiPaint?.();
@@ -3147,7 +3159,13 @@ const Cards = safeModule('角色卡', () => {
         btn(aiRun.stop ? '停下中…' : '停下', () => { aiRun.stop = true; again(); }, { padding: '4px 10px' }),
       ]));
     } else {
-      const batches = Math.ceil(todo.length / AI_BATCH);
+      const size = batchOf(store) || todo.length || 1;
+      const batches = Math.ceil(todo.length / size);
+      box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+        el('span', { textContent: '每次带：', style: { fontSize: '0.85em', opacity: '0.75' } }),
+        ...BATCH_OPTS.map((n) => chip(n ? `${n} 张` : '全部', batchOf(store) === n, () => { store.ai.batch = n; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' })),
+      ]));
+      box.append(muted(batchOf(store) === 4 ? '一次带得少，AI 看得最细；按次收费的接口可以一次多带几张，更省。' : '一次带得多更省次数，每张卡会摘得短一点；卡特别多时可能超出模型一次能读的长度，没分到的卡重新点开始就会补上。', { marginTop: '-6px' }));
       box.append(btn(todo.length ? `✨ 开始分类（${todo.length} 张 · ${batches} 次请求）` : '这些卡都已经有建议了', () => {
         if (!ok) return toast('warning', '先设置副 API');
         if (!todo.length) return;
