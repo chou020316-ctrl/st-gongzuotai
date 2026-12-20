@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.9.0': '标签换成新的「标签方案」：性向 / 规模 / 题材（大类›小类）/ 元素四组，每组一个颜色；卡片档案点「🏷 贴标签」就能贴，「＋」随手加新词；筛选按组铺开，同组有一个就行、不同组都要有；旧标签可以并进方案或一键清掉，都能撤销～',
   '1.8.5': '角色卡的分区、人设的名字都收进了「▾」里，点开一次看全部，点一下选上、再点一下取消，可以多选；导入角色卡前会先看看酒馆里有没有一模一样的，旁边还多了个「查重」～',
   '1.8.4': '白金钻石框上多了几颗一闪一闪的小星星（g老师画的）；连续聊天那一组成就不再数次数、不挂装饰，想要更厉害就冲上一档～',
   '1.8.3': '50 次的大蝴蝶结换成 g老师画的新版：蝴蝶结更大，飘带短一点，戴在框上更显眼',
@@ -1213,7 +1214,6 @@ const Cards = safeModule('角色卡', () => {
   const fill = (s, name) => String(s || '').replace(/\{\{char\}\}/gi, name).replace(/\{\{user\}\}/gi, ctx().name1 || '你');
 
   // ---------- 分区：用的就是酒馆自己的标签 ----------
-  const DEFAULT_ZONES = ['宫廷', '江湖', '权谋', '种田', '宅斗', '修仙', '现代', '其他'];
   const allTags = () => ctx().tags || [];
   const tagMap = () => ctx().tagMap || {};
   const tagById = (id) => allTags().find((t) => t.id === id);
@@ -1268,6 +1268,215 @@ const Cards = safeModule('角色卡', () => {
     if (i >= 0) list.splice(i, 1);
     ctx().saveSettingsDebounced?.();
     refreshCharList();
+  }
+
+  // ---------- 标签方案：几组标签（性向 / 规模 / 题材 / 元素），题材分大类小类 ----------
+  // 方案里只记名字和对应的酒馆标签 id；酒馆标签等第一次贴到卡上才建，不会一下子多出一堆空标签
+  const SEED_GROUPS = [
+    ['sex', '性向', '#c25b7c', '', ['BG', 'BL', '限左', '限右', '全性向']],
+    ['size', '规模', '#4f7fb8', '都不勾就是单人', ['多人卡', '大世界']],
+    ['theme', '题材', '#4f8f5c', '分不出小类就只贴大类；贴小类会自动带上大类', [
+      ['古风', ['江湖', '修真', '权谋', '宫斗', '宅斗', '种田', '志怪']],
+      ['现代', ['校园', '娱乐圈', '职场', '商政', '高干', '豪门', '都市', '电竞', '刑侦']],
+      ['近代', ['民国', '年代']],
+      ['幻想', ['末世', '兽世', '快穿', '无限流', '星际', '西幻', '灵异', 'ABO']],
+    ]],
+    ['elem', '元素', '#b8862f', '', ['火葬场', '恨海情天', '破镜重圆', '青梅竹马', '先婚后爱', '强取豪夺', '追妻', '救赎', '双向暗恋', '相爱相杀',
+      '替身', '重生', '穿越', '师徒', '年上', '年下', '病娇', '修罗场', '甜宠', '虐恋']],
+  ];
+  const mkItem = (x, nest) => (Array.isArray(x)
+    ? { n: x[0], id: null, kids: x[1].map((k) => ({ n: k, id: null })) }
+    : nest ? { n: x, id: null, kids: [] } : { n: x, id: null });
+  const seedScheme = () => ({
+    v: 1,
+    groups: SEED_GROUPS.map(([id, name, color, note, items]) => ({ id, name, color, note, nest: id === 'theme', items: items.map((x) => mkItem(x, id === 'theme')) })),
+  });
+  const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  const tagByName = (n) => allTags().find((t) => sameName(t.name, n));
+  // 方案里每个词（大类、小类都算）：{ g, it, parent }
+  function schemeEntries(sc) {
+    const out = [];
+    for (const g of sc.groups) {
+      for (const it of g.items) {
+        out.push({ g, it, parent: null });
+        for (const k of it.kids || []) out.push({ g, it: k, parent: it });
+      }
+    }
+    return out;
+  }
+  const findEntry = (sc, name) => schemeEntries(sc).find((e) => sameName(e.it.n, name));
+  const schemeIdSet = (sc) => new Set(schemeEntries(sc).map((e) => e.it.id).filter(Boolean));
+  // 把方案里的名字对上酒馆的标签（在酒馆里改了名，这边也跟着变）
+  function resolveScheme(store) {
+    let changed = false;
+    if (!store.scheme || !Array.isArray(store.scheme.groups)) {
+      store.scheme = seedScheme();
+      changed = true;
+    }
+    for (const { it } of schemeEntries(store.scheme)) {
+      const t = it.id ? tagById(it.id) : null;
+      if (t) {
+        if (t.name !== it.n) {
+          it.n = t.name;
+          changed = true;
+        }
+        continue;
+      }
+      const id = tagByName(it.n)?.id || null;
+      if (id !== it.id) {
+        it.id = id;
+        changed = true;
+      }
+    }
+    return changed;
+  }
+  const charAvatars = () => chars().map((c) => c && c.avatar).filter(Boolean);
+  function tagCounts() {
+    const m = new Map();
+    const map = tagMap();
+    for (const av of charAvatars()) for (const id of map[av] || []) m.set(id, (m.get(id) || 0) + 1);
+    return m;
+  }
+  // 卡上有没有这个词（大类：自己或者任何一个小类贴着就算）
+  const entryIds = (it) => [it.id, ...(it.kids || []).map((k) => k.id)].filter(Boolean);
+  const hasItem = (avatar, it) => {
+    const ids = cardTagIds(avatar);
+    return entryIds(it).some((id) => ids.includes(id));
+  };
+  // 卡上贴着的方案标签（贴了小类就不再单独显示大类）
+  function shownTagsOf(store, avatar) {
+    const ids = cardTagIds(avatar);
+    const out = [];
+    for (const e of schemeEntries(store.scheme)) {
+      if (!e.it.id || !ids.includes(e.it.id)) continue;
+      if (!e.parent && (e.it.kids || []).some((k) => k.id && ids.includes(k.id))) continue;
+      out.push(e);
+    }
+    return out;
+  }
+  const oldTagsOf = (store, avatar) => {
+    const ids = schemeIdSet(store.scheme);
+    return cardTagIds(avatar).filter((id) => !ids.has(id) && tagById(id));
+  };
+  const hasScheme = (store, avatar) => {
+    const ids = schemeIdSet(store.scheme);
+    return cardTagIds(avatar).some((id) => ids.has(id));
+  };
+  // 标签底色深就配白字，浅就配深色字
+  function inkOn(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return '#ffffff';
+    const v = parseInt(m[1], 16);
+    const lum = (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) / 255;
+    return lum > 0.62 ? '#222222' : '#ffffff';
+  }
+  function paintTag(t, g) {
+    if (!t || !g?.color) return false;
+    if (t.color === g.color) return false;
+    t.color = g.color;
+    t.color2 = inkOn(g.color);
+    return true;
+  }
+  // 贴上之前：酒馆里没有这个标签就建一个，颜色用这一组的
+  function ensureTag(store, g, it) {
+    let t = it.id ? tagById(it.id) : null;
+    if (!t) {
+      t = findOrCreateTag(String(it.n).trim());
+      it.id = t.id;
+      saveStore(store);
+    }
+    if (paintTag(t, g)) ctx().saveSettingsDebounced?.();
+    return t;
+  }
+  async function putTag(avatar, id, on) {
+    const has = cardTagIds(avatar).includes(id);
+    if (has !== on) await setZone(avatar, id, on);
+  }
+  async function toggleItem(store, e, avatar) {
+    const { g, it, parent } = e;
+    if (hasItem(avatar, it)) {
+      for (const id of entryIds(it)) await putTag(avatar, id, false);
+      return false;
+    }
+    if (parent) await putTag(avatar, ensureTag(store, g, parent).id, true);
+    await putTag(avatar, ensureTag(store, g, it).id, true);
+    return true;
+  }
+  // 加新词：已经有同名的就直接用那个；酒馆里有同名的旧标签就把它收编进来
+  function addToScheme(store, g, name, parent) {
+    const n = String(name || '').trim();
+    if (!n) return null;
+    const ex = findEntry(store.scheme, n);
+    if (ex) return ex;
+    const it = { n, id: tagByName(n)?.id || null };
+    if (parent) (parent.kids = parent.kids || []).push(it);
+    else {
+      if (g.nest) it.kids = [];
+      g.items.push(it);
+    }
+    if (it.id && paintTag(tagById(it.id), g)) ctx().saveSettingsDebounced?.();
+    saveStore(store);
+    return { g, it, parent: parent || null };
+  }
+  // 快照：动大片标签之前存一份，「撤销」时把被撕掉的贴回去、被删的标签加回来（之后新贴的不受影响）
+  function snapshot(store, what, withScheme) {
+    const map = tagMap();
+    const m = {};
+    for (const av of charAvatars()) if ((map[av] || []).length) m[av] = [...map[av]];
+    store.snap = { t: Date.now(), what, map: m, tags: allTags().map((t) => ({ ...t })), scheme: withScheme ? JSON.parse(JSON.stringify(store.scheme)) : null };
+    saveStore(store);
+  }
+  async function undoSnap(store) {
+    const sn = store.snap;
+    if (!sn) return;
+    const list = allTags();
+    for (const t of sn.tags) if (!list.some((x) => x.id === t.id)) list.push({ ...t });
+    const map = tagMap();
+    for (const [av, ids] of Object.entries(sn.map)) {
+      if (charIndex(av) < 0) continue;
+      map[av] = [...new Set([...(map[av] || []), ...ids.filter((id) => list.some((t) => t.id === id))])];
+    }
+    if (sn.scheme) store.scheme = sn.scheme;
+    store.snap = null;
+    resolveScheme(store);
+    saveStore(store);
+    ctx().saveSettingsDebounced?.();
+    await refreshCharList();
+  }
+  // 从卡上撕掉这些标签；不再被任何东西用到的，顺手从酒馆里删掉
+  async function dropTags(store, ids) {
+    const map = tagMap();
+    for (const av of charAvatars()) if (map[av]) map[av] = map[av].filter((id) => !ids.includes(id));
+    const still = new Set(Object.values(map).flat());
+    const list = allTags();
+    for (const id of ids) {
+      if (still.has(id)) continue;
+      const i = list.findIndex((t) => t.id === id);
+      if (i >= 0) list.splice(i, 1);
+    }
+    store.zones = store.zones.filter((id) => !ids.includes(id));
+    saveStore(store);
+    ctx().saveSettingsDebounced?.();
+    await refreshCharList();
+  }
+  // 旧标签并进方案里的某个词（贴着旧标签的卡改贴这个词，小类会带上大类）
+  async function mergeOld(store, oldId, e) {
+    const t = ensureTag(store, e.g, e.it);
+    const pt = e.parent ? ensureTag(store, e.g, e.parent) : null;
+    if (t.id === oldId) return 0;
+    const map = tagMap();
+    let n = 0;
+    for (const av of charAvatars()) {
+      const l = map[av];
+      if (!l || !l.includes(oldId)) continue;
+      const next = l.filter((x) => x !== oldId);
+      if (!next.includes(t.id)) next.push(t.id);
+      if (pt && !next.includes(pt.id)) next.push(pt.id);
+      map[av] = next;
+      n++;
+    }
+    await dropTags(store, [oldId]);
+    return n;
   }
 
   // ---------- 收藏（在追）：和酒馆自己的收藏是同一个 ----------
@@ -1446,12 +1655,9 @@ const Cards = safeModule('角色卡', () => {
     s = s && typeof s === 'object' ? s : {};
     s.groups = Array.isArray(s.groups) ? s.groups : [];
     s.ignored = Array.isArray(s.ignored) ? s.ignored : [];
-    if (!Array.isArray(s.zones)) {
-      // 第一次打开：建好默认分区（同名标签已经有了就直接用）
-      s.zones = DEFAULT_ZONES.map((n) => findOrCreateTag(n).id);
-      saveStore(s);
-    }
+    if (!Array.isArray(s.zones)) s.zones = []; // 以前的「分区」，现在由标签方案代替，留着只为认出旧标签
     s.zones = s.zones.filter((id) => tagById(id));
+    if (resolveScheme(s)) saveStore(s);
     return s;
   }
   function saveStore(s) {
@@ -1467,7 +1673,6 @@ const Cards = safeModule('角色卡', () => {
       }
     }
   }
-  const zonesOf = (store, avatar) => cardTagIds(avatar).filter((id) => store.zones.includes(id));
   const groupOf = (store, avatar) => store.groups.find((g) => g.members.includes(avatar));
 
   // 版本：去掉 N+1、（改）、v2、汉化、末尾数字这类后缀后名字一样，就算同一张卡的不同版本
@@ -1585,8 +1790,9 @@ const Cards = safeModule('角色卡', () => {
   const SORTS = { recent: '按最近聊天', added: '按最近添加', name: '按名字' };
   const SORT_NEXT = { recent: 'added', added: 'name', name: 'recent' };
   const SORT_KEY = 'xfw_card_sort'; // 排序方式记在本机，下次打开还是这个
-  // sel：选中的分区（可以多选，还有 fav = 在追、none = 未分区）；mode：and = 都要有，or = 有一个就行
-  const ui = { sel: new Set(), mode: 'and', panel: false, sort: SORTS[lsGet(SORT_KEY, 'recent')] ? lsGet(SORT_KEY, 'recent') : 'recent', query: '', open: new Set(), scroll: 0 };
+  // sel：选中的标签（i:词 = 方案里的词，t:id = 旧标签，fav = 在追，none = 没贴新标签）
+  // mode：facet = 同一组里有一个就行、不同组都要有；and = 每个都要有
+  const ui = { sel: new Set(), mode: 'facet', panel: false, oldOpen: false, sort: SORTS[lsGet(SORT_KEY, 'recent')] ? lsGet(SORT_KEY, 'recent') : 'recent', query: '', open: new Set(), scroll: 0 };
 
   async function mount(card) {
     card.innerHTML = '';
@@ -1600,13 +1806,95 @@ const Cards = safeModule('角色卡', () => {
     showHome(card);
   }
 
-  const zoneChip = (store, id, on, onClick) => chip(tagById(id)?.name || '?', on, onClick, { fontSize: '0.85em', padding: '4px 11px' });
-  const miniTag = (text) =>
+  // 方案里的词：边框用这一组的颜色，选中时填满
+  const sChip = (text, on, color, onClick, extra = {}) => chip(text, on, onClick, {
+    fontSize: '0.85em', padding: '4px 11px', ...(color ? { borderColor: color } : {}), ...(on && color ? { background: color, color: inkOn(color) } : {}), ...extra,
+  });
+  const colorTag = (text, color, big) =>
     el('span', {
       textContent: text,
-      style: { fontSize: '0.72em', padding: '0 6px', borderRadius: '999px', border: '1px solid var(--SmartThemeBorderColor, #666)', whiteSpace: 'nowrap', flexShrink: '0' },
+      style: { fontSize: big ? '0.8em' : '0.72em', padding: big ? '1px 8px' : '0 6px', borderRadius: '999px', whiteSpace: 'nowrap', flexShrink: '0',
+        border: `1px solid ${color || 'var(--SmartThemeBorderColor, #666)'}`, color: color || 'inherit', opacity: color ? '1' : '0.75' },
     });
-
+  const groupTitle = (g, extra) => el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', margin: '0 0 5px', flexWrap: 'wrap' } }, [
+    el('span', { style: { width: '9px', height: '9px', borderRadius: '50%', background: g.color || 'var(--SmartThemeQuoteColor, #c8885a)', flexShrink: '0' } }),
+    el('b', { textContent: g.name, style: { fontSize: '0.9em' } }),
+    g.note ? el('span', { textContent: g.note, style: { fontSize: '0.75em', opacity: '0.6' } }) : null,
+    extra || null,
+  ]);
+  // 「＋」：点一下变成小输入框，回车或点「好」加进去
+  function addChip(label, onAdd) {
+    const wrap = el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '4px' } });
+    const reset = () => {
+      wrap.innerHTML = '';
+      wrap.append(chip(label, false, show, { fontSize: '0.85em', padding: '4px 10px', borderStyle: 'dashed', opacity: '0.8' }));
+    };
+    function show() {
+      wrap.innerHTML = '';
+      const inp = el('input', { className: 'text_pole', placeholder: '新词', style: { width: '6.5em', margin: '0', padding: '3px 9px', fontSize: '0.85em', borderRadius: '999px' } });
+      const ok = async () => {
+        const v = inp.value.trim();
+        if (!v) return reset();
+        await onAdd(v);
+      };
+      inp.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') ok();
+        if (ev.key === 'Escape') reset();
+      });
+      wrap.append(inp, chip('好', true, ok, { fontSize: '0.85em', padding: '4px 10px' }), chip('×', false, reset, { fontSize: '0.85em', padding: '4px 8px' }));
+      inp.focus();
+    }
+    reset();
+    return wrap;
+  }
+  // 贴标签：每组的词点一下贴上、再点一下撕掉；「＋」随手加新词，加完直接贴上
+  function tagPicker(store, avatar, refresh) {
+    const sc = store.scheme;
+    const wrap = el('div', { className: 'pm-tagpicker', style: { display: 'flex', flexDirection: 'column', gap: '10px' } });
+    const toggle = async (e) => {
+      try {
+        await toggleItem(store, e, avatar);
+      } catch (err) {
+        toast('error', '没贴上：' + errText(err));
+      }
+      refresh();
+    };
+    const add = (g, parent) => async (name) => {
+      const e = addToScheme(store, g, name, parent);
+      if (!e) return;
+      if (hasItem(avatar, e.it)) return refresh();
+      await toggle(e);
+    };
+    const line = (kids) => el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, kids);
+    for (const g of sc.groups) {
+      const body = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
+      if (g.nest) {
+        for (const it of g.items) {
+          body.append(line([
+            sChip(it.n, hasItem(avatar, it), g.color, () => toggle({ g, it, parent: null }), { fontWeight: 'bold' }),
+            el('span', { textContent: '›', style: { opacity: '0.35' } }),
+            ...(it.kids || []).map((k) => sChip(k.n, hasItem(avatar, k), g.color, () => toggle({ g, it: k, parent: it }))),
+            addChip('＋', add(g, it)),
+          ]));
+        }
+        body.append(line([addChip('＋ 大类', add(g, null))]));
+      } else {
+        body.append(line([...g.items.map((it) => sChip(it.n, hasItem(avatar, it), g.color, () => toggle({ g, it, parent: null }))), addChip('＋', add(g, null))]));
+      }
+      wrap.append(el('div', { className: 'pm-taggroup' }, [groupTitle(g), body]));
+    }
+    const old = oldTagsOf(store, avatar);
+    if (old.length) {
+      wrap.append(el('div', { className: 'pm-taggroup' }, [
+        el('div', { textContent: '旧标签 · 点一下从这张卡上撕掉', style: { fontSize: '0.8em', opacity: '0.6', marginBottom: '5px' } }),
+        line(old.map((id) => chip(`${tagById(id)?.name || '?'} ×`, false, async () => {
+          await putTag(avatar, id, false);
+          refresh();
+        }, { fontSize: '0.85em', padding: '4px 10px', opacity: '0.75', borderStyle: 'dashed' }))),
+      ]));
+    }
+    return wrap;
+  }
   function showHome(card) {
     card.innerHTML = '';
     const store = loadStore();
@@ -1634,7 +1922,7 @@ const Cards = safeModule('角色卡', () => {
     }
 
     const search = el('input', {
-      className: 'text_pole', type: 'search', placeholder: '搜索卡名、作者备注、分区…', value: ui.query,
+      className: 'text_pole', type: 'search', placeholder: '搜索卡名、作者备注、标签…', value: ui.query,
       style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
     });
     card.append(search);
@@ -1645,18 +1933,35 @@ const Cards = safeModule('角色卡', () => {
     const box = scrollBox();
     card.append(box);
 
+    const keyEntry = new Map(schemeEntries(store.scheme).map((e) => ['i:' + e.it.n, e]));
     const hasKey = (k, c) => {
-      const zs = zonesOf(store, c.avatar);
-      return k === 'fav' ? !!c.fav : k === 'none' ? !zs.length : zs.includes(k);
+      if (k === 'fav') return !!c.fav;
+      if (k === 'none') return !hasScheme(store, c.avatar);
+      if (k.startsWith('i:')) {
+        const e = keyEntry.get(k);
+        return !!e && hasItem(c.avatar, e.it);
+      }
+      if (k.startsWith('t:')) return cardTagIds(c.avatar).includes(k.slice(2));
+      return false;
+    };
+    const facetOf = (k) => (k.startsWith('i:') ? 'g:' + keyEntry.get(k)?.g.id : k.startsWith('t:') ? 'old' : k);
+    const facets = () => {
+      const by = new Map();
+      for (const k of ui.sel) {
+        const f = facetOf(k);
+        if (!by.has(f)) by.set(f, []);
+        by.get(f).push(k);
+      }
+      return by;
     };
     const matchFilter = (c) => {
       if (!ui.sel.size) return true;
-      const keys = [...ui.sel];
-      return ui.mode === 'or' ? keys.some((k) => hasKey(k, c)) : keys.every((k) => hasKey(k, c));
+      if (ui.mode === 'and') return [...ui.sel].every((k) => hasKey(k, c));
+      return [...facets().values()].every((ks) => ks.some((k) => hasKey(k, c)));
     };
     const matchQuery = (c, q) => {
       if (!q) return true;
-      const zs = zonesOf(store, c.avatar).map((id) => tagById(id)?.name || '').join(' ');
+      const zs = cardTagIds(c.avatar).map((id) => tagById(id)?.name || '').join(' ');
       const g = groupOf(store, c.avatar)?.name || '';
       return [c.name, c.notes, zs, g].join('\n').toLowerCase().includes(q);
     };
@@ -1667,40 +1972,88 @@ const Cards = safeModule('角色卡', () => {
       name: byName,
     };
 
-    // 分区筛选：平时收成一个「分区 ▾」，点开铺出全部分区，点一下选上、再点一下取消，可以多选
+    // 标签筛选：平时收成一个「标签 ▾」，点开按组铺出所有用到的词，点一下选上、再点一下取消，可以多选
     function renderChips() {
       chipRow.innerHTML = '';
-      for (const k of [...ui.sel]) if (k !== 'fav' && k !== 'none' && !store.zones.includes(k)) ui.sel.delete(k);
+      for (const k of [...ui.sel]) {
+        if (k.startsWith('i:') && !keyEntry.has(k)) ui.sel.delete(k);
+        if (k.startsWith('t:') && !tagById(k.slice(2))) ui.sel.delete(k);
+      }
       const sm = { fontSize: '0.85em', padding: '4px 11px' };
-      const label = (k) => (k === 'fav' ? '⭐在追' : k === 'none' ? '未分区' : tagById(k)?.name || '?');
+      const label = (k) => (k === 'fav' ? '⭐在追' : k === 'none' ? '没贴新标签' : k.startsWith('i:') ? k.slice(2) : tagById(k.slice(2))?.name || '?');
+      const colorOf = (k) => (k.startsWith('i:') ? keyEntry.get(k)?.g.color : null);
       const after = () => {
         ui.scroll = 0;
         render();
         renderChips();
       };
+      const flip = (k) => {
+        if (ui.sel.has(k)) ui.sel.delete(k);
+        else ui.sel.add(k);
+        after();
+      };
       const sel = [...ui.sel];
-      const top = el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } }, [
-        chip(`分区${sel.length ? ' · ' + sel.length : ''} ${ui.panel ? '▴' : '▾'}`, ui.panel || sel.length > 0, () => { ui.panel = !ui.panel; renderChips(); }, sm),
-        ...sel.map((k) => chip(`${label(k)} ×`, true, () => { ui.sel.delete(k); after(); }, { ...sm, padding: '4px 9px' })),
-        sel.length > 1 ? chip(`${ui.mode === 'or' ? '有一个就行' : '都要有'} ⇄`, false, () => { ui.mode = ui.mode === 'or' ? 'and' : 'or'; after(); }, sm) : null,
+      const fs = facets();
+      const multi = fs.size > 1 && [...fs.values()].some((ks) => ks.length > 1);
+      chipRow.append(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } }, [
+        chip(`标签${sel.length ? ' · ' + sel.length : ''} ${ui.panel ? '▴' : '▾'}`, ui.panel || sel.length > 0, () => { ui.panel = !ui.panel; renderChips(); }, sm),
+        ...sel.map((k) => sChip(`${label(k)} ×`, true, colorOf(k), () => flip(k), { padding: '4px 9px' })),
+        multi ? chip(`${ui.mode === 'and' ? '每个都要有' : '同组有一个就行'} ⇄`, false, () => { ui.mode = ui.mode === 'and' ? 'facet' : 'and'; after(); }, sm) : null,
         sel.length ? linkText('清除', () => { ui.sel.clear(); after(); }) : null,
-      ].filter(Boolean));
-      chipRow.append(top);
-      if (ui.panel) {
-        const keys = ['fav', ...store.zones, 'none'];
-        chipRow.append(el('div', {
-          className: 'pm-filterpanel',
-          style: { display: 'flex', gap: '6px', flexWrap: 'wrap', padding: '8px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #666)', maxHeight: '38vh', overflowY: 'auto' },
-        }, keys.map((k) => chip(`${label(k)} ${all.filter((c) => hasKey(k, c)).length}`, ui.sel.has(k), () => {
-          if (ui.sel.has(k)) ui.sel.delete(k);
-          else ui.sel.add(k);
-          after();
-        }, sm))));
+      ].filter(Boolean)));
+      if (!ui.panel) return;
+      // 只铺出有卡在用的词（选中的也留着）
+      const n = (pred) => all.filter(pred).length;
+      const itemChip = (g, it, bold) => {
+        const k = 'i:' + it.n;
+        const cnt = n((c) => hasItem(c.avatar, it));
+        if (!cnt && !ui.sel.has(k)) return null;
+        return sChip(`${it.n} ${cnt}`, ui.sel.has(k), g.color, () => flip(k), bold ? { fontWeight: 'bold' } : {});
+      };
+      const wrapLine = (kids) => {
+        const list = kids.filter(Boolean);
+        return list.length ? el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, list) : null;
+      };
+      const parts = [wrapLine([
+        sChip(`⭐在追 ${n((c) => c.fav)}`, ui.sel.has('fav'), null, () => flip('fav')),
+        sChip(`没贴新标签 ${n((c) => !hasScheme(store, c.avatar))}`, ui.sel.has('none'), null, () => flip('none')),
+      ])];
+      for (const g of store.scheme.groups) {
+        const lines = [];
+        if (g.nest) {
+          for (const it of g.items) {
+            const head = itemChip(g, it, true);
+            if (!head) continue; // 小类贴着的卡也算在大类里，大类是 0 就说明这一类都没有
+            lines.push(wrapLine([head, el('span', { textContent: '›', style: { opacity: '0.35' } }), ...(it.kids || []).map((k) => itemChip(g, k))]));
+          }
+        } else {
+          const l = wrapLine(g.items.map((it) => itemChip(g, it)));
+          if (l) lines.push(l);
+        }
+        if (lines.length) parts.push(el('div', { className: 'pm-taggroup' }, [groupTitle(g), el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, lines)]));
       }
+      const scIds = schemeIdSet(store.scheme);
+      const oldIds = [...new Set(all.flatMap((c) => cardTagIds(c.avatar)))].filter((id) => !scIds.has(id) && tagById(id));
+      if (oldIds.length) {
+        parts.push(el('div', { className: 'pm-taggroup' }, [
+          el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8em', opacity: '0.75' } }, [
+            el('span', { textContent: `旧标签（${oldIds.length}）` }),
+            linkText(ui.oldOpen ? '收起' : '展开', () => { ui.oldOpen = !ui.oldOpen; renderChips(); }),
+          ]),
+          ui.oldOpen ? el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' } },
+            oldIds.map((id) => chip(`${tagById(id).name} ${n((c) => cardTagIds(c.avatar).includes(id))}`, ui.sel.has('t:' + id), () => flip('t:' + id), { ...sm, borderStyle: 'dashed' }))) : null,
+        ]));
+      }
+      parts.push(el('div', { style: { textAlign: 'right' } }, [linkText('编辑标签方案 ›', () => showSorter(card, 'zone'))]));
+      chipRow.append(el('div', {
+        className: 'pm-filterpanel',
+        style: { display: 'flex', flexDirection: 'column', gap: '10px', padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #666)', maxHeight: '42vh', overflowY: 'auto' },
+      }, parts.filter(Boolean)));
     }
 
     function row(c, indent) {
-      const zs = zonesOf(store, c.avatar).map((id) => tagById(id)?.name).filter(Boolean);
+      const tagsOn = shownTagsOf(store, c.avatar).map((e) => colorTag(e.it.n, e.g.color));
+      const zs = tagsOn.length ? tagsOn : oldTagsOf(store, c.avatar).map((id) => colorTag(tagById(id)?.name || '?', null));
       return el('div', {
         className: 'pm-row', onclick: () => showProfile(card, c.avatar),
         style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 2px', paddingLeft: indent ? '18px' : '2px', cursor: 'pointer',
@@ -1713,7 +2066,8 @@ const Cards = safeModule('角色卡', () => {
             c.fav ? el('span', { textContent: '⭐', style: { fontSize: '0.8em', flexShrink: '0' } }) : null,
           ]),
           el('div', { style: { display: 'flex', gap: '4px', alignItems: 'center', fontSize: '0.8em', opacity: '0.7', overflow: 'hidden', whiteSpace: 'nowrap' } }, [
-            ...zs.slice(0, 3).map(miniTag),
+            ...zs.slice(0, 4),
+            zs.length > 4 ? el('span', { textContent: `+${zs.length - 4}`, style: { flexShrink: '0' } }) : null,
             el('span', { textContent: ui.sort === 'added' ? addedText(c.added) || ago(c.last) : ago(c.last), style: { flexShrink: '0' } }),
           ]),
         ]),
@@ -2154,14 +2508,25 @@ const Cards = safeModule('角色卡', () => {
         }),
       ]),
     );
-    const zs = zonesOf(store, avatar);
-    box.append(
-      el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
-        store.zones.map((id) => zoneChip(store, id, zs.includes(id), async () => {
-          await setZone(avatar, id, !zs.includes(id));
-          reload();
-        }))),
-    );
+    // 标签：平时只显示贴着的，点「🏷 贴标签」展开四组来点
+    const tagBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+    let tagOpen = false;
+    const paintTags = () => {
+      tagBox.innerHTML = '';
+      const on = shownTagsOf(store, avatar);
+      const old = oldTagsOf(store, avatar);
+      tagBox.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+        ...on.map((e) => colorTag(e.it.n, e.g.color, true)),
+        ...(on.length ? [] : old.map((id) => colorTag(tagById(id)?.name || '?', null, true))),
+        !on.length && !old.length ? el('span', { textContent: '还没贴标签', style: { fontSize: '0.8em', opacity: '0.6' } }) : null,
+        chip(tagOpen ? '收起' : '🏷 贴标签', tagOpen, () => { tagOpen = !tagOpen; paintTags(); }),
+      ].filter(Boolean)));
+      if (tagOpen) {
+        tagBox.append(el('div', { style: { padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [tagPicker(store, avatar, paintTags)]));
+      }
+    };
+    paintTags();
+    box.append(tagBox);
 
     // 打开聊天 + 三个酒馆原生功能
     box.append(btn('💬 打开聊天', () => openCard(avatar).catch((e) => toast('error', errText(e))), { fontWeight: 'bold', textAlign: 'center', padding: '9px' }));
@@ -2388,7 +2753,7 @@ const Cards = safeModule('角色卡', () => {
   }
 
   // ==========================================================
-  //  整理：一张张分 / 版本归组 / 分区设置
+  //  整理：一张张分 / 版本归组 / 标签方案
   // ==========================================================
   function showSorter(card, tab, startAt) {
     card.innerHTML = '';
@@ -2397,7 +2762,7 @@ const Cards = safeModule('角色卡', () => {
     const tabs = el('div', { style: { display: 'flex', gap: '6px', flexShrink: '0' } }, [
       chip('一张张分', tab === 'one', () => showSorter(card, 'one'), { fontSize: '0.85em', padding: '4px 12px' }),
       chip('版本归组', tab === 'ver', () => showSorter(card, 'ver'), { fontSize: '0.85em', padding: '4px 12px' }),
-      chip('分区设置', tab === 'zone', () => showSorter(card, 'zone'), { fontSize: '0.85em', padding: '4px 12px' }),
+      chip('标签方案', tab === 'zone', () => showSorter(card, 'zone'), { fontSize: '0.85em', padding: '4px 12px' }),
     ]);
     card.append(tabs);
     const box = scrollBox();
@@ -2405,18 +2770,18 @@ const Cards = safeModule('角色卡', () => {
     card.append(box);
     if (tab === 'one') sortOne(card, box, store, startAt);
     else if (tab === 'ver') sortVersions(card, box, store);
-    else zoneSettings(card, box, store);
+    else schemeSettings(card, box, store);
   }
 
   let queue = null; // 进入「一张张分」时排好的队，分完一张不会让后面的卡跳位置
   function sortOne(card, box, store, startAt) {
     if (!queue || startAt === undefined) {
-      queue = cardList().filter((c) => !zonesOf(store, c.avatar).length).sort((a, b) => b.last - a.last || b.added - a.added).map((c) => c.avatar);
+      queue = cardList().filter((c) => !hasScheme(store, c.avatar)).sort((a, b) => b.last - a.last || b.added - a.added).map((c) => c.avatar);
     }
     let i = Math.min(startAt || 0, Math.max(0, queue.length - 1));
-    const left = () => cardList().filter((c) => !zonesOf(store, c.avatar).length).length;
+    const left = () => cardList().filter((c) => !hasScheme(store, c.avatar)).length;
     if (!queue.length) {
-      box.append(muted('所有卡都分好区啦 ✧', { padding: '12px 2px', fontSize: '1em' }));
+      box.append(muted('所有卡都贴上新标签啦 ✧', { padding: '12px 2px', fontSize: '1em' }));
       return;
     }
     const paint = async () => {
@@ -2434,11 +2799,10 @@ const Cards = safeModule('角色卡', () => {
       } catch (e) { /* 用简要信息 */ }
       const c = chars()[charIndex(av)];
       const name = String(c.name || '');
-      const zs = zonesOf(store, av);
       box.append(
         el('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: '0.8em', opacity: '0.7' } }, [
           el('span', { textContent: `第 ${i + 1} / ${queue.length} 张` }),
-          el('span', { textContent: `未分区还剩 ${left()} 张` }),
+          el('span', { textContent: `没贴新标签还剩 ${left()} 张` }),
         ]),
       );
       const favOn = isFav(c);
@@ -2470,14 +2834,14 @@ const Cards = safeModule('角色卡', () => {
           style: { fontSize: '0.85em', lineHeight: '1.55', opacity: '0.8', padding: '8px 10px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)' },
         }));
       }
-      box.append(muted('放进哪个分区（可以多选）'));
-      box.append(
-        el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '-6px' } },
-          store.zones.map((id) => zoneChip(store, id, zs.includes(id), async () => {
-            await setZone(av, id, !zs.includes(id));
-            paint();
-          }))),
-      );
+      box.append(muted('贴上标签（每组都可以多选）'));
+      const holder = el('div', { style: { marginTop: '-4px' } });
+      const paintPicker = () => {
+        holder.innerHTML = '';
+        holder.append(tagPicker(store, av, paintPicker));
+      };
+      paintPicker();
+      box.append(holder);
       box.append(
         el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px', marginTop: '4px' } }, [
           btn('‹ 上一张', () => { if (i > 0) { i--; paint(); } else toast('info', '已经是第一张了'); }, { textAlign: 'center' }),
@@ -2545,47 +2909,247 @@ const Cards = safeModule('角色卡', () => {
     }
   }
 
-  function zoneSettings(card, box, store) {
-    box.append(muted('分区就是酒馆自己的标签：在这里改名、删掉，酒馆里的标签也会跟着变。'));
-    for (const id of store.zones) {
-      const tag = tagById(id);
-      const n = Object.values(tagMap()).filter((l) => (l || []).includes(id)).length;
-      const input = el('input', { className: 'text_pole', value: tag.name, style: { flex: '1', minWidth: '0', margin: '0' } });
-      input.addEventListener('change', () => {
+  // 标签方案：每组的词、颜色、备注都能改；下面是旧标签（不在方案里的），可以并进方案或者清掉
+  let schemeEdit = null; // 正在改的那个词 / 旧标签
+  function schemeSettings(card, box, store) {
+    const sc = store.scheme;
+    const counts = tagCounts();
+    const cnt = (it) => entryIds(it).length ? charAvatars().filter((av) => hasItem(av, it)).length : 0;
+    const again = () => showSorter(card, 'zone');
+    box.append(muted('标签就是酒馆自己的标签，按组放好。点一个词可以改名、删掉，「＋」加新词。还没贴到卡上的词，不会在酒馆里多出空标签。'));
+    if (store.snap) {
+      box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
+        el('div', { style: { flex: '1', minWidth: '0', fontSize: '0.85em' } }, [
+          el('div', { textContent: `上一次改动：${store.snap.what}` }),
+          muted((() => {
+            const d = new Date(store.snap.t);
+            return `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+          })()),
+        ]),
+        btn('撤销', async () => {
+          if (!(await askConfirm('撤销上一次改动？', [`「${store.snap.what}」时撕掉的标签会贴回去，删掉的标签会加回来。`, '之后新贴的标签不受影响。']))) return;
+          await undoSnap(store);
+          toast('success', '已撤销');
+          again();
+        }),
+      ]));
+    }
+    // 编辑一个词：改名 / 删掉
+    const editor = (e) => {
+      const input = el('input', { className: 'text_pole', value: e.it.n, style: { flex: '1', minWidth: '0', margin: '0' } });
+      const n = cnt(e.it);
+      const save = async () => {
         const v = input.value.trim();
-        if (!v) { input.value = tag.name; return; }
-        tag.name = v;
+        if (!v || v === e.it.n) return;
+        const dup = findEntry(sc, v);
+        if (dup && dup.it !== e.it) return toast('warning', `方案里已经有「${v}」了`);
+        const t = e.it.id ? tagById(e.it.id) : null;
+        const other = tagByName(v);
+        if (other && other !== t) {
+          // 酒馆里有同名的旧标签：并进来
+          const on = (counts.get(other.id) || 0);
+          if (!(await askConfirm(`酒馆里已经有「${other.name}」了`, [`它贴在 ${on} 张卡上。要把它并进「${e.it.n}」、一起改叫「${other.name}」吗？`, '并之前会存快照，可以撤销。']))) return;
+          snapshot(store, `把「${e.it.n}」并进「${other.name}」`, true);
+          const oldId = e.it.id;
+          e.it.id = other.id;
+          e.it.n = other.name;
+          paintTag(other, e.g);
+          if (oldId) await mergeOld(store, oldId, e);
+          saveStore(store);
+          schemeEdit = null;
+          toast('success', `已并成「${other.name}」`);
+          return again();
+        }
+        if (t) {
+          t.name = v;
+          ctx().saveSettingsDebounced?.();
+          refreshCharList();
+        }
+        e.it.n = v;
+        saveStore(store);
+        schemeEdit = null;
+        toast('success', `已改名：${v}`);
+        again();
+      };
+      input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') save(); });
+      const del = async () => {
+        const kids = (e.it.kids || []).length;
+        if (n || kids) {
+          const lines = [n ? `${n} 张卡贴着它${kids ? '（连同小类）' : ''}，会一起撕下来。` : '', kids ? `它下面的 ${kids} 个小类也会一起删掉。` : '', '删之前会存快照，可以撤销。'];
+          if (!(await askConfirm(`删掉「${e.it.n}」？`, lines))) return;
+          snapshot(store, `删掉「${e.it.n}」`, true);
+        }
+        for (const id of entryIds(e.it)) deleteTagEverywhere(id);
+        const list = e.parent ? e.parent.kids : e.g.items;
+        list.splice(list.indexOf(e.it), 1);
+        saveStore(store);
+        schemeEdit = null;
+        again();
+      };
+      // 撕光：词留着，只把它从所有卡上撕下来（比如同名的旧标签被收编了，但以前贴得不准）
+      const strip = async () => {
+        if (!(await askConfirm(`把「${e.it.n}」从 ${n} 张卡上撕下来？`, ['这个词还留在方案里，以后可以重新贴。', '撕之前会存快照，可以撤销。']))) return;
+        snapshot(store, `把「${e.it.n}」从卡上撕光`, false);
+        const ids = entryIds(e.it);
+        const map = tagMap();
+        for (const av of charAvatars()) if (map[av]) map[av] = map[av].filter((id) => !ids.includes(id));
+        ctx().saveSettingsDebounced?.();
+        await refreshCharList();
+        toast('success', `「${e.it.n}」撕光了`);
+        again();
+      };
+      return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px', borderRadius: '10px', border: '1px solid var(--SmartThemeBorderColor, #555)' } }, [
+        el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, [
+          input,
+          el('span', { textContent: `${n} 张`, style: { fontSize: '0.8em', opacity: '0.7', flexShrink: '0' } }),
+          chip('×', false, () => { schemeEdit = null; again(); }, { padding: '4px 8px' }),
+        ]),
+        el('div', { style: { display: 'flex', gap: '6px', justifyContent: 'flex-end' } }, [
+          btn('改名', save, { padding: '4px 10px' }),
+          n ? btn('从卡上撕光', strip, { padding: '4px 10px' }) : null,
+          btn('删掉这个词', del, { padding: '4px 10px' }),
+        ].filter(Boolean)),
+      ]);
+    };
+    const pick = (it) => () => {
+      schemeEdit = schemeEdit === it ? null : it;
+      again();
+    };
+    const add = (g, parent) => async (name) => {
+      if (findEntry(sc, name)) return toast('warning', `方案里已经有「${name.trim()}」了`);
+      addToScheme(store, g, name, parent);
+      again();
+    };
+    const line = (kids) => el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, kids);
+    for (const g of sc.groups) {
+      const color = el('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(g.color || '') ? g.color : '#888888', style: { width: '30px', height: '24px', padding: '0', border: 'none', background: 'none', flexShrink: '0', cursor: 'pointer' } });
+      color.addEventListener('change', () => {
+        g.color = color.value;
+        for (const e of schemeEntries(sc)) if (e.g === g && e.it.id) paintTag(tagById(e.it.id), g);
         ctx().saveSettingsDebounced?.();
         refreshCharList();
-        toast('success', `已改名：${v}`);
+        saveStore(store);
+        again();
       });
-      box.append(
-        el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
-          input,
-          el('span', { textContent: `${n} 张`, style: { fontSize: '0.8em', opacity: '0.7', flexShrink: '0', width: '3.5em', textAlign: 'right' } }),
-          chip('删除', false, () => {
-            if (!P.confirm(`删除分区「${tag.name}」？${n} 张卡会从这个分区里拿出来，卡本身不受影响。`)) return;
-            store.zones = store.zones.filter((x) => x !== id);
-            saveStore(store);
-            deleteTagEverywhere(id);
-            toast('info', `已删除分区：${tag.name}`);
-            showSorter(card, 'zone');
-          }),
-        ]),
-      );
+      const name = el('input', { className: 'text_pole', value: g.name, style: { flex: '1', minWidth: '0', margin: '0', fontWeight: 'bold' } });
+      name.addEventListener('change', () => {
+        const v = name.value.trim();
+        if (!v) return void (name.value = g.name);
+        g.name = v;
+        saveStore(store);
+      });
+      const note = el('input', { className: 'text_pole', value: g.note || '', placeholder: '这一组的小备注（可以不填）', style: { width: '100%', boxSizing: 'border-box', margin: '0', fontSize: '0.85em' } });
+      note.addEventListener('change', () => {
+        g.note = note.value.trim();
+        saveStore(store);
+      });
+      const delGroup = linkText('删掉这组', async () => {
+        const ids = schemeEntries(sc).filter((e) => e.g === g).flatMap((e) => (e.it.id ? [e.it.id] : []));
+        const n = charAvatars().filter((av) => cardTagIds(av).some((id) => ids.includes(id))).length;
+        if (!(await askConfirm(`删掉「${g.name}」这一组？`, [n ? `${n} 张卡贴着这组的词，会一起撕下来。` : '这组的词还没贴到卡上。', '删之前会存快照，可以撤销。']))) return;
+        snapshot(store, `删掉「${g.name}」这一组`, true);
+        for (const id of ids) deleteTagEverywhere(id);
+        sc.groups.splice(sc.groups.indexOf(g), 1);
+        saveStore(store);
+        again();
+      });
+      const kids = [el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [color, name, delGroup]), note];
+      let editing = null;
+      if (g.nest) {
+        for (const it of g.items) {
+          kids.push(line([
+            sChip(`${it.n} ${cnt(it)}`, schemeEdit === it, g.color, pick(it), { fontWeight: 'bold' }),
+            el('span', { textContent: '›', style: { opacity: '0.35' } }),
+            ...(it.kids || []).map((k) => sChip(`${k.n} ${cnt(k)}`, schemeEdit === k, g.color, pick(k))),
+            addChip('＋', add(g, it)),
+          ]));
+          if (schemeEdit === it) editing = { g, it, parent: null };
+          for (const k of it.kids || []) if (schemeEdit === k) editing = { g, it: k, parent: it };
+        }
+        kids.push(line([addChip('＋ 大类', add(g, null))]));
+      } else {
+        kids.push(line([...g.items.map((it) => sChip(`${it.n} ${cnt(it)}`, schemeEdit === it, g.color, pick(it))), addChip('＋', add(g, null))]));
+        for (const it of g.items) if (schemeEdit === it) editing = { g, it, parent: null };
+      }
+      if (editing) kids.push(editor(editing));
+      box.append(el('div', {
+        className: 'pm-scheme-group',
+        style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', borderRadius: '12px', border: `1px solid ${g.color || 'var(--SmartThemeBorderColor, #555)'}` },
+      }, kids));
     }
-    const add = el('input', { className: 'text_pole', placeholder: '新分区，比如：末世、西幻', style: { flex: '1', minWidth: '0', margin: '0' } });
-    const doAdd = () => {
-      const v = add.value.trim();
-      if (!v) return;
-      const t = findOrCreateTag(v);
-      if (!store.zones.includes(t.id)) store.zones.push(t.id);
+    // 加一组
+    box.append(line([addChip('＋ 加一组', async (name) => {
+      sc.groups.push({ id: uuid(), name: name.trim(), color: '#7a6fb8', note: '', items: [] });
       saveStore(store);
-      toast('success', `已加上分区：${v}`);
-      showSorter(card, 'zone');
-    };
-    add.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') doAdd(); });
-    box.append(el('div', { style: { display: 'flex', gap: '8px', marginTop: '6px' } }, [add, btn('添加', doAdd)]));
+      again();
+    })]));
+
+    // 旧标签：贴在卡上、但不在方案里的
+    const scIds = schemeIdSet(sc);
+    const oldIds = [...new Set([...counts.keys(), ...store.zones])].filter((id) => !scIds.has(id) && tagById(id))
+      .sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+    box.append(sectionTitle(`🗂 旧标签（${oldIds.length}）`));
+    if (!oldIds.length) {
+      box.append(muted('没有旧标签了，干干净净 ✓'));
+      return;
+    }
+    box.append(muted('不在方案里的标签。点一个可以并进方案里的词（贴着它的卡改贴那个词），或者单独清掉；也可以一口气全清掉。清之前都会存快照。', { marginTop: '-6px' }));
+    const oldEdit = oldIds.find((id) => schemeEdit === 'old:' + id);
+    box.append(line(oldIds.map((id) => chip(`${tagById(id).name} ${counts.get(id) || 0}`, schemeEdit === 'old:' + id, () => {
+      schemeEdit = schemeEdit === 'old:' + id ? null : 'old:' + id;
+      again();
+    }, { fontSize: '0.85em', padding: '4px 11px', borderStyle: 'dashed' }))));
+    if (oldEdit) {
+      const t = tagById(oldEdit);
+      const sel = el('select', { className: 'text_pole', style: { flex: '1', minWidth: '0', margin: '0' } });
+      sel.append(el('option', { value: '', textContent: '并进…' }));
+      const ents = schemeEntries(sc);
+      for (const g of sc.groups) {
+        const og = el('optgroup', { label: g.name });
+        ents.forEach((e, i) => { if (e.g === g) og.append(el('option', { value: 'm' + i, textContent: (e.parent ? `${e.parent.n} › ` : '') + e.it.n })); });
+        og.append(el('option', { value: 'a:' + sc.groups.indexOf(g), textContent: `＋ 作为新词放进「${g.name}」` }));
+        sel.append(og);
+      }
+      box.append(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', padding: '8px', borderRadius: '10px', border: '1px solid var(--SmartThemeBorderColor, #555)' } }, [
+        sel,
+        btn('好', async () => {
+          const v = sel.value;
+          if (!v) return toast('info', '先选一个要并进去的词');
+          snapshot(store, `把旧标签「${t.name}」并进方案`, true);
+          if (v.startsWith('a:')) {
+            const g = sc.groups[Number(v.slice(2))];
+            const it = g.nest ? { n: t.name, id: t.id, kids: [] } : { n: t.name, id: t.id };
+            if (findEntry(sc, t.name)) return toast('warning', `方案里已经有「${t.name}」了，选「并进」它就好`);
+            g.items.push(it);
+            paintTag(t, g);
+            ctx().saveSettingsDebounced?.();
+            saveStore(store);
+            toast('success', `「${t.name}」放进了「${g.name}」`);
+          } else {
+            const e = ents[Number(v.slice(1))];
+            const n = await mergeOld(store, oldEdit, e);
+            toast('success', `${n} 张卡改贴「${e.it.n}」`);
+          }
+          schemeEdit = null;
+          again();
+        }, { padding: '4px 10px' }),
+        btn('清掉', async () => {
+          if (!(await askConfirm(`清掉旧标签「${t.name}」？`, [`会从 ${counts.get(oldEdit) || 0} 张卡上撕下来，可以撤销。`]))) return;
+          snapshot(store, `清掉旧标签「${t.name}」`, false);
+          await dropTags(store, [oldEdit]);
+          schemeEdit = null;
+          again();
+        }, { padding: '4px 10px' }),
+      ]));
+    }
+    box.append(btn(`全部清掉（${oldIds.length} 个）`, async () => {
+      const n = charAvatars().filter((av) => cardTagIds(av).some((id) => oldIds.includes(id))).length;
+      if (!(await askConfirm(`清掉全部 ${oldIds.length} 个旧标签？`, [`会从 ${n} 张卡上撕下来，方案里的标签不受影响。`, '清之前会存快照，可以撤销。']))) return;
+      snapshot(store, `清掉 ${oldIds.length} 个旧标签`, false);
+      await dropTags(store, oldIds);
+      toast('success', '旧标签清掉啦');
+      again();
+    }, { alignSelf: 'flex-start' }));
   }
 
   let renamedHandler = null;
