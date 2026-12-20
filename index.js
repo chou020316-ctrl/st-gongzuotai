@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.9.6': '删角色卡时绑着的世界书会好好跟着删掉了；世界书页里的「删除」「存为方案」在 TT 上也能弹出来了；每本世界书右上角多了 🗑，「🎴 角色卡」里你标的那些可以一键删掉～',
   '1.9.5': '没被认出来的角色卡世界书，在「🏷 贴标签」里点每本最后红色的「这是角色卡」，它就会搬进「🎴 角色卡」页签～',
   '1.9.4': '世界书「🏷 贴标签」时只列你后加的书，角色卡自带的不会混进来～',
   '1.9.3': '世界书也能贴标签了：下面一排页签，角色卡自带的自动归到「🎴 角色卡」，你自己加的按用途分（文风 / 世界观 / 行为矫正 / NSFW，可以改），没贴的在「其他」；点「🏷 贴标签」一本本点就行～',
@@ -709,7 +710,7 @@ const Skins = (() => {
     };
     const same = userList().find((s) => s.name === String(data.name || '').trim());
     let skin;
-    if (same && P.confirm(`已经有一个叫「${same.name}」的皮肤了。\n确定 = 用新文件覆盖它；取消 = 另存一份`)) {
+    if (same && (await askConfirm(`已经有一个叫「${same.name}」的皮肤了`, ['确定 = 用新文件覆盖它；取消 = 另存一份']))) {
       Object.assign(same, clone(fields), { colors: { ...PUPPY.colors, ...(data.colors || {}) } });
       save(same);
       skin = same;
@@ -810,6 +811,32 @@ async function askConfirm(title, lines) {
     console.warn('[工作台] 弹窗失败，改用浏览器确认框', e);
   }
   return P.confirm(`${title}\n\n${html.replace(/<[^>]+>/g, '\n').replace(/\n+/g, '\n').trim()}`);
+}
+// 输入框：同样用酒馆自己的弹窗（TT 上浏览器自带的 prompt 弹不出来），没有的话退回浏览器自带的
+async function askInput(title, def = '') {
+  const c = ctx();
+  try {
+    if (c.Popup?.show?.input) {
+      const v = await c.Popup.show.input(escHtml(title), '', def);
+      return v == null || v === false ? null : String(v);
+    }
+    if (typeof c.callGenericPopup === 'function' && c.POPUP_TYPE && c.POPUP_TYPE.INPUT != null) {
+      const v = await c.callGenericPopup(`<h3>${escHtml(title)}</h3>`, c.POPUP_TYPE.INPUT, def);
+      return v == null || v === false ? null : String(v);
+    }
+  } catch (e) {
+    console.warn('[工作台] 弹窗失败，改用浏览器输入框', e);
+  }
+  return P.prompt(title, def);
+}
+// 删一本世界书：优先用酒馆自己的删除（会顺手更新世界书列表和全局选择），不行再用酒馆助手，最后直接调接口
+async function deleteBook(name) {
+  const wi = await stModule('scripts/world-info.js').catch(() => null);
+  if (typeof wi?.deleteWorldInfo === 'function') return !!(await wi.deleteWorldInfo(name));
+  if (hasTH('deleteWorldbook')) return !!(await TH.deleteWorldbook(name));
+  if (hasTH('deleteLorebook')) return !!(await TH.deleteLorebook(name));
+  const res = await P.fetch(apiUrl('api/worldinfo/delete'), { method: 'POST', headers: stHeaders(), body: JSON.stringify({ name }) });
+  return res.ok;
 }
 // 长文本：「内容」标题行（字数 + ⤢ 大屏），点 ⤢ 盖满整个面板来看 / 改，确定后写回原来的输入框
 function bigEditor(ta, title) {
@@ -2713,6 +2740,7 @@ const Cards = safeModule('角色卡', () => {
         const r = await deleteCard(avatar);
         if (!r) return;
         toast('success', `已删除：${r.name}${r.book ? `，世界书「${r.book}」也删了` : ''}${r.kept ? `（世界书「${r.kept}」还有别处在用，留着）` : ''}`);
+        if (r.failed) toast('warning', `世界书「${r.failed}」没删掉，可以到世界书页里删`);
         if (Hub.active === 'cards') showHome(card);
       } catch (e) {
         toast('error', '删除失败：' + errText(e));
@@ -2723,13 +2751,13 @@ const Cards = safeModule('角色卡', () => {
   }
 
   // 一本世界书还有谁在用（删卡时决定要不要连世界书一起删）
-  function bookUsers(name, exceptAvatar, wi) {
+  function bookUsers(name, exceptAvatar, wi, globals = []) {
     const out = [];
     const others = chars().filter((x) => x && x.avatar !== exceptAvatar && x.data?.extensions?.world === name);
     if (others.length) out.push(others.length > 2 ? `「${others[0].name}」等 ${others.length} 张卡` : others.map((x) => `「${x.name}」`).join('、'));
     const lore = (wi?.world_info?.charLore || []).filter((e) => e.name !== charaFile(exceptAvatar) && (e.extraBooks || []).includes(name));
     if (lore.length) out.push(`${lore.length} 张卡的附加世界书`);
-    if ((wi?.selected_world_info || []).includes(name)) out.push('全局世界书');
+    if ([...(wi?.selected_world_info || []), ...globals].includes(name)) out.push('全局世界书');
     const pu = ctx().powerUserSettings || {};
     if (Object.values(pu.persona_descriptions || {}).some((d) => d?.lorebook === name)) out.push('人设世界书');
     if (ctx().chatMetadata?.world_info === name && currentCardAvatar() !== exceptAvatar) out.push('当前聊天');
@@ -2746,10 +2774,16 @@ const Cards = safeModule('角色卡', () => {
     idx = charIndex(avatar);
     const c = chars()[idx];
     const name = String(c.name || '');
-    const wi = await stModule('scripts/world-info.js');
+    const wi = await stModule('scripts/world-info.js').catch(() => null);
     const primary = String(c.data?.extensions?.world || '');
-    const hasBook = !!primary && Array.isArray(wi?.world_names) && wi.world_names.includes(primary);
-    const users = hasBook ? bookUsers(primary, avatar, wi) : [];
+    // 世界书列表先问酒馆助手（TT 上读不到酒馆内部模块时也认得出来）
+    const books = await worldNames();
+    const hasBook = !!primary && (books.includes(primary) || (Array.isArray(wi?.world_names) && wi.world_names.includes(primary)));
+    let globals = [];
+    try {
+      if (hasTH('getGlobalWorldbookNames')) globals = (await TH.getGlobalWorldbookNames()) || [];
+    } catch (e) { /* 读不到就只看酒馆自己的 */ }
+    const users = hasBook ? bookUsers(primary, avatar, wi, globals) : [];
     const lines = [`角色卡「${escHtml(name)}」和它的<b>所有聊天记录</b>都会删掉。`];
     if (hasBook && !users.length) lines.push(`它的主世界书「${escHtml(primary)}」也会一起删掉。`);
     if (hasBook && users.length) lines.push(`主世界书「${escHtml(primary)}」还在被${escHtml(users.join('、'))}用，会留着。`);
@@ -2800,14 +2834,17 @@ const Cards = safeModule('角色卡', () => {
     ctx().saveSettingsDebounced?.();
 
     let book = null;
-    if (hasBook && !users.length && typeof wi?.deleteWorldInfo === 'function') {
+    let failed = null;
+    if (hasBook && !users.length) {
       try {
-        if (await wi.deleteWorldInfo(primary)) book = primary;
+        if (await deleteBook(primary)) book = primary;
+        else failed = primary;
       } catch (e) {
         console.warn('[工作台] 世界书没删掉', e);
+        failed = primary;
       }
     }
-    return { name, book, kept: hasBook && users.length ? primary : null };
+    return { name, book, failed, kept: hasBook && users.length ? primary : null };
   }
 
   // ==========================================================
@@ -4097,7 +4134,7 @@ const Personas = safeModule('人设', () => {
         box.append(
           el('div', { style: { display: 'flex', gap: '6px', paddingBottom: '10px' } }, [
             smallBtn('清理掉', async () => {
-              if (!P.confirm(`删除这 ${junk.length} 条无效记录？真正的人设不受影响。`)) return;
+              if (!(await askConfirm(`删除这 ${junk.length} 条无效记录？`, ['真正的人设不受影响。']))) return;
               await cleanJunk(junk);
               toast('success', `已清理 ${junk.length} 条无效记录`);
               render();
@@ -4163,8 +4200,8 @@ const Personas = safeModule('人设', () => {
   async function showDetail(card, avatar, backTo) {
     card.innerHTML = '';
     let descDirty = false;
-    const back = () => {
-      if (descDirty && !P.confirm('描述改了还没保存，直接返回吗？')) return;
+    const back = async () => {
+      if (descDirty && !(await askConfirm('描述改了还没保存', ['直接返回的话，改的描述就不要了。']))) return;
       if (backTo) backTo();
       else showHome(card);
     };
@@ -4823,6 +4860,25 @@ const Books = safeModule('世界书', () => {
     es[TAG_KEY] = s;
     ctx().saveSettingsDebounced?.();
   }
+  // 一本世界书绑在哪些地方（删之前提醒）
+  async function usersOfBook(api, name) {
+    const out = [];
+    const list = ctx().characters || [];
+    const cards = list.filter((c) => c?.data?.extensions?.world === name).map((c) => c.name);
+    try {
+      const wi = await stModule('scripts/world-info.js');
+      const byFile = new Map(list.filter((c) => c && c.avatar).map((c) => [String(c.avatar).replace(/\.[^/.]+$/, ''), c]));
+      for (const e of wi?.world_info?.charLore || []) if ((e.extraBooks || []).includes(name)) cards.push((byFile.get(e.name)?.name || e.name) + '（附加）');
+    } catch (e) { /* 读不到附加的就算了 */ }
+    if (cards.length) out.push(`角色卡 ${cards.slice(0, 3).join('、')}${cards.length > 3 ? ` 等 ${cards.length} 张` : ''}`);
+    const pu = ctx().powerUserSettings || {};
+    const ps = Object.entries(pu.persona_descriptions || {}).filter(([, d]) => d?.lorebook === name).map(([av]) => (pu.personas || {})[av] || av);
+    if (ps.length) out.push(`人设 ${ps.slice(0, 3).join('、')}`);
+    try {
+      if (api.getGlobal && ((await api.getGlobal()) || []).includes(name)) out.push('全局');
+    } catch (e) { /* 读不到全局就算了 */ }
+    return out;
+  }
   const TAB_KEY = 'xfw_book_tab';
   let bookTab = lsGet(TAB_KEY, 'card'); // card = 角色卡，none = 其他，别的 = 标签 id
   let bookEdit = false; // 「贴标签」模式：每行下面出现标签，点一下贴上 / 撕掉
@@ -5172,6 +5228,33 @@ const Books = safeModule('世界书', () => {
         cur = frozen.list.filter((n) => names.includes(n));
       }
       if (q) list.append(sectionTitle(`🔍 搜到 ${cur.length} 本`));
+      if (!q && !bookEdit && bookTab === 'card') {
+        // 你手动标的：多半是卡已经删了、世界书还留着的
+        const orphans = cur.filter((n) => !owners.has(n) && !personaOwners.has(n) && !globals.includes(n));
+        if (orphans.length) {
+          list.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', margin: '0 0 4px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [
+            el('div', { textContent: `${orphans.length} 本是你标的、现在没有卡在用（多半是卡已经删了）`, style: { flex: '1', minWidth: '0', fontSize: '0.8em', opacity: '0.75' } }),
+            btn('全部删掉', async () => {
+              const shown = orphans.slice(0, 8).map((n) => `「${escHtml(n)}」`).join('、') + (orphans.length > 8 ? ` 等 ${orphans.length} 本` : '');
+              if (!(await askConfirm(`删除这 ${orphans.length} 本世界书？`, [shown, '<b>删了就找不回来了。</b>']))) return;
+              let ok = 0;
+              for (const n of orphans) {
+                try {
+                  if (await deleteBook(n)) {
+                    ok++;
+                    bt.card = bt.card.filter((x) => x !== n);
+                    delete bt.map[n];
+                  }
+                } catch (e) { /* 这本没删掉，接着删下一本 */ }
+              }
+              saveBookTags(bt);
+              toast(ok === orphans.length ? 'success' : 'warning', `删掉了 ${ok} 本${ok < orphans.length ? `，${orphans.length - ok} 本没删掉` : ''}`);
+              await load();
+              render();
+            }, { padding: '4px 10px', flexShrink: '0' }),
+          ]));
+        }
+      }
       for (const n of cur) list.append(bookRow(n, subOf(n)));
       shown += cur.length;
       if (!q && !cur.length) {
@@ -5218,7 +5301,27 @@ const Books = safeModule('世界书', () => {
     let query = '';
     const markOf = () => (book in store.marks ? store.marks[book] : DEFAULT_MARK);
 
-    header(page, book, backFn || (() => showBookList(card, api, backQuery)));
+    const delBook = btn('🗑', async () => {
+      const users = await usersOfBook(api, book);
+      const lines = [
+        users.length ? `它还绑在：${escHtml(users.join('；'))}。删掉以后这些地方就没有这本书了。` : '没有角色卡、人设或全局在用它。',
+        '<b>删了就找不回来了。</b>',
+      ];
+      if (!(await askConfirm(`删除世界书「${book}」？`, lines))) return;
+      try {
+        if (!(await deleteBook(book))) throw new Error('酒馆没有删掉');
+        const bt = loadBookTags();
+        delete bt.map[book];
+        bt.card = bt.card.filter((x) => x !== book);
+        saveBookTags(bt);
+        toast('success', `已删除世界书：${book}`);
+        showBookList(card, api, backQuery || '');
+      } catch (e) {
+        toast('error', '删除失败：' + errText(e));
+      }
+    }, { padding: '4px 9px' });
+    delBook.title = '删除这本世界书';
+    header(page, book, backFn || (() => showBookList(card, api, backQuery)), delBook);
 
     const markInput = el('input', {
       className: 'text_pole', value: markOf(), placeholder: '分隔标记',
@@ -5417,8 +5520,8 @@ const Books = safeModule('世界书', () => {
       toast('info', `已载入方案「${presetSelect.value}」，点「应用」生效`);
     });
 
-    function savePreset() {
-      const name = (P.prompt('给这个方案起个名字：', '') || '').trim();
+    async function savePreset() {
+      const name = ((await askInput('给这个方案起个名字：', '')) || '').trim();
       if (!name) return;
       const snapshot = {};
       for (const g of grouped.groups) for (const i of g.items) snapshot[i.title] = !!desired.get(i.uid);
@@ -5430,10 +5533,10 @@ const Books = safeModule('世界书', () => {
       toast('success', `方案「${name}」已保存`);
     }
 
-    function deletePreset() {
+    async function deletePreset() {
       const name = presetSelect.value;
       if (!name) return toast('warning', '先在下拉框里选一个方案');
-      if (!P.confirm(`删除方案「${name}」？`)) return;
+      if (!(await askConfirm(`删除方案「${name}」？`, ['只删掉存下来的这组开关，世界书本身不受影响。']))) return;
       delete store.presets[book][name];
       saveStore(store);
       refreshPresetSelect();
@@ -5514,8 +5617,8 @@ const Books = safeModule('世界书', () => {
 
   async function showDetail(dpage, api, book, uid, back) {
     let dirtyCount = 0;
-    header(dpage, '条目详情', () => {
-      if (dirtyCount && !P.confirm('有修改还没保存，直接返回吗？')) return;
+    header(dpage, '条目详情', async () => {
+      if (dirtyCount && !(await askConfirm('有修改还没保存', ['直接返回的话，改的内容就不要了。']))) return;
       back(false);
     });
     const form = el('div', {
@@ -5741,8 +5844,8 @@ const Presets = safeModule('预设', () => {
   const TRIGGER_NAMES = { normal: '普通', continue: '继续', impersonate: '代入', swipe: '滑动', regenerate: '重新生成', quiet: '后台' };
   function showPromptDetail(dpage, pm, pr, ent, back, onSaved) {
     let dirty = 0;
-    wbHeader(dpage, '条目详情', () => {
-      if (dirty && !P.confirm('有修改还没保存，直接返回吗？')) return;
+    wbHeader(dpage, '条目详情', async () => {
+      if (dirty && !(await askConfirm('有修改还没保存', ['直接返回的话，改的内容就不要了。']))) return;
       back();
     });
     const form = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '10px', padding: '2px' } });
@@ -5987,8 +6090,8 @@ const Presets = safeModule('预设', () => {
       render();
       toast('info', `已载入方案「${schemeSel.value}」，点「应用」生效`);
     });
-    const saveScheme = btn('存为方案', () => {
-      const name = (P.prompt('给这个方案起个名字：', '') || '').trim();
+    const saveScheme = btn('存为方案', async () => {
+      const name = ((await askInput('给这个方案起个名字：', '')) || '').trim();
       if (!name) return;
       const s = store();
       s.presetSchemes[presetName] = s.presetSchemes[presetName] || {};
@@ -6694,7 +6797,7 @@ const Looks = safeModule('美化', () => {
         }
       }, small),
       btn('删除这个皮肤', async () => {
-        if (!P.confirm(`删除皮肤「${skin.name}」？放进去的图片也会一起删掉（导出过的文件不受影响）。`)) return;
+        if (!(await askConfirm(`删除皮肤「${skin.name}」？`, ['放进去的图片也会一起删掉（导出过的文件不受影响）。']))) return;
         await Skins.remove(skin.id);
         setMode('day');
         toast('info', `已删除：${skin.name}`);
