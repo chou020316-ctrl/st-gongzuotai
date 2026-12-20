@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.0.5': '角色卡的「标签 ▾」筛选面板也改成一组一行：平时只露出性向 / 规模 / 题材 / 元素，后面跟着这组选中的词，点哪组展开哪组～',
   '2.0.4': 'AI 有一批没分成时不再整轮停下，会接着分后面的，最后告诉你几张没分成、为什么（被内容审核拦下 / 被截断 / 漏掉）；回答被截断时，写完的那几张也能用上～',
   '2.0.3': '去掉了每张建议上的 🔄：想重分就点「跳过」，再按「开始分类」一起读，更省次数～',
   '2.0.2': 'AI 现在按 性向 → 规模 → 题材 → 元素 一组组判断，建议也按这个顺序排；哪一组拿不准就空着，下面用「❓」写出原因～',
@@ -1833,6 +1834,7 @@ const Cards = safeModule('角色卡', () => {
   const SORT_KEY = 'xfw_card_sort'; // 排序方式记在本机，下次打开还是这个
   // sel：选中的标签（i:词 = 方案里的词，t:id = 旧标签，fav = 在追，none = 没贴新标签）
   // mode：facet = 同一组里有一个就行、不同组都要有；and = 每个都要有
+  const filterOpen = new Set(); // 筛选面板里展开了的组（这次打开酒馆期间记着）
   const ui = { sel: new Set(), mode: 'facet', panel: false, oldOpen: false, sort: SORTS[lsGet(SORT_KEY, 'recent')] ? lsGet(SORT_KEY, 'recent') : 'recent', query: '', open: new Set(), scroll: 0 };
 
   async function mount(card) {
@@ -1891,13 +1893,13 @@ const Cards = safeModule('角色卡', () => {
   // 贴标签面板里哪几组是展开的（这次打开酒馆期间记着，换一张卡还是同样的展开状态）
   const pickerOpen = new Set();
   // 每组一个标题行：收起时后面跟着这组已经贴上的词，点标题展开 / 收起
-  function foldHead(key, g, onTags, refresh) {
-    const open = pickerOpen.has(key);
+  function foldHead(key, g, onTags, refresh, openSet = pickerOpen, emptyText = '没贴') {
+    const open = openSet.has(key);
     return el('div', {
       className: 'pm-taghead',
       onclick: () => {
-        if (open) pickerOpen.delete(key);
-        else pickerOpen.add(key);
+        if (open) openSet.delete(key);
+        else openSet.add(key);
         refresh();
       },
       style: { display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', padding: '4px 0', userSelect: 'none' },
@@ -1907,7 +1909,7 @@ const Cards = safeModule('角色卡', () => {
       el('div', { style: { flex: '1', minWidth: '0', display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center' } },
         open
           ? [g.note ? el('span', { textContent: g.note, style: { fontSize: '0.75em', opacity: '0.6' } }) : null].filter(Boolean)
-          : onTags.length ? onTags : [el('span', { textContent: '没贴', style: { fontSize: '0.75em', opacity: '0.45' } })]),
+          : onTags.length ? onTags : [el('span', { textContent: emptyText, style: { fontSize: '0.75em', opacity: '0.45' } })]),
       el('span', { textContent: open ? '▴' : '▾', style: { fontSize: '0.8em', opacity: '0.6', flexShrink: '0' } }),
     ]);
   }
@@ -2116,24 +2118,31 @@ const Cards = safeModule('角色卡', () => {
           const l = wrapLine(g.items.map((it) => itemChip(g, it)));
           if (l) lines.push(l);
         }
-        if (lines.length) parts.push(el('div', { className: 'pm-taggroup' }, [groupTitle(g), el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, lines)]));
+        if (!lines.length) continue;
+        // 这一组收起时，标题后面跟着这组选中的词
+        const picked = [...ui.sel].filter((k) => k.startsWith('i:') && keyEntry.get(k)?.g === g).map((k) => colorTag(k.slice(2), g.color, true));
+        const key = 'g:' + g.id;
+        const head = foldHead(key, g, picked, renderChips, filterOpen, '没选');
+        parts.push(el('div', { className: 'pm-taggroup' }, [
+          head,
+          filterOpen.has(key) ? el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '2px 0 4px 15px' } }, lines) : null,
+        ]));
       }
       const scIds = schemeIdSet(store.scheme);
       const oldIds = [...new Set(all.flatMap((c) => cardTagIds(c.avatar)))].filter((id) => !scIds.has(id) && tagById(id));
       if (oldIds.length) {
+        const og = { name: `旧标签（${oldIds.length}）`, color: '', note: '' };
+        const picked = [...ui.sel].filter((k) => k.startsWith('t:')).map((k) => colorTag(tagById(k.slice(2))?.name || '?', null, true));
         parts.push(el('div', { className: 'pm-taggroup' }, [
-          el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8em', opacity: '0.75' } }, [
-            el('span', { textContent: `旧标签（${oldIds.length}）` }),
-            linkText(ui.oldOpen ? '收起' : '展开', () => { ui.oldOpen = !ui.oldOpen; renderChips(); }),
-          ]),
-          ui.oldOpen ? el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' } },
+          foldHead('old', og, picked, renderChips, filterOpen, '没选'),
+          filterOpen.has('old') ? el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', padding: '2px 0 4px 15px' } },
             oldIds.map((id) => chip(`${tagById(id).name} ${n((c) => cardTagIds(c.avatar).includes(id))}`, ui.sel.has('t:' + id), () => flip('t:' + id), { ...sm, borderStyle: 'dashed' }))) : null,
         ]));
       }
       parts.push(el('div', { style: { textAlign: 'right' } }, [linkText('编辑标签方案 ›', () => showSorter(card, 'zone'))]));
       chipRow.append(el('div', {
         className: 'pm-filterpanel',
-        style: { display: 'flex', flexDirection: 'column', gap: '10px', padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #666)', maxHeight: '42vh', overflowY: 'auto' },
+        style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #666)', maxHeight: '42vh', overflowY: 'auto' },
       }, parts.filter(Boolean)));
     }
 
