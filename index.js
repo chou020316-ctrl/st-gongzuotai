@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.0.4': 'AI 有一批没分成时不再整轮停下，会接着分后面的，最后告诉你几张没分成、为什么（被内容审核拦下 / 被截断 / 漏掉）；回答被截断时，写完的那几张也能用上～',
   '2.0.3': '去掉了每张建议上的 🔄：想重分就点「跳过」，再按「开始分类」一起读，更省次数～',
   '2.0.2': 'AI 现在按 性向 → 规模 → 题材 → 元素 一组组判断，建议也按这个顺序排；哪一组拿不准就空着，下面用「❓」写出原因～',
   '2.0.1': 'AI 分类会读世界书了：卡的设定很短、开场白只是占位时，摘一段它自带的世界书给 AI 看（也可以选每张都读 / 不读）；每张建议多了 🔄，可以单独重分～',
@@ -3078,13 +3079,59 @@ const Cards = safeModule('角色卡', () => {
       book ? `世界书摘录：\n${book}` : '',
     ].filter(Boolean).join('\n');
   }
+  // 从 start 那个「{」开始，找到和它配对的「}」（跳过字符串里的括号）
+  function matchBrace(t, start) {
+    let depth = 0;
+    let inStr = false;
+    let esc = false;
+    for (let i = start; i < t.length; i++) {
+      const ch = t[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') inStr = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}' && --depth === 0) return i;
+    }
+    return -1;
+  }
   function parseAi(text) {
     const t = String(text || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/```(?:json)?/gi, '');
     const a = t.indexOf('{');
+    if (a < 0) return null;
     const b = t.lastIndexOf('}');
-    if (a < 0 || b <= a) throw new Error('AI 回的不是 JSON，换个模型试试');
-    const j = JSON.parse(t.slice(a, b + 1));
-    return Array.isArray(j.cards) ? j.cards : [];
+    if (b > a) {
+      try {
+        const j = JSON.parse(t.slice(a, b + 1));
+        if (Array.isArray(j.cards)) return j.cards;
+      } catch (e) { /* 下面一张张抠 */ }
+    }
+    // 回答被截断了、或者格式有点歪：把完整的那几张卡一张张抠出来，抠到多少算多少
+    const out = [];
+    const re = /\{\s*"i"\s*:/g;
+    let m;
+    while ((m = re.exec(t))) {
+      const end = matchBrace(t, m.index);
+      if (end < 0) break;
+      try {
+        out.push(JSON.parse(t.slice(m.index, end + 1)));
+      } catch (e) { /* 这张坏了，跳过 */ }
+      re.lastIndex = end + 1;
+    }
+    return out.length ? out : null;
+  }
+  // AI 的回答用不了时，说清楚它回了什么、可能是为什么
+  function badAnswer(text, finish) {
+    const f = String(finish || '').toLowerCase();
+    const raw = String(text || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/\s+/g, ' ').trim();
+    if (/filter|safety|prohibit|block|recitation/.test(f) || !raw) {
+      return `AI 什么都没回${f ? `（${finish}）` : ''}：多半是被模型的内容审核拦下了，世界书里的露骨内容最容易触发。试试把「世界书」改成「内容少时读」或「不读」，或者换个模型`;
+    }
+    if (f === 'length' || f === 'max_tokens' || (raw.includes('{') && !raw.includes('}'))) return 'AI 的回答太长、写到一半被截断了：把「每次带」调小一点';
+    return `AI 回的不是 JSON（它说：「${raw.slice(0, 50)}${raw.length > 50 ? '…' : ''}」）：可能是拒绝回答，试试换个模型，或者把「世界书」改成「内容少时读」`;
   }
   function normSug(store, r) {
     const sc = store.scheme;
@@ -3126,27 +3173,38 @@ const Cards = safeModule('角色卡', () => {
   let lastImported = [];
   async function runAi(store, avs) {
     if (aiRun.on || !avs.length) return;
-    Object.assign(aiRun, { on: true, stop: false, done: 0, total: avs.length, err: '' });
+    Object.assign(aiRun, { on: true, stop: false, done: 0, total: avs.length, err: '', fails: [] });
     aiPaint?.();
     const size = batchOf(store) || avs.length;
     const L = clipsFor(size);
-    try {
-      for (let i = 0; i < avs.length && !aiRun.stop; i += size) {
-        const part = avs.slice(i, i + size);
+    for (let i = 0; i < avs.length && !aiRun.stop; i += size) {
+      const part = avs.slice(i, i + size);
+      let reply;
+      try {
         const texts = [];
         for (const av of part) texts.push(await cardText(av, L, bookMode(store)));
         const user = `【标签表】\n${schemeTable(store.scheme)}\n\n【角色卡】` + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
-        const { text } = await Judge.chat([{ role: 'system', content: aiSys(store.scheme) }, { role: 'user', content: user }], undefined, part.length > 10 ? 420000 : 180000);
-        for (const r of parseAi(text)) {
-          const av = part[(Number(r.i) || 0) - 1];
-          if (av) store.ai.sug[av] = normSug(store, r);
-        }
-        saveStore(store);
-        aiRun.done = i + part.length;
-        aiPaint?.();
+        reply = await Judge.chat([{ role: 'system', content: aiSys(store.scheme) }, { role: 'user', content: user }], undefined, part.length > 10 ? 420000 : 180000);
+      } catch (e) {
+        // 连不上、密钥不对、没余额这类：后面的也不会成功，停下
+        aiRun.err = errText(e) + (size > 10 ? '（一次带的卡多，也可能是超出了模型一次能读的长度，可以把「每次带」调小一点再试）' : '');
+        break;
       }
-    } catch (e) {
-      aiRun.err = errText(e) + (size > 10 ? '（一次带的卡多，可能超出模型一次能读的长度，可以把「每次带」调小一点再试）' : '');
+      // 回答用不了（被审核拦下、被截断、不是 JSON）：记下来，接着分下一批
+      const cards = parseAi(reply.text);
+      let got = 0;
+      for (const r of cards || []) {
+        const av = part[(Number(r.i) || 0) - 1];
+        if (av && !store.ai.sug[av]) {
+          store.ai.sug[av] = normSug(store, r);
+          got++;
+        }
+      }
+      if (!cards) aiRun.fails.push({ n: part.length, why: badAnswer(reply.text, reply.finish) });
+      else if (got < part.length) aiRun.fails.push({ n: part.length - got, why: String(reply.finish).toLowerCase() === 'length' ? 'AI 的回答太长被截断了，后面几张没写完：把「每次带」调小一点' : 'AI 漏掉了这几张' });
+      saveStore(store);
+      aiRun.done = i + part.length;
+      aiPaint?.();
     }
     aiRun.on = false;
     aiPaint?.();
@@ -3255,6 +3313,16 @@ const Cards = safeModule('角色卡', () => {
         runAi(store, todo);
       }, { textAlign: 'center', fontWeight: 'bold', padding: '9px', opacity: todo.length && ok ? '1' : '0.6' }));
       if (aiRun.err) box.append(el('div', { textContent: `停在第 ${aiRun.done} 张：${aiRun.err}`, style: { fontSize: '0.85em', color: 'var(--SmartThemeQuoteColor, #c8885a)' } }));
+      const fails = aiRun.fails || [];
+      if (fails.length) {
+        const n = fails.reduce((x, f) => x + f.n, 0);
+        const reasons = [...new Set(fails.map((f) => f.why))];
+        box.append(el('div', { className: 'pm-aifails', style: { display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.85em', padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
+          el('b', { textContent: `上一轮有 ${n} 张没分成（${fails.length} 次请求）`, style: { color: 'var(--SmartThemeQuoteColor, #c8885a)' } }),
+          ...reasons.map((w) => el('div', { textContent: '· ' + w, style: { opacity: '0.85' } })),
+          muted('没分成的卡没有建议，调整上面的设置后再点「开始分类」就会只补这些。'),
+        ]));
+      }
     }
 
     // 建议列表
@@ -8626,7 +8694,7 @@ const Judge = (() => {
       let out = j.choices?.[0]?.message?.content ?? j.choices?.[0]?.text;
       if (Array.isArray(out)) out = out.map((x) => (typeof x === 'string' ? x : x?.text || '')).join('');
       if (typeof out !== 'string') throw new Error('接口返回的东西看不懂：没找到回复内容');
-      return { text: out, usage: j.usage || null };
+      return { text: out, usage: j.usage || null, finish: String(j.choices?.[0]?.finish_reason || '') };
     } catch (e) {
       if (e?.name === 'AbortError') throw new Error(TIMEOUT_MSG);
       throw e;
