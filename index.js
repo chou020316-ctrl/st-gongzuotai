@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.9.2': '「整理」里多了「✨ AI 分类」：副 API 只读卡本身的内容（不看你贴过的标签），从你的标签方案里挑词，结果列成清单打勾再贴，覆盖 / 只补充随你选；方案里没有的词单独列成新词建议。世界书列表把「其他世界书」「角色卡的世界书」「人设的世界书」分开了～',
   '1.9.1': '贴标签的面板每组都能收起来了：平时只露出「性向 / 规模 / 题材 / 元素」一行行，后面跟着已经贴上的词，点哪组展开哪组～',
   '1.9.0': '标签换成新的「标签方案」：性向 / 规模 / 题材（大类›小类）/ 元素四组，每组一个颜色；卡片档案点「🏷 贴标签」就能贴，「＋」随手加新词；筛选按组铺开，同组有一个就行、不同组都要有；旧标签可以并进方案或一键清掉，都能撤销～',
   '1.8.5': '角色卡的分区、人设的名字都收进了「▾」里，点开一次看全部，点一下选上、再点一下取消，可以多选；导入角色卡前会先看看酒馆里有没有一模一样的，旁边还多了个「查重」～',
@@ -1658,6 +1659,7 @@ const Cards = safeModule('角色卡', () => {
     s.ignored = Array.isArray(s.ignored) ? s.ignored : [];
     if (!Array.isArray(s.zones)) s.zones = []; // 以前的「分区」，现在由标签方案代替，留着只为认出旧标签
     s.zones = s.zones.filter((id) => tagById(id));
+    if (!s.ai || typeof s.ai !== 'object' || !s.ai.sug) s.ai = { sug: {}, mode: 'replace' };
     if (resolveScheme(s)) saveStore(s);
     return s;
   }
@@ -1959,6 +1961,19 @@ const Cards = safeModule('角色卡', () => {
       style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
     });
     card.append(search);
+    // 刚导入的卡：提醒一下可以让 AI 贴标签
+    const fresh = lastImported.filter((av) => charIndex(av) >= 0 && !hasScheme(store, av));
+    if (fresh.length) {
+      card.append(el('div', {
+        className: 'pm-freshbar',
+        onclick: () => { aiRange = 'new'; showSorter(card, 'ai'); },
+        style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', borderRadius: '10px', cursor: 'pointer', flexShrink: '0', fontSize: '0.85em',
+          border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' },
+      }, [
+        el('span', { textContent: `刚导入 ${fresh.length} 张卡 · ✨ 让 AI 贴标签 ›`, style: { flex: '1', minWidth: '0' } }),
+        chip('×', false, () => { lastImported = []; showHome(card); }, { padding: '2px 8px' }),
+      ]));
+    }
     const chipRow = el('div', { className: 'pm-filter', style: { display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: '0' } });
     card.append(chipRow);
     const info = el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', flexShrink: '0', fontSize: '0.8em', opacity: '0.75' } });
@@ -2360,6 +2375,7 @@ const Cards = safeModule('角色卡', () => {
         if (!done) return;
         clearInterval(timer);
         if (!added.length) return toast('warning', '没有导入新卡（文件不对，或者被酒馆拦下了）');
+        lastImported = added.map((c) => c.avatar);
         ui.sort = 'added';
         lsSet(SORT_KEY, 'added');
         ui.sel.clear();
@@ -2553,6 +2569,12 @@ const Cards = safeModule('角色卡', () => {
         ...(on.length ? [] : old.map((id) => colorTag(tagById(id)?.name || '?', null, true))),
         !on.length && !old.length ? el('span', { textContent: '还没贴标签', style: { fontSize: '0.8em', opacity: '0.6' } }) : null,
         chip(tagOpen ? '收起' : '🏷 贴标签', tagOpen, () => { tagOpen = !tagOpen; paintTags(); }),
+        chip('✨ AI 看看', false, () => {
+          aiTarget = [avatar];
+          aiRange = 'one';
+          showSorter(card, 'ai');
+          if (!store.ai.sug[avatar] && Judge.configured()) runAi(store, [avatar]);
+        }),
       ].filter(Boolean)));
       if (tagOpen) {
         tagBox.append(el('div', { style: { padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [tagPicker(store, avatar, paintTags)]));
@@ -2786,16 +2808,19 @@ const Cards = safeModule('角色卡', () => {
   }
 
   // ==========================================================
-  //  整理：一张张分 / 版本归组 / 标签方案
+  //  整理：一张张分 / AI 分类 / 标签方案 / 版本归组
   // ==========================================================
+  let sorterShown = null; // 上一次画的整理页：同一页重画时接着停在原来滚到的地方
   function showSorter(card, tab, startAt) {
+    const keepY = sorterShown && sorterShown.card === card && sorterShown.tab === tab && sorterShown.box.isConnected ? sorterShown.box.scrollTop : 0;
     card.innerHTML = '';
     header(card, '整理角色卡', () => showHome(card));
     const store = loadStore();
-    const tabs = el('div', { style: { display: 'flex', gap: '6px', flexShrink: '0' } }, [
+    const tabs = el('div', { style: { display: 'flex', gap: '6px', flexShrink: '0', flexWrap: 'wrap' } }, [
       chip('一张张分', tab === 'one', () => showSorter(card, 'one'), { fontSize: '0.85em', padding: '4px 12px' }),
-      chip('版本归组', tab === 'ver', () => showSorter(card, 'ver'), { fontSize: '0.85em', padding: '4px 12px' }),
+      chip('✨ AI 分类', tab === 'ai', () => showSorter(card, 'ai'), { fontSize: '0.85em', padding: '4px 12px' }),
       chip('标签方案', tab === 'zone', () => showSorter(card, 'zone'), { fontSize: '0.85em', padding: '4px 12px' }),
+      chip('版本归组', tab === 'ver', () => showSorter(card, 'ver'), { fontSize: '0.85em', padding: '4px 12px' }),
     ]);
     card.append(tabs);
     const box = scrollBox();
@@ -2803,7 +2828,10 @@ const Cards = safeModule('角色卡', () => {
     card.append(box);
     if (tab === 'one') sortOne(card, box, store, startAt);
     else if (tab === 'ver') sortVersions(card, box, store);
+    else if (tab === 'ai') sortAi(card, box, store);
     else schemeSettings(card, box, store);
+    if (keepY) box.scrollTop = keepY;
+    sorterShown = { card, tab, box };
   }
 
   let queue = null; // 进入「一张张分」时排好的队，分完一张不会让后面的卡跳位置
@@ -2884,6 +2912,277 @@ const Cards = safeModule('角色卡', () => {
       );
     };
     paint();
+  }
+
+  // ==========================================================
+  //  AI 分类：副 API 只读卡本身的内容（名字、作者备注、设定、开场白，作者写在卡里的标签当参考），
+  //  不看小凡贴过的标签；只能从方案里挑词，方案里没有的单独列成「新词建议」，点头了才加
+  // ==========================================================
+  const AI_BATCH = 4; // 每次请求带几张卡
+  const HINTS = {
+    BG: '男女向', BL: '男男向', 限左: '卡里的角色只当左位（攻）', 限右: '卡里的角色只当右位（受）', 全性向: '不限 user 的性别和性向',
+    多人卡: '卡里有好几个主要角色', 大世界: '以世界观为主、角色很多的开放世界',
+  };
+  const AI_SYS = `你是角色卡分类助手，帮用户给 SillyTavern 的角色卡贴标签。
+规则：
+1. 只能从【标签表】里挑词，一字不差地照抄；拿不准的宁可不贴。
+2. 每一组都可以选好几个，也可以一个都不选。
+3. 题材分大类和小类：看得出小类就只写小类（系统会自动带上大类）；只能看出大类就只写大类。
+4. 元素只写从设定、关系、开场白里明显看得出来的，最多 5 个。
+5. 「作者写的标签」只是参考，一切以卡的内容为准。
+6. 卡里有很明显、但标签表里没有的元素或题材，可以写进 new（每张最多 2 个，用常见说法，2～5 个字），并写明放进哪一组；不要硬造。
+7. 只输出 JSON，不要别的话，格式：
+{"cards":[{"i":1,"tags":["BG","宫斗","火葬场"],"new":[{"g":"元素","n":"替身文"}],"why":"一句话理由"}]}`;
+  const clip = (t, n) => {
+    const v = String(t || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+    return v.length > n ? v.slice(0, n) + '……' : v;
+  };
+  function schemeTable(sc) {
+    const word = (it) => (HINTS[it.n] ? `${it.n}（${HINTS[it.n]}）` : it.n);
+    return sc.groups.map((g) => {
+      const head = `${g.name}${g.note ? `（${g.note}）` : ''}`;
+      if (g.nest) return `${head}：\n` + g.items.map((it) => `  ${it.n} › ${(it.kids || []).map(word).join('、') || '（没有小类）'}`).join('\n');
+      return `${head}：${g.items.map(word).join('、')}`;
+    }).join('\n');
+  }
+  async function cardText(av) {
+    try {
+      await ctx().unshallowCharacter?.(charIndex(av));
+    } catch (e) { /* 读不全就用现有的 */ }
+    const c = chars()[charIndex(av)];
+    if (!c) return '';
+    const d = { ...c, ...(c.data && typeof c.data === 'object' ? c.data : {}) };
+    const own = (Array.isArray(d.tags) ? d.tags : []).map(String).filter(Boolean).slice(0, 15);
+    const notes = d.creator_notes || c.creatorcomment;
+    return [
+      `名字：${c.name}`,
+      own.length ? `作者写的标签（参考）：${own.join('、')}` : '',
+      notes ? `作者备注：${clip(notes, 500)}` : '',
+      d.description ? `设定：${clip(d.description, 1500)}` : '',
+      d.personality ? `性格：${clip(d.personality, 300)}` : '',
+      d.scenario ? `场景：${clip(d.scenario, 400)}` : '',
+      d.first_mes ? `开场白：${clip(d.first_mes, 700)}` : '',
+    ].filter(Boolean).join('\n');
+  }
+  function parseAi(text) {
+    const t = String(text || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/```(?:json)?/gi, '');
+    const a = t.indexOf('{');
+    const b = t.lastIndexOf('}');
+    if (a < 0 || b <= a) throw new Error('AI 回的不是 JSON，换个模型试试');
+    const j = JSON.parse(t.slice(a, b + 1));
+    return Array.isArray(j.cards) ? j.cards : [];
+  }
+  function normSug(store, r) {
+    const sc = store.scheme;
+    const tags = [];
+    const neu = [];
+    const elem = sc.groups.find((g) => g.name === '元素') || sc.groups[sc.groups.length - 1];
+    const take = (n, g) => {
+      const e = findEntry(sc, n);
+      if (e) {
+        if (!tags.includes(e.it.n)) tags.push(e.it.n);
+      } else if (n.length <= 12 && !neu.some((x) => sameName(x.n, n))) neu.push({ g: (g || elem)?.id, n });
+    };
+    for (const x of [].concat(r.tags || [])) {
+      const n = String(x || '').split(/[›>]/).pop().trim();
+      if (n) take(n, null);
+    }
+    for (const x of [].concat(r.new || [])) {
+      const n = String(typeof x === 'string' ? x : x?.n || x?.name || '').trim();
+      const g = x && typeof x === 'object' ? sc.groups.find((gg) => sameName(gg.name, x.g || x.group || '')) : null;
+      if (n) take(n, g);
+    }
+    return { t: Date.now(), tags, neu: neu.slice(0, 3), why: String(r.why || '').slice(0, 80), off: [] };
+  }
+  const aiRun = { on: false, stop: false, done: 0, total: 0, err: '' };
+  let aiPaint = null; // 「AI 分类」页开着时用来刷新
+  let aiRange = 'none'; // none = 没贴新标签的，all = 全部，new = 刚导入的，one = 指定的那张
+  let aiTarget = [];
+  let lastImported = [];
+  async function runAi(store, avs) {
+    if (aiRun.on || !avs.length) return;
+    Object.assign(aiRun, { on: true, stop: false, done: 0, total: avs.length, err: '' });
+    aiPaint?.();
+    try {
+      for (let i = 0; i < avs.length && !aiRun.stop; i += AI_BATCH) {
+        const part = avs.slice(i, i + AI_BATCH);
+        const texts = [];
+        for (const av of part) texts.push(await cardText(av));
+        const user = `【标签表】\n${schemeTable(store.scheme)}\n\n【角色卡】` + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
+        const { text } = await Judge.chat([{ role: 'system', content: AI_SYS }, { role: 'user', content: user }], undefined, 180000);
+        for (const r of parseAi(text)) {
+          const av = part[(Number(r.i) || 0) - 1];
+          if (av) store.ai.sug[av] = normSug(store, r);
+        }
+        saveStore(store);
+        aiRun.done = i + part.length;
+        aiPaint?.();
+      }
+    } catch (e) {
+      aiRun.err = errText(e);
+    }
+    aiRun.on = false;
+    aiPaint?.();
+  }
+  // 建议里的词现在对应方案里的哪个（新词被点头加进方案以后也算）
+  const sugWords = (store, sg) => [...sg.tags, ...sg.neu.map((x) => x.n)].map((n) => findEntry(store.scheme, n)).filter(Boolean);
+  async function applySug(store, av, mode) {
+    const sg = store.ai.sug[av];
+    if (!sg) return;
+    const want = sugWords(store, sg).filter((e) => !sg.off.includes(e.it.n));
+    if (mode === 'replace') {
+      // 覆盖：方案里的标签先撕掉（旧标签不动），再贴 AI 给的
+      const ids = schemeIdSet(store.scheme);
+      const keep = new Set();
+      for (const e of want) {
+        if (e.it.id) keep.add(e.it.id);
+        if (e.parent?.id) keep.add(e.parent.id);
+      }
+      for (const id of cardTagIds(av).filter((x) => ids.has(x) && !keep.has(x))) await putTag(av, id, false);
+    }
+    for (const e of want) {
+      if (e.parent) await putTag(av, ensureTag(store, e.g, e.parent).id, true);
+      await putTag(av, ensureTag(store, e.g, e.it).id, true);
+    }
+    delete store.ai.sug[av];
+    saveStore(store);
+  }
+
+  function sortAi(card, box, store) {
+    const again = () => showSorter(card, 'ai');
+    aiPaint = () => {
+      if (box.isConnected) again();
+      else aiPaint = null;
+    };
+    const sc = store.scheme;
+    const all = cardList();
+    const sug = store.ai.sug;
+    for (const av of Object.keys(sug)) if (charIndex(av) < 0) delete sug[av];
+    // 副 API
+    const ok = Judge.configured();
+    box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [
+      el('span', { textContent: ok ? `✓ 用副 API：${String(Ach.cfg().api?.model || '').trim()}` : '⚠ 还没设置副 API', style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+      linkText(ok ? '副 API 设置 ›' : '去设置 ›', () => openCompanion({ view: 'ach', api: true })),
+    ]));
+    box.append(muted('AI 只读卡本身的内容（名字、作者备注、设定、开场白，作者写在卡里的标签当参考），不看你贴过的标签。它只能从你的标签方案里挑词，方案里没有的会单独列成「新词建议」。', { marginTop: '-6px' }));
+    // 范围
+    const pools = {
+      none: ['没贴新标签的', all.filter((c) => !hasScheme(store, c.avatar)).map((c) => c.avatar)],
+      all: ['全部', all.map((c) => c.avatar)],
+    };
+    if (lastImported.length) pools.new = ['刚导入的', lastImported.filter((av) => charIndex(av) >= 0)];
+    if (aiTarget.length) pools.one = [aiTarget.length === 1 ? chars()[charIndex(aiTarget[0])]?.name || '这张卡' : `选中的 ${aiTarget.length} 张`, aiTarget.filter((av) => charIndex(av) >= 0)];
+    if (!pools[aiRange]) aiRange = 'none';
+    const todo = pools[aiRange][1].filter((av) => !sug[av]);
+    box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+      el('span', { textContent: '给哪些卡分：', style: { fontSize: '0.85em', opacity: '0.75' } }),
+      ...Object.entries(pools).map(([k, [label, list]]) => chip(`${label} ${list.length}`, aiRange === k, () => { aiRange = k; again(); }, { fontSize: '0.85em', padding: '4px 11px' })),
+    ]));
+    if (aiRun.on) {
+      const pct = aiRun.total ? Math.round((aiRun.done / aiRun.total) * 100) : 0;
+      box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+        el('div', { style: { flex: '1', height: '8px', borderRadius: '999px', border: '1px solid var(--SmartThemeBorderColor, #666)', overflow: 'hidden' } }, [
+          el('div', { style: { width: pct + '%', height: '100%', background: 'var(--SmartThemeQuoteColor, #c8885a)', transition: 'width .3s' } }),
+        ]),
+        el('span', { textContent: `${aiRun.done} / ${aiRun.total}`, style: { fontSize: '0.8em', opacity: '0.75', flexShrink: '0' } }),
+        btn(aiRun.stop ? '停下中…' : '停下', () => { aiRun.stop = true; again(); }, { padding: '4px 10px' }),
+      ]));
+    } else {
+      const batches = Math.ceil(todo.length / AI_BATCH);
+      box.append(btn(todo.length ? `✨ 开始分类（${todo.length} 张 · ${batches} 次请求）` : '这些卡都已经有建议了', () => {
+        if (!ok) return toast('warning', '先设置副 API');
+        if (!todo.length) return;
+        runAi(store, todo);
+      }, { textAlign: 'center', fontWeight: 'bold', padding: '9px', opacity: todo.length && ok ? '1' : '0.6' }));
+      if (aiRun.err) box.append(el('div', { textContent: `停在第 ${aiRun.done} 张：${aiRun.err}`, style: { fontSize: '0.85em', color: 'var(--SmartThemeQuoteColor, #c8885a)' } }));
+    }
+
+    // 建议列表
+    const avs = Object.keys(sug).sort((a, b) => sug[b].t - sug[a].t);
+    if (!avs.length) {
+      box.append(muted(aiRun.on ? '分好的卡会一张张出现在这里…' : '分好的卡会列在这里，你打勾确认了才贴上去。', { padding: '8px 2px' }));
+      return;
+    }
+    box.append(sectionTitle(`🗳 AI 建议（${avs.length} 张）`));
+    const mode = store.ai.mode === 'add' ? 'add' : 'replace';
+    box.append(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } }, [
+      el('span', { textContent: '应用时：', style: { fontSize: '0.85em', opacity: '0.75' } }),
+      chip('覆盖', mode === 'replace', () => { store.ai.mode = 'replace'; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
+      chip('只补充', mode === 'add', () => { store.ai.mode = 'add'; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
+      el('span', { textContent: mode === 'replace' ? '方案里的标签换成 AI 给的' : '保留已贴的，只加新的', style: { fontSize: '0.75em', opacity: '0.6' } }),
+    ]));
+    // 新词建议：点一下加进方案（同一个词在别的卡上也就能用了）
+    const newWords = new Map();
+    for (const av of avs) {
+      for (const x of sug[av].neu) {
+        if (findEntry(sc, x.n)) continue;
+        const k = x.n.toLowerCase();
+        if (!newWords.has(k)) newWords.set(k, { n: x.n, g: x.g, cnt: 0 });
+        newWords.get(k).cnt++;
+      }
+    }
+    const approve = (w) => {
+      const g = sc.groups.find((gg) => gg.id === w.g) || sc.groups[sc.groups.length - 1];
+      addToScheme(store, g, w.n, null);
+      toast('success', `「${w.n}」加进了「${g.name}」`);
+      again();
+    };
+    if (newWords.size) {
+      box.append(el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [
+        el('div', { textContent: '新词建议 · 点一下加进方案，加了才会贴', style: { fontSize: '0.8em', opacity: '0.7' } }),
+        el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [...newWords.values()].map((w) => {
+          const g = sc.groups.find((gg) => gg.id === w.g);
+          return chip(`＋${w.n}${w.cnt > 1 ? ' ×' + w.cnt : ''} · ${g?.name || '?'}`, false, () => approve(w), { fontSize: '0.85em', padding: '4px 11px', borderStyle: 'dashed', borderColor: g?.color || undefined });
+        })),
+      ]));
+    }
+    box.append(btn(`全部应用（${avs.length} 张）`, async () => {
+      const lines = [mode === 'replace' ? '每张卡上方案里的标签会换成 AI 给的（旧标签不动）。' : '每张卡保留已经贴的，加上 AI 给的。', '应用前会存快照，可以在「标签方案」里撤销。'];
+      if (!(await askConfirm(`把 ${avs.length} 张卡的建议都贴上？`, lines))) return;
+      snapshot(store, `AI 分类应用了 ${avs.length} 张卡`, false);
+      for (const av of avs) await applySug(store, av, mode);
+      toast('success', `贴好啦：${avs.length} 张`);
+      again();
+    }, { textAlign: 'center' }));
+    for (const av of avs) {
+      const c = chars()[charIndex(av)];
+      const sg = sug[av];
+      const now = shownTagsOf(store, av);
+      const ents = sugWords(store, sg);
+      const pending = sg.neu.filter((x) => !findEntry(sc, x.n));
+      box.append(el('div', {
+        className: 'pm-aisug',
+        style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', borderRadius: '12px', border: '1px solid var(--SmartThemeBorderColor, #555)' },
+      }, [
+        el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, [
+          img(thumbUrl('avatar', av), '38px'),
+          el('div', { style: { flex: '1', minWidth: '0' } }, [
+            el('b', { textContent: c?.name || av, onclick: () => showProfile(card, av, again), style: { cursor: 'pointer' } }),
+            sg.why ? muted(sg.why) : null,
+          ]),
+          chip('跳过', false, () => { delete sug[av]; saveStore(store); again(); }),
+          chip('应用', true, async () => {
+            await applySug(store, av, mode);
+            toast('success', `贴好啦：${c?.name || ''}`);
+            again();
+          }),
+        ]),
+        el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center', fontSize: '0.85em' } }, [
+          el('span', { textContent: '现在', style: { opacity: '0.55', fontSize: '0.85em', marginRight: '2px' } }),
+          ...(now.length ? now.map((e) => colorTag(e.it.n, e.g.color)) : [el('span', { textContent: '没贴', style: { opacity: '0.45', fontSize: '0.85em' } })]),
+        ]),
+        el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+          el('span', { textContent: '建议', style: { opacity: '0.55', fontSize: '0.75em' } }),
+          ...ents.map((e) => sChip(e.it.n, !sg.off.includes(e.it.n), e.g.color, () => {
+            sg.off = sg.off.includes(e.it.n) ? sg.off.filter((x) => x !== e.it.n) : [...sg.off, e.it.n];
+            saveStore(store);
+            again();
+          }, { padding: '3px 10px' })),
+          ...pending.map((x) => chip(`＋${x.n}`, false, () => approve({ n: x.n, g: x.g }), { fontSize: '0.85em', padding: '3px 10px', borderStyle: 'dashed', opacity: '0.75' })),
+          !ents.length && !pending.length ? el('span', { textContent: 'AI 没挑出标签', style: { opacity: '0.5', fontSize: '0.8em' } }) : null,
+        ].filter(Boolean)),
+      ]));
+    }
   }
 
   function sortVersions(card, box, store) {
@@ -4498,6 +4797,7 @@ const Books = safeModule('世界书', () => {
     await showCategories(card, api, name, '', back);
   }
 
+  const bookFold = new Set(); // 列表里展开了的分块（这次打开酒馆期间记着）
   async function showBookList(card, api, initialQuery) {
     card.innerHTML = '';
     header(card, '世界书');
@@ -4522,9 +4822,42 @@ const Books = safeModule('世界书', () => {
     let globals = [];
     let charWb = null; // { primary, additional } 或 null（没打开角色卡）
     const charName = currentCharName();
+    let owners = new Map(); // 世界书 → 绑着它的角色卡名
+    let personaOwners = new Map(); // 世界书 → 绑着它的人设名
+
+    // 哪些世界书是某张角色卡 / 某个人设的：主世界书写在卡里，附加世界书在酒馆设置的 charLore 里，人设世界书在人设设置里
+    async function loadOwners() {
+      owners = new Map();
+      personaOwners = new Map();
+      const add = (m, book, who) => {
+        if (!book) return;
+        if (!m.has(book)) m.set(book, []);
+        if (!m.get(book).includes(who)) m.get(book).push(who);
+      };
+      const list = ctx().characters || [];
+      const byFile = new Map(list.filter((c) => c && c.avatar).map((c) => [String(c.avatar).replace(/\.[^/.]+$/, ''), c]));
+      for (const c of list) {
+        if (!c || !c.avatar) continue;
+        const w = c.data?.extensions?.world;
+        if (w) add(owners, w, c.name);
+        else if (c.shallow && names.includes(c.name)) add(owners, c.name, c.name); // 卡还没读全：同名的世界书多半是它自带的
+      }
+      try {
+        const wi = await stModule('scripts/world-info.js');
+        for (const e of wi?.world_info?.charLore || []) {
+          const c = byFile.get(e.name);
+          for (const b of e.extraBooks || []) add(owners, b, c ? c.name : e.name);
+        }
+      } catch (e) { /* 读不到附加世界书就只按主世界书分 */ }
+      const pu = ctx().powerUserSettings || {};
+      for (const [av, d] of Object.entries(pu.persona_descriptions || {})) {
+        if (d && d.lorebook) add(personaOwners, d.lorebook, (pu.personas || {})[av] || av);
+      }
+    }
 
     async function load() {
       names = (await api.names()) || [];
+      await loadOwners();
       globals = api.getGlobal ? [...((await api.getGlobal()) || [])] : [];
       charWb = null;
       if (api.getChar) {
@@ -4573,7 +4906,7 @@ const Books = safeModule('世界书', () => {
       render();
     }
 
-    function bookRow(name) {
+    function bookRow(name, sub) {
       const isGlobal = globals.includes(name);
       const isPrimary = !!charWb && charWb.primary === name;
       const isAdd = !!charWb && charWb.additional.includes(name);
@@ -4587,10 +4920,10 @@ const Books = safeModule('世界书', () => {
           },
         },
         [
-          el('span', {
-            textContent: name,
-            style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-          }),
+          el('div', { style: { flex: '1', minWidth: '0' } }, [
+            el('div', { textContent: name, style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+            sub ? el('div', { textContent: sub, style: { fontSize: '0.75em', opacity: '0.6', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }) : null,
+          ]),
           api.setGlobal ? chip('全局', isGlobal, () => toggleGlobal(name), '对所有角色卡生效') : null,
           charWb && api.setChar ? chip('主', isPrimary, () => setCharRole(name, 'primary'), '本卡主世界书（只能有一本）') : null,
           charWb && api.setChar ? chip('附加', isAdd, () => setCharRole(name, 'additional'), '本卡附加世界书（可以多本）') : null,
@@ -4604,9 +4937,14 @@ const Books = safeModule('世界书', () => {
       const match = (n) => !q || n.toLowerCase().includes(q);
       const charBooks = charWb ? [charWb.primary, ...charWb.additional].filter((n) => n && names.includes(n)) : [];
       const globalBooks = globals.filter((n) => names.includes(n) && !charBooks.includes(n));
-      const others = names
+      const rest = names
         .filter((n) => !charBooks.includes(n) && !globalBooks.includes(n))
         .sort((a, b) => a.localeCompare(b, 'zh'));
+      // 剩下的分三块：自己单独加的 / 角色卡自带（绑在某张卡上）/ 人设的
+      const cardBooks = rest.filter((n) => owners.has(n));
+      const personaBooks = rest.filter((n) => !owners.has(n) && personaOwners.has(n));
+      const others = rest.filter((n) => !owners.has(n) && !personaOwners.has(n));
+      const whoText = (icon, list) => (list && list.length ? `${icon} ${list.slice(0, 2).join('、')}${list.length > 2 ? ` 等 ${list.length} 个` : ''}` : '');
 
       info.textContent =
         `共 ${names.length} 本世界书 · ` +
@@ -4614,18 +4952,35 @@ const Books = safeModule('世界书', () => {
 
       const scroll = list.scrollTop;
       list.innerHTML = '';
+      // 最后两块书多，可以收起来（搜索时自动展开）
       const sections = [
-        ['🎴 本角色卡绑定', charBooks],
-        ['🌐 全局启用', globalBooks],
-        ['📚 其他世界书', others],
+        ['now', '🎴 本角色卡绑定', charBooks, false],
+        ['global', '🌐 全局启用', globalBooks, false],
+        ['own', '📚 其他世界书', others, false],
+        ['card', '🗂 角色卡的世界书', cardBooks, true],
+        ['persona', '👤 人设的世界书', personaBooks, true],
       ];
       let shown = 0;
-      for (const [title, books] of sections) {
+      for (const [key, title, books, foldable] of sections) {
         const vis = books.filter(match);
         if (!vis.length) continue;
-        list.append(sectionTitle(`${title}（${vis.length}）`));
-        for (const n of vis) list.append(bookRow(n));
+        const open = !foldable || !!q || bookFold.has(key);
+        const head = sectionTitle(`${title}（${vis.length}）${foldable && !q ? (open ? '  ▴' : '  ▾') : ''}`);
+        if (foldable && !q) {
+          head.style.cursor = 'pointer';
+          head.addEventListener('click', () => {
+            if (bookFold.has(key)) bookFold.delete(key);
+            else bookFold.add(key);
+            render();
+          });
+        }
+        list.append(head);
         shown += vis.length;
+        if (!open) continue;
+        for (const n of vis) {
+          const sub = key === 'card' ? whoText('🎴', owners.get(n)) : key === 'persona' ? whoText('👤', personaOwners.get(n)) : '';
+          list.append(bookRow(n, sub));
+        }
       }
       if (!shown) list.append(asEmpty(el('div', { textContent: '没有匹配的世界书', style: { opacity: '0.7', padding: '8px 2px' } })));
       list.scrollTop = scroll;
@@ -8106,7 +8461,7 @@ const Judge = (() => {
     }
     return out;
   }
-  return { kick, go, test, models, endpoint, configured, enabled, every, log: () => log, busy: () => !!busy, bodyOf, notesFor };
+  return { kick, go, test, models, endpoint, configured, enabled, every, chat, log: () => log, busy: () => !!busy, bodyOf, notesFor };
 })();
 
 // ---------- 解锁提示音：直接借柏宝箱自带的那几段（文件在它自己的文件夹里），也能选自己的音频 ----------
