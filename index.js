@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.7.9': '提示音直接用柏宝箱自带的那几段：默认普通·稀有是果壳铃、史诗·传说是塞尔达·获取，小设置里可以换；工作台自己合成的声音拿掉了。顺手修掉了勾选框上多出来的黑色 √',
   '1.7.8': '提示音可以分开选啦：普通·稀有一个、史诗·传说一个；装了柏宝箱的话，它自带的那几段（果壳铃、塞尔达…）也能直接用，还能选自己的音频。咕噜噜也改成了摇果壳的声音',
   '1.7.7': '提示音默认换成「咕噜噜」：像果壳在桌上滚一小段再停稳。果壳、铃铛也还在，小设置的音色里可以换',
   '1.7.6': '提示音换成了圆滚滚的「果壳」声，原来的铃铛还在，小设置里可以换回来',
@@ -287,6 +288,8 @@ ${sel('option')} { background: var(--wbm-input) !important; color: var(--SmartTh
 ${sel('::placeholder')} { color: var(--SmartThemeBodyColor) !important; opacity: 0.4 !important; }
 ${sel('input[type=checkbox]')} { -webkit-appearance: auto !important; appearance: auto !important; background: none !important;
   border: none !important; box-shadow: none !important; outline: none !important; accent-color: var(--SmartThemeQuoteColor); }
+${sel('input[type=checkbox]::before')} { content: none !important; display: none !important; }
+${sel('input[type=checkbox]::after')} { content: none !important; display: none !important; }
 ${sel('.wbm-card')} { backdrop-filter: none !important; text-shadow: none !important; }
 ${sel('*')} { text-shadow: none !important; }
 .wbm-root .pm-row:active { opacity: 0.7; }
@@ -7025,121 +7028,13 @@ const Judge = (() => {
   return { kick, go, test, models, endpoint, configured, enabled, every, log: () => log, busy: () => !!busy, bodyOf, notesFor };
 })();
 
-// ---------- 解锁提示音：现场合成，不用音频文件；稀有度越高音越多 ----------
-// 咕噜噜（默认）：一把空心果壳摇一摇；果壳：圆润的「啵、咚」；铃铛：清脆的「叮」
-const CHIME_NOTES = { 1: [784, 1047], 2: [659, 784, 1047], 3: [523, 659, 784, 1047], 4: [523, 659, 784, 1047, 1319] };
-const NUT_NOTES = { 1: [392, 523], 2: [392, 494, 587], 3: [392, 494, 587, 784], 4: [392, 494, 587, 784] };
-function chime(a, dest, rar, vol, t0, style = 'roll') {
-  const master = a.createGain();
-  const comp = a.createDynamicsCompressor();
-  if (style === 'bell') {
-    master.gain.value = 0.45 * vol;
-    master.connect(comp);
-  } else {
-    master.gain.value = 0.55 * vol;
-    const lp = a.createBiquadFilter(); // 把尖的部分削掉，听起来更圆
-    lp.type = 'lowpass';
-    lp.frequency.value = style === 'roll' ? 2800 : 2200;
-    lp.Q.value = 0.6;
-    master.connect(lp);
-    lp.connect(comp);
-  }
-  comp.connect(dest);
-  const tone = (f, t, dur, g, { bend = 1, type = 'sine', attack = 0.005, bendTime = 0.045 } = {}) => {
-    const o = a.createOscillator();
-    const e = a.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f * bend, t);
-    if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f, t + bendTime);
-    e.gain.setValueAtTime(0.0001, t);
-    e.gain.exponentialRampToValueAtTime(g, t + attack);
-    e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(e);
-    e.connect(master);
-    o.start(t);
-    o.stop(t + dur + 0.05);
-  };
-  if (style === 'bell') {
-    const bell = (f, t, dur, g = 0.6) => {
-      tone(f, t, dur, g);
-      tone(f * 2.01, t, dur * 0.45, g * 0.22);
-      tone(f * 3.02, t, dur * 0.25, g * 0.08);
-    };
-    const notes = CHIME_NOTES[rar] || CHIME_NOTES[1];
-    const step = 0.085;
-    notes.forEach((f, i) => bell(f, t0 + i * step, i === notes.length - 1 ? 1.3 : 0.6));
-    const tEnd = t0 + notes.length * step;
-    if (rar >= 3) for (const f of rar === 4 ? [1047, 1319, 1568] : [784, 1047]) bell(f, tEnd, 1.7, 0.3);
-    if (rar === 4) for (let i = 0; i < 7; i++) bell([2093, 2637, 3136][i % 3], tEnd + 0.12 + i * 0.055, 0.4, 0.1);
-    return tEnd + 2;
-  }
-  // 果壳：一点点往下滑的音高（「啵」）+ 很短的木头声（「笃」）+ 低八度垫底（圆）
-  const nut = (f, t, dur = 0.3, g = 0.7) => {
-    tone(f, t, dur, g, { bend: 1.12, attack: 0.008 });
-    tone(f / 2, t, dur * 0.7, g * 0.3, { attack: 0.01 });
-    tone(f * 3.9, t, 0.045, g * 0.1);
-  };
-  const bubbles = (t) => [1047, 1175, 1319].forEach((f, i) => tone(f, t + i * 0.075, 0.16, 0.11, { bend: 1.15 })); // 三颗小泡泡
-  if (style === 'roll') {
-    // 一把空心果壳摇一摇：每一下是很短的「哒」（碰撞的一点噪声）+「咯」（壳腔响一小会儿），先稀、中间密、再稀
-    let seed = 20261220 + rar;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const nb = a.createBuffer(1, Math.ceil(a.sampleRate * 0.012), a.sampleRate);
-    const ch = nb.getChannelData(0);
-    for (let i = 0; i < ch.length; i++) ch[i] = (rnd() * 2 - 1) * (1 - i / ch.length);
-    const clack = (t, g) => {
-      const f1 = 950 + rnd() * 600;
-      const src = a.createBufferSource();
-      src.buffer = nb;
-      const bp = a.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = f1 * 1.15;
-      bp.Q.value = 5;
-      const e = a.createGain();
-      e.gain.value = g * 2.2;
-      src.connect(bp);
-      bp.connect(e);
-      e.connect(master);
-      src.start(t);
-      src.stop(t + 0.015);
-      tone(f1, t, 0.055, g * 0.5, { attack: 0.0025 });
-      tone(f1 * 1.33, t, 0.032, g * 0.2, { attack: 0.0025 });
-      if (rnd() < 0.35) tone(150 + rnd() * 60, t, 0.03, g * 0.15, { attack: 0.003 });
-    };
-    const D = { 1: 0.75, 2: 1.0, 3: 1.15, 4: 1.3 }[rar] || 0.75;
-    let t = 0;
-    while (t < D) {
-      const p = t / D;
-      const dens = Math.exp(-((p - 0.55) ** 2) / 0.05);
-      clack(t0 + t, (0.2 + 0.8 * dens) * (0.45 + rnd() * 0.55));
-      t += (0.12 - 0.095 * dens) * (0.55 + rnd() * 0.9);
-    }
-    const land = t0 + D + 0.08;
-    if (rar >= 3) { // 停稳：软软的「咚」
-      tone(523, land, 0.42, 0.42, { bend: 1.12, attack: 0.008 });
-      tone(261, land, 0.3, 0.15, { attack: 0.01 });
-    }
-    if (rar === 4) bubbles(land + 0.25);
-    return land + 1.2;
-  }
-  const notes = NUT_NOTES[rar] || NUT_NOTES[1];
-  const step = 0.115;
-  notes.forEach((f, i) => nut(f, t0 + i * step, i === notes.length - 1 ? 0.45 : 0.28));
-  const tEnd = t0 + notes.length * step;
-  if (rar === 3) for (const f of [587, 784]) nut(f, tEnd + 0.04, 0.55, 0.32);
-  if (rar === 4) {
-    for (const f of [523, 659, 784]) nut(f, tEnd + 0.05, 0.75, 0.3); // 收尾软软的一下和弦
-    bubbles(tEnd + 0.32);
-  }
-  return tEnd + 1.2;
-}
-// 柏宝箱自带的那几段提示音（装了柏宝箱就能直接借来用，文件在它自己的文件夹里）
+// ---------- 解锁提示音：直接借柏宝箱自带的那几段（文件在它自己的文件夹里），也能选自己的音频 ----------
 const BB_SOUNDS = [
   ['果壳铃.mp3', '果壳铃'], ['星露谷-钓鱼上钩.mp3', '星露谷 · 钓鱼上钩'], ['星露谷-成就.mp3', '星露谷 · 成就'],
   ['宝可梦-治疗.mp3', '宝可梦 · 治疗'], ['宝可梦-摘果子.mp3', '宝可梦 · 摘果子'], ['塞尔达-获取.mp3', '塞尔达 · 获取'],
   ['塞尔达-完成.mp3', '塞尔达 · 完成'], ['Q弹气泡.mp3', 'Q弹气泡'], ['LINE-扬琴.mp3', 'LINE · 扬琴'],
 ];
-const SYNTH = { roll: '咕噜噜', nut: '果壳', bell: '铃铛' };
+const SND_DEFAULT = { sndLow: 'bb:果壳铃.mp3', sndHigh: 'bb:塞尔达-获取.mp3' };
 const Sfx = (() => {
   const AC = P.AudioContext || P.webkitAudioContext;
   let ac = null;
@@ -7148,8 +7043,8 @@ const Sfx = (() => {
   // 普通 · 稀有 用一个声音，史诗 · 传说 用一个声音
   const slotOf = (rar) => (rar >= 3 ? 'sndHigh' : 'sndLow');
   const soundOf = (rar) => {
-    const c = Ach.cfg();
-    return c[slotOf(rar)] || (c.sfx === 'bell' || c.sfx === 'nut' ? c.sfx : 'roll');
+    const v = Ach.cfg()[slotOf(rar)];
+    return v && (v.startsWith('bb:') || v === 'custom') ? v : SND_DEFAULT[slotOf(rar)];
   };
   function get() {
     if (!AC) return null;
@@ -7245,26 +7140,19 @@ const Sfx = (() => {
     } catch (e) {
       return;
     }
-    const snd = sound || soundOf(rar);
-    if (!SYNTH[snd]) {
-      try {
-        const buf = await bufferOf(snd, a);
-        const src = a.createBufferSource();
-        const g = a.createGain();
-        src.buffer = buf;
-        g.gain.value = v;
-        src.connect(g);
-        g.connect(a.destination);
-        src.start(a.currentTime + 0.02);
-        sleepLater((buf.duration + 1.5) * 1000);
-        return;
-      } catch (e) {
-        if (force) toast('warning', errText(e));
-        if (force) return;
-      }
+    try {
+      const buf = await bufferOf(sound || soundOf(rar), a);
+      const src = a.createBufferSource();
+      const g = a.createGain();
+      src.buffer = buf;
+      g.gain.value = v;
+      src.connect(g);
+      g.connect(a.destination);
+      src.start(a.currentTime + 0.02);
+      sleepLater((buf.duration + 1.5) * 1000);
+    } catch (e) {
+      if (force) toast('warning', errText(e));
     }
-    const end = chime(a, a.destination, rar, v, a.currentTime + 0.03, SYNTH[snd] ? snd : 'roll');
-    sleepLater((end - a.currentTime) * 1000 + 1500);
   }
   async function setCustom(file) {
     if (!file) return null;
@@ -7813,10 +7701,9 @@ const Comp = (() => {
         const cur = Ach.cfg()[slot] || Sfx.soundOf(demo);
         sel.innerHTML = '';
         const opt = (v, t) => el('option', { value: v, textContent: t });
-        sel.append(el('optgroup', { label: '工作台自带' }, Object.entries(SYNTH).map(([k, t]) => opt(k, t))));
         const bb = await Sfx.baibai();
         if (bb) sel.append(el('optgroup', { label: '柏宝箱里的' }, BB_SOUNDS.map(([f, t]) => opt('bb:' + f, t))));
-        else if (String(cur).startsWith('bb:')) sel.append(opt(cur, '柏宝箱的（没找到）'));
+        else if (String(cur).startsWith('bb:')) sel.append(opt(cur, `${(BB_SOUNDS.find(([f]) => 'bb:' + f === cur) || [0, '柏宝箱'])[1]}（没找到柏宝箱）`));
         const mine = await Sfx.customName();
         if (mine) sel.append(el('optgroup', { label: '自己的' }, [opt('custom', mine)]));
         sel.value = cur;
@@ -7867,13 +7754,13 @@ const Comp = (() => {
       ]),
       row('我的生日（「生日快乐」要用）', el('div', { style: { display: 'flex', flexDirection: 'column', gap: '3px' } }, [el('div', { style: { display: 'flex', gap: '4px' } }, [sm, sd]), bNote])),
       el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时点亮成就，右上角弹提醒', style: { flex: '1' } }), pop]),
-      el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '弹提醒时响一声（稀有度越高越热闹）', style: { flex: '1' } }), snd]),
+      el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '弹提醒时响一声', style: { flex: '1' } }), snd]),
       soundRow('sndLow', '普通 · 稀有', 2),
       soundRow('sndHigh', '史诗 · 传说', 4),
       mineRow,
       el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [el('span', { textContent: '音量' }), volIn, volTxt]),
       tryOut,
-      el('div', { textContent: '手机开着静音时可能听不到。iPhone 要在酒馆里随便点一下屏幕之后才能自己出声（聊天时点发送就算）。', style: { fontSize: '0.72em', opacity: '0.55', lineHeight: '1.45' } }),
+      el('div', { textContent: '声音用的是柏宝箱自带的那几段，要装着柏宝箱才有；没装的话可以选一个自己的音频。手机开着静音时可能听不到；iPhone 要在酒馆里随便点一下屏幕之后才能自己出声（聊天时点发送就算）。', style: { fontSize: '0.72em', opacity: '0.55', lineHeight: '1.45' } }),
       row(`统计更新于 ${Stats.lastScan() ? fmtStamp(Stats.lastScan()) : '—'}`, btn('从头重新统计', async () => {
         if (!(await askConfirm('从头重新统计？', ['会把所有聊天记录重新翻一遍（聊天多的话要等一会儿）。', '已经点亮的成就不会丢。']))) return;
         kickScan('reset');
