@@ -2,6 +2,26 @@
  "version": 1,
  "skins": [
   {
+   "id": "sujian",
+   "name": "素笺 · 简约",
+   "author": "小克 & 香菜大王",
+   "colors": {
+    "bg": "#fbfbfc",
+    "text": "#1f2024",
+    "line": "#e3e4e8",
+    "accent": "#2f3137",
+    "onAccent": "#ffffff",
+    "button": "#ffffff",
+    "soft": "#f6f7f9",
+    "input": "#ffffff"
+   },
+   "veil": 0.82,
+   "radius": 8,
+   "font": "",
+   "css": "#xfw-root[data-wbm-theme=\"skin\"] .wbm-card { font-size:clamp(14px,.95em,16px); line-height:1.45; border:1px solid var(--SmartThemeBorderColor)!important; box-shadow:0 6px 24px #0000001a!important; }\n#xfw-root[data-wbm-theme=\"skin\"] .menu_button, #xfw-root[data-wbm-theme=\"skin\"] .text_pole { border-width:1px!important; }\n#xfw-root[data-wbm-theme=\"skin\"] .menu_button { font-weight:500; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-stage { padding:12px 14px 0; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-head > b { font-weight:600; letter-spacing:.02em; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-now { gap:16px!important; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-label { opacity:1!important; color:#8b8e97; font-size:12px; letter-spacing:.08em; font-weight:500; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-boxrow { border-width:1px; border-radius:10px; padding:9px 11px; gap:11px; background:var(--xfw-soft); }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-boxrow > img { width:36px!important; height:48px!important; border-radius:6px!important; border:0!important; background:#eceef1; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-boxtitle { font-weight:600!important; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-boxsub { font-size:12px!important; opacity:.6!important; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-go { font-size:12px; opacity:.45; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-role { border-color:var(--SmartThemeBorderColor); color:#5b5e66; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-bookface { border-radius:8px!important; color:#5b5e66!important; }\n#xfw-root[data-wbm-theme=\"skin\"] .pm-row > img { width:36px!important; height:48px!important; border-radius:6px!important; border:0!important; background:#eceef1; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-save, #xfw-root[data-wbm-theme=\"skin\"] .pm-taggroup { border-width:1px; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-tabs { border-top:1px solid var(--SmartThemeBorderColor); padding:4px 6px 6px; background:#fbfbfc; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-tab { opacity:.4; font-size:11px; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-tab.on { opacity:1; color:var(--SmartThemeBodyColor); font-weight:600; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-tab.on::before { background:var(--SmartThemeBodyColor); height:2px; width:18px; margin-left:-9px; top:-5px; }\n#xfw-root[data-wbm-theme=\"skin\"] .xfw-day b { color:var(--SmartThemeBodyColor); }\n",
+   "images": {}
+  },
+  {
    "id": "cherry-picnic",
    "name": "樱桃兔 · 野餐手帐",
    "author": "g老师 & 香菜大王",

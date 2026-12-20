@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.5.0': '有存档管理啦：角色卡档案里能看到这张卡的所有存档，起备注名、贴小标签（糖 / 刀 / 完结…也能自己写）、写剧情进度、置顶，一点就切进去；「当前」页有最近存档，点「全部存档」还能跨卡搜。外观里还多了一套简约的「素笺」皮肤，排在第一个～',
   '2.4.1': '角色卡搜索能搜到 AI 简介了（空格隔开几个词，比如「师尊 失忆」，都要搜到才算），只在简介里搜到的卡会露出那句简介；卡多的时候列表先排 60 张，往下滑再接着排，打开更快～',
   '2.4.0': '「问问 AI」有精准模式了：AI 先把你说的话换成标签、缩小卡池，再细看剩下每张卡的设定来挑（2 次请求）；也可以选「直接挑」只用 1 次请求～',
   '2.3.0': '抽卡页可以让 AI 给每张卡写一句简介（一次读一批，存下来一直能用），「问问 AI」挑卡时看的就是简介，不再只靠几十个字了；以后 AI 分类也会顺手写简介～',
@@ -401,6 +402,7 @@ ${sel('.menu_button')}, ${sel('.text_pole')} { border-radius: var(--xfw-radius, 
 function loadTheme() {
   try {
     const t = P.localStorage.getItem(THEME_KEY);
+    if (t == null && skinOf(FIRST_SKIN)) return FIRST_SKIN; // 第一次用：默认素笺
     return BASE_MODES.includes(t) || skinOf(t) ? t : 'day';
   } catch (e) {
     return 'day';
@@ -768,7 +770,11 @@ const Skins = (() => {
 // 能切换的配色：三种自带的 + 自己做的皮肤（skin:编号）
 const BASE_MODES = ['day', 'night', 'sync'];
 const skinOf = (mode) => (String(mode || '').startsWith('skin:') ? Skins.get(String(mode).slice(5)) : null);
-const allModes = () => [...BASE_MODES, ...Skins.list().map((s) => 'skin:' + s.id)];
+const FIRST_SKIN = 'skin:b-sujian'; // 素笺排在最前面，没选过外观时默认用它
+const allModes = () => {
+  const skins = Skins.list().map((s) => 'skin:' + s.id);
+  return skins.includes(FIRST_SKIN) ? [FIRST_SKIN, ...BASE_MODES, ...skins.filter((m) => m !== FIRST_SKIN)] : [...BASE_MODES, ...skins];
+};
 const modeIcon = (mode) => (skinOf(mode) ? '✿' : THEME_ICON[mode] || THEME_ICON.day);
 function modeName(mode) {
   const s = skinOf(mode);
@@ -3441,6 +3447,7 @@ const Cards = safeModule('角色卡', () => {
       ]),
     );
     box.append(muted('重命名、更新替换会先打开这张卡，再弹出酒馆自己的窗口，和在角色卡界面里点一样。', { marginTop: '-6px' }));
+    box.append(savesSection(card, avatar));
 
     // 开场白：主开场白 + 所有备用开场白，左右翻
     const greets = [c.first_mes || c.data?.first_mes, ...(c.data?.alternate_greetings || c.alternate_greetings || [])].filter((s) => s && String(s).trim());
@@ -4679,7 +4686,360 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     } catch (e) { /* 忽略 */ }
   }
 
-  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
+  // ==========================================================
+  //  存档：每张卡在酒馆里的聊天文件。备注名、小标签、进度、置顶都存在扩展设置里，文件本身不改名
+  //  store.saves = { 头像: { 存档名(不带 .jsonl): { n 备注名, tags, note 进度, pin 钉住的时间 } } }
+  // ==========================================================
+  const SAVE_TAGS = ['糖', '刀', '完结', '进行中'];
+  const savesOf = (store) => (store.saves && typeof store.saves === 'object' ? store.saves : (store.saves = {}));
+  const metaOf = (store, av, id) => savesOf(store)[av]?.[id] || {};
+  function setMeta(store, av, id, patch) {
+    const S = savesOf(store);
+    const m = { ...(S[av]?.[id] || {}), ...patch };
+    for (const k of ['n', 'note', 'pin']) if (!m[k]) delete m[k];
+    if (!m.tags?.length) delete m.tags;
+    S[av] = S[av] || {};
+    if (Object.keys(m).length) S[av][id] = m;
+    else delete S[av][id];
+    if (!Object.keys(S[av]).length) delete S[av];
+    saveStore(store);
+  }
+  const chatIdOf = (f) => String(f || '').replace(/\.jsonl$/i, '');
+  const curChatId = () => {
+    try {
+      return String(ctx().getCurrentChatId?.() || '');
+    } catch (e) {
+      return '';
+    }
+  };
+  const isCurSave = (s) => s.av === currentCardAvatar() && s.id === curChatId();
+  const toSave = (av, x) => ({
+    av, id: chatIdOf(x.file_name), file: String(x.file_name), n: Math.max(0, Number(x.chat_items) || 0),
+    last: parseTs(x.last_mes) || 0, mes: String(x.mes || ''), empty: !!x.is_empty,
+  });
+  // 存档的显示名：起了备注名用备注名；没起的，酒馆默认名「卡名 - 2026-11-02@14h22m10s」显示成日期
+  function saveTitle(store, s) {
+    const m = metaOf(store, s.av, s.id);
+    if (m.n) return m.n;
+    const d = s.id.match(/(\d{4})-(\d{1,2})-(\d{1,2})\s*@\s*(\d{1,2})h\s*(\d{1,2})m/);
+    if (d) return `${d[1]}-${d[2].padStart(2, '0')}-${d[3].padStart(2, '0')} ${d[4].padStart(2, '0')}:${d[5].padStart(2, '0')} · 未命名`;
+    const nm = chars()[charIndex(s.av)]?.name || '';
+    return nm && s.id.startsWith(nm + ' - ') ? s.id.slice(nm.length + 3) : s.id;
+  }
+  async function chatsOf(av) {
+    const r = await P.fetch(stUrl('api/characters/chats'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ avatar_url: av }) });
+    if (!r.ok) throw new Error('酒馆返回 ' + r.status);
+    const j = await r.json();
+    if (!j || j.error) return [];
+    return (Array.isArray(j) ? j : Object.values(j)).filter((x) => x && x.file_name).map((x) => toSave(av, x));
+  }
+  // 最近玩过的存档（跨卡）：新版酒馆有现成的接口；没有的话按最近聊过的卡一张张读
+  async function recentSaves(max = 40) {
+    try {
+      const r = await P.fetch(stUrl('api/chats/recent'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ max }) });
+      if (r.ok) {
+        const j = await r.json();
+        if (Array.isArray(j)) {
+          return j.filter((x) => x && x.file_name && x.avatar && !x.group && charIndex(x.avatar) >= 0).map((x) => toSave(x.avatar, x))
+            .sort((a, b) => b.last - a.last).slice(0, max);
+        }
+      }
+    } catch (e) { /* 下面换个办法 */ }
+    const cards = cardList().filter((c) => c.last).sort((a, b) => b.last - a.last).slice(0, 12);
+    const out = [];
+    for (const c of cards) {
+      try {
+        out.push(...(await chatsOf(c.avatar)));
+      } catch (e) { /* 这张读不到就跳过 */ }
+    }
+    return out.sort((a, b) => b.last - a.last).slice(0, max);
+  }
+  // 置顶的存档（跨卡）
+  async function pinnedSaves(store) {
+    const out = [];
+    for (const [av, ids] of Object.entries(savesOf(store))) {
+      if (charIndex(av) < 0 || !Object.values(ids).some((m) => m.pin)) continue;
+      try {
+        const list = await chatsOf(av);
+        for (const s of list) if (metaOf(store, av, s.id).pin) out.push(s);
+      } catch (e) { /* 跳过 */ }
+    }
+    return out.sort((a, b) => b.last - a.last);
+  }
+  const sortSaves = (store, list) => [...list].sort((a, b) => (metaOf(store, b.av, b.id).pin ? 1 : 0) - (metaOf(store, a.av, a.id).pin ? 1 : 0) || b.last - a.last);
+
+  // 切进某个存档：先打开这张卡，再换到那个聊天文件
+  async function enterSave(s) {
+    if (isCurSave(s)) return closePanel();
+    await openCard(s.av);
+    if (curChatId() === s.id) return;
+    const open = ctx().openCharacterChat || (await stModule('script.js'))?.openCharacterChat;
+    if (typeof open !== 'function') throw new Error('这个酒馆版本切不了存档，请在酒馆的「管理聊天文件」里选');
+    await open(s.id);
+  }
+  // 给这张卡新开一个存档
+  async function newSave(av) {
+    await openCard(av);
+    const s = await stModule('script.js');
+    if (typeof s?.doNewChat === 'function') return s.doNewChat({ deleteCurrentChat: false });
+    const b = doc.getElementById('option_start_new_chat');
+    if (!b) throw new Error('找不到酒馆的「开始新聊天」');
+    b.click();
+  }
+  async function exportSave(s) {
+    const r = await P.fetch(stUrl('api/chats/export'), {
+      method: 'POST', headers: reqHeaders(),
+      body: JSON.stringify({ is_group: false, avatar_url: s.av, file: s.file, exportfilename: s.file, format: 'jsonl' }),
+    });
+    const j = r.ok ? await r.json() : null;
+    if (!j || typeof j.result !== 'string') throw new Error('酒馆没给出存档内容');
+    const a = doc.createElement('a');
+    a.href = URL.createObjectURL(new Blob([j.result], { type: 'application/json' }));
+    a.download = s.file;
+    doc.body.append(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 2000);
+  }
+  async function deleteSave(store, s) {
+    if (isCurSave(s)) throw new Error('这条正在聊，先切到别的存档再删');
+    const idx = charIndex(s.av);
+    if (idx < 0) throw new Error('找不到这张卡');
+    const title = saveTitle(store, s);
+    if (!(await askConfirm(`删除存档：${title}`, [`「${escHtml(chars()[idx].name)}」的这条存档（${s.n} 楼）会从酒馆里删掉。`, '<b>删了就找不回来了。</b>']))) return false;
+    const mod = await stModule('script.js');
+    if (typeof mod?.deleteCharacterChatByName === 'function') {
+      await mod.deleteCharacterChatByName(idx, s.id);
+    } else {
+      const r = await P.fetch(stUrl('api/chats/delete'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ chatfile: s.file, avatar_url: s.av }) });
+      if (!r.ok) throw new Error('酒馆返回 ' + r.status);
+      // 删的是这张卡下次打开会进的那条：改成剩下最新的一条
+      const c = chars()[idx];
+      if (c && c.chat === s.id) {
+        const rest = (await chatsOf(s.av)).sort((a, b) => b.last - a.last);
+        if (rest[0]) {
+          c.chat = rest[0].id;
+          await P.fetch(stUrl('api/characters/merge-attributes'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ avatar: s.av, chat: rest[0].id }) }).catch(() => null);
+        }
+      }
+      try {
+        await ctx().eventSource?.emit?.(ctx().eventTypes?.CHAT_DELETED || 'chat_deleted', s.id);
+      } catch (e) { /* 别的扩展的事 */ }
+    }
+    const S = savesOf(store);
+    if (S[s.av]) {
+      delete S[s.av][s.id];
+      if (!Object.keys(S[s.av]).length) delete S[s.av];
+      saveStore(store);
+    }
+    return true;
+  }
+
+  // 一条存档：标题（置顶 / 正在聊）、楼数 · 时间 · 小标签、进度或者停在哪句；点开是操作和编辑
+  const quoteSnip = (t) => (/^[「『“"]/.test(t) ? t : `「${t}」`);
+  const saveOpen = { key: '', edit: false };
+  const keyOf = (s) => s.av + '\n' + s.id;
+  function saveItem(store, s, { showCard = false, repaint }) {
+    const m = metaOf(store, s.av, s.id);
+    const cur = isCurSave(s);
+    const open = saveOpen.key === keyOf(s);
+    const c = chars()[charIndex(s.av)];
+    const snip = String(s.mes || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const sub = [`${s.n} 楼`, s.last ? ago(s.last) : '', ...(m.tags || [])].filter(Boolean).join(' · ');
+    const item = el('div', {
+      className: 'xfw-save' + (m.pin ? ' pinned' : '') + (cur ? ' cur' : ''),
+      style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '9px 10px', borderRadius: '10px', minWidth: '0',
+        border: `1px solid ${cur || m.pin ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'var(--SmartThemeBorderColor, #555)'}`, background: 'var(--xfw-soft, transparent)' },
+    });
+    const pinChip = chip(m.pin ? '📌' : '📍', !!m.pin, () => {
+      setMeta(store, s.av, s.id, { pin: m.pin ? 0 : Date.now() });
+      toast('success', m.pin ? '取消置顶' : '置顶了');
+      repaint();
+    }, { padding: '2px 7px', opacity: m.pin ? '1' : '0.45' });
+    const headKids = [
+      showCard && c ? img(thumbUrl('avatar', s.av), '30px') : null,
+      el('div', { style: { flex: '1', minWidth: '0' } }, [
+        el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', minWidth: '0' } }, [
+          el('span', { textContent: (showCard && c ? c.name + ' · ' : '') + saveTitle(store, s), style: { fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: m.n ? '1' : '0.75' } }),
+          cur ? badge('正在聊') : null,
+        ]),
+        el('div', { textContent: sub, style: { fontSize: '0.78em', opacity: '0.65', marginTop: '1px' } }),
+      ]),
+      pinChip,
+    ];
+    const head = el('div', { onclick: () => { saveOpen.key = open ? '' : keyOf(s); saveOpen.edit = false; repaint(); }, style: { display: 'flex', gap: '8px', alignItems: 'center', cursor: 'pointer', minWidth: '0' } }, headKids);
+    const headImg = head.querySelector('img');
+    if (headImg) Object.assign(headImg.style, { height: '40px', borderRadius: '6px' });
+    item.append(head);
+    const line = m.note ? `进度：${m.note}` : snip && !s.empty ? `停在：${quoteSnip(snip.length > 46 ? snip.slice(0, 46) + '…' : snip)}` : '';
+    if (line) item.append(el('div', { textContent: line, style: { fontSize: '0.8em', opacity: '0.72', lineHeight: '1.5', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: open ? '6' : '2', WebkitBoxOrient: 'vertical' } }));
+    if (!open) return item;
+    if (!saveOpen.edit) {
+      const act = (t, fn, ex) => smallBtn(t, async () => {
+        try {
+          await fn();
+        } catch (e) {
+          toast('error', errText(e));
+        }
+      }, ex);
+      item.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' } }, [
+        act(cur ? '💬 回到聊天' : '💬 切进去', () => enterSave(s), { fontWeight: 'bold' }),
+        act('✏️ 备注', () => { saveOpen.edit = true; repaint(); }),
+        act('⤓ 导出', () => exportSave(s)),
+        cur ? null : act('🗑 删除', async () => {
+          if (await deleteSave(store, s)) {
+            toast('success', '存档删掉了');
+            saveOpen.key = '';
+            repaint(true);
+          }
+        }),
+      ].filter(Boolean)));
+      return item;
+    }
+    // 编辑：备注名、小标签（常用的 + 自己写的）、进度
+    const nameIn = el('input', { className: 'text_pole', value: m.n || '', placeholder: '备注名，比如：HE 主线 / 雨夜分支', style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
+    const noteIn = el('textarea', { className: 'text_pole', rows: 2, value: m.note || '', placeholder: '剧情进度（可以不写），比如：刚进王府，第 38 楼表白后', style: { width: '100%', margin: '0', boxSizing: 'border-box', resize: 'vertical' } });
+    const tags = new Set(m.tags || []);
+    const mine = () => (Array.isArray(store.saveTags) ? store.saveTags : (store.saveTags = []));
+    const tagRow = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } });
+    const addIn = el('input', { className: 'text_pole', placeholder: '+ 自己写', style: { width: '92px', margin: '0', padding: '2px 8px', fontSize: '0.85em', boxSizing: 'border-box' } });
+    const paintTags = () => {
+      tagRow.innerHTML = '';
+      const words = [...new Set([...SAVE_TAGS, ...mine(), ...tags])];
+      for (const w of words) tagRow.append(chip(w, tags.has(w), () => { if (tags.has(w)) tags.delete(w); else tags.add(w); paintTags(); }));
+      tagRow.append(addIn);
+    };
+    const addTag = () => {
+      const w = addIn.value.trim().slice(0, 8);
+      addIn.value = '';
+      if (!w) return;
+      tags.add(w);
+      if (!SAVE_TAGS.includes(w) && !mine().includes(w)) mine().push(w);
+      paintTags();
+    };
+    addIn.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); addTag(); } });
+    addIn.addEventListener('change', addTag);
+    paintTags();
+    item.append(el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '4px' } }, [
+      nameIn, tagRow, noteIn,
+      el('div', { style: { display: 'flex', gap: '6px' } }, [
+        smallBtn('保存', () => {
+          if (addIn.value.trim()) addTag();
+          setMeta(store, s.av, s.id, { n: nameIn.value.trim().slice(0, 40), note: noteIn.value.trim().slice(0, 120), tags: [...tags] });
+          saveOpen.edit = false;
+          toast('success', '存好了');
+          repaint();
+        }, { fontWeight: 'bold' }),
+        smallBtn('取消', () => { saveOpen.edit = false; repaint(); }),
+      ]),
+    ]));
+    return item;
+  }
+
+  // 档案页里的「存档」一块
+  function savesSection(card, avatar) {
+    const wrap = el('div', { className: 'xfw-saves', style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+    let list = null;
+    let err = '';
+    let showAll = false;
+    const paint = async (reload) => {
+      if (reload || !list) {
+        try {
+          list = await chatsOf(avatar);
+          err = '';
+        } catch (e) {
+          list = [];
+          err = errText(e);
+        }
+      }
+      if (!wrap.isConnected && list) { /* 第一次画还没挂上也画 */ }
+      const store = loadStore();
+      const sorted = sortSaves(store, list);
+      const shown = showAll ? sorted : sorted.slice(0, 5);
+      wrap.innerHTML = '';
+      wrap.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+        el('b', { textContent: `存档 · ${list.length}`, style: { flex: '1', fontSize: '0.9em' } }),
+        chip('＋ 新开存档', false, () => newSave(avatar).catch((e) => toast('error', errText(e)))),
+      ]));
+      if (err) wrap.append(muted('存档读不出来：' + err));
+      else if (!list.length) wrap.append(asEmpty(muted('还没有存档，点「打开聊天」就会有第一条', { padding: '4px 2px' })));
+      for (const s of shown) wrap.append(saveItem(store, s, { repaint: (r) => paint(r) }));
+      if (sorted.length > shown.length) wrap.append(linkText(`展开全部 ${sorted.length} 条`, () => { showAll = true; paint(); }));
+    };
+    wrap.append(muted('正在读存档…'));
+    paint();
+    return wrap;
+  }
+
+  // 全部存档页：最近玩过 / 置顶，可以搜、按小标签筛
+  const sv = { tab: 'recent', q: '', tag: '' };
+  async function showSaves(card, back) {
+    card.innerHTML = '';
+    header(card, '全部存档', back);
+    const store = loadStore();
+    const top = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', flexShrink: '0' } });
+    const box = scrollBox();
+    box.style.gap = '8px';
+    card.append(top, box);
+    let data = { recent: null, pin: null };
+    const load = async (tab, force) => {
+      if (data[tab] && !force) return data[tab];
+      data[tab] = tab === 'pin' ? await pinnedSaves(store) : await recentSaves(40);
+      return data[tab];
+    };
+    const search = el('input', { className: 'text_pole', type: 'search', placeholder: '搜备注名、小标签、进度、卡名…', value: sv.q, style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
+    search.addEventListener('input', () => { sv.q = search.value; paintList(); });
+    const paintTop = () => {
+      top.innerHTML = '';
+      const seg = (k, t) => btn(t, () => { sv.tab = k; saveOpen.key = ''; paintTop(); paintList(); }, {
+        flex: '1', textAlign: 'center', padding: '6px', fontWeight: sv.tab === k ? 'bold' : 'normal',
+        ...(sv.tab === k ? { borderColor: 'var(--SmartThemeQuoteColor, #c8885a)', color: 'var(--SmartThemeQuoteColor, #c8885a)' } : { opacity: '0.7' }),
+      });
+      top.append(el('div', { className: 'xfw-savetabs', style: { display: 'flex', gap: '6px' } }, [seg('recent', '最近玩过'), seg('pin', '📌 置顶')]), search);
+      const words = [...new Set([...SAVE_TAGS, ...(store.saveTags || [])])];
+      top.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
+        chip('全部', !sv.tag, () => { sv.tag = ''; paintTop(); paintList(); }),
+        ...words.map((w) => chip(w, sv.tag === w, () => { sv.tag = sv.tag === w ? '' : w; paintTop(); paintList(); })),
+      ]));
+    };
+    const paintList = async (force) => {
+      const tab = sv.tab;
+      if (!data[tab] || force) {
+        box.innerHTML = '';
+        box.append(muted('正在读存档…'));
+      }
+      let list;
+      try {
+        list = await load(tab, force);
+      } catch (e) {
+        box.innerHTML = '';
+        box.append(muted('读不出来：' + errText(e)));
+        return;
+      }
+      if (sv.tab !== tab || !box.isConnected) return;
+      const y = box.scrollTop;
+      const q = sv.q.trim().toLowerCase();
+      const shown = list.filter((s) => {
+        const m = metaOf(store, s.av, s.id);
+        if (sv.tag && !(m.tags || []).includes(sv.tag)) return false;
+        if (!q) return true;
+        const name = chars()[charIndex(s.av)]?.name || '';
+        return [name, saveTitle(store, s), m.note || '', (m.tags || []).join(' '), s.id].join('\n').toLowerCase().includes(q);
+      });
+      box.innerHTML = '';
+      for (const s of shown) box.append(saveItem(store, s, { showCard: true, repaint: (r) => paintList(r) }));
+      if (!shown.length) {
+        box.append(asEmpty(muted(tab === 'pin' && !list.length ? '还没有置顶的存档，点存档右上角的 📍 就能钉住' : q || sv.tag ? '没有找到' : '还没有存档', { padding: '8px 2px' })));
+      } else if (tab === 'recent') box.append(muted(`最近玩过的 ${list.length} 条存档`, { textAlign: 'center', padding: '6px 0' }));
+      box.scrollTop = y;
+    };
+    paintTop();
+    paintList();
+  }
+
+  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), recentSaves, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
 });
 
 // ==========================================================
@@ -7826,7 +8186,7 @@ const Looks = safeModule('美化', () => {
         settingsHome(pane);
       }),
     ]));
-    box.append(muted('红白黑、夜间是自带的；跟随酒馆美化会用酒馆当前美化的颜色；樱桃兔这几套是内置皮肤，会跟着更新。自己做的皮肤只存在这台手机上。'));
+    box.append(muted('红白黑、夜间是自带的；跟随酒馆美化会用酒馆当前美化的颜色；素笺和樱桃兔这几套是内置皮肤，会跟着更新。自己做的皮肤只存在这台手机上。'));
     box.append(el('div', { className: 'xfw-label', textContent: '关于', style: { paddingTop: '6px' } }));
     box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       el('span', { textContent: `工作台 v${Upd.version || '?'}`, style: { flex: '1', fontSize: '0.9em' } }),
@@ -8108,6 +8468,31 @@ async function showNow(pane) {
         })
         : muted('还没打开角色卡，下面「最近聊过」点「打开」就能开始', { padding: '4px 2px' }),
   ], null, 'chat'));
+
+  // 最近的存档：点一条直接切进去，「全部存档」里能搜、能按小标签筛、看置顶
+  const toSaves = () => jumpTo('cards', (p, b) => Cards.saves(p, b), back);
+  const saveBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [muted('读取中…', { padding: '4px 2px' })]);
+  box.append(block('最近存档', [saveBox], linkText('全部存档 ›', toSaves), 'saves'));
+  (async () => {
+    let list = [];
+    try {
+      list = (await Cards.recentSaves?.(3)) || [];
+    } catch (e) { /* 读不到就显示空 */ }
+    if (!pane.isConnected) return;
+    saveBox.innerHTML = '';
+    if (!list.length) saveBox.append(asEmpty(muted('还没有存档', { padding: '4px 2px' })));
+    for (const s of list.slice(0, 3)) {
+      const ch = cards.find((x) => x.avatar === s.av);
+      saveBox.append(boxRow({
+        kind: 'save',
+        face: img(Cards.thumbUrl('avatar', s.av), '38px'),
+        title: `${ch?.name || ''} · ${Cards.saveTitle(s)}`,
+        sub: `${s.n} 楼 · ${Cards.ago(s.last)}`,
+        onClick: toSaves,
+        right: chip(s.av === curAv && s.id === String(c.getCurrentChatId?.() || '') ? '正在聊' : '切入', false, () => Cards.enterSave(s).catch((e) => toast('error', errText(e)))),
+      }));
+    }
+  })();
 
   // 正在用的人设
   let pAv = null;
