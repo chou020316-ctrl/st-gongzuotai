@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.9.7': '世界书详情页最底下加了「🗑 删除这本世界书」；方案那行的「删除」改叫「删方案」（它只删存下来的开关方案，不删世界书）～',
   '1.9.6': '删角色卡时绑着的世界书会好好跟着删掉了；世界书页里的「删除」「存为方案」在 TT 上也能弹出来了；每本世界书右上角多了 🗑，「🎴 角色卡」里你标的那些可以一键删掉～',
   '1.9.5': '没被认出来的角色卡世界书，在「🏷 贴标签」里点每本最后红色的「这是角色卡」，它就会搬进「🎴 角色卡」页签～',
   '1.9.4': '世界书「🏷 贴标签」时只列你后加的书，角色卡自带的不会混进来～',
@@ -5301,7 +5302,7 @@ const Books = safeModule('世界书', () => {
     let query = '';
     const markOf = () => (book in store.marks ? store.marks[book] : DEFAULT_MARK);
 
-    const delBook = btn('🗑', async () => {
+    const removeBook = async () => {
       const users = await usersOfBook(api, book);
       const lines = [
         users.length ? `它还绑在：${escHtml(users.join('；'))}。删掉以后这些地方就没有这本书了。` : '没有角色卡、人设或全局在用它。',
@@ -5319,7 +5320,8 @@ const Books = safeModule('世界书', () => {
       } catch (e) {
         toast('error', '删除失败：' + errText(e));
       }
-    }, { padding: '4px 9px' });
+    };
+    const delBook = btn('🗑', removeBook, { padding: '4px 9px' });
     delBook.title = '删除这本世界书';
     header(page, book, backFn || (() => showBookList(card, api, backQuery)), delBook);
 
@@ -5355,7 +5357,7 @@ const Books = safeModule('世界书', () => {
       el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, [
         presetSelect,
         btn('存为方案', savePreset),
-        btn('删除', deletePreset),
+        btn('删方案', deletePreset),
       ]),
     );
 
@@ -5486,6 +5488,12 @@ const Books = safeModule('世界书', () => {
       }
       if (!list.childElementCount)
         list.append(asEmpty(el('div', { textContent: query ? '没有匹配的条目' : '这本世界书里没有条目', style: { opacity: '0.7' } })));
+      // 列表最底下：删掉整本世界书（和右上角的 🗑 一样）
+      if (!query) {
+        const del = dangerBtn('🗑 删除这本世界书', removeBook);
+        del.style.margin = '18px 0 6px';
+        list.append(del);
+      }
 
       const n = pendingChanges().size;
       applyBtn.textContent = n ? `应用（${n}）` : '应用';
