@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.7.7': '提示音默认换成「咕噜噜」：像果壳在桌上滚一小段再停稳。果壳、铃铛也还在，小设置的音色里可以换',
   '1.7.6': '提示音换成了圆滚滚的「果壳」声，原来的铃铛还在，小设置里可以换回来',
   '1.7.5': '修好了已点亮成就的原文会消失的问题：状态栏、变量被别的脚本改动时不再误以为「换了回复」；点亮时的原句还会另外存一份',
   '1.7.4': '点亮成就时会响一声小铃铛啦，稀有度越高越热闹；在 陪伴 → 成就 → 小设置 里能开关、调音量、试听',
@@ -7024,10 +7025,10 @@ const Judge = (() => {
 })();
 
 // ---------- 解锁提示音：现场合成，不用音频文件；稀有度越高音越多 ----------
-// 圆润（默认）：像敲木头果壳的「啵、咚」，音低、收得快；清脆：小铃铛
+// 咕噜噜（默认）：果壳在木头桌上滚一小段再停稳；果壳：圆润的「啵、咚」；铃铛：清脆的「叮」
 const CHIME_NOTES = { 1: [784, 1047], 2: [659, 784, 1047], 3: [523, 659, 784, 1047], 4: [523, 659, 784, 1047, 1319] };
 const NUT_NOTES = { 1: [392, 523], 2: [392, 494, 587], 3: [392, 494, 587, 784], 4: [392, 494, 587, 784] };
-function chime(a, dest, rar, vol, t0, style = 'nut') {
+function chime(a, dest, rar, vol, t0, style = 'roll') {
   const master = a.createGain();
   const comp = a.createDynamicsCompressor();
   if (style === 'bell') {
@@ -7037,18 +7038,18 @@ function chime(a, dest, rar, vol, t0, style = 'nut') {
     master.gain.value = 0.55 * vol;
     const lp = a.createBiquadFilter(); // 把尖的部分削掉，听起来更圆
     lp.type = 'lowpass';
-    lp.frequency.value = 2200;
+    lp.frequency.value = style === 'roll' ? 1800 : 2200;
     lp.Q.value = 0.6;
     master.connect(lp);
     lp.connect(comp);
   }
   comp.connect(dest);
-  const tone = (f, t, dur, g, { bend = 1, type = 'sine', attack = 0.005 } = {}) => {
+  const tone = (f, t, dur, g, { bend = 1, type = 'sine', attack = 0.005, bendTime = 0.045 } = {}) => {
     const o = a.createOscillator();
     const e = a.createGain();
     o.type = type;
     o.frequency.setValueAtTime(f * bend, t);
-    if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f, t + 0.045);
+    if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f, t + bendTime);
     e.gain.setValueAtTime(0.0001, t);
     e.gain.exponentialRampToValueAtTime(g, t + attack);
     e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -7077,6 +7078,50 @@ function chime(a, dest, rar, vol, t0, style = 'nut') {
     tone(f / 2, t, dur * 0.7, g * 0.3, { attack: 0.01 });
     tone(f * 3.9, t, 0.045, g * 0.1);
   };
+  const bubbles = (t) => [1047, 1175, 1319].forEach((f, i) => tone(f, t + i * 0.075, 0.16, 0.11, { bend: 1.15 })); // 三颗小泡泡
+  if (style === 'roll') {
+    // 果壳滚动：一串很短的「咕」（壳腔，音高一下子落下来）+「哒」（壳面碰桌，一小段噪声），越滚越慢、越轻，最后停稳
+    let seed = 20261220;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const nb = a.createBuffer(1, Math.ceil(a.sampleRate * 0.03), a.sampleRate);
+    const ch = nb.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = rnd() * 2 - 1;
+    const knock = (f, t, g) => {
+      tone(f, t, 0.075, g, { bend: 1.45, attack: 0.003, bendTime: 0.014 });
+      tone(f * 0.5, t, 0.05, g * 0.35, { attack: 0.003 });
+      const src = a.createBufferSource();
+      src.buffer = nb;
+      const bp = a.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = f * 2.2;
+      bp.Q.value = 2.5;
+      const e = a.createGain();
+      e.gain.setValueAtTime(g * 0.38, t);
+      e.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+      src.connect(bp);
+      bp.connect(e);
+      e.connect(master);
+      src.start(t);
+      src.stop(t + 0.03);
+    };
+    const n = { 1: 7, 2: 10, 3: 13, 4: 16 }[rar] || 7;
+    const lift = rar >= 3 ? 1.06 : 1;
+    const pitches = [330, 370, 311, 392, 349, 294];
+    let t = t0;
+    let last = t0;
+    for (let i = 0; i < n; i++) {
+      last = t;
+      const p = i / (n - 1);
+      const g = 0.68 * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.25 + p * 0.95))) * (0.8 + rnd() * 0.4);
+      knock(pitches[Math.floor(rnd() * pitches.length)] * lift, t, g);
+      t += (0.038 + p * p * 0.1) * (0.85 + rnd() * 0.3); // 一开始滚得快，后面慢下来
+    }
+    const land = last + 0.1;
+    if (rar >= 2) tone(rar >= 3 ? 523 : 440, land, 0.42, 0.5, { bend: 1.12, attack: 0.008 }); // 停稳，「咚」
+    if (rar >= 3) tone(261, land, 0.3, 0.18, { attack: 0.01 });
+    if (rar === 4) bubbles(land + 0.25);
+    return land + 1.2;
+  }
   const notes = NUT_NOTES[rar] || NUT_NOTES[1];
   const step = 0.115;
   notes.forEach((f, i) => nut(f, t0 + i * step, i === notes.length - 1 ? 0.45 : 0.28));
@@ -7084,7 +7129,7 @@ function chime(a, dest, rar, vol, t0, style = 'nut') {
   if (rar === 3) for (const f of [587, 784]) nut(f, tEnd + 0.04, 0.55, 0.32);
   if (rar === 4) {
     for (const f of [523, 659, 784]) nut(f, tEnd + 0.05, 0.75, 0.3); // 收尾软软的一下和弦
-    [1047, 1175, 1319].forEach((f, i) => tone(f, tEnd + 0.32 + i * 0.075, 0.16, 0.11, { bend: 1.15 })); // 三颗小泡泡
+    bubbles(tEnd + 0.32);
   }
   return tEnd + 1.2;
 }
@@ -7140,7 +7185,8 @@ const Sfx = (() => {
     } catch (e) {
       return;
     }
-    const end = chime(a, a.destination, rar, v, a.currentTime + 0.03, Ach.cfg().sfx === 'bell' ? 'bell' : 'nut');
+    const st = Ach.cfg().sfx;
+    const end = chime(a, a.destination, rar, v, a.currentTime + 0.03, st === 'bell' || st === 'nut' ? st : 'roll');
     sleepLater((end - a.currentTime) * 1000 + 1500);
   }
   return { arm, play };
@@ -7674,7 +7720,8 @@ const Comp = (() => {
     const styleBox = el('div', { style: { flex: '1', minWidth: '0' } });
     const paintStyle = () => {
       styleBox.innerHTML = '';
-      styleBox.append(segCtl([['nut', '圆润 · 果壳'], ['bell', '清脆 · 铃铛']], Ach.cfg().sfx === 'bell' ? 'bell' : 'nut', (k) => {
+      const cur = Ach.cfg().sfx;
+      styleBox.append(segCtl([['roll', '咕噜噜'], ['nut', '果壳'], ['bell', '铃铛']], cur === 'bell' || cur === 'nut' ? cur : 'roll', (k) => {
         Ach.saveCfg((a) => { a.sfx = k; });
         paintStyle();
         Sfx.play(2, { force: true, vol: Number(volIn.value) });
@@ -7780,20 +7827,6 @@ const Comp = (() => {
     }
     let memo = it.kind !== 'data' && !secret ? (p?.list || []) : [];
     if (!memo.length && got && u[4]) memo = [{ q: u[4], f: u[5], t: u[0], av: u[1], n: u[2] }];
-    if (!memo.length && got && it.kind !== 'data') {
-      const lost = el('div');
-      scroll.append(lost);
-      Judge.notesFor(it.name).then((list) => {
-        if (!list.length || !lost.isConnected) return;
-        lost.replaceWith(block('回忆录', list.map((n) => el('div', {
-          className: 'xfw-memo',
-          style: { padding: '8px 10px', borderRadius: '10px', borderLeft: `3px solid ${RAR_COLOR[it.rar]}`, background: 'rgba(127, 127, 127, 0.08)', display: 'flex', flexDirection: 'column', gap: '4px' },
-        }, [
-          el('div', { textContent: n.text, style: { fontSize: '0.9em', lineHeight: '1.6' } }),
-          el('div', { textContent: `${charName(n.k.split('/')[0]) || ''} · #${n.f} · 原句没能保存下来，只留下了当时记的这件事`, style: { fontSize: '0.72em', opacity: '0.6' } }),
-        ]))));
-      }).catch(() => {});
-    }
     if (memo.length) {
       scroll.append(block('回忆录', memo.slice(-60).map((e) => el('div', {
         className: 'xfw-memo',
