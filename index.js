@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.7.1': '修好了生日选不上的问题；成就墙旁边多了「成就包 ▾」「稀有度 ▾」两个折叠筛选，点开再选，页面清爽多了',
   '1.7.0': '剧情成就开始判定啦：在 陪伴 → 成就 → 小设置 里填好副 API（地址、密钥、模型名，可以先点「测试连接」），聊天时就会读最近几楼正文来点亮剧情成就，累计的会在详情里留下每一次的原文～',
   '1.6.0': '「当前」页最上面多了「陪伴小结」：点进去有日报、月报、年报和成就墙。第一次打开会把以前的聊天记录翻一遍，补算能点亮的成就～',
   '1.5.4': '点 ⤢ 打开大屏时不再自动弹出键盘，想改的时候点一下文字就行',
@@ -6997,7 +6998,7 @@ async function openCompanion(opts = {}) {
 //  陪伴页（从「当前」的陪伴小结点进来）：报告 / 角色 / 成就
 // ==========================================================
 const Comp = (() => {
-  const ui = { view: 'report', rep: 'month', anchor: null, pick: null, roleSort: 'time', achFilter: 'all', achAll: false, pack: null };
+  const ui = { view: 'report', rep: 'month', anchor: null, pick: null, roleSort: 'time', achFilter: 'all', achAll: false, pack: null, rar: null, panel: null };
   const ACC = 'var(--SmartThemeQuoteColor, #c8885a)';
   const BD = 'var(--SmartThemeBorderColor, #666)';
   const ON_ACC = 'var(--wbm-on-accent, #fff)';
@@ -7396,15 +7397,25 @@ const Comp = (() => {
       ]),
     ]));
     const pack = ui.pack;
-    if (pack == null) body.append(segCtl([['all', '全部'], ['got', '已解锁'], ['locked', '未解锁']], ui.achFilter, (k) => { ui.achFilter = k; ui.achAll = false; rerender(); }, true));
-    let items = pack != null ? data.items.filter((it) => it.pack === pack) : data.items;
-    if (pack == null && ui.achFilter === 'got') items = items.filter((it) => u[it.id]);
-    if (pack == null && ui.achFilter === 'locked') items = items.filter((it) => !u[it.id]);
+    const rar = ui.rar;
+    body.append(segCtl([['all', '全部'], ['got', '已解锁'], ['locked', '未解锁']], ui.achFilter, (k) => { ui.achFilter = k; ui.achAll = false; rerender(true); }, true));
+    let items = data.items;
+    if (pack != null) items = items.filter((it) => it.pack === pack);
+    if (rar) items = items.filter((it) => it.rar === rar);
+    if (ui.achFilter === 'got') items = items.filter((it) => u[it.id]);
+    if (ui.achFilter === 'locked') items = items.filter((it) => !u[it.id]);
     items = achOrder(items, u, prog);
     const all = pack != null || ui.achAll;
     const shown = all ? items : items.slice(0, 9);
     const wall = el('div', { className: 'xfw-achwall', style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px 6px', padding: '4px 0 2px' } }, shown.map((it) => cell(it, u, '62px')));
-    const kids = [items.length ? wall : note(ui.achFilter === 'got' ? '还没有点亮的成就，多聊聊就会有啦～' : '全都点亮了！', { padding: '10px 0' })];
+    const kids = [];
+    if (pack != null || rar) {
+      kids.push(el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px', fontSize: '0.78em' } }, [
+        el('span', { textContent: `筛选：${[pack != null ? data.packs[pack] : '', rar ? RAR_NAME[rar] : ''].filter(Boolean).join(' · ')} · ${items.length} 个`, style: { flex: '1', opacity: '0.7', minWidth: '0' } }),
+        linkText('清除', () => { ui.pack = null; ui.rar = null; ui.panel = null; ui.achAll = false; rerender(true); }),
+      ]));
+    }
+    kids.push(items.length ? wall : note(ui.achFilter === 'got' ? '这里还没有点亮的成就，多聊聊就会有啦～' : ui.achFilter === 'locked' ? '这里全都点亮了！' : '没有符合的成就', { padding: '10px 0' }));
     if (pack == null && items.length > 9) {
       kids.push(el('div', {
         textContent: ui.achAll ? '收起 ›' : `展开全部 ${items.length} 个 ›`, className: 'xfw-more',
@@ -7412,29 +7423,42 @@ const Comp = (() => {
         style: { textAlign: 'center', fontSize: '0.85em', color: ACC, paddingTop: '6px', borderTop: `1px dashed ${BD}`, cursor: 'pointer' },
       }));
     }
-    const packGot = (p) => data.items.filter((it) => it.pack === p && u[it.id]).length;
-    const packAll = (p) => data.items.filter((it) => it.pack === p).length;
-    body.append(block(pack != null ? `${data.packs[pack]} · ${packGot(pack)}/${packAll(pack)}` : '成就墙', [box(kids)],
-      pack != null ? linkText('‹ 全部成就', () => { ui.pack = null; rerender(); }) : null, 'wall'));
-    // 成就包：只露名字和小图标，点开才知道里面有什么
-    const packChip = (p) => {
-      const lead = data.items.find((it) => it.pack === p && it.name === data.packs[p]) || data.items.filter((it) => it.pack === p).sort((x, y) => y.rar - x.rar)[0];
-      const n = packGot(p);
-      return el('span', {
-        className: 'xfw-packchip' + (p === pack ? ' on' : ''),
-        onclick: () => { ui.pack = p === pack ? null : p; rerender(); },
-        style: { display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78em', padding: '3px 9px 3px 3px', borderRadius: '999px', cursor: 'pointer',
-          border: `1px solid ${p === pack ? ACC : BD}`, ...(p === pack ? { background: ACC, color: ON_ACC } : {}) },
-      }, [lead ? badgeEl(lead, { got: n > 0, size: '20px' }) : null, data.packs[p], el('span', { textContent: `${n}/${packAll(p)}`, style: { opacity: '0.6', fontSize: '0.9em' } })]);
-    };
-    body.append(block('成就包', [box([el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, data.packs.map((_, p) => packChip(p)))])]));
+    // 成就墙标题旁边：「成就包 ▾」「稀有度 ▾」两个折叠筛选，点开才露出选项
+    const countIn = (f) => [data.items.filter((it) => f(it) && u[it.id]).length, data.items.filter(f).length];
+    const pill = (key, label, on) => el('span', {
+      className: 'xfw-filtertab' + (on ? ' on' : '') + (ui.panel === key ? ' open' : ''),
+      onclick: () => { ui.panel = ui.panel === key ? null : key; rerender(true); },
+      style: { display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.78em', padding: '2px 9px', borderRadius: '999px', cursor: 'pointer', whiteSpace: 'nowrap', maxWidth: '9.5em',
+        border: `1px solid ${on || ui.panel === key ? ACC : BD}`, ...(on ? { background: ACC, color: ON_ACC } : {}) },
+    }, [el('span', { textContent: label, style: { overflow: 'hidden', textOverflow: 'ellipsis' } }), el('span', { textContent: ui.panel === key ? '▴' : '▾', style: { fontSize: '0.85em', flexShrink: '0' } })]);
+    const opt = (label, n, on, pick, dot) => el('span', {
+      className: 'xfw-filteropt' + (on ? ' on' : ''),
+      onclick: () => { pick(); ui.panel = null; ui.achAll = false; rerender(true); },
+      style: { display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.76em', padding: '2px 8px', borderRadius: '999px', cursor: 'pointer', whiteSpace: 'nowrap',
+        border: `1px solid ${on ? ACC : BD}`, ...(on ? { background: ACC, color: ON_ACC } : {}) },
+    }, [dot ? el('span', { style: { width: '7px', height: '7px', borderRadius: '50%', background: dot, flexShrink: '0' } }) : null, label,
+      n ? el('span', { textContent: `${n[0]}/${n[1]}`, style: { opacity: '0.6', fontSize: '0.9em' } }) : null]);
+    let panel = null;
+    if (ui.panel === 'pack') {
+      panel = [opt('全部', null, pack == null, () => { ui.pack = null; }), ...data.packs.map((name, p) => opt(name, countIn((it) => it.pack === p), p === pack, () => { ui.pack = p; }))];
+    } else if (ui.panel === 'rar') {
+      panel = [opt('全部', null, !rar, () => { ui.rar = null; }), ...[1, 2, 3, 4].map((r) => opt(RAR_NAME[r], countIn((it) => it.rar === r), r === rar, () => { ui.rar = r; }, RAR_COLOR[r]))];
+    }
+    const heads = el('div', { style: { display: 'flex', gap: '6px', flexShrink: '1', minWidth: '0', justifyContent: 'flex-end' } }, [
+      pill('pack', pack != null ? data.packs[pack] : '成就包', pack != null),
+      pill('rar', rar ? RAR_NAME[rar] : '稀有度', !!rar),
+    ]);
+    body.append(block('成就墙', [
+      panel ? el('div', { className: 'xfw-filterpanel', style: { display: 'flex', gap: '5px', flexWrap: 'wrap', padding: '8px', borderRadius: '12px', border: `1px dashed ${BD}`, background: 'rgba(127, 127, 127, 0.06)' } }, panel) : null,
+      box(kids),
+    ].filter(Boolean), heads, 'wall'));
     body.append(achSettings(rerender));
   }
   function achSettings(rerender) {
     const cfg = Ach.cfg();
     const [bm, bd] = String(cfg.bday || '').split('-').map((x) => parseInt(x, 10));
     const sel = (n, v, unit) => {
-      const s = el('select', { className: 'text_pole', style: { margin: '0', width: 'auto', minWidth: '0', padding: '2px 6px' } });
+      const s = el('select', { className: 'text_pole', style: { margin: '0', width: '4.8em', minWidth: '4.8em', padding: '2px 4px' } });
       s.append(el('option', { value: '', textContent: '—' }));
       for (let i = 1; i <= n; i++) s.append(el('option', { value: String(i), textContent: `${i} ${unit}` }));
       s.value = v ? String(v) : '';
@@ -7442,11 +7466,23 @@ const Comp = (() => {
     };
     const sm = sel(12, bm, '月');
     const sd = sel(31, bd, '日');
+    const bNote = el('div', { style: { fontSize: '0.75em', opacity: '0.6', textAlign: 'right' } });
+    const paintB = () => {
+      const v = Ach.cfg().bday || '';
+      const [m, d] = v.split('-').map((x) => parseInt(x, 10));
+      bNote.textContent = sm.value && !sd.value ? '再选一下日期' : !sm.value && sd.value ? '再选一下月份' : v ? `已记下：${m} 月 ${d} 日` : '还没填';
+    };
+    paintB();
     const saveB = async () => {
-      const v = sm.value && sd.value ? `${pad2(sm.value)}-${pad2(sd.value)}` : '';
+      const m = sm.value;
+      const d = sd.value;
+      paintB();
+      if (!!m !== !!d) return; // 只选了一半：先不存，也不重画
+      const v = m && d ? `${pad2(m)}-${pad2(d)}` : '';
+      if (v === (Ach.cfg().bday || '')) return;
       Ach.saveCfg((a) => { a.bday = v; });
+      paintB();
       if (Ach.cfg().scanned) await Ach.evaluate();
-      rerender(true);
     };
     sm.onchange = saveB;
     sd.onchange = saveB;
@@ -7462,7 +7498,7 @@ const Comp = (() => {
         ]),
         el('span', { className: 'xfw-go', textContent: '设置 ›' }),
       ]),
-      row('我的生日（「生日快乐」要用）', el('div', { style: { display: 'flex', gap: '4px' } }, [sm, sd])),
+      row('我的生日（「生日快乐」要用）', el('div', { style: { display: 'flex', flexDirection: 'column', gap: '3px' } }, [el('div', { style: { display: 'flex', gap: '4px' } }, [sm, sd]), bNote])),
       el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时点亮成就，右下角弹提醒', style: { flex: '1' } }), pop]),
       row(`统计更新于 ${Stats.lastScan() ? fmtStamp(Stats.lastScan()) : '—'}`, btn('从头重新统计', async () => {
         if (!(await askConfirm('从头重新统计？', ['会把所有聊天记录重新翻一遍（聊天多的话要等一会儿）。', '已经点亮的成就不会丢。']))) return;
