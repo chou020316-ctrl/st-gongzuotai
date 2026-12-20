@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.1.1': '一次导入很多张卡也没问题了：列表上方有进度条（先检查、再一张张导），可以停下，导不进来的会写出是哪个文件、为什么～',
   '2.1.0': '角色卡页多了「抽卡」：稀有度看运气，R 随便一张、SR 吃灰的卡、SSR 吃灰最久或从没聊过的；十连保底一张 SR；卡池可以选全部 / 吃灰池，还能按标签筛～',
   '2.0.5': '角色卡的「标签 ▾」筛选面板也改成一组一行：平时只露出性向 / 规模 / 题材 / 元素，后面跟着这组选中的词，点哪组展开哪组～',
   '2.0.4': 'AI 有一批没分成时不再整轮停下，会接着分后面的，最后告诉你几张没分成、为什么（被内容审核拦下 / 被截断 / 漏掉）；回答被截断时，写完的那几张也能用上～',
@@ -2005,6 +2006,8 @@ const Cards = safeModule('角色卡', () => {
       style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
     });
     card.append(search);
+    const ib = importBar();
+    if (ib) card.append(ib);
     // 刚导入的卡：提醒一下可以让 AI 贴标签
     const fresh = lastImported.filter((av) => charIndex(av) >= 0 && !hasScheme(store, av));
     if (fresh.length) {
@@ -2314,9 +2317,10 @@ const Cards = safeModule('角色卡', () => {
     const c = chars()[charIndex(avatar)];
     return c ? cardSig(c.data && typeof c.data === 'object' ? { ...c, ...c.data } : c) : '';
   }
-  async function checkFiles(files) {
+  async function checkFiles(files, onStep) {
     const out = [];
     for (const f of files) {
+      onStep?.();
       const meta = await fileCard(f);
       const r = { file: f, meta, same: [], similar: [] };
       if (meta) {
@@ -2340,28 +2344,72 @@ const Cards = safeModule('角色卡', () => {
   }
 
   // 导入角色卡：先看看酒馆里有没有一样的；用的还是酒馆自己的导入，导完切到「按最近添加」，刚导入的那批排在最上面
+  // 导入进度：检查 → 导入 → 完成，显示在角色卡列表上方（关掉面板也会接着导）
+  let importState = null; // { stage: 'check' | 'import' | 'done', total, done, ok, fails: [{ name, why }], stop }
+  let importCard = null;
+  function importBar() {
+    const s = importState;
+    if (!s) return null;
+    const label = s.stage === 'check' ? `正在检查 ${s.done} / ${s.total} 个文件…`
+      : s.stage === 'import' ? `正在导入 ${s.done} / ${s.total}（成功 ${s.ok}）…`
+        : `导入完成：成功 ${s.ok} 张${s.fails.length ? `，${s.fails.length} 个没导进来` : ''}`;
+    const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+    return el('div', {
+      className: 'pm-importbar',
+      style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px 10px', borderRadius: '10px', flexShrink: '0', fontSize: '0.85em',
+        border: `1px dashed ${s.stage === 'done' && s.fails.length ? '#d6282f' : 'var(--SmartThemeQuoteColor, #c8885a)'}` },
+    }, [
+      el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+        el('span', { textContent: label, style: { flex: '1', minWidth: '0' } }),
+        s.stage === 'import' ? chip(s.stop ? '停下中…' : '停下', false, () => { s.stop = true; paintImportBar(); }) : null,
+        s.stage === 'done' ? chip('×', false, () => { importState = null; paintImportBar(); }, { padding: '2px 8px' }) : null,
+      ].filter(Boolean)),
+      s.stage !== 'done' ? el('div', { style: { height: '6px', borderRadius: '999px', border: '1px solid var(--SmartThemeBorderColor, #666)', overflow: 'hidden' } }, [
+        el('div', { style: { width: pct + '%', height: '100%', background: 'var(--SmartThemeQuoteColor, #c8885a)', transition: 'width .3s' } }),
+      ]) : null,
+      ...(s.stage === 'done' ? s.fails.slice(0, 6).map((f) => el('div', { textContent: `· ${f.name}：${f.why}`, style: { opacity: '0.8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } })) : []),
+      s.stage === 'done' && s.fails.length > 6 ? muted(`……还有 ${s.fails.length - 6} 个`) : null,
+    ].filter(Boolean));
+  }
+  function paintImportBar() {
+    const card = importCard;
+    if (!card || !card.isConnected) return;
+    const old = card.querySelector('.pm-importbar');
+    const nb = importBar();
+    if (old && nb) old.replaceWith(nb);
+    else if (old) old.remove();
+    else if (nb && Hub.active === 'cards' && card.querySelector('.pm-filter')) showHome(card); // 在列表页但还没有这一条：重画一下
+  }
+  // 导入角色卡：先选文件、看看酒馆里有没有一样的，再一个个交给酒馆的导入接口（一次选几百个也行，有进度、有失败原因）
   function importCards(card) {
-    const input = doc.getElementById('character_import_file');
-    if (!input) return toast('warning', '找不到酒馆的角色卡导入入口，请在酒馆的角色卡页导入');
-    let canHand = true;
-    try {
-      new DataTransfer(); // eslint-disable-line no-new
-    } catch (e) {
-      canHand = false;
-    }
-    if (!canHand) return runImport(card, null); // 太旧的浏览器：直接用酒馆的选文件，不查重
+    if (importState && importState.stage !== 'done') return toast('info', '上一批还没导完，等它导完再选');
+    const st = doc.getElementById('character_import_file');
     const pick = doc.createElement('input');
     pick.type = 'file';
     pick.multiple = true;
-    pick.accept = input.accept || '.png,.json,.charx,.byaf,.yaml,.yml';
+    pick.accept = st?.accept || '.png,.json,.charx,.byaf,.yaml,.yml';
     pick.style.display = 'none';
     pick.addEventListener('change', async () => {
       const files = [...(pick.files || [])];
       pick.remove();
       if (!files.length) return;
-      const checked = await checkFiles(files);
-      if (checked.some((r) => r.same.length || r.similar.length || r.twin)) showImportCheck(card, checked);
-      else runImport(card, files);
+      importCard = card;
+      importState = { stage: 'check', total: files.length, done: 0, ok: 0, fails: [] };
+      if (card.isConnected && Hub.active === 'cards') showHome(card);
+      let checked;
+      try {
+        checked = await checkFiles(files, () => {
+          importState.done++;
+          if (importState.done % 5 === 0 || importState.done === files.length) paintImportBar();
+        });
+      } catch (e) {
+        checked = files.map((f) => ({ file: f, meta: null, same: [], similar: [] })); // 检查出错就不查了，照常导
+      }
+      importState = null;
+      if (checked.some((r) => r.same.length || r.similar.length || r.twin)) {
+        if (card.isConnected) showImportCheck(card, checked);
+        else runImport(card, checked.filter((r) => !(r.same.length || r.twin)).map((r) => r.file));
+      } else runImport(card, files);
     }, { once: true });
     doc.body.append(pick);
     pick.click();
@@ -2408,73 +2456,61 @@ const Cards = safeModule('角色卡', () => {
     paintGo();
     card.append(go);
   }
-  function runImport(card, files) {
-    const input = doc.getElementById('character_import_file');
-    if (!input) return toast('warning', '找不到酒馆的角色卡导入入口，请在酒馆的角色卡页导入');
+  async function runImport(card, files) {
+    importCard = card;
     const before = new Set(chars().map((c) => c && c.avatar));
-    const watch = (total) => {
-      toast('info', `正在导入 ${total} 个文件…`);
-      let last = -1;
-      let still = 0;
-      let ticks = 0;
-      const timer = setInterval(() => {
-        ticks++;
-        const added = chars().filter((c) => c && c.avatar && !before.has(c.avatar));
-        still = added.length === last ? still + 1 : 0;
-        last = added.length;
-        const done = (added.length >= total && still >= 2) || (added.length > 0 && still >= 8) || (!added.length && ticks >= 40) || ticks >= 240;
-        if (!done) return;
-        clearInterval(timer);
-        if (!added.length) return toast('warning', '没有导入新卡（文件不对，或者被酒馆拦下了）');
-        lastImported = added.map((c) => c.avatar);
-        ui.sort = 'added';
-        lsSet(SORT_KEY, 'added');
-        ui.sel.clear();
-        ui.query = '';
-        ui.scroll = 0;
-        toast('success', `导入了 ${added.length} 张卡，已按最近添加排好`);
-        if (card.isConnected && Hub.active === 'cards') showHome(card);
-      }, 500);
-    };
-    if (files) {
-      // 把选好的文件交给酒馆自己的导入；交不过去的话（个别浏览器不让改文件框），直接走酒馆的导入接口
-      let handed = false;
-      try {
-        const dt = new DataTransfer();
-        for (const f of files) dt.items.add(f);
-        input.files = dt.files;
-        handed = input.files && input.files.length === files.length;
-      } catch (e) {
-        handed = false;
-      }
-      watch(files.length);
-      if (handed) input.dispatchEvent(new Event('change', { bubbles: true }));
-      else importByApi(files);
-      if (card.isConnected) showHome(card);
-      return;
-    }
-    input.addEventListener('change', () => {
-      const total = input.files ? input.files.length : 0;
-      if (total) watch(total);
-    }, { once: true });
-    input.click();
-  }
-
-  async function importByApi(files) {
+    importState = { stage: 'import', total: files.length, done: 0, ok: 0, fails: [], stop: false };
+    if (card.isConnected && Hub.active === 'cards') showHome(card);
     for (const f of files) {
+      if (importState.stop) break;
       try {
         const form = new FormData();
         form.append('avatar', f);
         form.append('file_type', (f.name.split('.').pop() || 'png').toLowerCase());
-        const res = await P.fetch(stUrl('api/characters/import'), { method: 'POST', headers: reqHeaders({ omitContentType: true }), body: form, cache: 'no-cache' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const ctrl = new AbortController();
+        const tm = setTimeout(() => ctrl.abort(), 90000);
+        let res;
+        try {
+          res = await P.fetch(stUrl('api/characters/import'), { method: 'POST', headers: reqHeaders({ omitContentType: true }), body: form, cache: 'no-cache', signal: ctrl.signal });
+        } finally {
+          clearTimeout(tm);
+        }
+        const text = await res.text();
+        let j = null;
+        try {
+          j = JSON.parse(text);
+        } catch (e) { /* 不是 JSON */ }
+        if (!res.ok) throw new Error(`酒馆返回 ${res.status}`);
+        if (!j || j.error || !j.file_name) throw new Error('酒馆说导不进来（格式不对或者文件坏了）');
+        importState.ok++;
       } catch (e) {
-        toast('error', `「${f.name}」导入失败：${errText(e)}`);
+        importState.fails.push({ name: f.name, why: e?.name === 'AbortError' ? '超时了' : errText(e) });
       }
+      importState.done++;
+      paintImportBar();
     }
+    // 全部导完再让酒馆刷新一次角色列表（一张张刷太慢）
     try {
-      await ctx().getCharacters?.();
+      const s = await stModule('script.js');
+      if (typeof s?.getCharacters === 'function') await s.getCharacters();
+      else await ctx().getCharacters?.();
     } catch (e) { /* 刷新失败就等酒馆自己刷 */ }
+    const added = chars().filter((c) => c && c.avatar && !before.has(c.avatar));
+    const fails = importState.fails.length;
+    const stopped = importState.stop && importState.done < importState.total;
+    importState.stage = 'done';
+    importState.ok = added.length || importState.ok;
+    if (added.length) {
+      lastImported = added.map((c) => c.avatar);
+      ui.sort = 'added';
+      lsSet(SORT_KEY, 'added');
+      ui.sel.clear();
+      ui.query = '';
+      ui.scroll = 0;
+    }
+    toast(fails || stopped ? 'warning' : 'success', `导入了 ${added.length} 张卡${fails ? `，${fails} 个没导进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没导（停下了）` : ''}`);
+    if (!fails && !stopped) importState = null; // 全部成功就不留这一条了，上面会出现「让 AI 贴标签」
+    if (card.isConnected && Hub.active === 'cards' && (card.querySelector('.pm-filter') || card.querySelector('.pm-importbar'))) showHome(card);
   }
 
   // ==========================================================
