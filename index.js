@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.7.2': '解锁成就的提醒挪到了顶栏下面靠右，不会再挡住正在滑动的手指啦',
   '1.7.1': '修好了生日选不上的问题；成就墙旁边多了「成就包 ▾」「稀有度 ▾」两个折叠筛选，点开再选，页面清爽多了',
   '1.7.0': '剧情成就开始判定啦：在 陪伴 → 成就 → 小设置 里填好副 API（地址、密钥、模型名，可以先点「测试连接」），聊天时就会读最近几楼正文来点亮剧情成就，累计的会在详情里留下每一次的原文～',
   '1.6.0': '「当前」页最上面多了「陪伴小结」：点进去有日报、月报、年报和成就墙。第一次打开会把以前的聊天记录翻一遍，补算能点亮的成就～',
@@ -6311,7 +6312,14 @@ const Ach = (() => {
     if (!quiet && fresh.length && cfg().pop !== false) popup(fresh);
     return fresh;
   }
-  // ---------- 右下角的「解锁成就」 ----------
+  // ---------- 「解锁成就」：放在顶栏下面靠右，免得挡住正在滑动的手指 ----------
+  function popTop() {
+    for (const id of ['top-settings-holder', 'top-bar']) {
+      const r = doc.getElementById(id)?.getBoundingClientRect?.();
+      if (r && r.height > 0 && r.bottom > 0 && r.bottom < 200) return `${Math.round(r.bottom + 8)}px`;
+    }
+    return 'calc(var(--topBarBlockSize, 50px) + env(safe-area-inset-top, 0px) + 8px)';
+  }
   const queue = [];
   let showing = false;
   function popup(ids) {
@@ -6346,7 +6354,7 @@ const Ach = (() => {
         openCompanion({ view: 'ach', ach: id }).catch((e) => console.warn(e));
       },
       style: {
-        position: 'fixed', right: '10px', bottom: 'calc(86px + env(safe-area-inset-bottom, 0px))', zIndex: '100001',
+        position: 'fixed', right: '10px', top: popTop(), zIndex: '100001',
         display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 14px 8px 9px', maxWidth: 'min(320px, calc(100vw - 20px))',
         borderRadius: '16px', background: 'var(--SmartThemeBlurTintColor, rgba(30, 30, 30, 0.96))', color: 'var(--SmartThemeBodyColor, #eee)',
         border: `1.5px solid ${RAR_COLOR[it.rar]}`, boxShadow: `0 8px 24px rgba(0, 0, 0, 0.28), 0 0 14px ${RAR_COLOR[it.rar]}66`,
@@ -7499,7 +7507,7 @@ const Comp = (() => {
         el('span', { className: 'xfw-go', textContent: '设置 ›' }),
       ]),
       row('我的生日（「生日快乐」要用）', el('div', { style: { display: 'flex', flexDirection: 'column', gap: '3px' } }, [el('div', { style: { display: 'flex', gap: '4px' } }, [sm, sd]), bNote])),
-      el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时点亮成就，右下角弹提醒', style: { flex: '1' } }), pop]),
+      el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时点亮成就，右上角弹提醒', style: { flex: '1' } }), pop]),
       row(`统计更新于 ${Stats.lastScan() ? fmtStamp(Stats.lastScan()) : '—'}`, btn('从头重新统计', async () => {
         if (!(await askConfirm('从头重新统计？', ['会把所有聊天记录重新翻一遍（聊天多的话要等一会儿）。', '已经点亮的成就不会丢。']))) return;
         kickScan('reset');
