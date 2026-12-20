@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.0.1': 'AI 分类会读世界书了：卡的设定很短、开场白只是占位时，摘一段它自带的世界书给 AI 看（也可以选每张都读 / 不读）；每张建议多了 🔄，可以单独重分～',
   '2.0.0': 'AI 分类可以选「每次带几张卡」：4 / 10 / 20 / 50 / 全部一次，按次收费的接口一次多带更省～',
   '1.9.9': 'AI 建议能改了：点建议的词就去掉（带删除线），点「✏️ 改标签」按组加别的词，再点「应用」；AI 分类页顶上也能一键撕掉以前的旧标签～',
   '1.9.8': '「🎴 角色卡」里提醒你删的那条，旁边多了「都留着」，也能展开一本本选「留着 / 删掉」；留着的以后就不再提醒～',
@@ -2966,11 +2967,45 @@ const Cards = safeModule('角色卡', () => {
   const BATCH_OPTS = [4, 10, 20, 50, 0]; // 0 = 全部一次
   const batchOf = (store) => (BATCH_OPTS.includes(store.ai.batch) ? store.ai.batch : 4);
   const CLIPS = [
-    [4, { notes: 500, desc: 1500, pers: 300, scen: 400, first: 700 }],
-    [10, { notes: 400, desc: 1000, pers: 200, scen: 300, first: 500 }],
-    [20, { notes: 300, desc: 700, pers: 150, scen: 200, first: 350 }],
-    [Infinity, { notes: 250, desc: 450, pers: 100, scen: 150, first: 250 }],
+    [4, { notes: 500, desc: 1500, pers: 300, scen: 400, first: 700, book: 1500 }],
+    [10, { notes: 400, desc: 1000, pers: 200, scen: 300, first: 500, book: 1000 }],
+    [20, { notes: 300, desc: 700, pers: 150, scen: 200, first: 350, book: 600 }],
+    [Infinity, { notes: 250, desc: 450, pers: 100, scen: 150, first: 250, book: 400 }],
   ];
+  // 世界书：off = 不读，thin = 卡本身内容太少（只有占位开场白之类）时读，all = 每张都读
+  const BOOK_OPTS = [['off', '不读'], ['thin', '内容少时读'], ['all', '每张都读']];
+  const bookMode = (store) => (BOOK_OPTS.some(([k]) => k === store.ai.book) ? store.ai.book : 'thin');
+  async function bookEntries(name) {
+    if (hasTH('getWorldbook')) {
+      return ((await TH.getWorldbook(name)) || []).map((e) => ({ title: e.name, content: e.content, on: e.enabled !== false, constant: e.strategy?.type === 'constant' }));
+    }
+    if (hasTH('getLorebookEntries')) {
+      return ((await TH.getLorebookEntries(name)) || []).map((e) => ({ title: e.comment, content: e.content, on: e.enabled !== false, constant: e.type === 'constant' }));
+    }
+    const r = await P.fetch(stUrl('api/worldinfo/get'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ name }) });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return Object.values(j.entries || {}).map((e) => ({ title: e.comment, content: e.content, on: !e.disable, constant: !!e.constant }));
+  }
+  // 摘一段世界书：常驻的条目先放，每条摘一点，放不下的只列标题
+  function bookExcerpt(entries, budget) {
+    const list = entries.filter((e) => e.on && String(e.content || '').trim()).sort((a, b) => Number(!!b.constant) - Number(!!a.constant));
+    const lines = [];
+    const rest = [];
+    let used = 0;
+    const each = Math.max(120, Math.floor(budget / 4));
+    for (const e of list) {
+      const t = String(e.title || '').trim();
+      const c = String(e.content).replace(/\s+/g, ' ').trim();
+      if (used < budget) {
+        const take = Math.min(c.length, each, budget - used);
+        lines.push(`【${t || '条目'}】${c.slice(0, take)}${c.length > take ? '……' : ''}`);
+        used += take;
+      } else if (t) rest.push(t);
+    }
+    if (rest.length) lines.push(`其他条目：${rest.slice(0, 30).join('、')}`);
+    return lines.join('\n');
+  }
   const clipsFor = (n) => CLIPS.find(([max]) => n <= max)[1];
   const HINTS = {
     BG: '男女向', BL: '男男向', 限左: '卡里的角色只当左位（攻）', 限右: '卡里的角色只当右位（受）', 全性向: '不限 user 的性别和性向',
@@ -2982,7 +3017,7 @@ const Cards = safeModule('角色卡', () => {
 2. 每一组都可以选好几个，也可以一个都不选。
 3. 题材分大类和小类：看得出小类就只写小类（系统会自动带上大类）；只能看出大类就只写大类。
 4. 元素只写从设定、关系、开场白里明显看得出来的，最多 5 个。
-5. 「作者写的标签」只是参考，一切以卡的内容为准。
+5. 「作者写的标签」只是参考，一切以卡的内容为准；有的卡会附上「世界书摘录」（这张卡自带的世界书），一样可以拿来判断题材和设定。
 6. 卡里有很明显、但标签表里没有的元素或题材，可以写进 new（每张最多 2 个，用常见说法，2～5 个字），并写明放进哪一组；不要硬造。
 7. 只输出 JSON，不要别的话，格式：
 {"cards":[{"i":1,"tags":["BG","宫斗","火葬场"],"new":[{"g":"元素","n":"替身文"}],"why":"一句话理由"}]}`;
@@ -2998,7 +3033,7 @@ const Cards = safeModule('角色卡', () => {
       return `${head}：${g.items.map(word).join('、')}`;
     }).join('\n');
   }
-  async function cardText(av, L = CLIPS[0][1]) {
+  async function cardText(av, L = CLIPS[0][1], mode = 'thin') {
     try {
       await ctx().unshallowCharacter?.(charIndex(av));
     } catch (e) { /* 读不全就用现有的 */ }
@@ -3007,6 +3042,20 @@ const Cards = safeModule('角色卡', () => {
     const d = { ...c, ...(c.data && typeof c.data === 'object' ? c.data : {}) };
     const own = (Array.isArray(d.tags) ? d.tags : []).map(String).filter(Boolean).slice(0, 15);
     const notes = d.creator_notes || c.creatorcomment;
+    // 卡本身内容太少（设定很短、开场白只是占位）时，去读它自带的世界书
+    let book = '';
+    const core = [d.description, d.scenario, d.personality].map((x) => String(x || '')).join('').replace(/\{\{[^}]+\}\}/g, '').replace(/\s+/g, '').length;
+    const firstLen = String(d.first_mes || '').replace(/\s+/g, '').length;
+    if (mode === 'all' || (mode === 'thin' && (core < 300 || firstLen < 50))) {
+      try {
+        const name = d.extensions?.world || c.data?.extensions?.world;
+        let entries = name ? await bookEntries(name) : [];
+        if (!entries.length && Array.isArray(d.character_book?.entries)) {
+          entries = d.character_book.entries.map((e) => ({ title: e.comment || e.name, content: e.content, on: e.enabled !== false, constant: !!e.constant }));
+        }
+        book = bookExcerpt(entries, L.book);
+      } catch (e) { /* 读不到世界书就只看卡 */ }
+    }
     return [
       `名字：${c.name}`,
       own.length ? `作者写的标签（参考）：${own.join('、')}` : '',
@@ -3015,6 +3064,7 @@ const Cards = safeModule('角色卡', () => {
       d.personality ? `性格：${clip(d.personality, L.pers)}` : '',
       d.scenario ? `场景：${clip(d.scenario, L.scen)}` : '',
       d.first_mes ? `开场白：${clip(d.first_mes, L.first)}` : '',
+      book ? `世界书摘录：\n${book}` : '',
     ].filter(Boolean).join('\n');
   }
   function parseAi(text) {
@@ -3062,7 +3112,7 @@ const Cards = safeModule('角色卡', () => {
       for (let i = 0; i < avs.length && !aiRun.stop; i += size) {
         const part = avs.slice(i, i + size);
         const texts = [];
-        for (const av of part) texts.push(await cardText(av, L));
+        for (const av of part) texts.push(await cardText(av, L, bookMode(store)));
         const user = `【标签表】\n${schemeTable(store.scheme)}\n\n【角色卡】` + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
         const { text } = await Judge.chat([{ role: 'system', content: AI_SYS }, { role: 'user', content: user }], undefined, part.length > 10 ? 420000 : 180000);
         for (const r of parseAi(text)) {
@@ -3165,7 +3215,12 @@ const Cards = safeModule('角色卡', () => {
         el('span', { textContent: '每次带：', style: { fontSize: '0.85em', opacity: '0.75' } }),
         ...BATCH_OPTS.map((n) => chip(n ? `${n} 张` : '全部', batchOf(store) === n, () => { store.ai.batch = n; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' })),
       ]));
-      box.append(muted(batchOf(store) === 4 ? '一次带得少，AI 看得最细；按次收费的接口可以一次多带几张，更省。' : '一次带得多更省次数，每张卡会摘得短一点；卡特别多时可能超出模型一次能读的长度，没分到的卡重新点开始就会补上。', { marginTop: '-6px' }));
+      box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+        el('span', { textContent: '世界书：', style: { fontSize: '0.85em', opacity: '0.75' } }),
+        ...BOOK_OPTS.map(([k, label]) => chip(label, bookMode(store) === k, () => { store.ai.book = k; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' })),
+      ]));
+      box.append(muted((batchOf(store) === 4 ? '一次带得少，AI 看得最细；按次收费的接口可以一次多带几张，更省。' : '一次带得多更省次数，每张卡会摘得短一点；卡特别多时可能超出模型一次能读的长度，没分到的卡重新点开始就会补上。')
+        + (bookMode(store) === 'thin' ? ' 卡的设定很短、开场白只是占位时，会顺便摘一段它自带的世界书给 AI 看。' : bookMode(store) === 'all' ? ' 每张卡都附上一段它自带的世界书，更准但更长。' : ''), { marginTop: '-6px' }));
       box.append(btn(todo.length ? `✨ 开始分类（${todo.length} 张 · ${batches} 次请求）` : '这些卡都已经有建议了', () => {
         if (!ok) return toast('warning', '先设置副 API');
         if (!todo.length) return;
@@ -3237,6 +3292,12 @@ const Cards = safeModule('角色卡', () => {
             el('b', { textContent: c?.name || av, onclick: () => showProfile(card, av, again), style: { cursor: 'pointer' } }),
             sg.why ? muted(sg.why) : null,
           ]),
+          chip('🔄', false, () => {
+            if (aiRun.on) return toast('info', '等这一轮分完再重分');
+            delete sug[av];
+            saveStore(store);
+            runAi(store, [av]);
+          }, { padding: '3px 8px' }),
           chip('跳过', false, () => { delete sug[av]; saveStore(store); again(); }),
           chip('应用', true, async () => {
             await applySug(store, av, mode);
