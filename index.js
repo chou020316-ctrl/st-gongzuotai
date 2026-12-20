@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.0.2': 'AI 现在按 性向 → 规模 → 题材 → 元素 一组组判断，建议也按这个顺序排；哪一组拿不准就空着，下面用「❓」写出原因～',
   '2.0.1': 'AI 分类会读世界书了：卡的设定很短、开场白只是占位时，摘一段它自带的世界书给 AI 看（也可以选每张都读 / 不读）；每张建议多了 🔄，可以单独重分～',
   '2.0.0': 'AI 分类可以选「每次带几张卡」：4 / 10 / 20 / 50 / 全部一次，按次收费的接口一次多带更省～',
   '1.9.9': 'AI 建议能改了：点建议的词就去掉（带删除线），点「✏️ 改标签」按组加别的词，再点「应用」；AI 分类页顶上也能一键撕掉以前的旧标签～',
@@ -3011,16 +3012,25 @@ const Cards = safeModule('角色卡', () => {
     BG: '男女向', BL: '男男向', 限左: '卡里的角色只当左位（攻）', 限右: '卡里的角色只当右位（受）', 全性向: '不限 user 的性别和性向',
     多人卡: '卡里有好几个主要角色', 大世界: '以世界观为主、角色很多的开放世界',
   };
-  const AI_SYS = `你是角色卡分类助手，帮用户给 SillyTavern 的角色卡贴标签。
+  // 系统提示：按标签表的分组顺序一组一组判断（默认 性向 → 规模 → 题材 → 元素），拿不准的那组空着、写一句原因
+  function aiSys(sc) {
+    const names = sc.groups.map((g) => g.name);
+    const order = names.join(' → ');
+    // 例子：第一组拿不准（空着、写原因），倒数第二组有题材，最后一组有元素
+    const example = '{' + names.map((n, i) => `"${n}":${i === names.length - 1 && i > 0 ? '["火葬场"]' : i === names.length - 2 && i > 0 ? '["宫斗"]' : '[]'}`).join(',') + '}';
+    const unsureEx = names[0] ? `{"${names[0]}":"卡里没写 user 的性别"}` : '{}';
+    return `你是角色卡分类助手，帮用户给 SillyTavern 的角色卡贴标签。
 规则：
-1. 只能从【标签表】里挑词，一字不差地照抄；拿不准的宁可不贴。
-2. 每一组都可以选好几个，也可以一个都不选。
-3. 题材分大类和小类：看得出小类就只写小类（系统会自动带上大类）；只能看出大类就只写大类。
-4. 元素只写从设定、关系、开场白里明显看得出来的，最多 5 个。
-5. 「作者写的标签」只是参考，一切以卡的内容为准；有的卡会附上「世界书摘录」（这张卡自带的世界书），一样可以拿来判断题材和设定。
-6. 卡里有很明显、但标签表里没有的元素或题材，可以写进 new（每张最多 2 个，用常见说法，2～5 个字），并写明放进哪一组；不要硬造。
-7. 只输出 JSON，不要别的话，格式：
-{"cards":[{"i":1,"tags":["BG","宫斗","火葬场"],"new":[{"g":"元素","n":"替身文"}],"why":"一句话理由"}]}`;
+1. 每张卡都按【标签表】的分组顺序，一组一组判断：${order}。
+2. 只能从【标签表】里挑词，一字不差地照抄；每一组都可以选好几个，也可以一个都不选。
+3. 某一组拿不准时，那一组留空，并在 unsure 里写一句原因（10～30 字，说清楚缺了什么信息、或者两种都有可能）；看得准的组不用写。只有「看不出来」才算拿不准：比如规模组都不沾就是单人卡，不算拿不准。
+4. 题材分大类和小类：看得出小类就只写小类（系统会自动带上大类）；只能看出大类就只写大类。
+5. 元素只写从设定、关系、开场白里明显看得出来的，最多 5 个。
+6. 「作者写的标签」只是参考，一切以卡的内容为准；有的卡会附上「世界书摘录」（这张卡自带的世界书），一样可以拿来判断。
+7. 卡里有很明显、但标签表里没有的元素或题材，可以写进 new（每张最多 2 个，用常见说法，2～5 个字），并写明放进哪一组；不要硬造。
+8. 只输出 JSON，不要别的话，tags 按上面的分组顺序写，格式：
+{"cards":[{"i":1,"tags":${example},"unsure":${unsureEx},"new":[{"g":"元素","n":"替身文"}],"why":"一句话说这张卡是什么样的"}]}`;
+  }
   const clip = (t, n) => {
     const v = String(t || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
     return v.length > n ? v.slice(0, n) + '……' : v;
@@ -3086,16 +3096,27 @@ const Cards = safeModule('角色卡', () => {
         if (!tags.includes(e.it.n)) tags.push(e.it.n);
       } else if (n.length <= 12 && !neu.some((x) => sameName(x.n, n))) neu.push({ g: (g || elem)?.id, n });
     };
-    for (const x of [].concat(r.tags || [])) {
+    // 按组写的：{ 性向: [...], 规模: [...], ... }；老格式是一整个数组
+    const raw = r.tags && typeof r.tags === 'object' && !Array.isArray(r.tags) ? Object.values(r.tags).flat() : [].concat(r.tags || []);
+    for (const x of raw) {
       const n = String(x || '').split(/[›>]/).pop().trim();
       if (n) take(n, null);
+    }
+    const unsure = [];
+    if (r.unsure && typeof r.unsure === 'object') {
+      const pairs = Array.isArray(r.unsure) ? r.unsure.map((u) => [u?.g || u?.group, u?.why || u?.reason]) : Object.entries(r.unsure);
+      for (const [gname, why] of pairs) {
+        const g = sc.groups.find((gg) => sameName(gg.name, gname || ''));
+        const w = String(why || '').trim().slice(0, 60);
+        if (w) unsure.push({ g: g ? g.id : null, gn: g ? g.name : String(gname || ''), why: w });
+      }
     }
     for (const x of [].concat(r.new || [])) {
       const n = String(typeof x === 'string' ? x : x?.n || x?.name || '').trim();
       const g = x && typeof x === 'object' ? sc.groups.find((gg) => sameName(gg.name, x.g || x.group || '')) : null;
       if (n) take(n, g);
     }
-    return { t: Date.now(), tags, neu: neu.slice(0, 3), why: String(r.why || '').slice(0, 80), off: [] };
+    return { t: Date.now(), tags, neu: neu.slice(0, 3), unsure, why: String(r.why || '').slice(0, 80), off: [] };
   }
   const aiRun = { on: false, stop: false, done: 0, total: 0, err: '' };
   let aiPaint = null; // 「AI 分类」页开着时用来刷新
@@ -3114,7 +3135,7 @@ const Cards = safeModule('角色卡', () => {
         const texts = [];
         for (const av of part) texts.push(await cardText(av, L, bookMode(store)));
         const user = `【标签表】\n${schemeTable(store.scheme)}\n\n【角色卡】` + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
-        const { text } = await Judge.chat([{ role: 'system', content: AI_SYS }, { role: 'user', content: user }], undefined, part.length > 10 ? 420000 : 180000);
+        const { text } = await Judge.chat([{ role: 'system', content: aiSys(store.scheme) }, { role: 'user', content: user }], undefined, part.length > 10 ? 420000 : 180000);
         for (const r of parseAi(text)) {
           const av = part[(Number(r.i) || 0) - 1];
           if (av) store.ai.sug[av] = normSug(store, r);
@@ -3130,7 +3151,13 @@ const Cards = safeModule('角色卡', () => {
     aiPaint?.();
   }
   // 建议里的词现在对应方案里的哪个（新词被点头加进方案以后也算）
-  const sugWords = (store, sg) => [...sg.tags, ...sg.neu.map((x) => x.n)].map((n) => findEntry(store.scheme, n)).filter(Boolean);
+  const sugWords = (store, sg) => {
+    const all = schemeEntries(store.scheme);
+    const pos = (e) => all.findIndex((x) => x.it === e.it);
+    const seen = new Set();
+    return [...sg.tags, ...sg.neu.map((x) => x.n)].map((n) => findEntry(store.scheme, n)).filter((e) => e && !seen.has(e.it) && seen.add(e.it))
+      .sort((a, b) => pos(a) - pos(b)); // 按方案的顺序：性向 → 规模 → 题材 → 元素
+  };
   async function applySug(store, av, mode) {
     const sg = store.ai.sug[av];
     if (!sg) return;
@@ -3327,6 +3354,13 @@ const Cards = safeModule('角色卡', () => {
             again();
           }, { fontSize: '0.85em', padding: '3px 10px', borderStyle: 'dashed' }),
         ].filter(Boolean)),
+        ...(sg.unsure || []).map((u) => {
+          const g = sc.groups.find((gg) => gg.id === u.g);
+          return el('div', { className: 'pm-aiunsure', style: { display: 'flex', gap: '6px', alignItems: 'baseline', fontSize: '0.8em' } }, [
+            el('span', { textContent: `❓ ${g?.name || u.gn || '?'}`, style: { flexShrink: '0', fontWeight: 'bold', color: g?.color || 'inherit' } }),
+            el('span', { textContent: u.why, style: { opacity: '0.75' } }),
+          ]);
+        }),
         sugOpen.has(av) ? el('div', { style: { padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [sugPicker(store, sg, again)]) : null,
       ]));
     }
