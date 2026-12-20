@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.7.0': '剧情成就开始判定啦：在 陪伴 → 成就 → 小设置 里填好副 API（地址、密钥、模型名，可以先点「测试连接」），聊天时就会读最近几楼正文来点亮剧情成就，累计的会在详情里留下每一次的原文～',
   '1.6.0': '「当前」页最上面多了「陪伴小结」：点进去有日报、月报、年报和成就墙。第一次打开会把以前的聊天记录翻一遍，补算能点亮的成就～',
   '1.5.4': '点 ⤢ 打开大屏时不再自动弹出键盘，想改的时候点一下文字就行',
   '1.5.3': '面板拉高了，基本占满屏幕；「当前」页把正在用的美化挪到最近聊过上面；世界书条目和预设一样：点勾才开关，点条目进详情；详情里的内容可以点 ⤢ 大屏看和改',
@@ -5952,7 +5953,7 @@ const Stats = (() => {
     if (!agg) agg = lastAgg = build();
     return agg;
   }
-  return { ready, scan, autoScan, reset, live, get, peek: () => agg || lastAgg, on, touch: notify, state: () => st, lastScan: () => meta.last };
+  return { ready, scan, autoScan, reset, live, get, peek: () => agg || lastAgg, rec: (k) => mem?.get(k) || null, on, touch: notify, state: () => st, lastScan: () => meta.last };
 })();
 
 // 那一刻正在和谁聊
@@ -6200,6 +6201,8 @@ const Ach = (() => {
   let prog = {};
   let progFor = null;
   let progBday = null;
+  let aiVer = 0;
+  let progAi = -1;
   function load() {
     if (data) return Promise.resolve(data);
     if (!loading) {
@@ -6236,27 +6239,60 @@ const Ach = (() => {
     c.saveSettingsDebounced?.();
   }
   const unlocked = () => cfg().u || {};
-  // 每个数据成就现在的进度（聊天记录有变化才重算）
+  // 每个成就现在的进度：数据类从聊天记录算，剧情类从副 API 记下的原文算（有变化才重算）
   function progress() {
     const A = Stats.get();
     const bday = cfg().bday || '';
-    if (A && (progFor !== A || progBday !== bday)) {
-      prog = evalData(A, bday);
+    if (progFor !== A || progBday !== bday || progAi !== aiVer) {
+      prog = { ...(A ? evalData(A, bday) : {}), ...(data ? evalAI(data, cfg(), Stats.rec) : {}) };
       progFor = A;
       progBday = bday;
+      progAi = aiVer;
     }
     return prog;
   }
-  async function evaluate({ quiet = false } = {}) {
+  const ev = () => cfg().ev || {};
+  // 记一笔剧情证据；同一件事（同一句原文、同一楼同一个人、隔一两楼又说到同一个人）只记一次
+  function addEvidence(id, e) {
+    const list = ev()[id] || [];
+    const nq = normQ(e.q);
+    const nk = normKey(e.key);
+    const dup = list.some((x) => x.k === e.k && (normQ(x.q) === nq || (x.f === e.f && normKey(x.key) === nk)
+      || (nk && Math.abs(x.f - e.f) <= 3 && normKey(x.key) === nk)));
+    if (dup) return false;
+    saveCfg((a) => {
+      a.ev = { ...(a.ev || {}) };
+      a.ev[id] = [...(a.ev[id] || []), e].slice(-100);
+    });
+    aiVer++;
+    return true;
+  }
+  // 那一楼换了回复：那一楼记下的证据作废（已经点亮的不收回）
+  function dropEvidence(k, f) {
+    let hit = false;
+    const cur = ev();
+    const next = {};
+    for (const [id, list] of Object.entries(cur)) {
+      const keep = list.filter((e) => !(e.k === k && e.f === f));
+      if (keep.length !== list.length) hit = true;
+      next[id] = keep;
+    }
+    if (!hit) return;
+    saveCfg((a) => { a.ev = next; });
+    aiVer++;
+  }
+  async function evaluate({ quiet = false, aiOnly = !cfg().scanned } = {}) {
     await load();
     await Stats.ready();
-    if (!Stats.get()) return [];
+    // aiOnly：以前的聊天还没补算完时只看剧情类，免得把补算出来的数据类一个个弹出来
+    if (!Stats.get() && !aiOnly) return [];
     const res = progress();
     const u = { ...unlocked() };
     const fresh = [];
     let changed = false;
     for (const [id, r] of Object.entries(res)) {
       if (!r.ok || !data.byId.has(+id)) continue;
+      if (aiOnly && data.byId.get(+id).kind === 'data') continue;
       const old = u[id];
       if (!old) {
         u[id] = [r.t || Date.now(), r.av || '', charName(r.av), Date.now()];
@@ -6329,7 +6365,7 @@ const Ach = (() => {
     setTimeout(hide, more ? 3000 : 4800);
   }
   return {
-    load, data: () => data, item: (id) => data?.byId.get(+id) || null, badgeUrl, cfg, saveCfg, unlocked, progress, evaluate, popup,
+    load, data: () => data, item: (id) => data?.byId.get(+id) || null, badgeUrl, cfg, saveCfg, unlocked, progress, evaluate, popup, ev, addEvidence, dropEvidence,
   };
 })();
 
@@ -6399,7 +6435,7 @@ async function syncAch() {
   try {
     const first = !Ach.cfg().scanned;
     if (first && !Stats.lastScan()) return; // 还没真正翻完过一遍
-    const fresh = await Ach.evaluate({ quiet: first });
+    const fresh = await Ach.evaluate({ quiet: first, aiOnly: false });
     if (first) {
       Ach.saveCfg((a) => { a.scanned = Date.now(); });
       if (fresh.length) toast('success', `以前的聊天记录翻完啦，一口气点亮了 ${fresh.length} 个成就 ✨`);
@@ -6432,7 +6468,522 @@ function hookCompanion() {
     }, 4000);
   };
   for (const k of ['MESSAGE_RECEIVED', 'MESSAGE_SENT', 'MESSAGE_SWIPED', 'MESSAGE_DELETED', 'MESSAGE_EDITED']) if (et[k]) es.on(et[k], kick);
+  if (et.MESSAGE_RECEIVED) es.on(et.MESSAGE_RECEIVED, (id, type) => Judge.kick(type));
 }
+
+// ==========================================================
+//  剧情类成就：聊天时用「副 API」读最近几楼正文，判断有没有达成
+//  密钥只存在这台设备的酒馆设置里；以前的聊天不补判
+// ==========================================================
+// 累计怎么数：同一个 key（挽回者 / 店 / 目击者）要攒够 → GROUP；不同 key 的个数 → DISTINCT；其余按次数
+const AI_GROUP = new Set([10, 12, 323, 358, 394]);
+const AI_DISTINCT = new Set([108, 109, 111, 121, 137, 349, 151]);
+// 谁的记录能顺带给谁加数（比如「追妻火葬场」的三次也算进「骨灰都扬了」）
+const AI_FEEDS = (() => {
+  const pairs = [[10, 12], [108, 109], [108, 111], [109, 111], [5, 110], [6, 110], [108, 110], [109, 110], [111, 110], [28, 30], [30, 31], [30, 33], [31, 33]];
+  for (const id of [28, 29, 32, 34, 35, 36]) pairs.push([id, 31], [id, 33]); // 各种好运都算「幸运」
+  for (let id = 304; id <= 323; id++) if (id !== 319) pairs.push([id, 319]); // 人间值得：本包的日常小事
+  const out = new Map();
+  const inn = new Map();
+  for (const [a, b] of pairs) {
+    if (!out.has(a)) out.set(a, []);
+    out.get(a).push(b);
+    if (!inn.has(b)) inn.set(b, []);
+    inn.get(b).push(a);
+  }
+  return { out, inn };
+})();
+const normKey = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
+const normQ = (s) => String(s || '').replace(/[\s「」『』“”"'‘’《》〈〉()（）【】\[\]*_~`…—\-·,，.。!！?？:：;；、]/g, '');
+function evalAI(data, cfg, recOf) {
+  const ev = cfg.ev || {};
+  const alias = cfg.alias || {};
+  const canon = (k, key) => {
+    const s = normKey(key);
+    if (!s) return '';
+    for (const g of alias[k] || []) if (g.some((x) => normKey(x) === s)) return normKey(g[0]);
+    return s;
+  };
+  const R = {};
+  for (const it of data.items) {
+    if (it.kind === 'data') continue;
+    const target = parseInt(it.target, 10) || 1;
+    const seen = new Set();
+    const list = [];
+    for (const sid of [it.id, ...(AI_FEEDS.inn.get(it.id) || [])]) {
+      for (const e of ev[sid] || []) {
+        const dk = `${e.k}|${e.f}|${normQ(e.q).slice(0, 16)}`;
+        if (seen.has(dk)) continue;
+        seen.add(dk);
+        list.push(e);
+      }
+    }
+    list.sort((a, b) => a.t - b.t);
+    let best = null;
+    let cur = 0;
+    let keys = null;
+    if (it.id === 11) { // 白头偕老：成婚那一楼之后再新增 500 楼
+      for (const e of ev[11] || []) {
+        const r = recOf(e.k);
+        if (!r) continue;
+        const after = r.n - 1 - e.f;
+        if (after > cur) cur = after;
+        if (after >= 500) {
+          const t = r.t[e.f + 500] || e.t;
+          if (!best || t < best.t) best = { t, av: e.av };
+        }
+      }
+    } else if (it.id === 110) { // 雨露均沾：同一天三张不同的卡
+      const byDay = new Map();
+      for (const e of list) {
+        const d = dayNo(e.t);
+        if (!byDay.has(d)) byDay.set(d, new Set());
+        const s = byDay.get(d);
+        if (s.has(e.av)) continue;
+        s.add(e.av);
+        if (s.size > cur) cur = s.size;
+        if (s.size >= 3 && !best) best = { t: e.t, av: e.av };
+      }
+    } else {
+      const perChat = it.scope === '同一个聊天';
+      const mode = AI_DISTINCT.has(it.id) ? 'distinct' : AI_GROUP.has(it.id) ? 'group' : 'total';
+      const buckets = new Map();
+      for (const e of list) {
+        const b = perChat ? e.k : '*';
+        if (!buckets.has(b)) buckets.set(b, { n: 0, keys: new Map() });
+        const B = buckets.get(b);
+        let n;
+        if (mode === 'total') n = ++B.n;
+        else {
+          const key = canon(e.k, e.key) || `#${e.f}`;
+          const c = (B.keys.get(key) || 0) + 1;
+          B.keys.set(key, c);
+          n = mode === 'distinct' ? B.keys.size : c;
+        }
+        if (n > cur) {
+          cur = n;
+          keys = mode === 'total' ? null : B.keys;
+        }
+        if (n >= target && !best) best = { t: e.t, av: e.av };
+      }
+    }
+    const max = it.id === 11 ? 500 : target;
+    R[it.id] = { ok: !!best, t: best?.t || 0, av: best?.av || '', cur: Math.min(cur, max), max, list, keys };
+  }
+  return R;
+}
+
+const Judge = (() => {
+  const log = [];
+  let busy = null;
+  let again = false;
+  let timer = 0;
+  const api = () => Ach.cfg().api || {};
+  const configured = (a = api()) => !!(String(a.url || '').trim() && String(a.key || '').trim() && String(a.model || '').trim());
+  const enabled = () => configured() && api().on !== false;
+  const every = () => Math.max(1, parseInt(api().every, 10) || 1);
+  function endpoint(u) {
+    let s = String(u || '').trim().replace(/\/+$/, '');
+    if (!s) return '';
+    if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+    if (/\/chat\/completions$/i.test(s)) return s;
+    if (/\/v\d+[a-z0-9]*$/i.test(s) || /\/openai$/i.test(s)) return s + '/chat/completions';
+    return s + '/v1/chat/completions';
+  }
+  const modelsUrl = (u) => endpoint(u).replace(/\/chat\/completions$/i, '/models');
+  const CORS_MSG = '连不上：这个接口不让网页直接访问（跨域），或者地址打错了。可以换一个支持网页直连的地址；电脑或 Termux 版酒馆也可以在 config.yaml 里把 enableCorsProxy 打开。';
+  const TIMEOUT_MSG = '超时了：网络太慢，或者接口一直没回。';
+  // 先直连；被浏览器拦了（跨域）就试酒馆自带的转发（TT 自带，电脑版要在 config.yaml 打开）
+  async function send(url, init) {
+    try {
+      return await P.fetch(url, init);
+    } catch (e) {
+      if (e?.name === 'AbortError') throw new Error(TIMEOUT_MSG);
+      let r = null;
+      try {
+        r = await P.fetch(apiUrl('proxy/' + url), { ...init, headers: { ...init.headers, ...(stHeaders()['X-CSRF-Token'] ? { 'X-CSRF-Token': stHeaders()['X-CSRF-Token'] } : {}) } });
+      } catch (e2) {
+        if (e2?.name === 'AbortError') throw new Error(TIMEOUT_MSG);
+      }
+      if (r && !(r.status === 404 && /html/i.test(r.headers.get('content-type') || ''))) return r;
+      throw new Error(CORS_MSG);
+    }
+  }
+  function explain(status, text) {
+    const t = String(text || '').toLowerCase();
+    if (status === 401 || status === 403) return `密钥不对或者过期了（${status}）`;
+    if (/model/.test(t) && /not.?found|not exist|does not|invalid|不存在|无效|unknown|no such/.test(t)) return '没有这个模型：检查一下模型名（可以点「读取模型列表」挑）';
+    if (status === 404) return '地址不对：这个地址下面找不到聊天接口（404）';
+    if (status === 402 || /insufficient|余额|balance|quota|credit/.test(t)) return '账户余额不足，或者额度用完了';
+    if (status === 429) return '请求太频繁，被接口限流了（429），等一会儿再试';
+    if (status >= 500) return `对方服务器出错了（${status}），等会儿再试`;
+    return `接口返回错误（${status}）：${String(text || '').replace(/\s+/g, ' ').slice(0, 90)}`;
+  }
+  async function chat(messages, a = api(), timeout = 120000) {
+    const url = endpoint(a.url);
+    if (!url) throw new Error('还没填接口地址');
+    const ctrl = new AbortController();
+    const tm = setTimeout(() => ctrl.abort(), timeout);
+    try {
+      const res = await send(url, {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + String(a.key || '').trim() },
+        body: JSON.stringify({ model: String(a.model || '').trim(), messages, temperature: 0.2, stream: false }),
+      });
+      const text = await res.text();
+      if (!res.ok) throw new Error(explain(res.status, text));
+      let j;
+      try {
+        j = JSON.parse(text);
+      } catch (e) {
+        throw new Error('接口返回的东西看不懂：这个地址可能不是 OpenAI 格式的接口');
+      }
+      if (j.error) throw new Error(explain(Number(j.error.code) || 400, JSON.stringify(j.error)));
+      let out = j.choices?.[0]?.message?.content ?? j.choices?.[0]?.text;
+      if (Array.isArray(out)) out = out.map((x) => (typeof x === 'string' ? x : x?.text || '')).join('');
+      if (typeof out !== 'string') throw new Error('接口返回的东西看不懂：没找到回复内容');
+      return { text: out, usage: j.usage || null };
+    } catch (e) {
+      if (e?.name === 'AbortError') throw new Error(TIMEOUT_MSG);
+      throw e;
+    } finally {
+      clearTimeout(tm);
+    }
+  }
+  async function test(a = api()) {
+    const t0 = Date.now();
+    try {
+      await chat([{ role: 'user', content: '测试连接：只回复「收到」两个字。' }], a, 30000);
+      return { ok: true, msg: `连接成功 ✓ · ${String(a.model).trim()} · ${((Date.now() - t0) / 1000).toFixed(1)} 秒`, at: Date.now() };
+    } catch (e) {
+      return { ok: false, msg: errText(e), at: Date.now() };
+    }
+  }
+  async function models(a = api()) {
+    const ctrl = new AbortController();
+    const tm = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const res = await send(modelsUrl(a.url), { method: 'GET', signal: ctrl.signal, headers: { Authorization: 'Bearer ' + String(a.key || '').trim() } });
+      const text = await res.text();
+      if (!res.ok) throw new Error(explain(res.status, text));
+      const j = JSON.parse(text);
+      const list = (j.data || j.models || []).map((x) => (typeof x === 'string' ? x : x.id || x.name)).filter(Boolean);
+      return [...new Set(list)].sort();
+    } catch (e) {
+      if (e?.name === 'AbortError') throw new Error(TIMEOUT_MSG);
+      if (e instanceof SyntaxError) throw new Error('这个接口没有提供模型列表，手动填模型名就好');
+      throw e;
+    } finally {
+      clearTimeout(tm);
+    }
+  }
+
+  // ---------- 每个聊天的判定进度和「长线记忆」（存在本机） ----------
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = P.indexedDB.open('xfw_judge', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('chats', { keyPath: 'k' });
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => {
+      dbp = null;
+      rej(r.error || new Error('打不开本机记录'));
+    };
+  }));
+  const memState = new Map();
+  async function getState(k) {
+    if (memState.has(k)) return memState.get(k);
+    let v = null;
+    try {
+      const db = await open();
+      v = await new Promise((res, rej) => {
+        const q = db.transaction('chats', 'readonly').objectStore('chats').get(k);
+        q.onsuccess = () => res(q.result || null);
+        q.onerror = () => rej(q.error);
+      });
+    } catch (e) { /* 读不到就当新聊天 */ }
+    memState.set(k, v);
+    return v;
+  }
+  async function putState(s) {
+    memState.set(s.k, s);
+    try {
+      const db = await open();
+      db.transaction('chats', 'readwrite').objectStore('chats').put(s);
+    } catch (e) { /* 只在内存里 */ }
+  }
+
+  // ---------- 正文：只看 <content> 里的故事，状态栏、思维链、代码块都不要 ----------
+  function bodyOf(m) {
+    let s = String(m?.mes || '');
+    const parts = [...s.matchAll(/<content>([\s\S]*?)<\/content>/gi)].map((x) => x[1]);
+    if (parts.length) s = parts.join('\n');
+    else if (/<content>/i.test(s)) s = s.split(/<content>/i).pop();
+    s = s.replace(/<(think|thinking|reasoning|status\w*|state\w*|details|summary|update\w*|var\w*|options?|choices?|snow|memo)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    if (s.length > 2600) s = s.slice(0, 1800) + ' …… ' + s.slice(-700);
+    return s;
+  }
+  const hashMsg = (m) => {
+    const s = `${m?.mes || ''}|${m?.swipe_id ?? ''}`;
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return h;
+  };
+  // AI 摘的原句要真的在正文里（允许它略掉一点点）
+  function quoteIn(q, text) {
+    const T = normQ(text);
+    const parts = String(q).split(/[。！？!?…\n]+/).map(normQ).filter((x) => x.length >= 2);
+    if (!parts.length) return false;
+    let total = 0;
+    let found = 0;
+    for (const p of parts) {
+      total += p.length;
+      const half = Math.ceil(p.length / 2);
+      if (T.includes(p)) found += p.length;
+      else if (p.length >= 10 && (T.includes(p.slice(0, half)) || T.includes(p.slice(-half)))) found += half;
+    }
+    return found >= total * 0.6;
+  }
+
+  const SYS = [
+    '你是酒馆聊天的「成就裁判」。你会拿到：候选成就清单、这个聊天之前记下的人物和事件、最近几楼的正文（每楼前面是楼层号和说话人）。',
+    '规则：',
+    '1. 「你」指玩家在这段故事里扮演的人（标着〔玩家〕的那一方）。看谁做了什么、结果如何；人物的性别、身份、物种和关系以正文为准。说法不同也能算，只有相似台词、没有对应情节就不算。',
+    '2. 只判断标着「新」的楼层里发生的事；其余楼层只是参考，里面的事不要报。',
+    '3. 同一件事在几楼里反复出现、被人回忆或复述，只报一次；「之前记下的」里已经有的事不要再报。',
+    '4. 每个命中都要从正文原样摘 1 到 3 句当证据（能一句就一句，一个字都不要改），写清楚在哪一楼。摘不出原文就不报。',
+    '5. 一件事同时符合几个成就，就分别列出来（比如一次小幸运，同时报「小确幸」和「锦鲤附体」）。标着「已点亮」的只在它还能给别的累计成就加数时报。',
+    '6. key 填这次该按什么去重或分开数：表白者、挽回者、目击者、店名、世界名、案件、哪一件事……写真实身份；用不上就写空字符串。',
+    '7. 拿不准就不报，宁缺毋滥。',
+    'notes 里记以后判断可能用得上的关键人物、关系和事件（一句话，带楼层）；alias 里列出指向同一个人的不同名字。',
+    '只输出 JSON，不要任何别的文字：',
+    '{"hits":[{"id":编号,"floor":楼层号,"quote":"原文","key":"","event":"十个字以内概括"}],"notes":[{"floor":楼层号,"text":"……"}],"alias":[["名字A","名字B"]]}',
+    '什么都没有就输出 {"hits":[],"notes":[],"alias":[]}',
+  ].join('\n');
+
+  function candidates(k, state) {
+    const data = Ach.data();
+    const u = Ach.unlocked();
+    const out = new Map();
+    for (const it of data.items) {
+      if (it.kind === 'data') continue;
+      if (it.id === 11 && (u[11] || (Ach.ev()[11] || []).some((e) => e.k === k))) continue;
+      const got = !!u[it.id];
+      if (got && !(AI_FEEDS.out.get(it.id) || []).some((t) => !u[t])) continue;
+      out.set(it.id, { it, got });
+    }
+    return out;
+  }
+  function itemLine(it, got, prog, k) {
+    const target = parseInt(it.target, 10) || 1;
+    const tags = [];
+    if (got) tags.push('已点亮');
+    if (it.id === 11) tags.push('你和伴侣成婚、婚姻成立时报这一条，后面的楼层由程序数');
+    else if (it.id === 110) tags.push('你每次向对方表白或收到表白都报一次，日期和角色卡由程序核对');
+    else if (target > 1) {
+      const p = prog[it.id];
+      let had = '';
+      if (p?.keys && p.keys.size) had = '，已记：' + [...p.keys.entries()].slice(0, 8).map(([x, n]) => (n > 1 ? `${x}×${n}` : x)).join('、');
+      else if (p?.cur) had = `，已记 ${p.cur} 次`;
+      tags.push(`累计 ${it.target}${it.scope && it.scope !== '—' ? '·' + it.scope : ''}${had}`);
+    }
+    const hint = it.hint ? `｜${it.hint}` : '';
+    return `#${it.id} ${it.name}${tags.length ? '〔' + tags.join('；') + '〕' : ''}：${it.cond}${hint}`;
+  }
+  function parseJson(text) {
+    let s = String(text || '').replace(/<think(ing)?>[\s\S]*?<\/think(ing)?>/gi, '').replace(/```(?:json)?/gi, '');
+    const a = s.indexOf('{');
+    const b = s.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    s = s.slice(a, b + 1);
+    try {
+      return JSON.parse(s);
+    } catch (e) {
+      try {
+        return JSON.parse(s.replace(/,\s*([}\]])/g, '$1'));
+      } catch (e2) {
+        return null;
+      }
+    }
+  }
+  function addLog(x) {
+    log.unshift({ at: Date.now(), ...x });
+    log.length = Math.min(log.length, 20);
+    Ach.saveCfg((a) => {
+      a.api = a.api || {};
+      a.api.lastRun = { at: Date.now(), ok: x.ok, msg: x.msg };
+    });
+    Stats.touch();
+  }
+  function mergeAlias(groups, add) {
+    const out = groups.map((g) => [...g]);
+    for (const g0 of add || []) {
+      if (!Array.isArray(g0)) continue;
+      const g = g0.map((x) => String(x || '').trim().slice(0, 24)).filter(Boolean);
+      if (g.length < 2) continue;
+      const hit = out.filter((x) => x.some((n) => g.some((m) => normKey(m) === normKey(n))));
+      const merged = [...new Set([...hit.flat(), ...g])];
+      for (const h of hit) out.splice(out.indexOf(h), 1);
+      out.push(merged.slice(0, 8));
+    }
+    return out.slice(-30);
+  }
+
+  async function run({ force = false } = {}) {
+    if (!configured()) throw new Error('还没填好副 API');
+    const c = ctx();
+    if (c.groupId) return null; // 群聊暂时不判定
+    const ch = c.characters?.[c.characterId];
+    const chatArr = c.chat;
+    const chatId = (typeof c.getCurrentChatId === 'function' ? c.getCurrentChatId() : c.chatId) || '';
+    if (!ch?.avatar || !Array.isArray(chatArr) || !chatArr.length || !chatId) return null;
+    const arr = chatArr.slice();
+    const k = ch.avatar + '/' + String(chatId).replace(/\.jsonl$/i, '');
+    let lastUser = -1;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      if (arr[i]?.is_user) {
+        lastUser = i;
+        break;
+      }
+    }
+    if (lastUser < 0) return null; // 一句还没说
+    const old = await getState(k);
+    const st = old ? { ...old } : { k, last: lastUser - 1, hash: 0, notes: [], alias: [] };
+    let s0 = st.last + 1;
+    if (st.last >= arr.length) s0 = lastUser; // 消息被删过
+    else if (old && st.last >= 0 && st.hash && hashMsg(arr[st.last]) !== st.hash) { // 上次读到的最后一楼换了回复
+      s0 = st.last;
+      Ach.dropEvidence(k, st.last);
+    }
+    const end = arr.length - 1;
+    if (s0 > end) return null;
+    const rounds = arr.slice(s0).filter((m) => m && !m.is_user && !m.is_system).length;
+    if (!force && rounds < every()) return null;
+    let skipped = 0;
+    if (end - s0 + 1 > 12) {
+      skipped = end - 11 - s0;
+      s0 = end - 11;
+    }
+    let from = s0;
+    while (from > 0 && end - from + 1 < 5) from--;
+    const floors = [];
+    for (let i = from; i <= end; i++) {
+      const m = arr[i];
+      if (!m || m.is_system) continue;
+      const text = bodyOf(m);
+      if (!text) continue;
+      floors.push({ f: i, isNew: i >= s0, user: !!m.is_user, name: m.name || (m.is_user ? c.name1 : ch.name), text, t: parseTs(m.send_date) || Date.now() });
+    }
+    const endHash = hashMsg(arr[end]);
+    const range = `#${s0}–#${end}`;
+    if (!floors.some((x) => x.isNew)) {
+      await putState({ ...st, last: end, hash: endHash });
+      return null;
+    }
+    await Ach.load();
+    const prog = Ach.progress();
+    const cands = candidates(k, st);
+    const lines = [...cands.values()].map(({ it, got }) => itemLine(it, got, prog, k));
+    const memo = [];
+    if (st.alias?.length) memo.push('同一个人的不同名字：' + st.alias.map((g) => g.join(' = ')).join('；'));
+    for (const n of (st.notes || []).slice(-40)) memo.push(`#${n.f} ${n.text}`);
+    const userName = c.name1 || '你';
+    const prompt = [
+      `玩家扮演：${userName}　角色卡：${ch.name}`,
+      `【候选成就】共 ${lines.length} 条`,
+      ...lines,
+      '',
+      '【之前记下的】',
+      memo.length ? memo.join('\n') : '（还没有）',
+      '',
+      `【正文】标「新」的是这次要判断的楼层（${range}）`,
+      ...floors.map((x) => `#${x.f}${x.isNew ? '（新）' : ''}〔${x.user ? '玩家·' : ''}${x.name}〕\n${x.text}`),
+    ].join('\n');
+    const t0 = Date.now();
+    let reply;
+    try {
+      reply = await chat([{ role: 'system', content: SYS }, { role: 'user', content: prompt }]);
+    } catch (e) {
+      addLog({ ok: false, msg: errText(e), range });
+      return null;
+    }
+    const out = parseJson(reply.text);
+    if (!out || !Array.isArray(out.hits || [])) {
+      addLog({ ok: false, msg: 'AI 回的不是规定的格式，这几楼下次接着判', range });
+      return null;
+    }
+    const got = [];
+    const dropped = [];
+    const noted = new Map();
+    for (const h of out.hits || []) {
+      const id = parseInt(h?.id, 10);
+      const it = Ach.item(id);
+      if (!it || it.kind === 'data' || !cands.has(id)) continue;
+      const q = String(h.quote || '').trim();
+      if (!q) continue;
+      let fl = floors.find((x) => x.f === parseInt(h.floor, 10));
+      if (!fl || !quoteIn(q, fl.text)) fl = floors.find((x) => quoteIn(q, x.text));
+      if (!fl) {
+        dropped.push(it.name);
+        continue;
+      }
+      if (!fl.isNew) continue; // 补读的前文不算
+      const e = { t: fl.t, av: ch.avatar, n: ch.name, k, f: fl.f, q: q.slice(0, 160), key: String(h.key || '').trim().slice(0, 30), e: String(h.event || '').trim().slice(0, 30) };
+      if (Ach.addEvidence(id, e)) {
+        got.push(id);
+        const nk = `${fl.f}|${e.e || it.name}|${e.key}`;
+        if (!noted.has(nk)) noted.set(nk, { f: fl.f, head: `${e.e || it.name}${e.key ? '（' + e.key + '）' : ''}`, names: [] });
+        noted.get(nk).names.push(it.name);
+      }
+    }
+    for (const n of noted.values()) st.notes = [...(st.notes || []), { f: n.f, text: `${n.head}〔记入：${n.names.join('、')}〕` }];
+    for (const n of out.notes || []) {
+      const f = parseInt(n?.floor, 10);
+      const text = String(n?.text || '').trim().slice(0, 80);
+      if (text && f >= s0 && f <= end) st.notes = [...(st.notes || []), { f, text }];
+    }
+    st.notes = (st.notes || []).slice(-40);
+    st.alias = mergeAlias(st.alias || [], out.alias);
+    if (out.alias?.length) Ach.saveCfg((a) => { a.alias = { ...(a.alias || {}), [k]: st.alias }; });
+    await putState({ ...st, last: end, hash: endHash });
+    const names = [...new Set(got)].map((id) => Ach.item(id)?.name).filter(Boolean);
+    const sec = ((Date.now() - t0) / 1000).toFixed(1);
+    addLog({
+      ok: true, range, got: [...new Set(got)],
+      msg: `${names.length ? '记下：' + names.join('、') : '没有新成就'}${dropped.length ? `（${dropped.length} 条原文对不上，没算）` : ''}${skipped ? `；中间 ${skipped} 楼太多没读` : ''} · ${sec} 秒`,
+    });
+    await Ach.evaluate();
+    return got;
+  }
+  function go(opts) {
+    if (busy) {
+      again = true;
+      return busy;
+    }
+    busy = run(opts).catch((e) => {
+      addLog({ ok: false, msg: errText(e) });
+      return null;
+    }).finally(() => {
+      busy = null;
+      if (again) {
+        again = false;
+        setTimeout(() => go(), 1000);
+      }
+    });
+    return busy;
+  }
+  // 角色回复完（不是开场白）过两秒判一次；正在判的时候又来新回复，判完接着判
+  function kick(type) {
+    if (type === 'first_message' || !enabled()) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => go(), 2000);
+  }
+  return { kick, go, test, models, endpoint, configured, enabled, every, log: () => log, busy: () => !!busy, bodyOf };
+})();
 
 async function openCompanion(opts = {}) {
   if (!overlay) await openPanel();
@@ -6836,7 +7387,13 @@ const Comp = (() => {
       ]),
       el('div', { style: { height: '7px', borderRadius: '4px', background: 'rgba(127, 127, 127, 0.18)' } }, [el('div', { className: 'xfw-meter', style: { width: `${(nGot / total) * 100}%`, minWidth: nGot ? '4px' : '0', height: '100%', borderRadius: '4px', background: ACC } })]),
       legend,
-      el('div', { textContent: `剧情类的 ${nAI} 个要靠 AI 读剧情来判断，接上副 API 之后才会开始点亮；现在先点亮看聊天记录就能算的那 ${total - nAI} 个。`, style: { fontSize: '0.72em', opacity: '0.6', lineHeight: '1.45' } }),
+      el('div', { style: { fontSize: '0.72em', lineHeight: '1.45' } }, [
+        el('span', { style: { opacity: '0.6' }, textContent: !Judge.configured()
+          ? `看聊天记录就能算的 ${total - nAI} 个已经在算了；剧情类的 ${nAI} 个要靠副 API 读剧情来判断，填好以后才会开始点亮。`
+          : Judge.enabled() ? `剧情类的 ${nAI} 个由副 API 在聊天时判断（${Judge.every() === 1 ? '每轮' : `每 ${Judge.every()} 轮`}一次）。`
+            : `剧情类的 ${nAI} 个：副 API 判定现在关着。` }),
+        ' ', linkText(Judge.configured() ? '副 API 设置 ›' : '去设置副 API ›', () => openApiPage()),
+      ]),
     ]));
     const pack = ui.pack;
     if (pack == null) body.append(segCtl([['all', '全部'], ['got', '已解锁'], ['locked', '未解锁']], ui.achFilter, (k) => { ui.achFilter = k; ui.achAll = false; rerender(); }, true));
@@ -6895,7 +7452,16 @@ const Comp = (() => {
     sd.onchange = saveB;
     const pop = el('input', { type: 'checkbox', checked: cfg.pop !== false, style: { margin: '0' }, onchange: (e) => Ach.saveCfg((a) => { a.pop = e.target.checked; }) });
     const row = (label, ctl) => el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [el('span', { textContent: label, style: { flex: '1' } }), ctl]);
+    const last = cfg.api?.lastRun;
     return block('小设置', [box([
+      el('div', { onclick: () => openApiPage(), style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [
+        el('div', { style: { flex: '1', minWidth: '0' } }, [
+          el('div', { textContent: '剧情判定（副 API）' }),
+          el('div', { textContent: !Judge.configured() ? '还没设置' : !Judge.enabled() ? '已关闭' : last ? `${last.ok ? '上次' : '上次失败'}：${last.msg}` : `已开启 · ${Judge.every() === 1 ? '每轮' : `每 ${Judge.every()} 轮`}判一次`,
+            style: { fontSize: '0.85em', opacity: '0.6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: last && !last.ok ? '#d9534f' : '' } }),
+        ]),
+        el('span', { className: 'xfw-go', textContent: '设置 ›' }),
+      ]),
       row('我的生日（「生日快乐」要用）', el('div', { style: { display: 'flex', gap: '4px' } }, [sm, sd])),
       el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时点亮成就，右下角弹提醒', style: { flex: '1' } }), pop]),
       row(`统计更新于 ${Stats.lastScan() ? fmtStamp(Stats.lastScan()) : '—'}`, btn('从头重新统计', async () => {
@@ -6948,6 +7514,8 @@ const Comp = (() => {
       scroll.append(sec('进度', [
         el('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: '0.85em' } }, [el('span', { textContent: `${fmtNum(p.cur)} / ${fmtNum(p.max)} ${unitOf(it)}` }), el('b', { textContent: `${Math.floor((p.cur / p.max) * 100)}%`, style: { color: ACC } })]),
         el('div', { style: { height: '7px', borderRadius: '4px', background: 'rgba(127, 127, 127, 0.18)' } }, [el('div', { className: 'xfw-meter', style: { width: `${Math.min(100, (p.cur / p.max) * 100)}%`, height: '100%', borderRadius: '4px', background: ACC } })]),
+        p.keys && p.keys.size ? el('div', { textContent: '已记：' + [...p.keys.entries()].map(([x, n]) => (n > 1 ? `${x} ×${n}` : x)).join('、'), style: { fontSize: '0.78em', opacity: '0.7' } }) : null,
+        it.scope === '同一个聊天' ? el('div', { textContent: '只算同一个聊天里的；这里显示进度最多的那个聊天。', style: { fontSize: '0.72em', opacity: '0.55' } }) : null,
       ]));
     }
     if (got) {
@@ -6960,12 +7528,189 @@ const Comp = (() => {
           ]),
         ]),
       ]));
-    } else if (it.kind !== 'data') {
-      scroll.append(note('这是剧情类成就：等副 API 接上以后，AI 会在你聊天时读最近几楼的正文来判断，点亮时把当时的那句话也留下来。', { textAlign: 'left', lineHeight: '1.5', padding: '0 4px' }));
+    } else if (it.kind !== 'data' && !Judge.configured()) {
+      scroll.append(el('div', { style: { fontSize: '0.75em', opacity: '0.75', lineHeight: '1.5', padding: '0 4px' } }, [
+        '这是剧情类成就：填好副 API 以后，聊天时会读最近几楼的正文来判断，点亮时把那句原文也留下来。 ',
+        linkText('去设置副 API ›', () => { back(); openApiPage(); }),
+      ]));
+    } else if (it.kind !== 'data' && !got) {
+      scroll.append(note('聊天时副 API 会读最近几楼的正文来判断；每次记下的原文都会放在这里。', { textAlign: 'left', lineHeight: '1.5', padding: '0 4px' }));
+    }
+    const memo = it.kind !== 'data' && !secret ? (p?.list || []) : [];
+    if (memo.length) {
+      scroll.append(block('回忆录', memo.slice(-60).map((e) => el('div', {
+        className: 'xfw-memo',
+        style: { padding: '8px 10px', borderRadius: '10px', borderLeft: `3px solid ${RAR_COLOR[it.rar]}`, background: 'rgba(127, 127, 127, 0.08)', display: 'flex', flexDirection: 'column', gap: '4px' },
+      }, [
+        el('div', { textContent: `「${e.q}」`, style: { fontSize: '0.9em', lineHeight: '1.6', whiteSpace: 'pre-wrap' } }),
+        el('div', { textContent: [e.n || charName(e.av), `#${e.f}`, fmtStamp(e.t), e.e, e.key && e.key !== e.e ? e.key : ''].filter(Boolean).join(' · '), style: { fontSize: '0.72em', opacity: '0.6' } }),
+      ])), el('span', { textContent: `${memo.length} 条`, style: { fontSize: '0.8em', opacity: '0.6' } })));
     } else if (it.id === 273 && !Ach.cfg().bday) {
       scroll.append(note('还没填生日：成就页最下面「小设置」里填好就能算。', { textAlign: 'left', padding: '0 4px' }));
     }
     if (!secret && it.hint && it.kind !== 'ai') scroll.append(sec('怎么算的', [el('div', { textContent: it.hint, style: { fontSize: '0.8em', opacity: '0.75', lineHeight: '1.55' } })]));
+  }
+
+  // ---------- 副 API 设置页 ----------
+  function openApiPage() {
+    if (!cur?.page?.isConnected) return;
+    const { pane, page, body } = cur;
+    const y = body.scrollTop;
+    page.style.display = 'none';
+    pane.querySelector('.xfw-achdetail')?.remove();
+    const dp = el('div', { className: 'xfw-apipage', style: { display: 'flex', flexDirection: 'column', gap: '8px', flex: '1', minHeight: '0' } });
+    pane.append(dp);
+    let tmr = 0;
+    const a = { ...(Ach.cfg().api || {}) };
+    const save = (patch) => {
+      Object.assign(a, patch);
+      Ach.saveCfg((x) => { x.api = { ...(x.api || {}), ...patch }; });
+    };
+    const back = () => {
+      flush();
+      dp.remove();
+      page.style.display = 'flex';
+      cur.rerender?.(true);
+      body.scrollTop = y;
+    };
+    wbHeader(dp, '副 API 设置', back);
+    const scroll = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '4px 2px 10px' } });
+    dp.append(scroll);
+    const input = (val, ph, type = 'text') => el('input', { className: 'text_pole', value: val || '', placeholder: ph, type, autocomplete: 'off', spellcheck: false, style: { margin: '0', width: '100%', minWidth: '0', boxSizing: 'border-box' } });
+    const hint = (t) => el('div', { textContent: t, style: { fontSize: '0.72em', opacity: '0.6', lineHeight: '1.45', wordBreak: 'break-all' } });
+    const label = (t) => el('div', { textContent: t, style: { fontSize: '0.82em', opacity: '0.75' } });
+    const dot = (ok) => el('span', { style: { width: '9px', height: '9px', borderRadius: '50%', background: ok ? '#4caf6a' : '#d9534f', flexShrink: '0', marginTop: '6px' } });
+    const urlIn = input(a.url, '比如 https://api.deepseek.com/v1');
+    const keyIn = input(a.key, 'sk-……', 'password');
+    const modelIn = input(a.model, '比如 deepseek-chat');
+    const urlHint = hint('');
+    const paintUrl = () => {
+      const ep = Judge.endpoint(urlIn.value);
+      urlHint.textContent = ep ? `实际请求：${ep}` : '填 OpenAI 格式的接口地址（中转站一般以 /v1 结尾）';
+    };
+    paintUrl();
+    function flush() {
+      clearTimeout(tmr);
+      if (!dp.isConnected && !tmr) return;
+      save({ url: urlIn.value.trim(), key: keyIn.value.trim(), model: modelIn.value.trim() });
+    }
+    const later = () => {
+      clearTimeout(tmr);
+      tmr = setTimeout(flush, 500);
+    };
+    urlIn.oninput = () => {
+      paintUrl();
+      later();
+    };
+    keyIn.oninput = later;
+    modelIn.oninput = later;
+    const eye = el('span', { textContent: '👁', title: '显示 / 隐藏', onclick: () => { keyIn.type = keyIn.type === 'password' ? 'text' : 'password'; }, style: { cursor: 'pointer', padding: '0 4px', flexShrink: '0', opacity: '0.7' } });
+    const modelList = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap' } });
+    const showModels = async () => {
+      flush();
+      modelList.innerHTML = '';
+      modelList.append(muted('读取中…'));
+      try {
+        const list = await Judge.models(a);
+        modelList.innerHTML = '';
+        if (!list.length) modelList.append(muted('这个接口没给模型列表，手动填就好'));
+        for (const m of list.slice(0, 80)) {
+          modelList.append(chip(m, m === modelIn.value.trim(), () => {
+            modelIn.value = m;
+            flush();
+            for (const x of modelList.children) {
+              const on = x.textContent === m;
+              x.style.background = on ? ACC : 'transparent';
+              x.style.color = on ? ON_ACC : 'inherit';
+            }
+          }));
+        }
+      } catch (e) {
+        modelList.innerHTML = '';
+        modelList.append(muted(errText(e), { color: '#d9534f', opacity: '0.9' }));
+      }
+    };
+    const status = el('div', { style: { display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '0.85em', lineHeight: '1.5' } });
+    const paintStatus = (r) => {
+      status.innerHTML = '';
+      if (!r) return status.append(muted('还没测试过'));
+      status.append(dot(r.ok), el('div', { style: { flex: '1', minWidth: '0' } }, [
+        el('div', { textContent: r.msg, style: { fontWeight: r.ok ? 'bold' : 'normal', color: r.ok ? '' : '#d9534f', wordBreak: 'break-word' } }),
+        muted(`测试于 ${fmtStamp(r.at)}`),
+      ]));
+    };
+    paintStatus(a.test);
+    const testBtn = btn('测试连接', async () => {
+      flush();
+      if (!Judge.configured(a)) return paintStatus({ ok: false, msg: '接口地址、密钥、模型名都要填好', at: Date.now() });
+      testBtn.textContent = '测试中…';
+      testBtn.style.pointerEvents = 'none';
+      const r = await Judge.test(a);
+      save({ test: r });
+      if (!dp.isConnected) return;
+      paintStatus(r);
+      testBtn.textContent = '测试连接';
+      testBtn.style.pointerEvents = '';
+    }, { alignSelf: 'flex-start' });
+    const onBox = el('input', { type: 'checkbox', checked: a.on !== false, style: { margin: '0' }, onchange: (e) => save({ on: e.target.checked }) });
+    const everyBox = el('div');
+    const paintEvery = () => {
+      everyBox.innerHTML = '';
+      everyBox.append(segCtl([['1', '每轮'], ['2', '每 2 轮'], ['3', '每 3 轮'], ['5', '每 5 轮']], String(Judge.every()), (v) => {
+        save({ every: Number(v) });
+        paintEvery();
+      }, true));
+    };
+    paintEvery();
+    const logBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+    const paintLog = () => {
+      logBox.innerHTML = '';
+      const L = Judge.log();
+      const last = Ach.cfg().api?.lastRun;
+      const rows = L.length ? L.slice(0, 8) : last ? [last] : [];
+      if (!rows.length) return logBox.append(muted('还没判定过。设置好以后，角色每回复一次（或每几轮）会自动判一次。'));
+      for (const r of rows) {
+        logBox.append(el('div', { style: { display: 'flex', gap: '8px', fontSize: '0.8em', lineHeight: '1.45' } }, [
+          dot(r.ok),
+          el('div', { style: { flex: '1', minWidth: '0', wordBreak: 'break-word' } }, [el('div', { textContent: r.msg }), muted(`${fmtStamp(r.at)}${r.range ? ' · ' + r.range : ''}`)]),
+        ]));
+      }
+    };
+    paintLog();
+    const runBtn = btn('现在判定一次', async () => {
+      flush();
+      if (!Judge.configured()) return toast('warning', '先把接口地址、密钥、模型名填好');
+      runBtn.textContent = '判定中…';
+      runBtn.style.pointerEvents = 'none';
+      await Judge.go({ force: true });
+      if (!dp.isConnected) return;
+      runBtn.textContent = '现在判定一次';
+      runBtn.style.pointerEvents = '';
+      paintLog();
+    }, { alignSelf: 'flex-start' });
+    const off = Stats.on(() => {
+      if (!dp.isConnected) return off();
+      paintLog();
+    });
+    scroll.append(
+      block('开关', [box([
+        el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时自动判定剧情成就', style: { flex: '1' } }), onBox]),
+        hint('角色每回复完一次（或每几轮），用下面这个连接读一次最近几楼的正文，看有没有达成剧情成就。以前的聊天不补判。'),
+      ])]),
+      block('连接', [box([
+        label('接口地址'), urlIn, urlHint,
+        label('密钥'), el('div', { style: { display: 'flex', alignItems: 'center', gap: '4px' } }, [keyIn, eye]),
+        hint('只存在这台设备的酒馆设置里，不会放进扩展，也不会发给别人。'),
+        el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [el('span', { textContent: '模型名', style: { fontSize: '0.82em', opacity: '0.75', flex: '1' } }), linkText('读取模型列表', showModels)]),
+        modelIn, modelList,
+        el('div', { style: { borderTop: `1px dashed ${BD}`, paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' } }, [testBtn, status]),
+      ])]),
+      block('多久判一次', [box([
+        everyBox,
+        hint('从上次判到的地方接着读，中间的新楼层都会读到（不足 5 楼会补几楼前文，补读的不重复算）。每判一次 = 调用一次 AI：发最近几楼正文，加上还没点亮的剧情成就条件，大约两万字上下。'),
+      ])]),
+      block('最近判定', [box([logBox, runBtn])]),
+    );
   }
 
   // ---------- 整页 ----------
@@ -7020,6 +7765,7 @@ const Comp = (() => {
     const dpOpen = () => page.style.display === 'none';
     kickScan();
     if (opts.ach) openAchDetail(opts.ach);
+    if (opts.api) openApiPage();
   }
 
   // ---------- 「当前」页上的陪伴小结 ----------
@@ -7084,7 +7830,7 @@ const Comp = (() => {
     return block('陪伴小结', [card], linkText('陪伴报告 ›', () => openCompanion({ view: 'report' })), 'stats');
   }
 
-  return { mount, nowCard, openAchDetail };
+  return { mount, nowCard, openAchDetail, openApiPage };
 })();
 
 // ==========================================================
