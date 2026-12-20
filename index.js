@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.1.3': '角色卡自带的世界书现在会自己导进来了：导入新卡时顺手导好、绑上；以前导入、还没有世界书的卡，在世界书「🎴 角色卡」页签里点「全部导入」一次补齐～',
   '2.1.2': '导入时碰到同名但内容不一样的卡，可以选「更新原来的卡」：换成新文件的内容，聊天记录、标签、在追都留着；导入前那一页也只列需要你拿主意的卡了～',
   '2.1.1': '一次导入很多张卡也没问题了：列表上方有进度条（先检查、再一张张导），可以停下，导不进来的会写出是哪个文件、为什么～',
   '2.1.0': '角色卡页多了「抽卡」：稀有度看运气，R 随便一张、SR 吃灰的卡、SSR 吃灰最久或从没聊过的；十连保底一张 SR；卡池可以选全部 / 吃灰池，还能按标签筛～',
@@ -849,6 +850,106 @@ async function deleteBook(name) {
   if (hasTH('deleteLorebook')) return !!(await TH.deleteLorebook(name));
   const res = await P.fetch(apiUrl('api/worldinfo/delete'), { method: 'POST', headers: stHeaders(), body: JSON.stringify({ name }) });
   return res.ok;
+}
+// ---------- 角色卡自带的世界书（卡文件里内嵌的 character_book）----------
+// 酒馆导入卡时不会顺手把它变成世界书，要打开卡点「导入」才有；这里帮忙一次导好、绑到卡上
+const loreMade = new Set(); // 这次打开酒馆期间导过的，世界书列表还没刷新时也认得
+async function allBookNames() {
+  try {
+    if (hasTH('getWorldbookNames')) return [...((await TH.getWorldbookNames()) || []), ...loreMade];
+  } catch (e) { /* 用下面的 */ }
+  const wi = await stModule('scripts/world-info.js').catch(() => null);
+  return [...(Array.isArray(wi?.world_names) ? wi.world_names : []), ...loreMade];
+}
+const loreName = (c) => String(c?.data?.character_book?.name || '').trim() || `${c?.name || ''}'s Lorebook`;
+const hasLore = (c) => Array.isArray(c?.data?.character_book?.entries) && c.data.character_book.entries.length > 0;
+// 这张卡的世界书是不是还没弄好：卡里带着世界书，可是卡上没绑着一本存在的世界书
+// （同名的世界书已经有了也算没弄好：导入时会看是不是同一本，是就绑上，不是就另起名字）
+function loreMissing(c, names) {
+  if (!hasLore(c)) return false;
+  const bound = c.data?.extensions?.world;
+  return !(bound && names.includes(bound));
+}
+// 和酒馆的 convertCharacterBook 一样（读不到酒馆模块时用）
+function convertLore(book) {
+  const out = { entries: {}, originalData: book };
+  book.entries.forEach((e, i) => {
+    const id = e.id ?? i;
+    const x = e.extensions || {};
+    out.entries[id] = {
+      uid: id, key: e.keys || [], keysecondary: e.secondary_keys || [], comment: e.comment || '', content: e.content || '',
+      constant: !!e.constant, vectorized: !!x.vectorized, selective: !!e.selective, selectiveLogic: x.selectiveLogic ?? 0,
+      addMemo: !!e.comment, order: e.insertion_order ?? 100, position: x.position ?? (e.position === 'before_char' ? 0 : 1),
+      disable: e.enabled === false, excludeRecursion: !!x.exclude_recursion, preventRecursion: !!x.prevent_recursion,
+      delayUntilRecursion: !!x.delay_until_recursion, probability: x.probability ?? 100, useProbability: x.useProbability ?? true,
+      depth: x.depth ?? 4, group: x.group || '', groupOverride: !!x.group_override, groupWeight: x.group_weight ?? 100,
+      scanDepth: x.scan_depth ?? null, caseSensitive: x.case_sensitive ?? null, matchWholeWords: x.match_whole_words ?? null,
+      useGroupScoring: x.use_group_scoring ?? null, automationId: x.automation_id || '', role: x.role ?? 0,
+      sticky: x.sticky ?? null, cooldown: x.cooldown ?? null, delay: x.delay ?? null, displayIndex: x.display_index ?? i,
+      outletName: x.outlet_name || '', triggers: x.triggers || [], ignoreBudget: !!x.ignore_budget, extensions: x,
+    };
+  });
+  return out;
+}
+async function bookEntryCount(name) {
+  try {
+    const r = await P.fetch(apiUrl('api/worldinfo/get'), { method: 'POST', headers: stHeaders(), body: JSON.stringify({ name }) });
+    if (!r.ok) return -1;
+    return Object.keys((await r.json())?.entries || {}).length;
+  } catch (e) {
+    return -1;
+  }
+}
+// 把一张卡自带的世界书导进来并绑上：同名的世界书已经有了、条目数也一样，就当是同一本，直接绑；
+// 同名但不一样，就另起一个「书名（卡名）」，不覆盖你原来那本
+async function importCardLore(avatar, names) {
+  const list = ctx().characters || [];
+  let idx = list.findIndex((c) => c && c.avatar === avatar);
+  if (idx < 0) return 'gone';
+  try {
+    await ctx().unshallowCharacter?.(idx);
+  } catch (e) { /* 读不全就用现有的 */ }
+  idx = list.findIndex((c) => c && c.avatar === avatar);
+  const c = list[idx];
+  if (!hasLore(c)) return 'none';
+  names = names || (await allBookNames());
+  if (!loreMissing(c, names)) return 'has';
+  let name = loreName(c);
+  if (names.includes(name)) {
+    const n = await bookEntryCount(name);
+    if (n !== c.data.character_book.entries.length) {
+      let k = 1;
+      const base = `${name}（${c.name}）`;
+      name = base;
+      while (names.includes(name)) name = `${base}${++k}`;
+    }
+  }
+  if (!names.includes(name)) {
+    const wi = await stModule('scripts/world-info.js').catch(() => null);
+    const book = JSON.parse(JSON.stringify(c.data.character_book));
+    const data = typeof wi?.convertCharacterBook === 'function' ? wi.convertCharacterBook(book) : convertLore(book);
+    if (typeof wi?.saveWorldInfo === 'function') await wi.saveWorldInfo(name, data, true);
+    else {
+      const r = await P.fetch(apiUrl('api/worldinfo/edit'), { method: 'POST', headers: stHeaders(), body: JSON.stringify({ name, data }) });
+      if (!r.ok) throw new Error(`酒馆返回 ${r.status}`);
+    }
+    loreMade.add(name);
+    names.push(name);
+    try {
+      await wi?.updateWorldInfoList?.();
+    } catch (e) { /* 列表晚点刷新也没关系 */ }
+  }
+  // 绑到卡上（主世界书）
+  if (c.data?.extensions?.world !== name) {
+    const r = await P.fetch(apiUrl('api/characters/merge-attributes'), {
+      method: 'POST', headers: stHeaders(), body: JSON.stringify({ avatar, data: { extensions: { world: name } } }),
+    });
+    if (!r.ok) throw new Error(`世界书导好了，但没绑上卡（酒馆返回 ${r.status}）`);
+    c.data = c.data || {};
+    c.data.extensions = c.data.extensions || {};
+    c.data.extensions.world = name;
+  }
+  return 'made';
 }
 // 长文本：「内容」标题行（字数 + ⤢ 大屏），点 ⤢ 盖满整个面板来看 / 改，确定后写回原来的输入框
 function bigEditor(ta, title) {
@@ -2353,6 +2454,7 @@ const Cards = safeModule('角色卡', () => {
     if (!s) return null;
     const label = s.stage === 'check' ? `正在检查 ${s.done} / ${s.total} 个文件…`
       : s.stage === 'import' ? `正在导入 ${s.done} / ${s.total}（成功 ${s.ok}）…`
+        : s.stage === 'lore' ? `正在导入卡里自带的世界书 ${s.done} / ${s.total}…`
         : `导入完成：成功 ${s.ok} 张${s.fails.length ? `，${s.fails.length} 个没导进来` : ''}`;
     const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
     return el('div', {
@@ -2511,7 +2613,8 @@ const Cards = safeModule('角色卡', () => {
         const form = new FormData();
         form.append('avatar', f);
         form.append('file_type', (f.name.split('.').pop() || 'png').toLowerCase());
-        if (it.update) form.append('preserved_name', String(it.update).replace(/\.png$/i, ''));
+        form.append('user_name', ctx().name1 || '');
+        if (it.update) form.append('preserved_name', String(it.update));
         const ctrl = new AbortController();
         const tm = setTimeout(() => ctrl.abort(), 90000);
         let res;
@@ -2545,6 +2648,25 @@ const Cards = safeModule('角色卡', () => {
       else await ctx().getCharacters?.();
     } catch (e) { /* 刷新失败就等酒馆自己刷 */ }
     const added = chars().filter((c) => c && c.avatar && !before.has(c.avatar));
+    // 新卡（和更新的卡）自带的世界书：顺手导进来、绑上，不用再一张张打开卡去点「导入」
+    const loreTargets = [...added.map((c) => c.avatar), ...updated];
+    let loreOk = 0;
+    if (loreTargets.length) {
+      Object.assign(importState, { stage: 'lore', total: loreTargets.length, done: 0 });
+      paintImportBar();
+      const names = await allBookNames();
+      for (const av of loreTargets) {
+        try {
+          if ((await importCardLore(av, names)) === 'made') loreOk++;
+        } catch (e) {
+          importState.fails.push({ name: chars()[charIndex(av)]?.name || av, why: '卡里的世界书没导进来：' + errText(e) });
+        }
+        importState.done++;
+        if (importState.done % 3 === 0) paintImportBar();
+      }
+      importState.total = items.length;
+      importState.done = items.length;
+    }
     const fails = importState.fails.length;
     const stopped = importState.stop && importState.done < importState.total;
     importState.stage = 'done';
@@ -2556,7 +2678,7 @@ const Cards = safeModule('角色卡', () => {
       ui.query = '';
       ui.scroll = 0;
     }
-    toast(fails || stopped ? 'warning' : 'success', `导入了 ${added.length} 张卡${updated.length ? `，更新了 ${updated.length} 张` : ''}${fails ? `，${fails} 个没导进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没导（停下了）` : ''}`);
+    toast(fails || stopped ? 'warning' : 'success', `导入了 ${added.length} 张卡${updated.length ? `，更新了 ${updated.length} 张` : ''}${loreOk ? `，导好了 ${loreOk} 本卡里的世界书` : ''}${fails ? `，${fails} 个没导进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没导（停下了）` : ''}`);
     if (!fails && !stopped) importState = null; // 全部成功就不留这一条了，上面会出现「让 AI 贴标签」
     if (card.isConnected && Hub.active === 'cards' && (card.querySelector('.pm-filter') || card.querySelector('.pm-importbar'))) showHome(card);
   }
@@ -5479,6 +5601,7 @@ const Books = safeModule('世界书', () => {
   let bookEdit = false; // 「贴标签」模式：每行下面出现标签，点一下贴上 / 撕掉
   let tagEditing = null; // 正在改名的标签
   let orphanOpen = false; // 「没有卡在用」那一条展开看是哪几本
+  let loreRun = null; // 正在一键导入卡里自带的世界书
   let frozen = null; // 贴标签模式下先把这一页的书定住，贴完不会马上从「其他」里消失，可以接着贴第二个
   let shallowFilled = false; // 卡没读全的，这次打开酒馆期间只补读一次
   async function showBookList(card, api, initialQuery) {
@@ -5828,6 +5951,39 @@ const Books = safeModule('世界书', () => {
       }
       if (q) list.append(sectionTitle(`🔍 搜到 ${cur.length} 本`));
       if (!q && !bookEdit && bookTab === 'card') {
+        // 卡里自带、但还没导成世界书的（酒馆要打开卡点「导入」才会有）：一键全导进来
+        const allNames = [...names, ...loreMade];
+        const lack = (ctx().characters || []).filter((c) => c && c.avatar && loreMissing(c, allNames));
+        if (lack.length || loreRun) {
+          const lb = el('div', { className: 'wbm-lorebar', style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', margin: '0 0 4px', borderRadius: '10px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } });
+          if (loreRun) {
+            lb.append(el('div', { textContent: `正在导入卡里自带的世界书 ${loreRun.done} / ${loreRun.total}…`, style: { flex: '1', fontSize: '0.8em' } }));
+          } else {
+            lb.append(
+              el('div', { textContent: `${lack.length} 张卡自带的世界书还没导进来（酒馆要打开卡、点「导入」才会有）${filling ? '，卡还没读完，数字可能还会变' : ''}`, style: { flex: '1', minWidth: '0', fontSize: '0.8em', opacity: '0.8' } }),
+              btn('全部导入', async () => {
+                loreRun = { done: 0, total: lack.length, ok: 0, fail: [] };
+                render();
+                const nm = [...allNames];
+                for (const c of lack) {
+                  try {
+                    if ((await importCardLore(c.avatar, nm)) === 'made') loreRun.ok++;
+                  } catch (e) {
+                    loreRun.fail.push(`${c.name}：${errText(e)}`);
+                  }
+                  loreRun.done++;
+                  if (loreRun.done % 3 === 0 && card.isConnected) render();
+                }
+                const r = loreRun;
+                loreRun = null;
+                toast(r.fail.length ? 'warning' : 'success', `导好了 ${r.ok} 本世界书，都绑到各自的卡上了${r.fail.length ? `；${r.fail.length} 张没导成：${r.fail.slice(0, 2).join('；')}` : ''}`);
+                await load();
+                render();
+              }, { padding: '4px 10px', flexShrink: '0' }),
+            );
+          }
+          list.append(lb);
+        }
         // 你手动标的：多半是卡已经删了、世界书还留着的（确认过「留着」的不再提醒）
         const orphans = cur.filter((n) => !owners.has(n) && !personaOwners.has(n) && !globals.includes(n) && !bt.keep.includes(n));
         if (orphans.length) {
