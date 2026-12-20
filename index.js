@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.9.8': '「🎴 角色卡」里提醒你删的那条，旁边多了「都留着」，也能展开一本本选「留着 / 删掉」；留着的以后就不再提醒～',
   '1.9.7': '世界书详情页最底下加了「🗑 删除这本世界书」；方案那行的「删除」改叫「删方案」（它只删存下来的开关方案，不删世界书）～',
   '1.9.6': '删角色卡时绑着的世界书会好好跟着删掉了；世界书页里的「删除」「存为方案」在 TT 上也能弹出来了；每本世界书右上角多了 🗑，「🎴 角色卡」里你标的那些可以一键删掉～',
   '1.9.5': '没被认出来的角色卡世界书，在「🏷 贴标签」里点每本最后红色的「这是角色卡」，它就会搬进「🎴 角色卡」页签～',
@@ -4853,6 +4854,7 @@ const Books = safeModule('世界书', () => {
     }
     if (!s.map || typeof s.map !== 'object') s.map = {};
     if (!Array.isArray(s.card)) s.card = []; // 手动标成「角色卡自带」的世界书（认不出来的那些）
+    if (!Array.isArray(s.keep)) s.keep = []; // 你标的里面，确认过「还在用、留着」的，不再提醒删
     return s;
   }
   function saveBookTags(s) {
@@ -4884,6 +4886,7 @@ const Books = safeModule('世界书', () => {
   let bookTab = lsGet(TAB_KEY, 'card'); // card = 角色卡，none = 其他，别的 = 标签 id
   let bookEdit = false; // 「贴标签」模式：每行下面出现标签，点一下贴上 / 撕掉
   let tagEditing = null; // 正在改名的标签
+  let orphanOpen = false; // 「没有卡在用」那一条展开看是哪几本
   let frozen = null; // 贴标签模式下先把这一页的书定住，贴完不会马上从「其他」里消失，可以接着贴第二个
   let shallowFilled = false; // 卡没读全的，这次打开酒馆期间只补读一次
   async function showBookList(card, api, initialQuery) {
@@ -5156,19 +5159,22 @@ const Books = safeModule('世界书', () => {
       for (const k of Object.keys(bt.map)) if (!names.includes(k)) delete bt.map[k];
       const tagsOf = (n) => (bt.map[n] || []).filter((id) => bt.cats.some((c) => c.id === id));
       bt.card = bt.card.filter((n) => names.includes(n));
+      bt.keep = bt.keep.filter((n) => bt.card.includes(n));
       const isCardBook = (n) => owners.has(n) || bt.card.includes(n);
       const whoText = (icon, list) => (list && list.length ? `${icon} ${list.slice(0, 2).join('、')}${list.length > 2 ? ` 等 ${list.length} 个` : ''}` : '');
       const subOf = (n) => {
         if (!owners.has(n) && bt.card.includes(n)) {
           // 手动标的：可以在这里取消
           if (bookEdit) return '🎴 你标的角色卡世界书';
+          const kept = bt.keep.includes(n);
           const undo = linkText('不是', () => {
             bt.card = bt.card.filter((x) => x !== n);
+            bt.keep = bt.keep.filter((x) => x !== n);
             saveBookTags(bt);
             render();
           });
           Object.assign(undo.style, { fontSize: '1.2em', padding: '2px 6px' }); // 小字里的链接太小，放大一点好点
-          return el('span', {}, ['🎴 你标的角色卡世界书 · ', undo]);
+          return el('span', {}, [kept ? '🎴 你标的 · 还在用 · ' : '🎴 你标的角色卡世界书 · ', undo]);
         }
         return [whoText('🎴', owners.get(n)), whoText('👤', personaOwners.get(n))].filter(Boolean).join(' · ');
       };
@@ -5230,30 +5236,52 @@ const Books = safeModule('世界书', () => {
       }
       if (q) list.append(sectionTitle(`🔍 搜到 ${cur.length} 本`));
       if (!q && !bookEdit && bookTab === 'card') {
-        // 你手动标的：多半是卡已经删了、世界书还留着的
-        const orphans = cur.filter((n) => !owners.has(n) && !personaOwners.has(n) && !globals.includes(n));
+        // 你手动标的：多半是卡已经删了、世界书还留着的（确认过「留着」的不再提醒）
+        const orphans = cur.filter((n) => !owners.has(n) && !personaOwners.has(n) && !globals.includes(n) && !bt.keep.includes(n));
         if (orphans.length) {
-          list.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', margin: '0 0 4px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [
-            el('div', { textContent: `${orphans.length} 本是你标的、现在没有卡在用（多半是卡已经删了）`, style: { flex: '1', minWidth: '0', fontSize: '0.8em', opacity: '0.75' } }),
-            btn('全部删掉', async () => {
-              const shown = orphans.slice(0, 8).map((n) => `「${escHtml(n)}」`).join('、') + (orphans.length > 8 ? ` 等 ${orphans.length} 本` : '');
-              if (!(await askConfirm(`删除这 ${orphans.length} 本世界书？`, [shown, '<b>删了就找不回来了。</b>']))) return;
-              let ok = 0;
-              for (const n of orphans) {
-                try {
-                  if (await deleteBook(n)) {
-                    ok++;
-                    bt.card = bt.card.filter((x) => x !== n);
-                    delete bt.map[n];
-                  }
-                } catch (e) { /* 这本没删掉，接着删下一本 */ }
-              }
-              saveBookTags(bt);
-              toast(ok === orphans.length ? 'success' : 'warning', `删掉了 ${ok} 本${ok < orphans.length ? `，${orphans.length - ok} 本没删掉` : ''}`);
-              await load();
-              render();
-            }, { padding: '4px 10px', flexShrink: '0' }),
+          const keep = (list) => {
+            bt.keep = [...new Set([...bt.keep, ...list])];
+            saveBookTags(bt);
+            toast('success', list.length > 1 ? `${list.length} 本都留着，不会再提醒了` : `「${list[0]}」留着，不会再提醒了`);
+            render();
+          };
+          const drop = async (list) => {
+            const shown = list.slice(0, 8).map((n) => `「${escHtml(n)}」`).join('、') + (list.length > 8 ? ` 等 ${list.length} 本` : '');
+            if (!(await askConfirm(`删除这 ${list.length} 本世界书？`, [shown, '<b>删了就找不回来了。</b>']))) return;
+            let ok = 0;
+            for (const n of list) {
+              try {
+                if (await deleteBook(n)) {
+                  ok++;
+                  bt.card = bt.card.filter((x) => x !== n);
+                  delete bt.map[n];
+                }
+              } catch (e) { /* 这本没删掉，接着删下一本 */ }
+            }
+            saveBookTags(bt);
+            toast(ok === list.length ? 'success' : 'warning', `删掉了 ${ok} 本${ok < list.length ? `，${list.length - ok} 本没删掉` : ''}`);
+            await load();
+            render();
+          };
+          const box = el('div', { className: 'wbm-orphans', style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '8px 10px', margin: '0 0 4px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } });
+          box.append(el('div', { style: { fontSize: '0.8em', opacity: '0.75' } }, [
+            `${orphans.length} 本是你标的、现在没有卡在用（多半是卡已经删了）。还在用的点「留着」，以后就不再提醒。 `,
+            linkText(orphanOpen ? '收起' : '看看是哪几本', () => { orphanOpen = !orphanOpen; render(); }),
           ]));
+          if (orphanOpen) {
+            for (const n of orphans) {
+              box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+                el('span', { textContent: n, style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.9em' } }),
+                tabChip('留着', false, () => keep([n])),
+                tabChip('删掉', false, () => drop([n])),
+              ]));
+            }
+          }
+          box.append(el('div', { style: { display: 'flex', gap: '6px', justifyContent: 'flex-end' } }, [
+            btn('都留着', () => keep(orphans), { padding: '4px 10px' }),
+            btn('全部删掉', () => drop(orphans), { padding: '4px 10px' }),
+          ]));
+          list.append(box);
         }
       }
       for (const n of cur) list.append(bookRow(n, subOf(n)));
