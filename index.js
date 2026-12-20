@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.9.9': 'AI 建议能改了：点建议的词就去掉（带删除线），点「✏️ 改标签」按组加别的词，再点「应用」；AI 分类页顶上也能一键撕掉以前的旧标签～',
   '1.9.8': '「🎴 角色卡」里提醒你删的那条，旁边多了「都留着」，也能展开一本本选「留着 / 删掉」；留着的以后就不再提醒～',
   '1.9.7': '世界书详情页最底下加了「🗑 删除这本世界书」；方案那行的「删除」改叫「删方案」（它只删存下来的开关方案，不删世界书）～',
   '1.9.6': '删角色卡时绑着的世界书会好好跟着删掉了；世界书页里的「删除」「存为方案」在 TT 上也能弹出来了；每本世界书右上角多了 🗑，「🎴 角色卡」里你标的那些可以一键删掉～',
@@ -3107,6 +3108,22 @@ const Cards = safeModule('角色卡', () => {
       linkText(ok ? '副 API 设置 ›' : '去设置 ›', () => openCompanion({ view: 'ach', api: true })),
     ]));
     box.append(muted('AI 只读卡本身的内容（名字、作者备注、设定、开场白，作者写在卡里的标签当参考），不看你贴过的标签。它只能从你的标签方案里挑词，方案里没有的会单独列成「新词建议」。', { marginTop: '-6px' }));
+    // 以前贴的旧标签（不在方案里的）：在这里也能一口气撕掉
+    const scIds = schemeIdSet(sc);
+    const oldIds = [...new Set(all.flatMap((c) => cardTagIds(c.avatar)))].filter((id) => !scIds.has(id) && tagById(id));
+    if (oldIds.length) {
+      const nCards = all.filter((c) => cardTagIds(c.avatar).some((id) => oldIds.includes(id))).length;
+      box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [
+        el('span', { textContent: `${nCards} 张卡上还贴着 ${oldIds.length} 个旧标签（你以前贴的、不在方案里）`, style: { flex: '1', minWidth: '0', fontSize: '0.8em', opacity: '0.75' } }),
+        btn('全部撕掉', async () => {
+          if (!(await askConfirm(`撕掉全部 ${oldIds.length} 个旧标签？`, [`会从 ${nCards} 张卡上撕下来，方案里的标签不受影响。`, '撕之前会存快照，可以在「标签方案」里撤销。']))) return;
+          snapshot(store, `清掉 ${oldIds.length} 个旧标签`, false);
+          await dropTags(store, oldIds);
+          toast('success', '旧标签撕光啦');
+          again();
+        }, { padding: '4px 10px', flexShrink: '0' }),
+      ]));
+    }
     // 范围
     const pools = {
       none: ['没贴新标签的', all.filter((c) => !hasScheme(store, c.avatar)).map((c) => c.avatar)],
@@ -3215,16 +3232,76 @@ const Cards = safeModule('角色卡', () => {
         ]),
         el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
           el('span', { textContent: '建议', style: { opacity: '0.55', fontSize: '0.75em' } }),
-          ...ents.map((e) => sChip(e.it.n, !sg.off.includes(e.it.n), e.g.color, () => {
-            sg.off = sg.off.includes(e.it.n) ? sg.off.filter((x) => x !== e.it.n) : [...sg.off, e.it.n];
-            saveStore(store);
-            again();
-          }, { padding: '3px 10px' })),
+          ...ents.map((e) => {
+            const on = !sg.off.includes(e.it.n);
+            return sChip(on ? `${e.it.n} ×` : e.it.n, on, e.g.color, () => {
+              sg.off = on ? [...sg.off, e.it.n] : sg.off.filter((x) => x !== e.it.n);
+              saveStore(store);
+              again();
+            }, { padding: '3px 10px', ...(on ? {} : { opacity: '0.5', textDecoration: 'line-through' }) });
+          }),
           ...pending.map((x) => chip(`＋${x.n}`, false, () => approve({ n: x.n, g: x.g }), { fontSize: '0.85em', padding: '3px 10px', borderStyle: 'dashed', opacity: '0.75' })),
           !ents.length && !pending.length ? el('span', { textContent: 'AI 没挑出标签', style: { opacity: '0.5', fontSize: '0.8em' } }) : null,
+          chip(sugOpen.has(av) ? '收起' : '✏️ 改标签', sugOpen.has(av), () => {
+            if (sugOpen.has(av)) sugOpen.delete(av);
+            else sugOpen.add(av);
+            again();
+          }, { fontSize: '0.85em', padding: '3px 10px', borderStyle: 'dashed' }),
         ].filter(Boolean)),
+        sugOpen.has(av) ? el('div', { style: { padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [sugPicker(store, sg, again)]) : null,
       ]));
     }
+  }
+  // 改 AI 的建议：和贴标签一样按组点，只是改的是这张卡的「建议」，点「应用」时才真的贴上
+  const sugOpen = new Set();
+  function sugPicker(store, sg, refresh) {
+    const sc = store.scheme;
+    const onNames = () => sugWords(store, sg).map((e) => e.it.n).filter((n) => !sg.off.includes(n));
+    const has = (it) => onNames().some((n) => sameName(n, it.n));
+    const flip = (it) => {
+      if (has(it)) sg.off = [...sg.off, it.n];
+      else {
+        sg.off = sg.off.filter((x) => !sameName(x, it.n));
+        if (!sugWords(store, sg).some((e) => sameName(e.it.n, it.n))) sg.tags.push(it.n);
+      }
+      saveStore(store);
+      refresh();
+    };
+    const add = (g, parent) => async (name) => {
+      const e = addToScheme(store, g, name, parent);
+      if (!e) return;
+      if (!has(e.it)) flip(e.it);
+      else refresh();
+    };
+    const line = (kids) => el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, kids);
+    const wrap = el('div', { className: 'pm-tagpicker', style: { display: 'flex', flexDirection: 'column', gap: '4px' } });
+    wrap.append(el('div', { textContent: '点一下加上 / 去掉，改的是建议；点上面的「应用」才会真的贴到卡上', style: { fontSize: '0.78em', opacity: '0.6' } }));
+    const on = onNames();
+    for (const g of sc.groups) {
+      const key = 'g:' + g.id;
+      const mine = schemeEntries(sc).filter((e) => e.g === g && on.some((n) => sameName(n, e.it.n)));
+      const head = foldHead(key, g, mine.map((e) => colorTag(e.it.n, g.color, true)), refresh);
+      if (!pickerOpen.has(key)) {
+        wrap.append(el('div', { className: 'pm-taggroup' }, [head]));
+        continue;
+      }
+      const body = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '2px 0 4px 15px' } });
+      if (g.nest) {
+        for (const it of g.items) {
+          body.append(line([
+            sChip(it.n, has(it), g.color, () => flip(it), { fontWeight: 'bold' }),
+            el('span', { textContent: '›', style: { opacity: '0.35' } }),
+            ...(it.kids || []).map((k) => sChip(k.n, has(k), g.color, () => flip(k))),
+            addChip('＋', add(g, it)),
+          ]));
+        }
+        body.append(line([addChip('＋ 大类', add(g, null))]));
+      } else {
+        body.append(line([...g.items.map((it) => sChip(it.n, has(it), g.color, () => flip(it))), addChip('＋', add(g, null))]));
+      }
+      wrap.append(el('div', { className: 'pm-taggroup' }, [head, body]));
+    }
+    return wrap;
   }
 
   function sortVersions(card, box, store) {
