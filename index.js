@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.7.5': '修好了已点亮成就的原文会消失的问题：状态栏、变量被别的脚本改动时不再误以为「换了回复」；点亮时的原句还会另外存一份',
   '1.7.4': '点亮成就时会响一声小铃铛啦，稀有度越高越热闹；在 陪伴 → 成就 → 小设置 里能开关、调音量、试听',
   '1.7.3': '日报、月报、年报翻到以前时，右边会出现「今天 / 本月 / 今年」，点一下就回来了',
   '1.7.2': '解锁成就的提醒挪到了顶栏下面靠右，不会再挡住正在滑动的手指啦',
@@ -6272,12 +6273,12 @@ const Ach = (() => {
     return true;
   }
   // 那一楼换了回复：那一楼记下的证据作废（已经点亮的不收回）
-  function dropEvidence(k, f) {
+  function dropEvidence(k, f, keepIf = () => false) {
     let hit = false;
     const cur = ev();
     const next = {};
     for (const [id, list] of Object.entries(cur)) {
-      const keep = list.filter((e) => !(e.k === k && e.f === f));
+      const keep = list.filter((e) => !(e.k === k && e.f === f) || keepIf(id, e));
       if (keep.length !== list.length) hit = true;
       next[id] = keep;
     }
@@ -6299,11 +6300,11 @@ const Ach = (() => {
       if (aiOnly && data.byId.get(+id).kind === 'data') continue;
       const old = u[id];
       if (!old) {
-        u[id] = [r.t || Date.now(), r.av || '', charName(r.av), Date.now()];
+        u[id] = [r.t || Date.now(), r.av || '', charName(r.av), Date.now(), ...(r.q ? [r.q, r.f] : [])];
         fresh.push(+id);
         changed = true;
       } else if (r.t && old[0] && r.t < old[0] - 60000) { // 翻到了更早的记录
-        u[id] = [r.t, r.av || '', charName(r.av), old[3] || Date.now()];
+        u[id] = [r.t, r.av || '', charName(r.av), old[3] || Date.now(), ...(r.q ? [r.q, r.f] : old.slice(4, 6))];
         changed = true;
       }
     }
@@ -6557,7 +6558,7 @@ function evalAI(data, cfg, recOf) {
         if (s.has(e.av)) continue;
         s.add(e.av);
         if (s.size > cur) cur = s.size;
-        if (s.size >= 3 && !best) best = { t: e.t, av: e.av };
+        if (s.size >= 3 && !best) best = { t: e.t, av: e.av, q: e.q, f: e.f };
       }
     } else {
       const perChat = it.scope === '同一个聊天';
@@ -6579,11 +6580,11 @@ function evalAI(data, cfg, recOf) {
           cur = n;
           keys = mode === 'total' ? null : B.keys;
         }
-        if (n >= target && !best) best = { t: e.t, av: e.av };
+        if (n >= target && !best) best = { t: e.t, av: e.av, q: e.q, f: e.f };
       }
     }
     const max = it.id === 11 ? 500 : target;
-    R[it.id] = { ok: !!best, t: best?.t || 0, av: best?.av || '', cur: Math.min(cur, max), max, list, keys };
+    R[it.id] = { ok: !!best, t: best?.t || 0, av: best?.av || '', q: best?.q || '', f: best?.f ?? -1, cur: Math.min(cur, max), max, list, keys };
   }
   return R;
 }
@@ -6743,7 +6744,7 @@ const Judge = (() => {
     return s;
   }
   const hashMsg = (m) => {
-    const s = `${m?.mes || ''}|${m?.swipe_id ?? ''}`;
+    const s = bodyOf(m);
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
     return h;
@@ -6872,7 +6873,9 @@ const Judge = (() => {
     if (st.last >= arr.length) s0 = lastUser; // 消息被删过
     else if (old && st.last >= 0 && st.hash && hashMsg(arr[st.last]) !== st.hash) { // 上次读到的最后一楼换了回复
       s0 = st.last;
-      Ach.dropEvidence(k, st.last);
+      const text = bodyOf(arr[st.last]);
+      const u = Ach.unlocked();
+      Ach.dropEvidence(k, st.last, (id, e) => !!u[id] || quoteIn(e.q, text));
     }
     const end = arr.length - 1;
     if (s0 > end) return null;
@@ -6997,7 +7000,26 @@ const Judge = (() => {
     clearTimeout(timer);
     timer = setTimeout(() => go(), 2000);
   }
-  return { kick, go, test, models, endpoint, configured, enabled, every, log: () => log, busy: () => !!busy, bodyOf };
+  async function notesFor(name) {
+    let all = [...memState.values()].filter(Boolean);
+    try {
+      const db = await open();
+      all = await new Promise((res, rej) => {
+        const q = db.transaction('chats', 'readonly').objectStore('chats').getAll();
+        q.onsuccess = () => res(q.result || []);
+        q.onerror = () => rej(q.error);
+      });
+    } catch (e) { /* 只看内存里的 */ }
+    const out = [];
+    for (const st of all) {
+      for (const n of st.notes || []) {
+        const m = String(n.text || '').match(/^(.*)〔记入：(.*)〕$/);
+        if (m && m[2].split('、').includes(name)) out.push({ k: st.k, f: n.f, text: m[1] });
+      }
+    }
+    return out;
+  }
+  return { kick, go, test, models, endpoint, configured, enabled, every, log: () => log, busy: () => !!busy, bodyOf, notesFor };
 })();
 
 // ---------- 解锁提示音：现场合成的小铃声，稀有度越高音越多（不用音频文件） ----------
@@ -7710,7 +7732,22 @@ const Comp = (() => {
     } else if (it.kind !== 'data' && !got) {
       scroll.append(note('聊天时副 API 会读最近几楼的正文来判断；每次记下的原文都会放在这里。', { textAlign: 'left', lineHeight: '1.5', padding: '0 4px' }));
     }
-    const memo = it.kind !== 'data' && !secret ? (p?.list || []) : [];
+    let memo = it.kind !== 'data' && !secret ? (p?.list || []) : [];
+    if (!memo.length && got && u[4]) memo = [{ q: u[4], f: u[5], t: u[0], av: u[1], n: u[2] }];
+    if (!memo.length && got && it.kind !== 'data') {
+      const lost = el('div');
+      scroll.append(lost);
+      Judge.notesFor(it.name).then((list) => {
+        if (!list.length || !lost.isConnected) return;
+        lost.replaceWith(block('回忆录', list.map((n) => el('div', {
+          className: 'xfw-memo',
+          style: { padding: '8px 10px', borderRadius: '10px', borderLeft: `3px solid ${RAR_COLOR[it.rar]}`, background: 'rgba(127, 127, 127, 0.08)', display: 'flex', flexDirection: 'column', gap: '4px' },
+        }, [
+          el('div', { textContent: n.text, style: { fontSize: '0.9em', lineHeight: '1.6' } }),
+          el('div', { textContent: `${charName(n.k.split('/')[0]) || ''} · #${n.f} · 原句没能保存下来，只留下了当时记的这件事`, style: { fontSize: '0.72em', opacity: '0.6' } }),
+        ]))));
+      }).catch(() => {});
+    }
     if (memo.length) {
       scroll.append(block('回忆录', memo.slice(-60).map((e) => el('div', {
         className: 'xfw-memo',
