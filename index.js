@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.4.1': '角色卡搜索能搜到 AI 简介了（空格隔开几个词，比如「师尊 失忆」，都要搜到才算），只在简介里搜到的卡会露出那句简介；卡多的时候列表先排 60 张，往下滑再接着排，打开更快～',
   '2.4.0': '「问问 AI」有精准模式了：AI 先把你说的话换成标签、缩小卡池，再细看剩下每张卡的设定来挑（2 次请求）；也可以选「直接挑」只用 1 次请求～',
   '2.3.0': '抽卡页可以让 AI 给每张卡写一句简介（一次读一批，存下来一直能用），「问问 AI」挑卡时看的就是简介，不再只靠几十个字了；以后 AI 分类也会顺手写简介～',
   '2.2.2': '问问 AI 不再只带前 300 张了，卡池里的卡全部给它挑（还是一次请求）～',
@@ -1979,7 +1980,8 @@ const Cards = safeModule('角色卡', () => {
   // sel：选中的标签（i:词 = 方案里的词，t:id = 旧标签，fav = 在追，none = 没贴新标签）
   // mode：facet = 同一组里有一个就行、不同组都要有；and = 每个都要有
   const filterOpen = new Set(); // 筛选面板里展开了的组（这次打开酒馆期间记着）
-  const ui = { sel: new Set(), mode: 'facet', panel: false, oldOpen: false, sort: SORTS[lsGet(SORT_KEY, 'recent')] ? lsGet(SORT_KEY, 'recent') : 'recent', query: '', open: new Set(), scroll: 0 };
+  const LIST_PAGE = 60; // 角色卡列表一次排多少行
+  const ui = { sel: new Set(), mode: 'facet', panel: false, oldOpen: false, sort: SORTS[lsGet(SORT_KEY, 'recent')] ? lsGet(SORT_KEY, 'recent') : 'recent', query: '', open: new Set(), scroll: 0, need: 0 };
 
   async function mount(card) {
     card.innerHTML = '';
@@ -2144,7 +2146,7 @@ const Cards = safeModule('角色卡', () => {
     }
 
     const search = el('input', {
-      className: 'text_pole', type: 'search', placeholder: '搜索卡名、作者备注、标签…', value: ui.query,
+      className: 'text_pole', type: 'search', placeholder: '搜索卡名、简介、作者备注、标签…', value: ui.query,
       style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
     });
     card.append(search);
@@ -2196,11 +2198,21 @@ const Cards = safeModule('角色卡', () => {
       if (ui.mode === 'and') return [...ui.sel].every((k) => hasKey(k, c));
       return [...facets().values()].every((ks) => ks.some((k) => hasKey(k, c)));
     };
+    const S = sums(store);
+    // 空格隔开的几个词都要搜到（比如「师尊 失忆」）；简介也算
     const matchQuery = (c, q) => {
       if (!q) return true;
       const zs = cardTagIds(c.avatar).map((id) => tagById(id)?.name || '').join(' ');
       const g = groupOf(store, c.avatar)?.name || '';
-      return [c.name, c.notes, zs, g].join('\n').toLowerCase().includes(q);
+      const hay = [c.name, c.notes, zs, g, S[c.avatar] || ''].join('\n').toLowerCase();
+      return q.split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+    };
+    // 只在简介里搜到的：行里把简介那一句露出来，不然不知道为什么搜到它
+    const sumHit = (c, q) => {
+      if (!q || !S[c.avatar]) return '';
+      const ws = q.split(/\s+/).filter(Boolean);
+      const base = [c.name, c.notes, cardTagIds(c.avatar).map((id) => tagById(id)?.name || '').join(' ')].join('\n').toLowerCase();
+      return ws.some((w) => !base.includes(w) && S[c.avatar].toLowerCase().includes(w)) ? S[c.avatar] : '';
     };
     const byName = (a, b) => a.name.localeCompare(b.name, 'zh');
     const sorters = {
@@ -2221,6 +2233,7 @@ const Cards = safeModule('角色卡', () => {
       const colorOf = (k) => (k.startsWith('i:') ? keyEntry.get(k)?.g.color : null);
       const after = () => {
         ui.scroll = 0;
+        ui.need = 0;
         render();
         renderChips();
       };
@@ -2295,7 +2308,7 @@ const Cards = safeModule('角色卡', () => {
       }, parts.filter(Boolean)));
     }
 
-    function row(c, indent) {
+    function row(c, indent, hit) {
       const tagsOn = shownTagsOf(store, c.avatar).map((e) => colorTag(e.it.n, e.g.color));
       const zs = tagsOn.length ? tagsOn : oldTagsOf(store, c.avatar).map((id) => colorTag(tagById(id)?.name || '?', null));
       return el('div', {
@@ -2314,6 +2327,7 @@ const Cards = safeModule('角色卡', () => {
             zs.length > 4 ? el('span', { textContent: `+${zs.length - 4}`, style: { flexShrink: '0' } }) : null,
             el('span', { textContent: ui.sort === 'added' ? addedText(c.added) || ago(c.last) : ago(c.last), style: { flexShrink: '0' } }),
           ]),
+          hit ? el('div', { className: 'pm-sumhit', textContent: '📝 ' + hit, style: { fontSize: '0.78em', opacity: '0.75', lineHeight: '1.45', marginTop: '2px', display: '-webkit-box', WebkitLineClamp: '2', WebkitBoxOrient: 'vertical', overflow: 'hidden' } }) : null,
         ]),
         c.avatar === curAv ? badge('当前') : chip('打开', false, async () => {
           try {
@@ -2340,6 +2354,7 @@ const Cards = safeModule('角色卡', () => {
           ui.sort = SORT_NEXT[ui.sort] || 'recent';
           lsSet(SORT_KEY, ui.sort);
           ui.scroll = 0;
+          ui.need = 0;
           render();
           box.scrollTop = 0;
         }),
@@ -2364,7 +2379,24 @@ const Cards = safeModule('角色卡', () => {
       const dayCount = new Map();
       if (byDay) for (const e of entries) dayCount.set(dayKey(e.added), (dayCount.get(dayKey(e.added)) || 0) + (e.g ? e.members.length : 1));
       let lastDay = null;
-      for (const e of entries) {
+      // 卡多的时候先排前面一批，滑到底再接着排（一下子排几百行手机会卡）
+      let upto = 0;
+      const tail = el('div', { className: 'pm-more', style: { textAlign: 'center', padding: '10px 0 4px', fontSize: '0.8em', opacity: '0.6', cursor: 'pointer' } });
+      tail.onclick = () => more(LIST_PAGE);
+      const more = (n) => {
+        const end = Math.min(entries.length, upto + n);
+        tail.remove();
+        for (; upto < end; upto++) put(entries[upto]);
+        ui.need = upto;
+        if (upto < entries.length) {
+          tail.textContent = `往下滑接着显示 · 还有 ${entries.length - upto} 项`;
+          box.append(tail);
+        }
+      };
+      loadMore = () => {
+        if (upto < entries.length && box.scrollTop + box.clientHeight > box.scrollHeight - 700) more(LIST_PAGE);
+      };
+      const put = (e) => {
         if (byDay && dayKey(e.added) !== lastDay) {
           lastDay = dayKey(e.added);
           box.append(el('div', { className: 'xfw-day' }, [
@@ -2373,8 +2405,8 @@ const Cards = safeModule('角色卡', () => {
           ]));
         }
         if (!e.g) {
-          box.append(row(e.c, false));
-          continue;
+          box.append(row(e.c, false, sumHit(e.c, q)));
+          return;
         }
         const { g, members } = e;
         const opened = ui.open.has(g.id) || !!q;
@@ -2395,13 +2427,22 @@ const Cards = safeModule('角色卡', () => {
             el('span', { textContent: opened ? '收起' : '展开', style: { fontSize: '0.8em', opacity: '0.6' } }),
           ]),
         );
-        if (opened) for (const m of members) box.append(row(m, true));
-      }
+        if (opened) for (const m of members) box.append(row(m, true, sumHit(m, q)));
+      };
+      more(Math.max(LIST_PAGE, ui.need || 0));
       if (!list.length) box.append(asEmpty(muted(q ? '没有找到' : '这里还没有卡', { padding: '8px 2px' })));
     }
+    let loadMore = () => {};
 
-    search.addEventListener('input', () => { ui.query = search.value; render(); });
-    box.addEventListener('scroll', () => { ui.scroll = box.scrollTop; });
+    search.addEventListener('input', () => {
+      ui.query = search.value;
+      ui.need = 0;
+      render();
+    });
+    box.addEventListener('scroll', () => {
+      ui.scroll = box.scrollTop;
+      loadMore();
+    }, { passive: true });
     renderChips();
     render();
     box.scrollTop = ui.scroll;
