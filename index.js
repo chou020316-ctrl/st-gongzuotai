@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.2.1': '心愿单拿掉啦，想玩的直接去玩就好～',
   '2.2.0': '抽卡加了「避开」（沾上就不抽）、心愿单（概率 ×5）、今日 UP 题材（×3）、50 抽 SSR 大保底，还能「🤖 问问 AI」：说想玩什么，它从卡池里挑几张；AI 分类和问 AI 发送前会把露骨的字词遮掉，少触发内容审核～',
   '2.1.4': '修了卡里的世界书导好以后点开是空的：那是酒馆记着的旧内容，重进一次就好；以后存的时候会顺手核对，AI 分类也不会再去读还不存在的世界书～',
   '2.1.3': '角色卡自带的世界书现在会自己导进来了：导入新卡时顺手导好、绑上；以前导入、还没有世界书的卡，在世界书「🎴 角色卡」页签里点「全部导入」一次补齐～',
@@ -2724,7 +2725,7 @@ const Cards = safeModule('角色卡', () => {
   //  抽卡：稀有度看运气，决定这张卡从多深的地方被翻出来
   //  R：卡池里随便一张 / SR：吃灰的（没聊过或 30 天以上没聊）/ SSR：吃灰最久的那一批、从没聊过的
   //  十连保底一张 SR；50 抽没出 SSR 下一抽必出（跨多次累计）
-  //  同一档里按权重挑：心愿单 ×5、今日 UP 题材 ×3；一两天内刚聊过的 ×0.2
+  //  同一档里按权重挑：今日 UP 题材 ×3；一两天内刚聊过的 ×0.2
   // ==========================================================
   const DUST_DAYS = 30;
   const RATES = { SSR: 0.05, SR: 0.25 };
@@ -2735,7 +2736,7 @@ const Cards = safeModule('角色卡', () => {
   const gstate = (store) => {
     store.gacha = store.gacha && typeof store.gacha === 'object' ? store.gacha : {};
     const g = store.gacha;
-    if (!Array.isArray(g.wish)) g.wish = [];
+    delete g.wish; // 2.2.0 的心愿单不要了
     if (typeof g.pity !== 'number') g.pity = 0;
     return g;
   };
@@ -2759,7 +2760,6 @@ const Cards = safeModule('角色卡', () => {
   }
   function weightOf(c, now, ctx2) {
     let w = c.last && now - c.last < 2 * 86400000 ? 0.2 : 1; // 一两天内刚聊过的少出现
-    if (ctx2.wish.includes(c.avatar)) w *= 5;
     if (ctx2.up && hasItem(c.avatar, ctx2.up.it)) w *= 3;
     return w;
   }
@@ -2777,7 +2777,7 @@ const Cards = safeModule('角色卡', () => {
     const now = Date.now();
     const gs = gstate(store);
     const P = gachaPools(pool, now);
-    const ctx2 = { wish: gs.wish, up };
+    const ctx2 = { up };
     const taken = new Set();
     const out = [];
     const left = (t) => P[t].some((c) => !taken.has(c.avatar));
@@ -2791,7 +2791,7 @@ const Cards = safeModule('角色卡', () => {
       const c = pickFrom(P[tier], taken, now, ctx2);
       taken.add(c.avatar);
       gs.pity = tier === 'SSR' ? 0 : gs.pity + 1;
-      out.push({ av: c.avatar, tier, last: c.last, wish: gs.wish.includes(c.avatar), up: !!(up && hasItem(c.avatar, up.it)) });
+      out.push({ av: c.avatar, tier, last: c.last, up: !!(up && hasItem(c.avatar, up.it)) });
     }
     saveStore(store);
     return out;
@@ -2828,7 +2828,7 @@ const Cards = safeModule('角色卡', () => {
         style: { position: 'absolute', left: '0', right: '0', bottom: '0', padding: size === 'big' ? '22px 10px 8px' : '10px 3px 3px', textAlign: 'center',
           background: 'linear-gradient(transparent, rgba(0,0,0,0.72))', color: '#fff' },
       }, [
-        el('div', { textContent: r.tier + (r.wish ? ' ★' : ''), style: { fontWeight: 'bold', fontSize: size === 'big' ? '1.1em' : '0.72em', color: r.tier === 'R' ? '#fff' : color, textShadow: '0 1px 3px rgba(0,0,0,.6)', letterSpacing: '1px' } }),
+        el('div', { textContent: r.tier, style: { fontWeight: 'bold', fontSize: size === 'big' ? '1.1em' : '0.72em', color: r.tier === 'R' ? '#fff' : color, textShadow: '0 1px 3px rgba(0,0,0,.6)', letterSpacing: '1px' } }),
         size === 'big' ? el('div', { textContent: c?.name || '', style: { fontWeight: 'bold', fontSize: '1.05em', marginTop: '2px' } }) : null,
       ]),
     ]);
@@ -2842,25 +2842,14 @@ const Cards = safeModule('角色卡', () => {
     }
     return box;
   }
-  // 心愿单开关
-  function wishChip(store, av, after) {
-    const gs = gstate(store);
-    const on = gs.wish.includes(av);
-    return chip(on ? '★ 在心愿单' : '☆ 心愿单', on, () => {
-      gs.wish = on ? gs.wish.filter((x) => x !== av) : [...gs.wish, av];
-      saveStore(store);
-      toast('success', on ? '从心愿单拿掉了' : '加进心愿单啦，抽中的机会 ×5');
-      after();
-    }, { padding: '8px 12px', fontSize: '0.9em' });
-  }
   // 卡面下面的说明：上次聊天、标签、作者备注、按钮
-  function gachaInfo(card, store, r, redraw, after) {
+  function gachaInfo(card, store, r, redraw) {
     const c = chars()[charIndex(r.av)];
     if (!c) return muted('这张卡不见了');
     const shown = shownTagsOf(store, r.av);
     const notes = fill(c.data?.creator_notes || c.creatorcomment || '', c.name).replace(/\s+/g, ' ').trim();
     const meet = r.tier === 'SSR' ? (r.last ? `✨ 久别重逢 · 上次聊天 ${ago(r.last)}` : '✨ 初次见面 · 还没聊过') : r.last ? `上次聊天：${ago(r.last)}` : '还没聊过';
-    const extra = [r.wish ? '★ 心愿单' : '', r.up ? '今日 UP' : ''].filter(Boolean).join(' · ');
+    const extra = r.up ? '今日 UP' : '';
     return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', textAlign: 'center' } }, [
       el('b', { textContent: c.name, style: { fontSize: '1.15em' } }),
       el('div', { textContent: meet + (extra ? ' · ' + extra : ''), style: { fontSize: '0.85em', color: r.tier === 'SSR' ? TIER_COLOR.SSR : 'inherit', opacity: r.tier === 'SSR' ? '1' : '0.7' } }),
@@ -2870,18 +2859,16 @@ const Cards = safeModule('角色卡', () => {
       el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' } }, [
         btn('💬 就你了', () => openCard(r.av).catch((e) => toast('error', errText(e))), { fontWeight: 'bold', padding: '8px 16px' }),
         btn('档案', () => showProfile(card, r.av, () => showGacha(card)), { padding: '8px 12px' }),
-        wishChip(store, r.av, after),
         redraw ? btn('再抽一次', redraw, { padding: '8px 12px' }) : null,
       ].filter(Boolean)),
     ].filter(Boolean));
   }
 
   // 问问 AI：说一句想玩什么，从卡池里挑几张（一次请求）
-  const PICK_MAX = 300; // 卡太多时只带这么多张给 AI（想要的、心愿单、今日 UP 的排前面）
+  const PICK_MAX = 300; // 卡太多时只带这么多张给 AI
   async function aiPick(store, pool, ask) {
-    const gs = gstate(store);
     tameOn = store.ai.tame !== false;
-    const list = [...pool].sort((a, b) => Number(gs.wish.includes(b.avatar)) - Number(gs.wish.includes(a.avatar))).slice(0, PICK_MAX);
+    const list = pool.slice(0, PICK_MAX);
     const lines = list.map((c, i) => {
       const tags = shownTagsOf(store, c.avatar).map((e) => e.it.n).join('、');
       const notes = tame(fill(c.notes || '', c.name).replace(/\s+/g, ' ').trim()).slice(0, 80);
@@ -2987,7 +2974,7 @@ const Cards = safeModule('角色卡', () => {
           ...parts,
         ]));
       }
-      box.append(muted(`卡池 ${pool.length} 张 · 吃灰 ${P.SR.length} 张 · 从没聊过 ${pool.filter((c) => !c.last).length} 张${gs.wish.length ? ` · 心愿单 ${gs.wish.length} 张` : ''}`));
+      box.append(muted(`卡池 ${pool.length} 张 · 吃灰 ${P.SR.length} 张 · 从没聊过 ${pool.filter((c) => !c.last).length} 张`));
       if (up) box.append(el('div', { style: { fontSize: '0.85em' } }, ['🎐 今日 UP：', colorTag(up.it.n, up.g.color, true), el('span', { textContent: '　这个题材的卡概率 ×3', style: { opacity: '0.6', fontSize: '0.9em' } })]));
       // 抽
       const go = (n) => {
@@ -3002,7 +2989,7 @@ const Cards = safeModule('角色卡', () => {
         btn('✦ 抽一次', () => go(1), { flex: '1', textAlign: 'center', fontWeight: 'bold', padding: '10px' }),
         btn('✦✦ 十连', () => go(10), { flex: '1', textAlign: 'center', fontWeight: 'bold', padding: '10px' }),
       ]));
-      box.append(muted(`R 70%：卡池里随便一张 · SR 25%：吃灰的卡 · SSR 5%：吃灰最久或从没聊过的。十连保底一张 SR；${PITY_SSR} 抽保底一张 SSR，还差 ${Math.max(1, PITY_SSR - gs.pity)} 抽。心愿单的卡 ×5，刚聊过的少出现。`, { fontSize: '0.75em' }));
+      box.append(muted(`R 70%：卡池里随便一张 · SR 25%：吃灰的卡 · SSR 5%：吃灰最久或从没聊过的。十连保底一张 SR；${PITY_SSR} 抽保底一张 SSR，还差 ${Math.max(1, PITY_SSR - gs.pity)} 抽。刚聊过的少出现。`, { fontSize: '0.75em' }));
       // 问问 AI
       const askBox = el('textarea', { className: 'text_pole', rows: 2, placeholder: '跟 AI 说说今天想玩什么，比如：想要虐一点的古风，男主是师尊', value: gacha.ask, style: { width: '100%', boxSizing: 'border-box', margin: '0', resize: 'vertical' } });
       askBox.addEventListener('input', () => { gacha.ask = askBox.value; });
@@ -3047,7 +3034,7 @@ const Cards = safeModule('角色卡', () => {
               el('div', { textContent: p.why, style: { fontSize: '0.82em', opacity: '0.8', lineHeight: '1.5' } }),
             ]),
           ]));
-          if (sel) stage.append(gachaInfo(card, store, { av: p.c.avatar, tier: 'R', last: p.c.last, why: '', wish: gs.wish.includes(p.c.avatar) }, null, paint));
+          if (sel) stage.append(gachaInfo(card, store, { av: p.c.avatar, tier: 'R', last: p.c.last }, null));
         });
         box.append(stage);
         box.scrollTop = y;
@@ -3064,7 +3051,7 @@ const Cards = safeModule('角色卡', () => {
       if (L.n === 1) {
         const r = L.list[0];
         stage.append(flipCard(r, 'big'));
-        const info = gachaInfo(card, store, r, () => go(1), paint);
+        const info = gachaInfo(card, store, r, () => go(1));
         info.classList.add('xfw-ginfo');
         if (L.fresh) info.style.opacity = '0'; // 翻过来以后再出现，不提前剧透
         stage.append(info);
@@ -3081,7 +3068,7 @@ const Cards = safeModule('角色卡', () => {
             return f;
           })));
         stage.append(muted(gacha.pick < 0 ? `这一抽最好的是 ${best} · 点一张看看` : '点别的卡可以换着看', { textAlign: 'center' }));
-        if (gacha.pick >= 0) stage.append(gachaInfo(card, store, L.list[gacha.pick], () => go(10), paint));
+        if (gacha.pick >= 0) stage.append(gachaInfo(card, store, L.list[gacha.pick], () => go(10)));
         else stage.append(btn('再来十连', () => go(10), { padding: '8px 16px' }));
       }
       // 已经翻开的直接显示正面；刚抽的由 reveal() 一张张翻
