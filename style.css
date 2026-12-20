@@ -46,3 +46,12 @@
 /* 成就达成 100 次的白金钻石框：只在详情页的大徽章上轻轻闪（墙上不动，省电） */
 @keyframes xfwShine { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18) drop-shadow(0 0 6px rgba(200, 225, 255, 0.9)); } }
 .xfw-achdetail .xfw-frame { animation: xfwShine 2.8s ease-in-out infinite; }
+/* 钻石框上的小星星：轻轻一闪一闪（只用缩放和透明度，很省） */
+@keyframes xfwTwinkle {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.55) rotate(0deg); opacity: 0.35; }
+  50% { transform: translate(-50%, -50%) scale(1.08) rotate(12deg); opacity: 1; }
+}
+.xfw-badgewrap .xfw-star { animation: xfwTwinkle 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .xfw-badgewrap .xfw-star, .xfw-achdetail .xfw-frame { animation: none; }
+}

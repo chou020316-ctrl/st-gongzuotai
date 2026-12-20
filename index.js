@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.8.4': '白金钻石框上多了几颗一闪一闪的小星星（g老师画的）；连续聊天那一组成就不再数次数、不挂装饰，想要更厉害就冲上一档～',
   '1.8.3': '50 次的大蝴蝶结换成 g老师画的新版：蝴蝶结更大，飘带短一点，戴在框上更显眼',
   '1.8.2': '达成 50 次的装饰换成了 g老师新画的大蝴蝶结：两条飘带顺着圆框搭在右上角',
   '1.8.1': '白金钻石框上的钻石拿掉了；小王冠挪到框外，底边正好贴着框',
@@ -6490,8 +6491,9 @@ const Ach = (() => {
   }
   const countOf = (id) => progress()[id]?.n || 0;
   const frameUrl = (k) => (data?.frames?.[k] ? new URL(`achievements/frames/${data.frames[k]}`, EXT_URL).href : '');
+  const starUrls = () => (Array.isArray(data?.frames?.stars) ? data.frames.stars.map((f) => new URL(`achievements/frames/${f}`, EXT_URL).href) : []);
   return {
-    countOf, frameUrl,
+    countOf, frameUrl, starUrls,
     load, data: () => data, item: (id) => data?.byId.get(+id) || null, badgeUrl, cfg, saveCfg, unlocked, progress, evaluate, popup, ev, addEvidence, dropEvidence,
   };
 })();
@@ -6503,7 +6505,8 @@ const TIERS = [[100, ''], [50, 'grand'], [20, 'flowers'], [5, 'bow']];
 // 50 次的大蝴蝶结两条飘带的弧度正好和圆框一样，整个顺着框搭在右上角，下沿贴着框
 const ORNAMENT_POS = { bow: ['86%', '14%', '54%'], flowers: ['86%', '14%', '54%'], grand: ['89.7%', '10.3%', '80%'] };
 // 累计到某个数就算的（时长、角色数、人设数），只会达成一次，不挂装饰
-const ONCE_ONLY = new Set([246, 247, 249, 252, 255, 283, 285, 286, 288, 290]);
+// 连续聊天那一组（3 / 7 / 30 / 100 天）本身就分了档，低档不再数次数
+const ONCE_ONLY = new Set([246, 247, 249, 252, 255, 283, 285, 286, 288, 290, 248, 251, 253, 256]);
 function badgeEl(it, opts = {}) {
   const face = badgeFace(it, opts);
   const n = opts.got && !ONCE_ONLY.has(it.id) ? (opts.n ?? Ach.countOf(it.id)) : 0;
@@ -6516,6 +6519,19 @@ function badgeEl(it, opts = {}) {
   if (diamond) {
     face.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.22)';
     wrap.append(el('img', { src: diamond, alt: '', className: 'xfw-frame', draggable: false, style: { position: 'absolute', left: '-11%', top: '-11%', width: '122%', height: '122%', pointerEvents: 'none' } }));
+    // 框上几颗一闪一闪的小星星（图：g老师）；每个徽章挑的星星和节奏都不太一样
+    const stars = Ach.starUrls();
+    // [角度（0 = 正右，顺时针）, 离中心多远, 大小]，都相对徽章
+    const spots = [[-58, 0.6, 24], [16, 0.61, 15], [128, 0.6, 19], [214, 0.62, 13]];
+    spots.forEach(([deg, r, w], i) => {
+      if (!stars.length) return;
+      const a = (deg * Math.PI) / 180;
+      wrap.append(el('img', {
+        src: stars[(it.id * 3 + i * 2) % stars.length], alt: '', className: 'xfw-star', draggable: false,
+        style: { position: 'absolute', left: `${50 + r * 100 * Math.cos(a)}%`, top: `${50 + r * 100 * Math.sin(a)}%`, width: `${w}%`, height: 'auto',
+          transform: 'translate(-50%, -50%)', pointerEvents: 'none', animationDelay: `${-(i * 0.7 + (it.id % 5) * 0.35).toFixed(2)}s` },
+      }));
+    });
   }
   if (corner) {
     const [left, top, width] = ORNAMENT_POS[tier] || ORNAMENT_POS.bow;
