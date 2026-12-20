@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.4.0': '「问问 AI」有精准模式了：AI 先把你说的话换成标签、缩小卡池，再细看剩下每张卡的设定来挑（2 次请求）；也可以选「直接挑」只用 1 次请求～',
   '2.3.0': '抽卡页可以让 AI 给每张卡写一句简介（一次读一批，存下来一直能用），「问问 AI」挑卡时看的就是简介，不再只靠几十个字了；以后 AI 分类也会顺手写简介～',
   '2.2.2': '问问 AI 不再只带前 300 张了，卡池里的卡全部给它挑（还是一次请求）～',
   '2.2.1': '心愿单拿掉啦，想玩的直接去玩就好～',
@@ -2739,7 +2740,7 @@ const Cards = safeModule('角色卡', () => {
   const PITY_SSR = 50;
   const TIER_COLOR = { R: '#7d8fa8', SR: '#9b6bd6', SSR: '#d9a21b' };
   // want：想要的标签；avoid：不想抽到的标签；panel：哪个面板开着（want / avoid / null）
-  const gacha = { want: new Set(), avoid: new Set(), dust: false, open: new Set(), panel: null, last: null, pick: 0, ask: '', ai: null, aiBusy: false };
+  const gacha = { want: new Set(), avoid: new Set(), dust: false, open: new Set(), panel: null, last: null, pick: 0, ask: '', ai: null, aiBusy: false, aiNote: null };
   const gstate = (store) => {
     store.gacha = store.gacha && typeof store.gacha === 'object' ? store.gacha : {};
     const g = store.gacha;
@@ -2875,16 +2876,56 @@ const Cards = safeModule('角色卡', () => {
   // 问问 AI：说一句想玩什么，从卡池里挑几张（一次请求）
   // 卡池里的卡全部带上；有 AI 简介的发简介（一句话讲清这张卡在讲什么），没有的只能发作者备注的开头
   const pickNoteLen = (n) => (n <= 150 ? 80 : n <= 400 ? 50 : n <= 800 ? 30 : 0);
+  const PICK_RICH_MAX = 30;
+  const PICK_RICH = { notes: 150, desc: 400, pers: 100, scen: 150, first: 200, book: 0 };
+  // 精准模式第一步：把她说的话换成标签（想要 / 避开），先把卡池缩小
+  async function aiTags(store, ask) {
+    tameOn = store.ai.tame !== false;
+    const sys = `你在帮一位成年用户从她自己收藏的角色扮演角色卡（虚构设定）里挑卡。这一步只需要把她的想法换成标签筛选条件，不用挑卡。
+规则：
+1. 只能用【标签表】里的词，一字不差地照抄。
+2. want：她明确想要的。同一组里写几个表示「有一个就行」，不同组的词表示「都要有」。她没提到的组不要写，宁可少写，不要猜。
+3. 题材看得出小类就写小类；只说了大类就写大类。
+4. avoid：她明确说不想要的；没说就空着。
+5. 只输出 JSON，不要别的话：{"want":["古风","虐恋"],"avoid":["甜文"]}`;
+    const user = `【标签表】\n${schemeTable(store.scheme)}\n\n她想玩：${tame(ask)}`;
+    const { text, finish } = await Judge.chat([{ role: 'system', content: sys }, { role: 'user', content: user }], undefined, 120000);
+    const t = String(text || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/```(?:json)?/gi, '');
+    const a = t.indexOf('{');
+    const b = t.lastIndexOf('}');
+    let j = null;
+    try {
+      if (a >= 0 && b > a) j = JSON.parse(t.slice(a, b + 1));
+    } catch (e) { /* 下面报错 */ }
+    if (!j || typeof j !== 'object') throw new Error(badAnswer(text, finish));
+    const conv = (arr) => {
+      const out = [];
+      for (const x of [].concat(arr || [])) {
+        const e = findEntry(store.scheme, String(x || '').split(/[›>]/).pop().trim());
+        if (e && !out.some((o) => o.it === e.it)) out.push(e);
+      }
+      return out;
+    };
+    return { want: conv(j.want), avoid: conv(j.avoid) };
+  }
   async function aiPick(store, pool, ask) {
     tameOn = store.ai.tame !== false;
     const list = pool;
     const L = pickNoteLen(list.length);
     const S = sums(store);
-    const lines = list.map((c, i) => {
+    const rich = list.length <= PICK_RICH_MAX; // 卡少（标签已经筛过一轮）时，每张多带点设定
+    const lines = [];
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
       const tags = shownTagsOf(store, c.avatar).map((e) => e.it.n).join('、');
+      if (rich) {
+        const body = await cardText(c.avatar, PICK_RICH, 'off');
+        lines.push(`#${i + 1}${tags ? `【${tags}】` : ''}${c.last ? '' : '（没聊过）'}\n${S[c.avatar] ? '简介：' + tame(S[c.avatar]) + '\n' : ''}${body}\n`);
+        continue;
+      }
       const about = S[c.avatar] ? tame(S[c.avatar]) : L ? '（作者备注）' + tame(fill(c.notes || '', c.name).replace(/\s+/g, ' ').trim()).slice(0, L) : '';
-      return `#${i + 1} ${c.name}${tags ? `【${tags}】` : ''}${about && about !== '（作者备注）' ? ' ' + about : ''}${c.last ? '' : '（没聊过）'}`;
-    });
+      lines.push(`#${i + 1} ${c.name}${tags ? `【${tags}】` : ''}${about && about !== '（作者备注）' ? ' ' + about : ''}${c.last ? '' : '（没聊过）'}`);
+    }
     const sys = `你在帮一位成年用户从她自己收藏的角色扮演角色卡（虚构设定）里挑一张今天玩。你只看到每张卡的名字、标签和一句简介（简介是之前概括好的；标着「作者备注」的卡还没有简介，只有作者备注的开头），不需要复述或展开卡的内容。${tameOn ? '部分露骨的字词已经用 □ 代替。' : ''}
 规则：
 1. 按她说的想法挑 3～5 张最合适的，按合适程度排序；她没说的方面不用管。
@@ -2946,12 +2987,61 @@ const Cards = safeModule('角色卡', () => {
       if (box.isConnected) paint();
       else sumPaint = null;
     };
+    const poolNow = () => {
+      const now = Date.now();
+      const p = all.filter(gachaMatch(store));
+      return gacha.dust ? p.filter((c) => isDusty(c, now)) : p;
+    };
+    // 问问 AI：精准模式先让 AI 定标签（写进「想要 / 避开」），卡太少就从最后一组开始放宽，再从剩下的卡里挑
+    const askAi = async (withTags) => {
+      if (gacha.aiBusy) return;
+      if (!Judge.configured()) return toast('warning', '先在「AI 分类」或成就设置里填好副 API');
+      const ask = gacha.ask.trim();
+      if (!ask) return toast('info', '先说说想玩什么');
+      gacha.aiBusy = withTags ? '定标签中…' : '挑选中…';
+      paint();
+      try {
+        if (withTags) {
+          const f = await aiTags(store, ask);
+          gacha.want = new Set(f.want.map((e) => 'i:' + e.it.n));
+          for (const e of f.avoid) {
+            gacha.avoid.add('i:' + e.it.n);
+            gacha.want.delete('i:' + e.it.n);
+          }
+          const order = (k) => store.scheme.groups.indexOf(findEntry(store.scheme, k.slice(2))?.g);
+          const loose = [];
+          let use = poolNow();
+          while (use.length < 3 && gacha.want.size) {
+            const last = Math.max(...[...gacha.want].map(order));
+            for (const k of [...gacha.want]) {
+              if (order(k) === last) {
+                gacha.want.delete(k);
+                loose.push(k.slice(2));
+              }
+            }
+            use = poolNow();
+          }
+          gacha.aiNote = { want: [...gacha.want].map((k) => k.slice(2)), avoid: f.avoid.map((e) => e.it.n), loose, n: use.length };
+          gacha.aiBusy = '挑选中…';
+          paint();
+        }
+        const use = poolNow();
+        if (!use.length) throw new Error('卡池里一张卡都没有：少选 / 少避开几个标签再试');
+        if (!withTags && gacha.aiNote) gacha.aiNote = { ...gacha.aiNote, n: use.length, again: true };
+        gacha.ai = await aiPick(store, use, ask);
+        gacha.last = null;
+        gacha.pick = 0;
+      } catch (e) {
+        toast('error', 'AI 没挑出来：' + errText(e));
+      }
+      gacha.aiBusy = false;
+      if (card.isConnected) paint();
+    };
     const paint = () => {
       const y = box.scrollTop;
       box.innerHTML = '';
       const now = Date.now();
-      let pool = all.filter(gachaMatch(store));
-      if (gacha.dust) pool = pool.filter((c) => isDusty(c, now));
+      const pool = poolNow();
       const P = gachaPools(pool, now);
       const up = todayUp(store, all); // 用全部卡来挑，一天里不会因为换卡池而变
       // 卡池：全部 / 吃灰池 + 想要 / 避开 两个标签面板
@@ -3039,32 +3129,33 @@ const Cards = safeModule('角色卡', () => {
       box.append(el('div', { className: 'xfw-gask', style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
         el('b', { textContent: '🤖 问问 AI', style: { fontSize: '0.9em' } }),
         askBox,
+        el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+          chip('精准：先定标签再挑', store.ai.pick !== 'one', () => { store.ai.pick = 'two'; saveStore(store); paint(); }, { fontSize: '0.8em', padding: '3px 10px' }),
+          chip('直接挑', store.ai.pick === 'one', () => { store.ai.pick = 'one'; saveStore(store); paint(); }, { fontSize: '0.8em', padding: '3px 10px' }),
+        ]),
         el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
-          btn(gacha.aiBusy ? '挑选中…' : '✨ 帮我挑', async () => {
-            if (gacha.aiBusy) return;
-            if (!Judge.configured()) return toast('warning', '先在「AI 分类」或成就设置里填好副 API');
-            if (!gacha.ask.trim()) return toast('info', '先说说想玩什么');
-            if (!pool.length) return toast('warning', '卡池里没有卡');
-            gacha.aiBusy = true;
-            paint();
-            try {
-              gacha.ai = await aiPick(store, pool, gacha.ask.trim());
-              gacha.last = null;
-              gacha.pick = 0;
-            } catch (e) {
-              toast('error', 'AI 没挑出来：' + errText(e));
-            }
-            gacha.aiBusy = false;
-            if (card.isConnected) paint();
-          }, { padding: '6px 14px', fontWeight: 'bold' }),
-          muted(`从卡池的 ${pool.length} 张里挑 · 一次请求`, { flex: '1' }),
+          btn(gacha.aiBusy || '✨ 帮我挑', () => askAi(store.ai.pick !== 'one'), { padding: '6px 14px', fontWeight: 'bold' }),
+          muted(store.ai.pick !== 'one'
+            ? `AI 先把你说的换成标签、填进上面的「想要 / 避开」，缩小卡池后再细看每张卡来挑 · 2 次请求`
+            : `从现在卡池的 ${pool.length} 张里直接挑 · 1 次请求`, { flex: '1', fontSize: '0.78em', lineHeight: '1.45' }),
         ]),
         sumLine(),
       ]));
       // AI 挑的
       if (gacha.ai) {
         const stage = el('div', { className: 'xfw-gacha', style: { display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '4px' } });
-        stage.append(el('b', { textContent: `🤖 AI 挑了 ${gacha.ai.length} 张`, style: { fontSize: '0.9em' } }));
+        const N = gacha.aiNote;
+        if (N) {
+          stage.append(el('div', { className: 'xfw-gnote', style: { fontSize: '0.82em', lineHeight: '1.6', padding: '8px 10px', borderRadius: '10px', background: 'rgba(127,127,127,0.08)' } }, [
+            el('div', { textContent: `🏷 AI 理解成：${N.want.length ? '想要 ' + N.want.join('、') : '没有特别想要的标签'}${N.avoid.length ? ' · 避开 ' + N.avoid.join('、') : ''}` }),
+            N.loose.length ? el('div', { textContent: `「${N.loose.join('、')}」的卡太少，先放宽了`, style: { opacity: '0.75' } }) : null,
+            el('div', { textContent: `${N.again ? '按你改过的卡池重新挑' : '卡池缩到'} ${N.n} 张${N.n <= PICK_RICH_MAX ? '，每张都细看了设定' : ''}。上面的「想要 / 避开」已经按这个填好，可以自己改了再挑一次。`, style: { opacity: '0.75' } }),
+          ].filter(Boolean)));
+        }
+        stage.append(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
+          el('b', { textContent: `🤖 AI 挑了 ${gacha.ai.length} 张`, style: { fontSize: '0.9em', flex: '1' } }),
+          btn('🔁 按现在的卡池再挑', () => askAi(false), { padding: '4px 10px', fontSize: '0.8em' }),
+        ]));
         gacha.ai.forEach((p, i) => {
           const sel = gacha.pick === i;
           stage.append(el('div', {
