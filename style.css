@@ -42,3 +42,7 @@
   background: #d6282f;
   vertical-align: middle;
 }
+
+/* 成就达成 100 次的白金钻石框：只在详情页的大徽章上轻轻闪（墙上不动，省电） */
+@keyframes xfwShine { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18) drop-shadow(0 0 6px rgba(200, 225, 255, 0.9)); } }
+.xfw-achdetail .xfw-frame { animation: xfwShine 2.8s ease-in-out infinite; }

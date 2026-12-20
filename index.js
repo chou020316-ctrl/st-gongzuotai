@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '1.8.0': '点亮过的成就也会继续记：每次再发生都存进回忆录，详情里能看到「已达成几次」；达成 5 / 20 / 50 次，徽章右上角会斜挂蝴蝶结、小花、小王冠，100 次换成白金钻石框（g老师画的～）。角色页点进去还能看到和他一起点亮的成就',
   '1.7.9': '提示音直接用柏宝箱自带的那几段：默认普通·稀有是果壳铃、史诗·传说是塞尔达·获取，小设置里可以换；工作台自己合成的声音拿掉了。顺手修掉了勾选框上多出来的黑色 √',
   '1.7.8': '提示音可以分开选啦：普通·稀有一个、史诗·传说一个；装了柏宝箱的话，它自带的那几段（果壳铃、塞尔达…）也能直接用，还能选自己的音频。咕噜噜也改成了摇果壳的声音',
   '1.7.7': '提示音默认换成「咕噜噜」：像果壳在桌上滚一小段再停稳。果壳、铃铛也还在，小设置的音色里可以换',
@@ -5685,6 +5686,9 @@ const Stats = (() => {
     let ulMax = 0;
     let ul500 = 0;
     let ul2000 = 0;
+    let ul500n = 0;
+    let ul2000n = 0;
+    let sw20 = 0;
     const per = {};
     const max = Date.now() + 2 * DAY;
     for (let i = 0; i < n; i++) {
@@ -5698,6 +5702,8 @@ const Stats = (() => {
         const len = textLen(m.mes);
         if (len > ulMax) ulMax = len;
         if (ts) {
+          if (len >= 500) ul500n++;
+          if (len >= 2000) ul2000n++;
           if (len >= 500 && (!ul500 || ts < ul500)) ul500 = ts;
           if (len >= 2000 && (!ul2000 || ts < ul2000)) ul2000 = ts;
           const pk = personaKey(m);
@@ -5705,13 +5711,14 @@ const Stats = (() => {
         }
       } else if (Array.isArray(m.swipes) && m.swipes.length > 1) {
         const k = new Set(m.swipes.filter((x) => typeof x === 'string' && x.trim())).size - 1;
+        if (k >= 20) sw20++;
         if (k > swN) {
           swN = k;
           swT = (k >= 20 ? parseTs(m.swipe_info?.[20]?.send_date) : 0) || ts;
         }
       }
     }
-    return { k: av + '/' + f, v: VER, av, nm, f, sig, n, t, u, swN, swT, ulMax, ul500, ul2000, per };
+    return { k: av + '/' + f, v: VER, av, nm, f, sig, n, t, u, swN, swT, ulMax, ul500, ul2000, ul500n, ul2000n, sw20, per };
   }
 
   async function postJson(path, body) {
@@ -5854,6 +5861,7 @@ const Stats = (() => {
     let ul500 = null;
     let ul2000 = null;
     let maxFloor = 0;
+    let sunN = 0;
     for (const r of recs) {
       let C = chars.get(r.av);
       if (!C) chars.set(r.av, C = { av: r.av, nm: r.nm, segs: [], msgs: 0, first: 0, last: 0, days: new Set(), floor: 0, chats: 0 });
@@ -5888,6 +5896,7 @@ const Stats = (() => {
         runs.push(run);
         C.segs.push(run);
         if (sM3 && (!m3 || sM3 < m3.t)) m3 = { t: sM3, av: r.av };
+        if (sSun) sunN++;
         if (sSun && (!sun || sSun < sun.t)) sun = { t: sSun, av: r.av };
       };
       for (let i = 0; i < r.n; i++) {
@@ -5955,7 +5964,7 @@ const Stats = (() => {
     const union = mergeSegs(runs);
     return {
       at: Date.now(), msgs, chars, days, runs, union, total: segSum(union), sortedDays: [...days.keys()].sort((a, b) => a - b),
-      m3, sun, ny, sw, ulMax, ul500, ul2000, per, maxFloor, floors,
+      m3, sun, sunN, ny, sw, ulMax, ul500, ul2000, per, maxFloor, floors, recs,
     };
   }
   let lastAgg = null;
@@ -6197,7 +6206,82 @@ function evalData(A, bday) {
     if (runL === 30 && !loyal) loyal = { t: D.first, av: only };
   }
   put(289, loyal, loyal?.t, loyal?.av, bestL, 30);
+  const N = dataCounts(A, bday);
+  for (const [id, r] of Object.entries(R)) r.n = r.ok ? Math.max(1, N[id] || 1) : 0;
   return R;
+}
+// 数据类成就各「达成过几次」：能重复发生的才数（比如熬夜的天数、过了几次节日），累计到某个数的就算 1 次
+function dataCounts(A, bday) {
+  const C = {};
+  const days = [...A.days.values()];
+  const chars = [...A.chars.values()];
+  const recs = A.recs || [];
+  const ds = A.sortedDays;
+  C[1] = chars.length;
+  const runs = [];
+  let run = 0;
+  for (let i = 0; i < ds.length; i++) {
+    run = i && ds[i] === ds[i - 1] + 1 ? run + 1 : 1;
+    if (i === ds.length - 1 || ds[i + 1] !== ds[i] + 1) runs.push(run);
+  }
+  for (const [id, n] of [[248, 3], [251, 7], [253, 30], [256, 100]]) C[id] = runs.filter((x) => x >= n).length;
+  C[250] = A.runs.filter((r) => r.e - r.s >= 3 * HOUR).length;
+  C[254] = chars.filter((c) => c.ms >= 100 * HOUR).length;
+  const has = (D, hs) => hs.some((h) => D.hf[h]);
+  C[257] = days.filter((D) => has(D, [0, 1, 2, 3, 4])).length;
+  C[258] = days.filter((D) => has(D, [6, 7])).length;
+  C[259] = days.filter((D) => has(D, [12, 13])).length;
+  C[260] = days.filter((D) => has(D, [3, 4])).length;
+  const P4 = [[6, 7, 8, 9, 10], [11, 12, 13, 14, 15, 16], [17, 18, 19, 20, 21, 22], [0, 1, 2, 3, 4, 5, 23]];
+  C[261] = days.filter((D) => P4.every((hs) => has(D, hs))).length;
+  C[262] = A.sunN || 0;
+  const months = new Map();
+  for (const D of days) {
+    if (!has(D, [2, 3, 4])) continue;
+    const dt = dayDate(D.d);
+    const k = dt.getFullYear() * 12 + dt.getMonth();
+    months.set(k, (months.get(k) || 0) + 1);
+  }
+  C[263] = [...months.values()].filter((x) => x >= 10).length;
+  const years = new Map();
+  for (const d of ds) {
+    for (const k of festOf(d, bday)) {
+      C[FEST_ID[k]] = (C[FEST_ID[k]] || 0) + 1;
+      const y = dayDate(d).getFullYear();
+      if (!years.has(y)) years.set(y, new Set());
+      years.get(y).add(k);
+    }
+  }
+  for (const x of A.ny) {
+    const y = new Date(x.t).getFullYear();
+    if (!years.has(y)) years.set(y, new Set());
+    years.get(y).add('kuanian');
+  }
+  C[272] = new Set(A.ny.map((x) => new Date(x.t).getFullYear())).size;
+  C[274] = [...years.values()].filter((s) => s.size >= 8).length;
+  C[275] = recs.reduce((n, r) => n + (r.ul500n ?? (r.ul500 ? 1 : 0)), 0);
+  C[281] = recs.reduce((n, r) => n + (r.ul2000n ?? (r.ul2000 ? 1 : 0)), 0);
+  for (const [id, f] of [[276, 100], [277, 500], [280, 1000], [282, 3000]]) C[id] = recs.filter((r) => r.n >= f).length;
+  C[278] = days.filter((D) => D.un >= 100).length;
+  C[279] = recs.reduce((n, r) => n + (r.sw20 ?? (r.swN >= 20 ? 1 : 0)), 0);
+  C[284] = days.filter((D) => D.ch.size >= 5).length;
+  let again = 0;
+  for (const c of chars) for (let i = 1; i < c.union.length; i++) if (c.union[i][0] - c.union[i - 1][1] >= 90 * DAY) again++;
+  C[287] = again;
+  let loyal = 0;
+  let runL = 0;
+  let prevD = null;
+  let prevAv = null;
+  for (const d of ds) {
+    const D = A.days.get(d);
+    const only = D.ch.size === 1 ? [...D.ch.keys()][0] : null;
+    runL = only && prevD === d - 1 && prevAv === only ? runL + 1 : only ? 1 : 0;
+    if (runL === 30) loyal++;
+    prevD = d;
+    prevAv = only;
+  }
+  C[289] = loyal;
+  return C;
 }
 
 // ---------- 成就清单、点亮记录、解锁提醒 ----------
@@ -6222,8 +6306,14 @@ const Ach = (() => {
           if (!r.ok) throw new Error(`成就清单读不到（${r.status}）`);
           return r.json();
         })
-        .then((j) => {
+        .then(async (j) => {
           j.byId = new Map(j.items.map((x) => [x.id, x]));
+          try {
+            const r = await P.fetch(new URL('achievements/frames/index.json', EXT_URL), { cache: 'no-cache' });
+            j.frames = r.ok ? await r.json() : {};
+          } catch (e) {
+            j.frames = {};
+          }
           data = j;
           return j;
         })
@@ -6271,9 +6361,13 @@ const Ach = (() => {
     const dup = list.some((x) => x.k === e.k && (normQ(x.q) === nq || (x.f === e.f && normKey(x.key) === nk)
       || (nk && Math.abs(x.f - e.f) <= 3 && normKey(x.key) === nk)));
     if (dup) return false;
+    const it = data?.byId.get(+id);
+    const keep = Math.max(20, (parseInt(it?.target, 10) || 1) + 5);
     saveCfg((a) => {
       a.ev = { ...(a.ev || {}) };
-      a.ev[id] = [...(a.ev[id] || []), e].slice(-100);
+      a.cnt = { ...(a.cnt || {}) };
+      a.cnt[id] = Math.max(a.cnt[id] || 0, (a.ev[id] || []).length) + 1;
+      a.ev[id] = [...(a.ev[id] || []), e].slice(-keep);
     });
     aiVer++;
     return true;
@@ -6283,13 +6377,21 @@ const Ach = (() => {
     let hit = false;
     const cur = ev();
     const next = {};
+    const gone = {};
     for (const [id, list] of Object.entries(cur)) {
       const keep = list.filter((e) => !(e.k === k && e.f === f) || keepIf(id, e));
-      if (keep.length !== list.length) hit = true;
+      if (keep.length !== list.length) {
+        hit = true;
+        gone[id] = list.length - keep.length;
+      }
       next[id] = keep;
     }
     if (!hit) return;
-    saveCfg((a) => { a.ev = next; });
+    saveCfg((a) => {
+      a.ev = next;
+      a.cnt = { ...(a.cnt || {}) };
+      for (const [id, g] of Object.entries(gone)) if (a.cnt[id]) a.cnt[id] = Math.max(0, a.cnt[id] - g);
+    });
     aiVer++;
   }
   async function evaluate({ quiet = false, aiOnly = !cfg().scanned } = {}) {
@@ -6383,13 +6485,41 @@ const Ach = (() => {
     requestAnimationFrame(() => requestAnimationFrame(() => { box.style.transform = 'translateX(0)'; }));
     setTimeout(hide, more ? 3000 : 4800);
   }
+  const countOf = (id) => progress()[id]?.n || 0;
+  const frameUrl = (k) => (data?.frames?.[k] ? new URL(`achievements/frames/${data.frames[k]}`, EXT_URL).href : '');
   return {
+    countOf, frameUrl,
     load, data: () => data, item: (id) => data?.byId.get(+id) || null, badgeUrl, cfg, saveCfg, unlocked, progress, evaluate, popup, ev, addEvidence, dropEvidence,
   };
 })();
 
 // 徽章：外圈颜色 = 稀有度；没点亮的是灰的，隐藏的再暗一点
-function badgeEl(it, { got = false, size = '56px', secret = false } = {}) {
+// 达成次数到了 5 / 20 / 50 次，右上角顺着圆框斜挂一个小装饰（蝴蝶结 → 蝴蝶结和小花 → 小王冠）；100 次换成白金钻石框加一颗钻石（图：g老师）
+const TIERS = [[100, 'gem'], [50, 'crown'], [20, 'flowers'], [5, 'bow']];
+// 累计到某个数就算的（时长、角色数、人设数），只会达成一次，不挂装饰
+const ONCE_ONLY = new Set([246, 247, 249, 252, 255, 283, 285, 286, 288, 290]);
+function badgeEl(it, opts = {}) {
+  const face = badgeFace(it, opts);
+  const n = opts.got && !ONCE_ONLY.has(it.id) ? (opts.n ?? Ach.countOf(it.id)) : 0;
+  const tier = TIERS.find(([x]) => n >= x)?.[1];
+  const diamond = n >= 100 && Ach.frameUrl('diamond');
+  const corner = tier && Ach.frameUrl(tier);
+  if (!diamond && !corner) return face;
+  const size = opts.size || '56px';
+  const wrap = el('div', { className: 'xfw-badgewrap' + (n >= 100 ? ' t100' : n >= 50 ? ' t50' : n >= 20 ? ' t20' : ' t5'), style: { position: 'relative', width: size, height: size, flexShrink: '0' } }, [face]);
+  if (diamond) {
+    face.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.22)';
+    wrap.append(el('img', { src: diamond, alt: '', className: 'xfw-frame', draggable: false, style: { position: 'absolute', left: '-11%', top: '-11%', width: '122%', height: '122%', pointerEvents: 'none' } }));
+  }
+  if (corner) {
+    wrap.append(el('img', {
+      src: corner, alt: '', className: 'xfw-ornament', draggable: false,
+      style: { position: 'absolute', left: '86%', top: '14%', width: '54%', height: 'auto', transform: 'translate(-50%, -50%) rotate(45deg)', pointerEvents: 'none', filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25))' },
+    }));
+  }
+  return wrap;
+}
+function badgeFace(it, { got = false, size = '56px', secret = false } = {}) {
   const ring = RAR_COLOR[it.rar] || '#999';
   const face = el('div', {
     className: `xfw-badge r${it.rar}${got ? ' got' : ' locked'}${secret ? ' secret' : ''}`,
@@ -6590,7 +6720,44 @@ function evalAI(data, cfg, recOf) {
       }
     }
     const max = it.id === 11 ? 500 : target;
-    R[it.id] = { ok: !!best, t: best?.t || 0, av: best?.av || '', q: best?.q || '', f: best?.f ?? -1, cur: Math.min(cur, max), max, list, keys };
+    // 达成次数：单项 = 发生过几次；累计的 = 攒满过几轮
+    let n = 0;
+    if (it.id === 11) {
+      for (const e of ev[11] || []) {
+        const r = recOf(e.k);
+        if (r && r.n - 1 - e.f >= 500) n++;
+      }
+    } else if (it.id === 110) {
+      const byDay = new Map();
+      for (const e of list) {
+        const d = dayNo(e.t);
+        if (!byDay.has(d)) byDay.set(d, new Set());
+        byDay.get(d).add(e.av);
+      }
+      n = [...byDay.values()].filter((x) => x.size >= 3).length;
+    } else if (target <= 1) {
+      n = Math.max((ev[it.id] || []).length, cfg.cnt?.[it.id] || 0);
+    } else if (best) {
+      const perChat = it.scope === '同一个聊天';
+      const mode = AI_DISTINCT.has(it.id) ? 'distinct' : AI_GROUP.has(it.id) ? 'group' : 'total';
+      if (!perChat && mode === 'total') n = Math.floor(list.length / target);
+      else {
+        const per = new Map();
+        for (const e of list) {
+          const b = perChat ? e.k : '*';
+          if (!per.has(b)) per.set(b, new Map());
+          const key = mode === 'total' ? '#' : canon(e.k, e.key) || `#${e.f}`;
+          per.get(b).set(key, (per.get(b).get(key) || 0) + 1);
+        }
+        for (const m of per.values()) {
+          if (mode === 'distinct') n += Math.floor(m.size / target);
+          else for (const c of m.values()) n += Math.floor(c / target);
+        }
+      }
+      n = Math.max(1, n);
+    }
+    if (best && !n) n = 1;
+    R[it.id] = { n, ok: !!best, t: best?.t || 0, av: best?.av || '', q: best?.q || '', f: best?.f ?? -1, cur: Math.min(cur, max), max, list, keys };
   }
   return R;
 }
@@ -6778,7 +6945,7 @@ const Judge = (() => {
     '2. 只判断标着「新」的楼层里发生的事；其余楼层只是参考，里面的事不要报。',
     '3. 同一件事在几楼里反复出现、被人回忆或复述，只报一次；「之前记下的」里已经有的事不要再报。',
     '4. 每个命中都要从正文原样摘 1 到 3 句当证据（能一句就一句，一个字都不要改），写清楚在哪一楼。摘不出原文就不报。',
-    '5. 一件事同时符合几个成就，就分别列出来（比如一次小幸运，同时报「小确幸」和「锦鲤附体」）。标着「已点亮」的只在它还能给别的累计成就加数时报。',
+    '5. 一件事同时符合几个成就，就分别列出来（比如一次小幸运，同时报「小确幸」和「锦鲤附体」）。标着「已点亮」的也照样判断：每次新发生都报一次，用来记次数、留回忆；条件里写着「第一次」的，点亮以后就当成「又发生了一次」来报。',
     '6. key 填这次该按什么去重或分开数：表白者、挽回者、目击者、店名、世界名、案件、哪一件事……写真实身份；用不上就写空字符串。',
     '7. 拿不准就不报，宁缺毋滥。',
     'notes 里记以后判断可能用得上的关键人物、关系和事件（一句话，带楼层）；alias 里列出指向同一个人的不同名字。',
@@ -6793,10 +6960,8 @@ const Judge = (() => {
     const out = new Map();
     for (const it of data.items) {
       if (it.kind === 'data') continue;
-      if (it.id === 11 && (u[11] || (Ach.ev()[11] || []).some((e) => e.k === k))) continue;
-      const got = !!u[it.id];
-      if (got && !(AI_FEEDS.out.get(it.id) || []).some((t) => !u[t])) continue;
-      out.set(it.id, { it, got });
+      if (it.id === 11 && (Ach.ev()[11] || []).some((e) => e.k === k)) continue;
+      out.set(it.id, { it, got: !!u[it.id] });
     }
     return out;
   }
@@ -7286,7 +7451,8 @@ const Comp = (() => {
   };
   const unlockedIn = (a, b) => Object.entries(Ach.unlocked()).filter(([, r]) => r[0] >= a && r[0] < b).sort((x, y) => x[1][0] - y[1][0]);
   const byTime = (u, a, b) => (C) => clip(C.union, a, b);
-  const jumpRole = (av) => ((ctx().characters || []).some((x) => x && x.avatar === av) ? () => jumpCard(av, () => openCompanion({ view: ui.view })) : null);
+  const jumpRole = (av) => () => openRole(av);
+  const hasCard = (av) => (ctx().characters || []).some((x) => x && x.avatar === av);
 
   // ---------- 报告 ----------
   function reportDay(body, A, d, rerender) {
@@ -7805,7 +7971,12 @@ const Comp = (() => {
     const sec = (label, kids) => block(label, [box(kids)]);
     scroll.append(sec('怎么解锁', [
       el('div', { textContent: secret ? '隐藏成就：达成以后才揭晓。（成就页上方勾「显示隐藏条件」可以先看）' : it.cond, style: { fontSize: '0.92em', lineHeight: '1.55' } }),
-      secret ? null : chipRow([it.target ? `目标：${it.target}` : null, it.scope && it.scope !== '—' ? `范围：${it.scope}` : null]),
+      secret ? null : chipRow([it.target ? `目标：${it.target}` : null, it.scope && it.scope !== '—' ? `范围：${it.scope}` : null, got ? `已达成：${fmtNum(Ach.countOf(id))} 次` : null]),
+      got && !ONCE_ONLY.has(+id) ? (() => {
+        const n = Ach.countOf(id);
+        const next = [[5, '右上角的小蝴蝶结'], [20, '蝴蝶结和小花'], [50, '小王冠和更多小花'], [100, '闪闪的白金钻石框']].find(([x]) => n < x);
+        return el('div', { textContent: next ? `再达成 ${next[0] - n} 次，徽章会多出${next[1]}` : '已经是最高的白金钻石框啦', style: { fontSize: '0.75em', opacity: '0.6' } });
+      })() : null,
     ]));
     if (!got && p && p.max > 1 && !secret) {
       scroll.append(sec('进度', [
@@ -7847,6 +8018,60 @@ const Comp = (() => {
       scroll.append(note('还没填生日：成就页最下面「小设置」里填好就能算。', { textAlign: 'left', padding: '0 4px' }));
     }
     if (!secret && it.hint && it.kind !== 'ai') scroll.append(sec('怎么算的', [el('div', { textContent: it.hint, style: { fontSize: '0.8em', opacity: '0.75', lineHeight: '1.55' } })]));
+  }
+
+  // ---------- 某个角色：你们俩的陪伴数据 + 一起点亮的成就 ----------
+  function openRole(av) {
+    if (!cur?.page?.isConnected) return;
+    const { pane, page, body } = cur;
+    const y = body.scrollTop;
+    page.style.display = 'none';
+    pane.querySelector('.xfw-roledetail')?.remove();
+    const dp = el('div', { className: 'xfw-roledetail', style: { display: 'flex', flexDirection: 'column', gap: '8px', flex: '1', minHeight: '0' } });
+    pane.append(dp);
+    const back = () => {
+      dp.remove();
+      page.style.display = 'flex';
+      cur.rerender?.(true);
+      body.scrollTop = y;
+    };
+    wbHeader(dp, '你们俩', back);
+    const scroll = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '6px 2px 10px' } });
+    dp.append(scroll);
+    const A = Stats.get();
+    const C = A?.chars.get(av);
+    const today = dayNo(Date.now());
+    scroll.append(box([
+      el('div', { style: { display: 'flex', alignItems: 'center', gap: '12px' } }, [
+        face(av, '64px', true),
+        el('div', { style: { flex: '1', minWidth: '0' } }, [
+          el('b', { textContent: charName(av) || '（已删除的卡）', style: { fontSize: '1.15em' } }),
+          C ? el('div', { textContent: `认识 ${today - dayNo(C.first) + 1} 天 · 聊了 ${C.days.size} 天`, style: { fontSize: '0.8em', opacity: '0.7', marginTop: '3px' } }) : null,
+          C ? el('div', { textContent: `第一次说话：${fmtDay(dayNo(C.first), true)}`, style: { fontSize: '0.75em', opacity: '0.55', marginTop: '2px' } }) : null,
+        ]),
+        hasCard(av) ? linkText('角色卡档案 ›', () => jumpCard(av, () => openCompanion({ view: ui.view }).then(() => openRole(av)))) : null,
+      ]),
+      C ? chipRow([`陪了 ${fmtHours(C.ms)}`, `最高 ${fmtNum(C.floor)} 楼`, fmtCount(C.msgs, '条消息'), `${C.chats} 个聊天`]) : null,
+    ]));
+    // 一起点亮的：第一次就是和他点亮的，或者回忆录里有和他的
+    const data = Ach.data();
+    const u = Ach.unlocked();
+    const evs = Ach.ev();
+    const mine = [];
+    for (const it of data?.items || []) {
+      if (!u[it.id]) continue;
+      const withHim = (evs[it.id] || []).filter((e) => e.av === av).length;
+      const first = u[it.id][1] === av;
+      if (withHim || first) mine.push({ it, n: Math.max(withHim, first ? 1 : 0), first });
+    }
+    mine.sort((p, q) => q.n - p.n || q.it.rar - p.it.rar || (u[q.it.id][0] - u[p.it.id][0]));
+    const wall = el('div', { className: 'xfw-achwall', style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px 6px', padding: '4px 0 2px' } }, mine.map(({ it, n }) =>
+      el('div', { className: 'xfw-achcell got', onclick: () => { back(); openAchDetail(it.id); }, style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', minWidth: '0', cursor: 'pointer' } }, [
+        badgeEl(it, { got: true, size: '62px' }),
+        el('div', { textContent: it.name, style: { fontSize: '11.5px', textAlign: 'center', lineHeight: '1.25', width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+        el('div', { textContent: n > 1 ? `一起 ${n} 次` : RAR_NAME[it.rar], style: { fontSize: '9.5px', color: RAR_COLOR[it.rar], fontWeight: 'bold', marginTop: '-3px' } }),
+      ])));
+    scroll.append(block(`一起点亮的成就 · ${mine.length}`, [box(mine.length ? [wall] : [note('还没有和他一起点亮的成就，多聊聊吧～', { padding: '10px 0' })])]));
   }
 
   // ---------- 副 API 设置页 ----------
