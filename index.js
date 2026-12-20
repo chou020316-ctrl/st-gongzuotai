@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.1.4': '修了卡里的世界书导好以后点开是空的：那是酒馆记着的旧内容，重进一次就好；以后存的时候会顺手核对，AI 分类也不会再去读还不存在的世界书～',
   '2.1.3': '角色卡自带的世界书现在会自己导进来了：导入新卡时顺手导好、绑上；以前导入、还没有世界书的卡，在世界书「🎴 角色卡」页签里点「全部导入」一次补齐～',
   '2.1.2': '导入时碰到同名但内容不一样的卡，可以选「更新原来的卡」：换成新文件的内容，聊天记录、标签、在追都留着；导入前那一页也只列需要你拿主意的卡了～',
   '2.1.1': '一次导入很多张卡也没问题了：列表上方有进度条（先检查、再一张张导），可以停下，导不进来的会写出是哪个文件、为什么～',
@@ -854,6 +855,9 @@ async function deleteBook(name) {
 // ---------- 角色卡自带的世界书（卡文件里内嵌的 character_book）----------
 // 酒馆导入卡时不会顺手把它变成世界书，要打开卡点「导入」才有；这里帮忙一次导好、绑到卡上
 const loreMade = new Set(); // 这次打开酒馆期间导过的，世界书列表还没刷新时也认得
+// 酒馆会把读过的世界书记在内存里（没有的书读到的是空的，也会记下）。读不到酒馆内部模块时（比如 TT）清不掉这份记忆，
+// 新导的世界书要重进一次酒馆才显示内容，导完提醒一下
+let loreNeedsReload = false;
 async function allBookNames() {
   try {
     if (hasTH('getWorldbookNames')) return [...((await TH.getWorldbookNames()) || []), ...loreMade];
@@ -865,10 +869,11 @@ const loreName = (c) => String(c?.data?.character_book?.name || '').trim() || `$
 const hasLore = (c) => Array.isArray(c?.data?.character_book?.entries) && c.data.character_book.entries.length > 0;
 // 这张卡的世界书是不是还没弄好：卡里带着世界书，可是卡上没绑着一本存在的世界书
 // （同名的世界书已经有了也算没弄好：导入时会看是不是同一本，是就绑上，不是就另起名字）
+const emptyBooks = new Set(); // 查过、确实一条条目都没有的世界书
 function loreMissing(c, names) {
   if (!hasLore(c)) return false;
   const bound = c.data?.extensions?.world;
-  return !(bound && names.includes(bound));
+  return !(bound && names.includes(bound) && !emptyBooks.has(bound));
 }
 // 和酒馆的 convertCharacterBook 一样（读不到酒馆模块时用）
 function convertLore(book) {
@@ -890,6 +895,39 @@ function convertLore(book) {
     };
   });
   return out;
+}
+// 把卡里的世界书写成一本世界书（同名的会被覆盖），写完读回来核对条目数
+async function writeLore(c, name) {
+  const wi = await stModule('scripts/world-info.js').catch(() => null);
+  const book = JSON.parse(JSON.stringify(c.data.character_book));
+  const want = book.entries.length;
+  const data = typeof wi?.convertCharacterBook === 'function' ? wi.convertCharacterBook(book) : convertLore(book);
+  const got = Object.keys(data.entries || {}).length;
+  if (!got) throw new Error(`卡里的世界书有 ${want} 条，但转换以后一条都没剩`);
+  const post = async () => {
+    const r = await P.fetch(apiUrl('api/worldinfo/edit'), { method: 'POST', headers: stHeaders(), body: JSON.stringify({ name, data }) });
+    if (!r.ok) throw new Error(`酒馆返回 ${r.status}`);
+  };
+  if (typeof wi?.saveWorldInfo === 'function') await wi.saveWorldInfo(name, data, true); // 酒馆自己存，内存里那份也一起换掉
+  else {
+    await post();
+    loreNeedsReload = true;
+  }
+  let n = await bookEntryCount(name);
+  if (n === 0) {
+    await post(); // 酒馆自己的保存没写进去：直接调接口再写一次
+    n = await bookEntryCount(name);
+    try {
+      wi?.worldInfoCache?.delete?.(name);
+    } catch (e) { /* 清不掉就重进 */ }
+  }
+  if (n === 0) throw new Error('写进去以后读回来是空的');
+  emptyBooks.delete(name);
+  loreMade.add(name);
+  try {
+    await wi?.updateWorldInfoList?.();
+  } catch (e) { /* 列表晚点刷新也没关系 */ }
+  return n;
 }
 async function bookEntryCount(name) {
   try {
@@ -914,8 +952,16 @@ async function importCardLore(avatar, names) {
   if (!hasLore(c)) return 'none';
   names = names || (await allBookNames());
   if (!loreMissing(c, names)) return 'has';
+  const bound = c.data?.extensions?.world;
   let name = loreName(c);
-  if (names.includes(name)) {
+  let overwrite = false;
+  if (bound && emptyBooks.has(bound)) {
+    // 绑着的那本是空的：直接用卡里的世界书把它填上
+    name = bound;
+    overwrite = true;
+  } else if (names.includes(name) && (await bookEntryCount(name)) === 0) {
+    overwrite = true; // 同名的那本是空的，填上就好
+  } else if (names.includes(name)) {
     const n = await bookEntryCount(name);
     if (n !== c.data.character_book.entries.length) {
       let k = 1;
@@ -924,20 +970,9 @@ async function importCardLore(avatar, names) {
       while (names.includes(name)) name = `${base}${++k}`;
     }
   }
-  if (!names.includes(name)) {
-    const wi = await stModule('scripts/world-info.js').catch(() => null);
-    const book = JSON.parse(JSON.stringify(c.data.character_book));
-    const data = typeof wi?.convertCharacterBook === 'function' ? wi.convertCharacterBook(book) : convertLore(book);
-    if (typeof wi?.saveWorldInfo === 'function') await wi.saveWorldInfo(name, data, true);
-    else {
-      const r = await P.fetch(apiUrl('api/worldinfo/edit'), { method: 'POST', headers: stHeaders(), body: JSON.stringify({ name, data }) });
-      if (!r.ok) throw new Error(`酒馆返回 ${r.status}`);
-    }
-    loreMade.add(name);
+  if (!names.includes(name) || overwrite) {
+    await writeLore(c, name);
     names.push(name);
-    try {
-      await wi?.updateWorldInfoList?.();
-    } catch (e) { /* 列表晚点刷新也没关系 */ }
   }
   // 绑到卡上（主世界书）
   if (c.data?.extensions?.world !== name) {
@@ -2678,6 +2713,7 @@ const Cards = safeModule('角色卡', () => {
       ui.query = '';
       ui.scroll = 0;
     }
+    if (loreOk && loreNeedsReload) toast('info', '卡里的世界书已经存好了。这个酒馆里要重进一次，点开世界书才会看到内容（之前看到的是空的旧记忆）');
     toast(fails || stopped ? 'warning' : 'success', `导入了 ${added.length} 张卡${updated.length ? `，更新了 ${updated.length} 张` : ''}${loreOk ? `，导好了 ${loreOk} 本卡里的世界书` : ''}${fails ? `，${fails} 个没导进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没导（停下了）` : ''}`);
     if (!fails && !stopped) importState = null; // 全部成功就不留这一条了，上面会出现「让 AI 贴标签」
     if (card.isConnected && Hub.active === 'cards' && (card.querySelector('.pm-filter') || card.querySelector('.pm-importbar'))) showHome(card);
@@ -3522,7 +3558,7 @@ const Cards = safeModule('角色卡', () => {
     if (mode === 'all' || (mode === 'thin' && (core < 300 || firstLen < 50))) {
       try {
         const name = d.extensions?.world || c.data?.extensions?.world;
-        let entries = name ? await bookEntries(name) : [];
+        let entries = name && (await allBookNames()).includes(name) ? await bookEntries(name) : [];
         if (!entries.length && Array.isArray(d.character_book?.entries)) {
           entries = d.character_book.entries.map((e) => ({ title: e.comment || e.name, content: e.content, on: e.enabled !== false, constant: !!e.constant }));
         }
@@ -5977,6 +6013,7 @@ const Books = safeModule('世界书', () => {
                 const r = loreRun;
                 loreRun = null;
                 toast(r.fail.length ? 'warning' : 'success', `导好了 ${r.ok} 本世界书，都绑到各自的卡上了${r.fail.length ? `；${r.fail.length} 张没导成：${r.fail.slice(0, 2).join('；')}` : ''}`);
+                if (r.ok && loreNeedsReload) toast('info', '这个酒馆里要重进一次，点开这些世界书才会看到内容（之前看到的是空的旧记忆）');
                 await load();
                 render();
               }, { padding: '4px 10px', flexShrink: '0' }),
