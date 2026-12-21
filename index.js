@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.8.3': '开关改叫「用 □ 遮掉再发」，不会再看成打钩的框框啦～',
   '2.8.2': '「遮掉再发 / 原样发」做成了一个胶囊开关（灵感页和小兔分类页都是）～',
   '2.8.1': '灵感页的五排选项折到第二行时，会和第一行对齐，不会跑到最左边了～',
   '2.8.0': '问小兔下面多了「小兔给灵感」：挑一张卡，选和声、旋律、篇幅、节奏、尾声，让小兔谱一曲——推荐人设（带小作文和开场白）、梗、卡里的小彩蛋、AU，还能挑一个人设编曲写故事大纲。世界书条目可以自己勾，小兔的设定也能改～',
@@ -3731,7 +3732,7 @@ const Cards = safeModule('角色卡', () => {
 
     // 遮掉再发、小兔的设定
     wrap.append(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
-      capsule([['tame', '□ 遮掉再发'], ['raw', '原样发']], store.ai.tame !== false ? 'tame' : 'raw', (k) => { store.ai.tame = k === 'tame'; saveStore(store); repaint(); }, { cls: 'xfw-musetame', size: '0.8em', pad: '3px 11px' }),
+      capsule([['tame', '用 □ 遮掉再发'], ['raw', '原样发']], store.ai.tame !== false ? 'tame' : 'raw', (k) => { store.ai.tame = k === 'tame'; saveStore(store); repaint(); }, { cls: 'xfw-musetame', size: '0.8em', pad: '3px 11px' }),
       el('span', { style: { flex: '1' } }),
       linkText('⚙ 小兔的设定 ›', () => showMusePreset(card, () => showGacha(card))),
     ]));
@@ -5224,7 +5225,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       ]));
       box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
         el('span', { textContent: '露骨的词：', style: { fontSize: '0.85em', opacity: '0.75' } }),
-        capsule([['tame', '遮掉再发'], ['raw', '原样发']], store.ai.tame !== false ? 'tame' : 'raw', (k) => { store.ai.tame = k === 'tame'; saveStore(store); again(); }, { size: '0.82em', pad: '3px 12px' }),
+        capsule([['tame', '用 □ 遮掉再发'], ['raw', '原样发']], store.ai.tame !== false ? 'tame' : 'raw', (k) => { store.ai.tame = k === 'tame'; saveStore(store); again(); }, { size: '0.82em', pad: '3px 12px' }),
       ]));
       box.append(muted([
         batchOf(store) === 4 ? '带得少看得细' : '带得多省次数，每张会看得短一点',
