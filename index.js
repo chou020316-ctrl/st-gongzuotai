@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.14.2': '信箱只放最新的三封，右上角「历史来信」里是全部（最多留 40 封）；每封信最下面写着它来自哪张卡的哪个存档～',
   '2.14.1': '实在写不了的卡不会一直浪费额度了：同一张试了两次都没写成，就放进「写不了的」，不再算在「没有简介 / 没有悬念」里；没写成的那块也能「这几张先跳过」。想再试就点「写不了的」单独开始，写成了自动放回去～',
   '2.14.0': '旧日来信开张啦：很久没回去的故事里，那个人会给你写信（满 20 楼、两周没碰的存档，贴了「完结」的不算）。信里只写这条存档真发生过的事，读的是最后 40 楼、剧情进度、你当时的人设和玩后感。默认 3 天来一封，来信时小兔会举着信封；信箱里能「去见他」回到那条存档，也能挡掉不想再收信的线。写信默认用小兔的副 API，「写信的设定」每条能关能改～',
   '2.13.3': '「停在哪」那一句会跳过预设在结尾加的东西了：<我的续写> 这类续写、分支、选项、小剧场整段去掉，「》故事未定《」这种底部标记也不算～',
@@ -10930,6 +10931,10 @@ const BunnyNook = (() => {
 @keyframes br-float {0%,100% {transform:translateY(0)} 50% {transform:translateY(-4px)}}
 #xfw-root .xfw-bunroom .br-shelves {width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
 #xfw-root .xfw-bunroom .br-shelf {border:1px solid var(--line); border-radius:20px; font-size:13px; min-height:38px; padding:0 8px; letter-spacing:.03em}
+#xfw-root .xfw-bunroom .br-from {font-size:12px; opacity:.58; letter-spacing:.03em; text-align:left; border-top:1px dashed var(--line); padding-top:9px; margin-top:2px}
+#xfw-root .xfw-bunroom .br-listhead {width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:-4px}
+#xfw-root .xfw-bunroom .br-listcap {font-size:12px; opacity:.6; letter-spacing:.06em; padding-left:4px}
+#xfw-root .xfw-bunroom .br-more {min-height:30px; font-size:12.5px; opacity:.75; padding:0 4px; gap:3px}
 #xfw-root .xfw-bunroom .br-chipcap {grid-column:1 / -1; font-size:12px; opacity:.6; text-align:left; letter-spacing:.06em; padding-left:4px}
 #xfw-root .xfw-bunroom .br-mute {font-size:12.5px; opacity:.6; min-height:32px; padding:0 10px}
 #xfw-root .xfw-bunroom .br-shelf[data-on="yes"] {background:var(--ink); color:var(--base); border-color:var(--ink)}
@@ -11068,12 +11073,14 @@ const BunnyNook = (() => {
       <div class="br-kicker"></div>
       <div class="br-copy"></div>
       <div class="br-byline" hidden></div>
+      <div class="br-from" hidden></div>
     </div>
     <div class="br-patterns" hidden>
       <button type="button" class="br-option br-cherry"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx='6.5' cy='16.2' r='3.8'/><circle cx='17.4' cy='17.6' r='3.8'/><path d='M6.5 12.4c4-1.2 6-5 6.3-10 0 0 4.6 3.2 4.6 11.4M12 6C9.6 2.8 6.4 3 3.5 4.3 6 8 9 8 12 6Z'/></svg>樱桃</button>
       <button type="button" class="br-option br-moon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M20.9 14.1a9.3 9.3 0 0 1-11-11A9.2 9.2 0 1 0 20.9 14.1Z'/></svg>月牙</button>
       <button type="button" class="br-option br-leaf"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M6.4 17.7C-2 8.6 9.1 5.1 20.8 3.3c-1.1 10.5-3.9 19.9-14.4 14.4ZM3 21 14.7 9.3'/></svg>叶子</button>
     </div>
+    <div class="br-listhead" hidden><span class="br-listcap"></span><button type="button" class="br-more"></button></div>
     <div class="br-list" hidden></div>
     <div class="br-shelves" hidden></div>
     <div class="br-controls">
@@ -11216,7 +11223,14 @@ const BunnyNook = (() => {
       show('detail',!home);
       show('paper',!!state.paper);
       show('patterns',state.id === 'choose');
-      show('list',state.id === 'stories' || state.id === 'mailbox');
+      show('list',state.id === 'stories' || state.id === 'mailbox' || state.id === 'mailhist');
+      show('listhead',!!state.head);
+      if (state.head) {
+        put('listcap',state.head[0] || '');
+        showButton('more',state.head[1]);
+      }
+      show('from',!!state.from);
+      put('from',state.from || '');
       show('shelves',!!state.chips);
       if (state.chips) paintChips(state.chips);
       show('cover',!!state.cover);
@@ -11393,11 +11407,15 @@ const BunnyNook = (() => {
       put('unread',LT?.busy() ? '信差在路上…' : n ? n + ' 封新来信' : all ? '收着 ' + (all + 1) + ' 封信' : m.letter ? '小兔的信' : '1 封新来信');
       get('mail').dataset.dot = n || !m.letter ? 'yes' : 'no';
     }
+    const letterRow = (x, i, back) => row(i,(x.read ? '' : '● ') + '《' + x.name + '》寄来的信',[x.title,dateText(x.at)].filter(Boolean).join(' · '),() => letter(x, back));
+    // 信箱：只放最新的三封（小兔那封没拆的话也在），其余的都在「历史来信」里
     function mail() {
       const list = LT ? LT.list() : [];
-      const rows = list.map((x, i) => row(i,(x.read ? '' : '● ') + '《' + x.name + '》寄来的信',[x.title,dateText(x.at)].filter(Boolean).join(' · '),() => letter(x)));
-      rows.push(row(rows.length,(m.letter ? '' : '● ') + '小兔的信','寄信人是我',bunnyMail));
+      const rows = list.slice(0, 3).map((x, i) => letterRow(x, i, mail));
+      if (!m.letter) rows.push(row(rows.length,'● 小兔的信','寄信人是我',bunnyMail));
       get('list').replaceChildren(...rows);
+      const total = list.length + 1;
+      const more = list.length > 3 || m.letter;
       const n = list.filter((x) => !x.read).length;
       const err = LT?.err();
       const say2 = LT?.busy() ? ['mail','信差在路上……','写好了我马上拿给你。'] :
@@ -11407,19 +11425,31 @@ const BunnyNook = (() => {
         err ? ['pout','信差路上出了点岔子。',String(err).slice(0, 60)] :
         list.length ? ['pat','信都替你收着呢。','想再看哪一封？'] : ['think','还没有人来信。','很久没见的人，过几天也许会写信来。'];
       panel({id:'mailbox',say:say2,
+        head:more ? ['最近的信',['历史来信 ' + total + ' 封 ›',mailHistory]] : null,
         chips:LT ? { label:'多久来一封信', items:LT.every, on:LT.getEvery(), pick:(d) => { LT.setEvery(d); mail(); } } : null,
         action:LT?.ready() && !LT.busy() ? ['催一封信',() => { LT.write(); mail(); }] : null,
         next:LT && live.letterPreset ? ['写信的设定',live.letterPreset] : null});
     }
-    function letter(x) {
+    // 历史来信：收着的全部（最多 40 封，再早的会被挤掉）
+    function mailHistory() {
+      const list = LT ? LT.list() : [];
+      const rows = list.map((x, i) => letterRow(x, i, mailHistory));
+      rows.push(row(rows.length,(m.letter ? '' : '● ') + '小兔的信','寄信人是我',bunnyMail));
+      get('list').replaceChildren(...rows);
+      panel({id:'mailhist',say:['pat','这些都是寄给你的。','一封都没丢。'],
+        head:['全部 ' + (list.length + 1) + ' 封，最多留 40 封',null],
+        next:['回信箱',mail]});
+    }
+    function letter(x, back = mail) {
       const first = !x.read;
       LT.read(x.id);
       panel({id:'letter',say:first ? ['giggle','你慢慢看。','我先往旁边挪一挪。'] : ['pat','又在看这封呀。','那边也一定很想你。'],
-        paper:['《' + x.name + '》　' + x.save + '　' + dateText(x.at),x.body + (x.ps ? '\n\n附：' + x.ps : ''),x.sign ? '—— ' + x.sign : ''],
+        paper:['《' + x.name + '》寄来　' + dateText(x.at),x.body + (x.ps ? '\n\n附：' + x.ps : ''),x.sign ? '—— ' + x.sign : ''],
+        from:'这封信来自《' + x.name + '》的存档「' + x.save + '」',
         action:['去见他',() => {
           Promise.resolve(LT.enter(x)).catch((e) => say('pout','哎呀，门没推开。',String(e?.message || e || '')));
         }],
-        next:['回信箱',mail],
+        next:[back === mailHistory ? '回历史来信' : '回信箱',back],
         mute:['不想再收到这条线的信',() => {
           LT.mute(x);
           show('mute',false);
@@ -11431,7 +11461,7 @@ const BunnyNook = (() => {
         action:[m.letter ? '再读一遍' : '拆开看看',() => {
           remember({letter:true});
           panel({id:'letter0',say:['giggle','你慢慢看。','我先往旁边挪一挪。'],
-            paper:['给你','今天去买凳子，店家问我要几张。\n我量了量咱俩的宽度，要了张长的。','小兔'],action:['收好',mail]});
+            paper:['给你','今天去买凳子，店家问我要几张。\n我量了量咱俩的宽度，要了张长的。','小兔'],from:'这封信来自小兔',action:['收好',mail]});
         }],
         next:['回信箱',mail]});
     }
@@ -11510,6 +11540,7 @@ const BunnyNook = (() => {
           if (!LT.busy() && LT.unread() && !B?.taken()) say('mail','信送到啦！','是很久没见的人寄来的。');
           fit();
         } else if (page.id === 'mailbox') mail();
+        else if (page.id === 'mailhist') mailHistory();
       });
     } on('stories',stories); on('about',about);
     home();

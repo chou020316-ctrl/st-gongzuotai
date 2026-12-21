@@ -79,7 +79,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 | `.xfw-museres` / `.xfw-musenote` / `.xfw-museauto` / `.xfw-musesec` / `.xfw-muse-voices` 等 / `.xfw-museitem` / `.xfw-museessaybox` / `.xfw-museessay` / `.xfw-museopener` / `.xfw-musequote` / `.xfw-musearr` / `.xfw-musebeat` / `.xfw-musecopy` / `.xfw-museerr` | 灵感结果：整块 / 顶上那行 / 小兔替你定的那几行 / 每一块（声部、副歌、装饰音、变奏各有自己的类）/ 一条 / 小作文 / 开场白 / 原文引用 / 编曲 / 大纲一段 / 复制 / 出错提示 |
 | `.xfw-musemod` | 小兔的设定里的一条（灵感、整理两套设定页都用它） |
 | `.xfw-aiwith` / `.xfw-writewhat` / `.xfw-writesrc` / `.xfw-writego` / `.xfw-writefail` / `.xfw-writeskip` / `.xfw-tease` / `.xfw-teasetext` | 小兔分类的「顺手写」那行 / 简介悬念页：写什么 / 读什么 / 开始按钮 / 没写成的那块 / 写不了的那块 / 写好的一条 / 悬念那句 |
-| `.br-shelves` / `.br-shelf` / `.br-cover` / `.br-askimg` / `.br-askname` / `.br-answers` | 小兔的空间（固定配色，不跟皮肤）：书房的四个书架 / 一个书架 / 翻开的封面 / 下次进门飘着的小图 / 名字 / 回答气泡 |
+| `.br-shelves` / `.br-shelf` / `.br-cover` / `.br-from` / `.br-listhead` / `.br-more` / `.br-askimg` / `.br-askname` / `.br-answers` | 小兔的空间（固定配色，不跟皮肤）：书房的四个书架 / 一个书架 / 翻开的封面 / 信来自哪个存档 / 列表上面那行 / 历史来信 / 下次进门飘着的小图 / 名字 / 回答气泡 |
 | `.xfw-musewbcut` | 灵感页世界书面板里「去掉 N 句」 |
 | `.xfw-moon` | 抽卡的小月亮（默认是跟着字色的线条图，皮肤可以自己换 background） |
 | `.xfw-moodpick` / `.xfw-moodpanel` / `.xfw-journalsort` / `.xfw-sortdir` / `.xfw-journalrow` | 手账的心情按钮 / 展开的小兔 / 排序 / 正序倒序 / 列表一行 |
@@ -107,6 +107,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **2.14.2**：信箱只放最新三封（小兔那封没拆时也在），列表右上角「历史来信 N 封 ›」进全部来信（最多留 40 封，从历史里点开的信「回历史来信」）；读信时信纸最下面一行写「这封信来自《卡》的存档「…」」（`.br-from`），上面那行改成「《卡》寄来　日期」。`.br-listhead` / `.br-more`：列表上面那一行和右边的链接。
 - **2.14.1**：写不了的卡（`store.writeFail` 次数、`store.writeSkip`）：只记「确定是它」的失败——同一批别的卡写成了就它没写成，或者单独一张发的；一整批都被拦的不记。攒到两次就放进「写不了的」，「没有简介的 / 没有悬念的」和抽卡页「还有 N 张没有简介」都不再算它；没写成那块多「这几张先跳过」；「写不了的」分组里能一张张「放回去」，写成了也自动放回去（`.xfw-writeskip`）。
 - **2.14.0**：小兔的空间 · 旧日来信（`Cards.letters`，数据在 `store.letters = { list, every, last, failAt, off }`，设定在 `store.letterPre`）。挑存档：满 20 楼、14 天以上没碰，贴了「完结」的、挡掉的、正在聊的不算，60 天内写过信的先不写；楼层多、打分高、分开得久的更容易被挑中。资料：卡的设定（不读世界书）、这条存档的名字 / 剧情进度 / 标签 / 多久没聊、她在这条存档里扮演的 user（名字和人设）、最后 40 楼（`bodyOf` 去掉状态栏和续写）、整张卡和这条存档的玩后感。副 API 写（`Judge.apiFor('letter')`，副 API 设置里多了「写来信」，默认用小兔的副 API），温度 0.85，回 JSON `{title, body, sign, ps}`。投递：间隔 1 / 3 / 7 天或不要来信（默认 3 天），进房间时到点了就在后台写，写好刷新；没有能写的存档就等下一个间隔，没写成的 6 小时后再试。信箱：来信列表（未读带 ●）+ 小兔自己那封；读信是信纸样式，「去见他」切进那条存档、「回信箱」、「不想再收到这条线的信」；「催一封信」马上写；「写信的设定」用和整理、灵感一样的设定页（00 身份 / 01 分寸 / 02 只写真发生过的 / 03 口吻和样子，输出格式锁着）。`snipOf` 拆出 `bodyOf`（整条正文，去掉状态栏、续写）。
 - **2.13.3**：`snipOf` 再加几种：名字带「续写 / 分支 / 选项 / 小剧场」或 branch / option / choice 的标签整段去掉（中文标签名以前因为 `\b` 匹配不上，改成看后面是不是空格、`>` 或 `/`）；预览只剩结尾标签时也认这几种；很短又没有句末标点的一行（「》故事未定《」这类底部标记、小标题）跳过；「中文太少」按去掉标点后的字数算，「「嗯。」」这种短对白不再被误筛。
