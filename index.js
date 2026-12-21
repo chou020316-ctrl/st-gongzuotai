@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.10.0': '小兔的空间装修好啦（香菜大王和 g老师一起设计的）：小纸条、私人书房、信箱、未完的故事、关于你，摸摸头、碰碰耳朵、送书签，还能关灯陪小兔睡觉～',
   '2.9.5': '导入时比得更细了：设定一样、但世界书 / 备选开场白 / 作者备注 / 正则更新了的，不会再说「一模一样」，会写清楚哪里不同，可以直接更新原来的卡；新世界书可以另存一本、覆盖原来那本，或者不动～',
   '2.9.4': '「当前」页顶上刷新键旁边多了一只小兔头，点进去是小兔的空间（还在装修～）；樱桃兔皮肤的设置图标换成了蝴蝶结～',
   '2.9.3': '右边的滚动条贴到面板最右边了，不会再缩在里面～',
@@ -10120,16 +10121,449 @@ function bunnyButton(pane) {
   b.append(el('span', { className: 'xfw-bunhead' }));
   return b;
 }
-// 小兔的空间：先占个位，里面放什么还在商量
+// 小兔的空间（合作版：香菜大王 & g老师，小克接进工作台）
+// 房间有自己固定的纸张配色，不跟皮肤变；书房、未完的故事、信都是本地示例，还没读真的卡和存档
+// 小兔的空间 · B。只在用户进门时装载表情。房间不依赖聊天、角色卡或模型。
+const BunnyNook = (() => {
+  const key = 'xf_workbench_bunny_room_v1';
+  const marks = new Map([['cherry', '樱桃'], ['moon', '月牙'], ['leaf', '叶子']]);
+  const frames = {
+    hello:[16,12], curious:[412,12], think:[810,12],
+    surprise:[8,410], giggle:[409,412], mail:[819,415],
+    pat:[1,811], pout:[398,810], comfort:[827,821]
+  };
+  // 每格在 1254 × 1254 的原图上取 408 × 408。用独立坐标留住爪子和毯角。
+  const css = `
+#xfw-root .xfw-bunroom {
+  --ink:#342d29; --base:#faf8f2; --line:#e5e0d5; --surface:#fffefa;
+  background:var(--base);
+  --ruby:var(--br-ruby,#c85242); --serif:"Songti SC","STSong","Noto Serif CJK SC",serif;
+  --hero:clamp(108px,15.7vh,136px); --tiny:clamp(38px,5.8vh,48px);
+  --space:clamp(16px,2.65vh,24px); --gap:12px;
+  color:var(--ink); display:flex; flex-direction:column; box-sizing:border-box;
+  flex:1 1 0%; min-height:0; min-width:0; overflow:auto; scrollbar-width:thin; overscroll-behavior:contain;
+  -webkit-text-size-adjust:100%; text-shadow:none; border-radius:var(--xfw-radius,12px);
+  transition:color .3s, background-color .3s; font-weight:400; letter-spacing:normal; line-height:1.5;
+}
+#xfw-root .xfw-bunroom[data-rest="yes"] {
+  background:#20242c; --ink:#f5efe6; --base:#20242c; --surface:#292e38; --line:#454950; --ruby:#ffb8a2;
+}
+#xfw-root .xfw-bunroom [hidden] {display:none!important}
+#xfw-root .xfw-bunroom *, #xfw-root .xfw-bunroom *::before,#xfw-root .xfw-bunroom *::after {box-sizing:border-box}
+#xfw-root .xfw-bunroom button {
+  appearance:none; -webkit-appearance:none; margin:0; padding:0; border:0; background:transparent; border-radius:10px;
+  font:inherit; line-height:1.5; font-weight:400; text-shadow:none; color:inherit; text-align:center; box-shadow:none;
+  width:auto; min-width:0; min-height:44px; display:inline-flex; justify-content:center; align-items:center;
+  cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+  transition:opacity .18s,transform .18s,border-color .18s;
+}
+#xfw-root .xfw-bunroom button:focus-visible {outline:2px solid var(--ink); outline-offset:2px}
+#xfw-root .xfw-bunroom button:active {transform:scale(.972); opacity:.8}
+#xfw-root .xfw-bunroom svg {display:block; width:18px; height:18px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+#xfw-root .xfw-bunroom .br-inner {width:min(100%,460px); align-self:center; padding:6px 3px 18px; display:flex; flex-direction:column; margin:auto 0; flex:none; min-width:0}
+#xfw-root .xfw-bunroom .br-hero {display:flex; flex-direction:column; align-items:center; gap:0; text-align:center; padding-top:5px}
+#xfw-root .xfw-bunroom .br-speech {
+  display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:68px;
+  position:relative; padding:10px 21px; width:fit-content; max-width:min(100%,340px);
+  background:var(--surface); border:1px solid var(--line); border-radius:21px;
+  font-size:clamp(14px,.96em,17px); line-height:1.65; letter-spacing:.03em; text-wrap:balance;
+  box-shadow:0 3px 8px #49372403; margin-bottom:16px;
+}
+#xfw-root .xfw-bunroom .br-speech::after {
+  content:""; position:absolute; bottom:-5.6px; left:calc(50% - 5px);
+  width:10px; height:10px; border-right:1px solid var(--line); border-bottom:1px solid var(--line);
+  background:var(--surface); transform:rotate(45deg); border-bottom-right-radius:2px;
+}
+#xfw-root .xfw-bunroom .br-title {font-weight:500}
+#xfw-root .xfw-bunroom .br-face {width:var(--hero); height:var(--hero); position:relative; display:flex; flex-direction:column; flex:none; margin-bottom:1px}
+#xfw-root .xfw-bunroom .br-sticker {display:block; background:var(--atlas) 1.89125% 1.41844%/307.352941% auto no-repeat; flex:none; pointer-events:none; font-style:normal}
+#xfw-root .xfw-bunroom .br-art {position:absolute; inset:0}
+#xfw-root .xfw-bunroom .br-art[data-face="smile"], #xfw-root .xfw-bunroom .br-art[data-face="sleep"] {background-image:var(--blanket); background-size:200% auto}
+#xfw-root .xfw-bunroom .br-face button {width:100%; flex:1; z-index:1; border-radius:24%}
+#xfw-root .xfw-bunroom .br-face .br-ear {flex:0 0 41%}
+#xfw-root .xfw-bunroom .br-face:active .br-art {transform:translateY(2px)}
+#xfw-root .xfw-bunroom .br-rail {display:flex; align-items:center; justify-content:center; gap:10px; margin-top:3px}
+#xfw-root .xfw-bunroom .br-rail button {padding:0 7px; gap:7px; font-size:13px; letter-spacing:.02em; opacity:.82}
+#xfw-root .xfw-bunroom .br-rail button svg {width:17px; height:17px}
+#xfw-root .xfw-bunroom .br-rail .br-gift svg {color:var(--ruby)}
+#xfw-root .xfw-bunroom .br-div {width:1px; height:12px; background:var(--ink); opacity:.2}
+#xfw-root .xfw-bunroom .br-label {
+  display:flex; align-items:center; gap:9px; height:19px; margin:var(--space) 2px 10px;
+  font-size:12px; font-weight:400; letter-spacing:.1em; color:inherit; opacity:.68;
+}
+#xfw-root .xfw-bunroom .br-label:first-child {margin-top:calc(var(--space) * .55)}
+#xfw-root .xfw-bunroom .br-label span {font:500 11px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif; letter-spacing:.2em}
+#xfw-root .xfw-bunroom .br-label i {width:2px; height:2px; border-radius:50%; background:currentColor}
+#xfw-root .xfw-bunroom .br-time {margin-left:auto; letter-spacing:.03em; font-variant-numeric:tabular-nums}
+#xfw-root .xfw-bunroom .br-note, #xfw-root .xfw-bunroom .br-card, #xfw-root .xfw-bunroom .br-paper, #xfw-root .xfw-bunroom .br-row {
+  width:100%; background:var(--surface); border:1px solid var(--line); border-radius:16px; text-align:left; position:relative;
+}
+#xfw-root .xfw-bunroom .br-note {gap:10px; padding:13px 12px 13px 16px; justify-content:flex-start; font-size:clamp(14px,.9em,16px); letter-spacing:.018em; line-height:1.75}
+#xfw-root .xfw-bunroom .br-noteText {flex:1; min-width:0; line-break:strict; overflow-wrap:anywhere; text-wrap:pretty}
+#xfw-root .xfw-bunroom .br-pin {color:var(--ruby); align-self:flex-start; margin-top:4px}
+#xfw-root .xfw-bunroom .br-pin svg {height:17px; width:14px; fill:currentColor; stroke:none}
+#xfw-root .xfw-bunroom .br-note>svg, #xfw-root .xfw-bunroom .br-row>svg {opacity:.45; width:15px; height:15px}
+#xfw-root .xfw-bunroom .br-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap)}
+#xfw-root .xfw-bunroom .br-card {display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; padding:12px 15px 13px}
+#xfw-root .xfw-bunroom .br-icon {width:var(--tiny); height:var(--tiny); margin-left:-2px; margin-bottom:6px}
+#xfw-root .xfw-bunroom .br-think {background-position:95.74468% 1.41844%}
+#xfw-root .xfw-bunroom .br-envelope {background-position:96.80851% 49.05437%}
+#xfw-root .xfw-bunroom .br-curious {background-position:48.69976% 1.41844%}
+#xfw-root .xfw-bunroom .br-heart {background-position:.1182% 95.86288%}
+#xfw-root .xfw-bunroom .br-name {font-size:clamp(15px,1em,18px); letter-spacing:.035em; font-weight:500}
+#xfw-root .xfw-bunroom .br-small {font-size:12px; letter-spacing:.02em; opacity:.64; margin-top:2px; overflow-wrap:anywhere}
+#xfw-root .xfw-bunroom .br-mail[data-dot="yes"]::after {
+  content:""; position:absolute; top:17px; right:17px; width:7px; height:7px; border-radius:50%; background:var(--ruby)
+}
+#xfw-root .xfw-bunroom .br-detail {display:flex; flex-direction:column; align-items:center; gap:15px; margin-top:12px; text-align:center}
+#xfw-root .xfw-bunroom .br-paper {padding:20px 22px; display:flex; flex-direction:column; gap:12px}
+#xfw-root .xfw-bunroom .br-kicker {font-size:13px; letter-spacing:.12em; opacity:.68}
+#xfw-root .xfw-bunroom .br-copy {white-space:pre-line; font:500 clamp(16px,1.02em,19px)/1.95 var(--serif); letter-spacing:.028em; overflow-wrap:anywhere}
+#xfw-root .xfw-bunroom .br-byline {align-self:flex-end; font-size:14px}
+#xfw-root .xfw-bunroom .br-patterns, #xfw-root .xfw-bunroom .br-controls {display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:center}
+#xfw-root .xfw-bunroom .br-option, #xfw-root .xfw-bunroom .br-next {border:1px solid var(--line); gap:6px; padding:0 14px; border-radius:26px; font-size:14px}
+#xfw-root .xfw-bunroom .br-list {width:100%; display:grid; gap:10px}
+#xfw-root .xfw-bunroom .br-row {padding:17px; justify-content:space-between; gap:8px; font-size:15px}
+#xfw-root .xfw-bunroom .br-cta {border-radius:26px; padding:10px 23px; line-height:1.6; font-weight:500; background:var(--ink); color:var(--base); font-size:14px; letter-spacing:.045em}
+#xfw-root .xfw-bunroom .br-close {font-size:13px; opacity:.72; min-width:80px; padding:0 10px}
+#xfw-root .xfw-bunroom[data-view="quiet"] .br-face {width:144px; height:144px; margin:14px 0}
+#xfw-root .xfw-bunroom[data-view="quiet"] .br-detail {margin-top:0; gap:7px}
+#xfw-root .xfw-bunroom[data-view="quiet"] .br-art {filter:brightness(.92)}
+#xfw-root .xfw-bunroom[data-view="quiet"] .br-cta {color:var(--ink); background:transparent; border:1px solid #f5efe64a}
+#xfw-root .xfw-bunroom[data-view="quiet"] .br-close {color:#f9e0b7; opacity:1}
+@media (hover:hover) {
+  #xfw-root .xfw-bunroom .br-note:hover, #xfw-root .xfw-bunroom .br-card:hover, #xfw-root .xfw-bunroom .br-option:hover, #xfw-root .xfw-bunroom .br-row:hover {border-color:color-mix(in srgb,var(--ink) 34%,var(--line)); transform:translateY(-1px)}
+  #xfw-root .xfw-bunroom .br-rail button:hover, #xfw-root .xfw-bunroom .br-close:hover {opacity:1}
+}
+@media (max-height:700px) {
+  #xfw-root .xfw-bunroom {--space:14px; --tiny:37px; --gap:9px; --hero:108px}
+  #xfw-root .xfw-bunroom .br-inner {padding-top:0; padding-bottom:10px}
+  #xfw-root .xfw-bunroom .br-speech {min-height:58px; margin-bottom:11px; padding:6px 16px}
+  #xfw-root .xfw-bunroom .br-note {padding-top:9px; padding-bottom:9px}
+  #xfw-root .xfw-bunroom .br-card {padding-top:9px; padding-bottom:9px}
+  #xfw-root .xfw-bunroom .br-icon {margin-bottom:3px}
+  #xfw-root .xfw-bunroom .br-label {margin-bottom:6px}
+}
+@media (max-width:365px) {
+  #xfw-root .xfw-bunroom .br-option {gap:4px; padding:0 9px}
+  #xfw-root .xfw-bunroom .br-card {padding-left:11px; padding-right:9px}
+  #xfw-root .xfw-bunroom .br-speech {padding-left:13px; padding-right:13px}
+}
+@media (prefers-reduced-motion:reduce) {
+  #xfw-root .xfw-bunroom, #xfw-root .xfw-bunroom * {animation:none!important; transition:none!important; transform:none!important}
+  #xfw-root .xfw-bunroom .br-speech::after {transform:rotate(45deg)}
+}
+@media (max-height:650px) {
+  #xfw-root .xfw-bunroom {--gap:8px; --space:11px}
+  #xfw-root .xfw-bunroom .br-card {padding-top:7px; padding-bottom:7px}
+  #xfw-root .xfw-bunroom .br-hero {padding-top:2px}
+  #xfw-root .xfw-bunroom .br-note {padding-top:8px; padding-bottom:8px}
+}
+`;
+  const view = `
+<div class="br-inner">
+  <div class="br-hero">
+    <div class="br-speech" role="status" aria-live="polite" aria-atomic="true">
+      <span class="br-title">你来啦。</span>
+      <span class="br-line">等我一下，耳朵还夹在书里。</span>
+    </div>
+    <div class="br-face" role="group" aria-label="小兔">
+      <span class="br-art br-sticker" aria-hidden="true"></span>
+      <button type="button" class="br-ear" aria-label="碰一碰耳朵"></button>
+      <button type="button" class="br-pat" aria-label="摸摸小兔的头"></button>
+    </div>
+    <div class="br-rail">
+      <button type="button" class="br-gift"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4Z'/></svg><span class="br-giftlabel">送她一枚书签</span></button>
+      <i class="br-div" aria-hidden="true"></i>
+      <button type="button" class="br-lamp"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M7.4 3.5h9.2L20.4 13H3.6ZM12 13v7.5m-4.5 0h9M17.3 13v3.2'/></svg><span class="br-lamplabel">关灯</span></button>
+    </div>
+  </div>
+  <div class="br-home">
+    <div class="br-label"><span lang="en">TODAY</span><i></i>小纸条<time class="br-time"></time></div>
+    <button type="button" class="br-note">
+      <i class="br-pin" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M5 2h14v20l-7-5-7 5Z' fill='currentColor' stroke='none'/></svg></i>
+      <span class="br-noteText">《宫墙柳》停在冷宫那一夜。想听听是谁在敲门吗？</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='m9 5.5 6.5 6.5L9 18.5'/></svg>
+    </button>
+    <div class="br-label"><span lang="en">ROOMS</span><i></i>房间</div>
+    <div class="br-grid">
+      <button type="button" class="br-card br-book">
+        <i class="br-sticker br-icon br-think" aria-hidden="true"></i>
+        <span class="br-name">私人书房</span><span class="br-small">3 段试读</span>
+      </button>
+      <button type="button" class="br-card br-mail" data-dot="yes">
+        <i class="br-sticker br-icon br-envelope" aria-hidden="true"></i>
+        <span class="br-name">信箱</span><span class="br-small br-unread">1 封新来信</span>
+      </button>
+      <button type="button" class="br-card br-stories">
+        <i class="br-sticker br-icon br-curious" aria-hidden="true"></i>
+        <span class="br-name">未完的故事</span><span class="br-small br-count">2 个故事待续</span>
+      </button>
+      <button type="button" class="br-card br-about">
+        <i class="br-sticker br-icon br-heart" aria-hidden="true"></i>
+        <span class="br-name">关于你</span><span class="br-small br-memory">小兔还记得</span>
+      </button>
+    </div>
+  </div>
+  <div class="br-detail" hidden>
+    <div class="br-paper" hidden>
+      <div class="br-kicker"></div>
+      <div class="br-copy"></div>
+      <div class="br-byline" hidden></div>
+    </div>
+    <div class="br-patterns" hidden>
+      <button type="button" class="br-option br-cherry"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx='6.5' cy='16.2' r='3.8'/><circle cx='17.4' cy='17.6' r='3.8'/><path d='M6.5 12.4c4-1.2 6-5 6.3-10 0 0 4.6 3.2 4.6 11.4M12 6C9.6 2.8 6.4 3 3.5 4.3 6 8 9 8 12 6Z'/></svg>樱桃</button>
+      <button type="button" class="br-option br-moon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M20.9 14.1a9.3 9.3 0 0 1-11-11A9.2 9.2 0 1 0 20.9 14.1Z'/></svg>月牙</button>
+      <button type="button" class="br-option br-leaf"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M6.4 17.7C-2 8.6 9.1 5.1 20.8 3.3c-1.1 10.5-3.9 19.9-14.4 14.4ZM3 21 14.7 9.3'/></svg>叶子</button>
+    </div>
+    <div class="br-list" hidden>
+      <button type="button" class="br-row br-one"><span class="br-a"></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='m9 5.5 6.5 6.5L9 18.5'/></svg></button>
+      <button type="button" class="br-row br-two"><span class="br-b"></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='m9 5.5 6.5 6.5L9 18.5'/></svg></button>
+    </div>
+    <div class="br-controls">
+      <button type="button" class="br-cta" hidden>继续</button>
+      <button type="button" class="br-next" hidden>换一本</button>
+    </div>
+    <button type="button" class="br-close">回到房间</button>
+  </div>
+</div>
+`;
+  const tales = [
+    ['旧书店', '他把借走的诗集还了回来。\n夹在里面的情书，错字都叫他圈了出来。',
+      '翻到背面，红笔又写了一行。\n「明天当面念给我听，算你订正过了。」'],
+    ['当铺', '「客官，您昨夜典在这儿的半个梦，\n今早有人拿着另外半截来赎了。」',
+      '「他还留了句话。」\n「今晚别醒那么早，桥很长，我跑不过去。」'],
+    ['夜航', '灯塔守了整整一夜。\n天快亮时，海面上漂来一只小纸船。',
+      '拆开一看，是他昨天写坏的信。\n末尾多了两个字，海水也没洇开。\n「我去。」']
+  ];
+  const replies = {
+    ear: [
+      [['curious','嗯？','你想说悄悄话吗？'], ['surprise','哎呀。','耳朵怕痒，摸头顶吧。']],
+      [['curious','等等。','我有两只耳朵，你得说两遍。'], ['giggle','别挠啦。','我刚才听到哪儿了？']],
+      [['pout','哼。','耳朵今天休假，脑袋还上班。'], ['curious','嗯？','我两只耳朵听出了两个意思。']]
+    ],
+    pat: [
+      [['pat','谢谢你。','蝴蝶结也给我扶正了。'], ['giggle','好痒呀。','刚梳好的毛，又翘起来了。']],
+      [['pat','还有这边。','这边也摸一下，好不好？'], ['giggle','我没笑。','是蝴蝶结在抖。']],
+      [['pat','手先别收走。','我还有一只耳朵没轮到。'], ['giggle','就一会儿。','借你的手心靠一靠。']]
+    ]
+  };
+  // 三段相处经历，无签到、次数或时间门槛。无法使用本地存储时仅在本页保留。
+  let memory;
+  function read() {
+    if (!memory) {
+      const saved = lsGet(key, null);
+      memory = {
+        mark: marks.has(saved?.mark) ? saved.mark : '',
+        letter: saved?.letter === true,
+        story: saved?.story === true,
+        finished: Array.from({length:2}, (_,i) => saved?.finished?.[i] === true)
+      };
+    }
+    return memory;
+  }
+  function remember(update) {
+    Object.assign(read(), update);
+    lsSet(key, memory);
+  }
+  // 房间自带的短篇，预览和扩展都不接触真实存档。
+  const chapters = [
+    {
+      name:'宫墙柳', place:'冷宫那一夜',
+      note:'《宫墙柳》停在冷宫那一夜。想听听是谁在敲门吗？',
+      start:'门响了三下。你依着旧日的暗号，回敲了两下。\n门外静了许久，才有人小声埋怨。\n「姐姐，怎的还少一下？」',
+      end:'你幼时偷溜出府，总要弟弟替你望风。少敲一下，是告诉他，今日不出去了。\n门闩底下递进来一把钥匙。\n「那这回，换我进来。」'
+    },
+    {
+      name:'末班车', place:'终点站',
+      note:'《末班车》到站了。后排有一把写着你名字的伞。',
+      start:'窗外的雨停了。司机叫住你，说后排有把伞，伞柄上刻的是你的名字。\n你认出了那个歪歪扭扭的字。六岁那年，你把它丢在了这趟车上。',
+      end:'你撑开伞，一张小纸条飘了下来。\n「长大以后的我，你好。大人还要写暑假作业吗？」\n司机递给你一支铅笔。\n「快写吧，返程的车就要开了。」'
+    }
+  ];
+  function mount(box, previewClock) {
+    const m = read();
+    /* EXTENSION */
+    box.innerHTML = '<style>' + css + '</style>' + view;
+    for (const [prop, name] of [['--atlas','faces.webp'], ['--blanket','blanket.webp']]) {
+      const url = new URL('assets/bunny-room/' + name, EXT_URL).href;
+      box.style.setProperty(prop, 'url(' + JSON.stringify(url) + ')');
+    }
+    /* END EXTENSION */
+    const get = part => box.querySelector('.br-' + part);
+    const put = (part, value) => { get(part).textContent = value; };
+    const on = (part, action) => { get(part).onclick = action; };
+    const show = (part, visible) => { get(part).hidden = !visible; };
+    const art = get('art');
+    const clock = previewClock || get('time');
+    function tick() {
+      const now = new Date();
+      clock.textContent = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+      if (box.isConnected && !box.hidden && P.setTimeout) {
+        P.setTimeout(() => {
+          if (box.isConnected && !box.hidden && box.brTick === tick) tick();
+        }, 60050 - now.getSeconds()*1000 - now.getMilliseconds());
+      }
+    }
+    box.brTick = tick;
+    tick();
+    let page, beforeRest, lastLine = '', giftHere = false, reading = 0, returnFocus;
+    function say(face, heading, line) {
+      const pair = face === 'smile' || face === 'sleep';
+      const [x,y] = pair ? [face === 'sleep' ? 846 : 0,0] : frames[face];
+      art.dataset.face = face;
+      art.style.backgroundPosition = (x/846*100) + '% ' + (y/846*100) + '%';
+      put('title',heading);
+      put('line',line);
+    }
+    function showButton(part, pair) {
+      show(part,!!pair);
+      if (pair) { put(part,pair[0]); on(part,pair[1]); }
+      else on(part,null);
+    }
+    function panel(state) {
+      const was = page;
+      const home = state.id === 'home', quiet = state.id === 'quiet';
+      if (was?.id === 'home' && !home) returnFocus = doc.activeElement;
+      page = state;
+      box.dataset.view = state.id;
+      box.dataset.rest = quiet ? 'yes' : 'no';
+      show('rail', !quiet);
+      show('gift',home);
+      show('div',home);
+      show('home',home);
+      show('detail',!home);
+      show('paper',!!state.paper);
+      show('patterns',state.id === 'choose');
+      show('list',state.id === 'stories');
+      show('controls',!!state.action || !!state.next);
+      if (state.paper) {
+        const [title, text, signature] = state.paper;
+        put('kicker',title); put('copy',text);
+        show('byline',!!signature); put('byline',signature || '');
+      }
+      showButton('cta',state.action);
+      showButton('next',state.next);
+      put('close',quiet ? '开灯' : '回到房间');
+      say(...state.say);
+      box.scrollTop = 0;
+      if (was && doc.activeElement?.matches?.(':focus-visible')) {
+        const target = home ? returnFocus : get(state.id === 'choose' ? 'cherry' : state.id === 'stories' ? 'one' : state.action ? 'cta' : 'close');
+        if (target && !target.hidden) target.focus({preventScroll:true});
+      }
+    }
+    function home() {
+      const hour = new Date().getHours();
+      const night = hour >= 21 || hour < 6;
+      const first = m.finished.findIndex(done => !done);
+      const count = m.finished.filter(done => !done).length;
+      put('count',count ? count + ' 个故事待续' : '重温 2 个故事');
+      put('giftlabel',m.mark ? '上次的书签呢？' : '送她一枚书签');
+      put('unread',m.letter ? '小兔的信' : '1 封新来信');
+      get('mail').dataset.dot = m.letter ? 'no' : 'yes';
+      put('memory',m.mark ? '那枚' + marks.get(m.mark) + '书签' : m.letter ? '并排坐的那天' : m.story ? '一起读过故事' : '小兔还记得');
+      put('noteText',first >= 0 ? chapters[first].note : '书签先留在这里。换我给你念个开头，你猜猜，今天我挑了哪本书？');
+      on('note',first >= 0 ? () => chapter(first,false) : () => book(0,false));
+      const welcome = night ? ['smile','这么晚还没睡呀？','那就分你一半毯子吧。'] :
+        !m.mark ? ['hello',hour < 11 ? '早呀，你来啦。' : '你来啦。','等我一下，耳朵还夹在书里。'] :
+        giftHere ? ['hello','坐我旁边吧。','我有一页想念给你听。'] : ['hello','你又来啦。','等我把耳朵从书里抽出来。'];
+      panel({id:'home',say:welcome});
+    }
+    function choose() {
+      panel({id:'choose',say:['surprise','给我的？','你想在书签上画什么呀？']});
+    }
+    function give(id) {
+      remember({mark:id}); giftHere = true;
+      panel({id:'gift',say:['pat','那我收下啦。','这枚' + marks.get(id) + '书签，我可舍不得再分出去了。'],
+        action:['一起读一会儿',() => book(0,false)]});
+    }
+    function reveal() {
+      if (!m.mark) { choose(); return; }
+      panel({id:'memory',say:['giggle','你看，' + marks.get(m.mark) + '还在。','我一直把它留在第一页。'],
+        paper:['扉页上有一行小字','「这是你头一回来看我的那天。」','小兔'],
+        action:['怎么不用它夹书？',() => panel({id:'secret',say:['pat','拿来夹页，天天都得换地方。','我想让它留在第一页。'],action:['一起读一会儿',() => book(0,false)]})]});
+    }
+    function about() {
+      const notes = [m.mark && '你送了我一枚' + marks.get(m.mark) + '书签。',m.letter && '你拆开了我写的第一封信。',m.story && '我们并排坐着，读完了一个故事。'].filter(Boolean);
+      panel({id:'about',say:['pat','关于你，','我记得这些小事。'],
+        paper:['小兔的手记',notes.length ? notes.join('\n') : '今天，有人特地来找我。\n明天去买坐垫，挑两个一样软的。'],
+        action:m.mark ? ['看看那枚书签',reveal] : ['送她一枚书签',choose]});
+    }
+    function book(n, end) {
+      reading = n;
+      const [title,first,last] = tales[n];
+      if (end) remember({story:true});
+      panel({id:'book',say:end ? [['giggle','哎呀。','他这是在约人家见面呢。'],['surprise','原来是他呀。','今晚他们能在桥上碰面吗？'],['curious','这两个字，','你猜是谁写的？']][n] :
+        ['think','我把书名捂住了。','你先听听这一段。'],
+        paper:[end ? '《' + title + '》' : '私人书房　' + (n+1) + ' / ' + tales.length,end ? last : first],
+        action:end ? ['再读一遍',() => book(n,false)] : ['听下一句',() => book(n,true)],
+        next:['换一本',() => book((n+1)%tales.length,false)]});
+    }
+    function mail() {
+      panel({id:'mail',say:['mail',m.letter ? '给你的那封信。' : '有一封信。','寄信人是我。'],
+        action:[m.letter ? '再读一遍' : '拆开看看',() => {
+          remember({letter:true});
+          panel({id:'letter',say:['giggle','你慢慢看。','我先往旁边挪一挪。'],
+            paper:['给你','今天去买凳子，店家问我要几张。\n我量了量咱俩的宽度，要了张长的。','小兔'],action:['收好',home]});
+        }]});
+    }
+    function stories() {
+      chapters.forEach((item,i) => {
+        put(i ? 'b' : 'a','《' + item.name + '》　' + (m.finished[i] ? '再读一遍' : item.place));
+        on(i ? 'two' : 'one',() => chapter(i,false));
+      });
+      panel({id:'stories',say:['curious','想回到哪一页？','我替你夹好了。']});
+    }
+    function chapter(i, end) {
+      const c = chapters[i];
+      if (end) remember({finished:m.finished.map((done,j) => i === j || done)});
+      panel({id:'chapter',say:end ? ['pat','读到这里，','我才舍得把书合上。'] : ['curious','上回就停在这里。','要再往下看一页吗？'],
+        paper:['《' + c.name + '》　' + c.place,end ? c.end : c.start],
+        action:end ? ['回到故事夹',stories] : ['再读一页',() => chapter(i,true)],
+        next:end ? ['重读',() => chapter(i,false)] : ['换个故事',stories]});
+    }
+    function hush(step) {
+      const lines = [
+        ['comfort','灯关好啦。','要不要到毯子里来？'],
+        ['smile','嗯，就这样。','这半边毯子归你。'],
+        ['sleep','晚安。','小兔睡着了。']
+      ];
+      panel({id:'quiet',step,say:lines[step],action:step === 2 ? null :
+        [step ? '掖好被角' : '往她身边挪一挪',() => hush(step+1)]});
+    }
+    function back() {
+      if (page.id === 'quiet') {
+        if (beforeRest.id === 'home') home(); else panel(beforeRest);
+      } else if (page.id !== 'home') home();
+      else return false;
+      return true;
+    }
+    function touch(kind) {
+      if (page.id === 'quiet') { if (page.step < 2) hush(page.step+1); return; }
+      const stage = [m.mark,m.story,m.letter].filter(Boolean).length;
+      const pool = replies[kind][stage === 3 ? 2 : stage ? 1 : 0].filter(item => item[2] !== lastLine);
+      const row = pool[Math.floor(Math.random()*pool.length)];
+      lastLine = row[2];
+      say(...row);
+    }
+    on('ear',() => touch('ear')); on('pat',() => touch('pat'));
+    on('lamp',() => { beforeRest = page; hush(0); });
+    on('close',back); on('gift',reveal);
+    for (const id of marks.keys()) on(id,() => give(id));
+    on('book',() => book(reading,false)); on('mail',mail); on('stories',stories); on('about',about);
+    home();
+    return back;
+  }
+  return { mount };
+})();
+
 function showBunnyRoom(pane) {
-  pane.innerHTML = '';
-  wbHeader(pane, '小兔的空间', () => showNow(pane));
-  const box = el('div', { className: 'xfw-bunroom xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', padding: '20px 0 40px', textAlign: 'center' } });
+  pane.replaceChildren();
+  let back;
+  wbHeader(pane, '小兔的空间', () => { if (!back?.()) showNow(pane); });
+  const box = el('div', { className:'xfw-bunroom' });
   pane.append(box);
-  const face = el('span', { className: 'xfw-bunhead xfw-bunroomface', style: { width: '72px', height: '72px', opacity: '0.45' } });
-  box.append(face,
-    el('div', { textContent: '小兔的空间还在装修中…', style: { fontSize: '0.95em', fontWeight: 'bold', opacity: '0.7' } }),
-    el('div', { textContent: '这里以后放什么，小凡和小克还在商量～', style: { fontSize: '0.8em', opacity: '0.5' } }));
+  back = BunnyNook.mount(box);
 }
 
 async function showNow(pane) {
