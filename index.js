@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.8.2': '「遮掉再发 / 原样发」做成了一个胶囊开关（灵感页和小兔分类页都是）～',
   '2.8.1': '灵感页的五排选项折到第二行时，会和第一行对齐，不会跑到最左边了～',
   '2.8.0': '问小兔下面多了「小兔给灵感」：挑一张卡，选和声、旋律、篇幅、节奏、尾声，让小兔谱一曲——推荐人设（带小作文和开场白）、梗、卡里的小彩蛋、AU，还能挑一个人设编曲写故事大纲。世界书条目可以自己勾，小兔的设定也能改～',
   '2.7.6': '抽卡前面的 🎴 换成了简笔画的空心小月亮 ☽～',
@@ -852,6 +853,18 @@ function chip(text, active, onClick, extra = {}) {
   });
 }
 const muted = (text, extra = {}) => el('div', { textContent: text, style: { fontSize: '0.8em', opacity: '0.6', ...extra } });
+// 胶囊开关：几个选项连成一条，选中的那格填满（陪伴页那排一样的样子）
+function capsule(items, on, pick, { cls = '', fill = false, size = '0.85em', pad = '4px 12px' } = {}) {
+  return el('div', {
+    className: 'xfw-capsule xfw-seg small' + (cls ? ' ' + cls : ''),
+    style: { display: fill ? 'flex' : 'inline-flex', gap: '4px', padding: '3px', borderRadius: '999px', border: '1px solid var(--SmartThemeBorderColor, #666)', flexShrink: '0', background: 'rgba(127, 127, 127, 0.08)', boxSizing: 'border-box' },
+  }, items.map(([k, t]) => el('span', {
+    className: 'xfw-segitem' + (k === on ? ' on' : ''), textContent: t,
+    onclick: (ev) => { ev.stopPropagation(); if (k !== on) pick(k); },
+    style: { ...(fill ? { flex: '1' } : {}), textAlign: 'center', padding: pad, borderRadius: '999px', fontSize: size, cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap',
+      ...(k === on ? { background: 'var(--SmartThemeQuoteColor, #c8885a)', color: 'var(--wbm-on-accent, #fff)', fontWeight: 'bold' } : { opacity: '0.75' }) },
+  })));
+}
 const escHtml = (t) => String(t ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 // 确认框：用酒馆自己的弹窗（手机、TT 上都靠得住），没有的话退回浏览器自带的
 async function askConfirm(title, lines) {
@@ -3718,7 +3731,7 @@ const Cards = safeModule('角色卡', () => {
 
     // 遮掉再发、小兔的设定
     wrap.append(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
-      chip(store.ai.tame !== false ? '□ 遮掉再发' : '原样发', store.ai.tame !== false, () => { store.ai.tame = store.ai.tame === false; saveStore(store); repaint(); }, sm),
+      capsule([['tame', '□ 遮掉再发'], ['raw', '原样发']], store.ai.tame !== false ? 'tame' : 'raw', (k) => { store.ai.tame = k === 'tame'; saveStore(store); repaint(); }, { cls: 'xfw-musetame', size: '0.8em', pad: '3px 11px' }),
       el('span', { style: { flex: '1' } }),
       linkText('⚙ 小兔的设定 ›', () => showMusePreset(card, () => showGacha(card))),
     ]));
@@ -4083,15 +4096,9 @@ const Cards = safeModule('角色卡', () => {
       // 问小兔下面再分两页：小兔挑张卡 / 小兔给灵感（跟陪伴页那排一样的胶囊开关）
       const museOn = ai && gacha.sub === 'muse';
       if (ai) {
-        box.append(el('div', {
-          className: 'xfw-gsub xfw-seg small',
-          style: { display: 'flex', gap: '4px', padding: '3px', borderRadius: '999px', border: '1px solid var(--SmartThemeBorderColor, #666)', flexShrink: '0', background: 'rgba(127, 127, 127, 0.08)', marginTop: '-2px' },
-        }, [['pick', '小兔挑张卡'], ['muse', '小兔给灵感']].map(([k, t]) => el('span', {
-          className: 'xfw-segitem' + (gacha.sub === k ? ' on' : ''), textContent: t,
-          onclick: () => { if (gacha.sub !== k) { gacha.sub = k; paint(); box.scrollTop = 0; } },
-          style: { flex: '1', textAlign: 'center', padding: '4px 0', borderRadius: '999px', fontSize: '0.85em', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap',
-            ...(gacha.sub === k ? { background: 'var(--SmartThemeQuoteColor, #c8885a)', color: 'var(--wbm-on-accent, #fff)', fontWeight: 'bold' } : { opacity: '0.75' }) },
-        }))));
+        const sub = capsule([['pick', '小兔挑张卡'], ['muse', '小兔给灵感']], gacha.sub, (k) => { gacha.sub = k; paint(); box.scrollTop = 0; }, { cls: 'xfw-gsub', fill: true, pad: '4px 0' });
+        sub.style.marginTop = '-2px';
+        box.append(sub);
       }
       if (museOn) {
         museView(box, card, store, paint);
@@ -5217,8 +5224,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       ]));
       box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
         el('span', { textContent: '露骨的词：', style: { fontSize: '0.85em', opacity: '0.75' } }),
-        chip('遮掉再发', store.ai.tame !== false, () => { store.ai.tame = true; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
-        chip('原样发', store.ai.tame === false, () => { store.ai.tame = false; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
+        capsule([['tame', '遮掉再发'], ['raw', '原样发']], store.ai.tame !== false ? 'tame' : 'raw', (k) => { store.ai.tame = k === 'tame'; saveStore(store); again(); }, { size: '0.82em', pad: '3px 12px' }),
       ]));
       box.append(muted([
         batchOf(store) === 4 ? '带得少看得细' : '带得多省次数，每张会看得短一点',
