@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.9.3': '右边的滚动条贴到面板最右边了，不会再缩在里面～',
   '2.9.2': '指定梗打开时，五个分类默认都收着，想看哪类点哪类～',
   '2.9.1': '指定梗可以多选了：点一下选上、再点一下取消，面板不会自己关～',
   '2.9.0': '副 API 设置里多了「小兔的副 API」：可以给问小兔单独设一个更聪明的模型，勾选它用在挑卡、给灵感、分类还是写简介，剧情成就继续用原来那个～',
@@ -355,6 +356,7 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .pm-row:active { opacity: 0.7; }
 .wbm-root .pm-chips::-webkit-scrollbar { display: none; }
 .wbm-root .xfw-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 14px 8px; }
+#xfw-root .wbm-card .xfw-stage .xfw-scroll { margin-right: calc(-1 * var(--xfw-padr, 14px)) !important; padding-right: var(--xfw-padr, 14px) !important; box-sizing: border-box; }
 .wbm-root .xfw-pane { flex: 1; min-height: 0; flex-direction: column; gap: 8px; }
 .wbm-root .xfw-tabs { display: flex; flex-shrink: 0; border-top: 1px solid var(--SmartThemeBorderColor, #555); padding: 2px 6px 4px; }
 .wbm-root .xfw-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 4px;
@@ -1329,6 +1331,7 @@ function applyTheme(mode) {
   overlay.style.fontFamily = font;
   overlay.style.setProperty('--mainFontFamily', font);
   Skins.paint(skin);
+  syncPad();
 }
 // 「★ 跟随酒馆美化」用的颜色：从酒馆页面上读当前美化的颜色和字体
 function readSynced() {
@@ -1470,7 +1473,14 @@ function selectTab(key) {
   for (const [k, t] of Object.entries(Hub.tabs)) t.classList.toggle('on', k === key);
 }
 // 切到某个页签；「当前」每次都重新读，其他页签保留离开时的样子
+// 滚动条贴到面板最右边：每页的滚动区往右伸出去，伸的距离 = 外框右边的留白（皮肤可能改过，读实际的）
+function syncPad() {
+  const st = Hub.stage;
+  if (!st || !st.isConnected) return;
+  st.style.setProperty('--xfw-padr', P.getComputedStyle(st).paddingRight || '14px');
+}
 async function showTab(key, { fresh = false } = {}) {
+  syncPad();
   if (!overlay) return;
   selectTab(key);
   if (key === 'now' || fresh || !Hub.mounted[key]) {
@@ -2190,7 +2200,7 @@ const Cards = safeModule('角色卡', () => {
   // 每页顶上一行用工作台共用的样式
   const header = (box, title, back, extra) => wbHeader(box, title, back, extra);
   const scrollBox = () =>
-    el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column' } });
+    el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column' } });
   const smallBtn = (text, onClick, extra = {}) =>
     btn(text, (ev) => { ev.stopPropagation(); onClick(); }, { padding: '3px 10px', fontSize: '0.85em', flexShrink: '0', ...extra });
 
@@ -6004,7 +6014,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
 
     host.append(bunSay('一口气给好几张卡（或存档）打分、写一句话，写完点最下面一起存～ 都可以空着。', { fontSize: '0.85em', padding: '0 2px' }));
     const ctl = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: '0' } });
-    const list = el('div', { className: 'xfw-batchlist', style: { flex: '1', minHeight: '0', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', padding: '2px 1px 8px' } });
+    const list = el('div', { className: 'xfw-batchlist xfw-scroll', style: { flex: '1', minHeight: '0', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', padding: '2px 1px 8px' } });
     const saveBtn = btn('', () => saveAll(), { flex: '1', textAlign: 'center', padding: '8px', fontWeight: 'bold' });
     const foot = el('div', { className: 'xfw-batchfoot', style: { display: 'flex', gap: '8px', flexShrink: '0', paddingTop: '6px', borderTop: `1px solid ${BD}` } }, [
       saveBtn, btn('返回', () => leave(), { padding: '8px 14px' }),
@@ -6939,7 +6949,7 @@ const Personas = safeModule('人设', () => {
   // 每页顶上一行用工作台共用的样式
   const header = (box, title, back, extra) => wbHeader(box, title, back, extra);
   const scrollBox = () =>
-    el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column' } });
+    el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column' } });
   const smallBtn = (text, onClick, extra = {}) =>
     btn(text, (ev) => { ev.stopPropagation(); onClick(); }, { padding: '3px 10px', fontSize: '0.85em', flexShrink: '0', ...extra });
 
@@ -7917,7 +7927,7 @@ const Books = safeModule('世界书', () => {
     card.append(searchInput);
     const info = el('div', { style: { fontSize: '0.85em', opacity: '0.75' } });
     card.append(info);
-    const list = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '160px' } });
+    const list = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '160px' } });
     card.append(list);
     card.append(
       el('div', {
@@ -8444,7 +8454,7 @@ const Books = safeModule('世界书', () => {
 
     const info = el('div', { style: { fontSize: '0.85em', opacity: '0.75' } });
     page.append(info);
-    const list = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '140px' } });
+    const list = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '140px' } });
     page.append(list);
 
     const applyBtn = btn('应用', applyChanges, { fontWeight: 'bold' });
@@ -8711,7 +8721,7 @@ const Books = safeModule('世界书', () => {
       back(false);
     });
     const form = el('div', {
-      style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '10px', padding: '2px' },
+      className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '10px', padding: '2px' },
     });
     dpage.append(form);
     const saveBtn = btn('保存', save, { fontWeight: 'bold' });
@@ -8937,7 +8947,7 @@ const Presets = safeModule('预设', () => {
       if (dirty && !(await askConfirm('有修改还没保存', ['直接返回的话，改的内容就不要了。']))) return;
       back();
     });
-    const form = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '10px', padding: '2px' } });
+    const form = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '10px', padding: '2px' } });
     dpage.append(form);
     const field = (label, control, hint) => el('label', { style: { display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '0' } }, [
       el('span', { textContent: label, style: { fontSize: '0.82em', opacity: '0.75' } }),
@@ -9206,7 +9216,7 @@ const Presets = safeModule('预设', () => {
     refreshSchemes();
 
     const info = el('div', { style: { fontSize: '0.82em', opacity: '0.75', flexShrink: '0' } });
-    const list = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '120px' } });
+    const list = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '120px' } });
     page.append(info, list);
     const applyBtn = btn('应用', async () => {
       const m = pending();
@@ -9525,7 +9535,7 @@ const Looks = safeModule('美化', () => {
       showHome(pane);
     }, { padding: '4px 10px', fontWeight: ui.manage ? 'bold' : '' });
     wbHeader(pane, '美化', null, el('div', { style: { display: 'flex', gap: '6px', flexShrink: '0' } }, [man, imp]));
-    const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column' } });
+    const box = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column' } });
     const curBox = el('div', { style: { flexShrink: '0' } });
     const search = el('input', {
       className: 'text_pole', type: 'search', placeholder: '搜索美化…', value: ui.query,
@@ -9660,7 +9670,7 @@ const Looks = safeModule('美化', () => {
     if (back) settingsBack = back;
     pane.innerHTML = '';
     wbHeader(pane, '设置', () => (settingsBack ? settingsBack() : showTab('now')));
-    const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '2px 0 10px' } });
+    const box = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '2px 0 10px' } });
     pane.append(box);
     // 副 API：小兔分类、写简介、问小兔、剧情成就都用它
     const api = Ach.cfg().api || {};
@@ -9755,7 +9765,7 @@ const Looks = safeModule('美化', () => {
       return;
     }
     wbHeader(pane, '编辑皮肤', () => settingsHome(pane));
-    const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '14px', padding: '2px 0 10px' } });
+    const box = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '14px', padding: '2px 0 10px' } });
     pane.append(box);
     const refresh = () => {
       Skins.save(skin);
@@ -9973,7 +9983,7 @@ const linkText = (text, onClick) =>
 async function showNow(pane) {
   pane.innerHTML = '';
   wbHeader(pane, '工作台');
-  const box = el('div', { className: 'xfw-now', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '18px', padding: '4px 0 8px' } });
+  const box = el('div', { className: 'xfw-now xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '18px', padding: '4px 0 8px' } });
   pane.append(box);
   const back = () => showTab('now');
   const c = ctx();
@@ -12664,7 +12674,7 @@ const Comp = (() => {
     const secret = !got && it.hidden && !showSecret();
     const p = Ach.progress()[id];
     const data = Ach.data();
-    const scroll = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '6px 2px 10px' } });
+    const scroll = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '6px 2px 10px' } });
     dp.append(scroll);
     scroll.append(el('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', padding: '26px 0 2px' } }, [
       badgeEl(it, { got, size: '132px', secret }),
@@ -12743,7 +12753,7 @@ const Comp = (() => {
       body.scrollTop = y;
     };
     wbHeader(dp, '你们俩', back);
-    const scroll = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '6px 2px 10px' } });
+    const scroll = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '6px 2px 10px' } });
     dp.append(scroll);
     const A = Stats.get();
     const C = A?.chars.get(av);
@@ -13064,7 +13074,7 @@ const Comp = (() => {
       done();
     };
     wbHeader(dp, '副 API 设置', back);
-    const scroll = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '4px 2px 10px' } });
+    const scroll = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '4px 2px 10px' } });
     dp.append(scroll);
     const input = (val, ph, type = 'text') => el('input', { className: 'text_pole', value: val || '', placeholder: ph, type, autocomplete: 'off', spellcheck: false, style: { margin: '0', width: '100%', minWidth: '0', boxSizing: 'border-box' } });
     const hint = (t) => el('div', { textContent: t, style: { fontSize: '0.72em', opacity: '0.6', lineHeight: '1.45', wordBreak: 'break-all' } });
@@ -13264,7 +13274,7 @@ const Comp = (() => {
     pane.append(page);
     wbHeader(page, '陪伴', back);
     const top = el('div', { style: { flexShrink: '0', display: 'flex', flexDirection: 'column', gap: '6px' } });
-    const body = el('div', { className: 'xfw-compbody', style: { flex: '1', minHeight: '0', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', padding: '2px 1px 8px' } });
+    const body = el('div', { className: 'xfw-compbody xfw-scroll', style: { flex: '1', minHeight: '0', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', padding: '2px 1px 8px' } });
     page.append(top, body);
     cur = { pane, page, body, rerender: null };
     const bar = el('div', { style: { display: 'none', flexDirection: 'column', gap: '3px' } });
