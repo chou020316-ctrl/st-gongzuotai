@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.6.0': '工作台住进了一只小兔！抽卡页先换上了小兔的口吻：「问小兔」帮你挑卡，话也变短了；简约的几套外观用手绘线条小兔，樱桃兔皮肤用自己的小兔图～',
   '2.5.3': '抽卡页顶上分成「🎴 抽卡」「🤖 问 AI」两页，抽到的卡、AI 挑的卡都紧跟在按钮下面；简介里的 {{user}} 会换成你的名字～',
   '2.5.2': '还没开始聊的存档（只有开场白，导入时酒馆自动建的）不再出现在「最近存档」「最近玩过」里了；档案里会写「还没开始聊」，排在后面；「停在」只显示正文的最后一句～',
   '2.5.1': '「最近存档」挪到了「最近聊过」上面，正在用的几样都排在最上面；置顶换了图标：📌 是没钉，📍 是钉住了～',
@@ -362,6 +363,11 @@ ${sel('.menu_button')}, ${sel('.text_pole')} { border-radius: var(--xfw-radius, 
 #xfw-root[data-skin-imgs~="bg"] .wbm-card { background: linear-gradient(var(--xfw-veil), var(--xfw-veil)), var(--xfw-img-bg) center / cover no-repeat, var(--SmartThemeBlurTintColor) !important; }
 .wbm-root .xfw-titleimg { display: none; width: 1.8em; height: 1.8em; flex-shrink: 0; background: center / contain no-repeat; }
 #xfw-root[data-skin-imgs~="title"] .xfw-titleimg { display: block; background-image: var(--xfw-img-title); }
+.wbm-root .xfw-bun { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -0.3em; margin-right: 0.3em; flex-shrink: 0;
+  background-color: currentColor; -webkit-mask: url("${new URL('assets/bunny-line.png', EXT_URL).href}") center / contain no-repeat;
+  mask: url("${new URL('assets/bunny-line.png', EXT_URL).href}") center / contain no-repeat; }
+#xfw-root[data-skin-imgs~="mascot"] .xfw-bun { background: var(--xfw-img-mascot) center / contain no-repeat; -webkit-mask: none; mask: none; }
+.wbm-root .xfw-say { line-height: 1.55; }
 .wbm-root .xfw-banner { display: none; }
 #xfw-root[data-skin-imgs~="banner"] .xfw-banner { display: block; width: 100%; aspect-ratio: 5 / 2; max-height: 150px; flex-shrink: 0;
   background: var(--xfw-img-banner) center / contain no-repeat; }
@@ -493,6 +499,7 @@ const Skins = (() => {
     ['tab_presets', '页签 · 预设', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
     ['tab_looks', '页签 · 美化', '底部页签图标，方图、透明底', 160, 160, 'image/png'],
     ['empty', '空状态插图', '「没找到」「还没有」的时候配在提示上面，透明底', 480, 400, 'image/png'],
+    ['mascot', '小兔头像', '小兔说话时放在句子最前面，和字一样大；方图、透明底。不放就用手绘线条小兔', 160, 160, 'image/png'],
   ];
   const COLORS = [
     ['bg', '底色'], ['text', '文字'], ['line', '线条 / 边框'], ['accent', '强调色'],
@@ -1074,6 +1081,20 @@ function dangerBtn(text, onClick) {
   return b;
 }
 // 「没找到 / 还没有」这类空提示：皮肤里有「空状态插图」时会在上面配一张图
+// 小兔：放在一句话前面，像是小兔在说
+function bunIcon() {
+  const s = doc.createElement('span');
+  s.className = 'xfw-bun';
+  s.setAttribute('aria-hidden', 'true');
+  return s;
+}
+function bunSay(text, style = {}) {
+  const d = doc.createElement('div');
+  d.className = 'xfw-say';
+  Object.assign(d.style, { fontSize: '0.85em', ...style });
+  d.append(bunIcon(), doc.createTextNode(text));
+  return d;
+}
 function asEmpty(node) {
   node.classList.add('xfw-empty');
   return node;
@@ -2912,7 +2933,7 @@ const Cards = safeModule('角色卡', () => {
     return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', textAlign: 'center' } }, [
       el('b', { textContent: c.name, style: { fontSize: '1.15em' } }),
       el('div', { textContent: meet + (extra ? ' · ' + extra : ''), style: { fontSize: '0.85em', color: r.tier === 'SSR' ? TIER_COLOR.SSR : 'inherit', opacity: r.tier === 'SSR' ? '1' : '0.7' } }),
-      r.why ? el('div', { textContent: '🤖 ' + r.why, style: { fontSize: '0.85em', lineHeight: '1.5' } }) : null,
+      r.why ? bunSay(r.why) : null,
       shown.length ? el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'center' } }, shown.map((e) => colorTag(e.it.n, e.g.color, true))) : null,
       notes ? el('div', { textContent: !sum && notes.length > 90 ? notes.slice(0, 90) + '……' : notes, style: { fontSize: '0.85em', lineHeight: '1.55', opacity: '0.8', padding: '8px 10px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)', textAlign: 'left', alignSelf: 'stretch' } }) : null,
       el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' } }, [
@@ -3015,21 +3036,21 @@ const Cards = safeModule('角色卡', () => {
       const kids = [];
       if (sumRun.on) {
         kids.push(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
-          muted(`📝 正在写简介 ${sumRun.done}/${sumRun.total}…`, { flex: '1' }),
+          bunSay(`小兔在写简介 ${sumRun.done}/${sumRun.total}…`, { flex: '1', fontSize: '0.8em', opacity: '0.8' }),
           btn(sumRun.stop ? '停下中…' : '停', () => { sumRun.stop = true; paint(); }, { padding: '4px 12px' }),
         ]));
       } else if (miss.length) {
-        kids.push(muted(`📝 ${all.length} 张卡里有 ${miss.length} 张还没有简介，AI 只能看到名字、标签和作者备注的开头，不太知道它们讲什么。先让 AI 一张张读一遍、各写一句简介，存下来以后一直能用。`, { fontSize: '0.8em', lineHeight: '1.5' }));
+        kids.push(bunSay(`还有 ${miss.length} 张卡没有简介，小兔不知道它们讲什么。先让小兔读一遍？`, { fontSize: '0.8em', opacity: '0.85' }));
         kids.push(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
           btn(`📝 写简介`, async () => {
-            if (!Judge.configured()) return toast('warning', '先在「AI 分类」或成就设置里填好副 API');
+            if (!Judge.configured()) return toast('warning', '先在「AI 分类」里填好副 API，小兔才能帮忙');
             await runSum(store, miss);
             if (sumRun.err) toast('error', '简介没写完：' + sumRun.err);
-            else toast('success', `简介写好了${sumRun.fails ? `（${sumRun.fails} 张没写上，可以再点一次）` : ''}`);
+            else toast('success', `简介写好啦${sumRun.fails ? `（${sumRun.fails} 张没写上，再点一次就好）` : ''}`);
           }, { padding: '6px 14px' }),
-          muted(`每次 ${size} 张 · 约 ${Math.ceil(miss.length / size)} 次请求（「每次带几张」跟 AI 分类页一样）`, { flex: '1', fontSize: '0.78em' }),
+          muted(`每次 ${size} 张 · 约 ${Math.ceil(miss.length / size)} 次请求`, { flex: '1', fontSize: '0.78em' }),
         ]));
-      } else kids.push(muted(`📝 ${all.length} 张卡都有简介了 ✓`, { fontSize: '0.8em' }));
+      } else kids.push(bunSay(`${all.length} 张卡的简介，小兔都记下了`, { fontSize: '0.8em', opacity: '0.75' }));
       if (!sumRun.on && sumRun.err) kids.push(el('div', { textContent: '上次没写完：' + sumRun.err, style: { fontSize: '0.78em', color: 'var(--warning, #c0563f)', lineHeight: '1.5' } }));
       return el('div', { className: 'xfw-gsum', style: { display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '6px', borderTop: '1px dashed var(--SmartThemeBorderColor, #666)' } }, kids);
     };
@@ -3045,10 +3066,10 @@ const Cards = safeModule('角色卡', () => {
     // 问问 AI：精准模式先让 AI 定标签（写进「想要 / 避开」），卡太少就从最后一组开始放宽，再从剩下的卡里挑
     const askAi = async (withTags) => {
       if (gacha.aiBusy) return;
-      if (!Judge.configured()) return toast('warning', '先在「AI 分类」或成就设置里填好副 API');
+      if (!Judge.configured()) return toast('warning', '先在「AI 分类」里填好副 API，小兔才能帮忙');
       const ask = gacha.ask.trim();
-      if (!ask) return toast('info', '先说说想玩什么');
-      gacha.aiBusy = withTags ? '定标签中…' : '挑选中…';
+      if (!ask) return toast('info', '先跟小兔说说想玩什么呀');
+      gacha.aiBusy = withTags ? '小兔在想标签…' : '小兔在翻卡…';
       paint();
       try {
         if (withTags) {
@@ -3072,16 +3093,16 @@ const Cards = safeModule('角色卡', () => {
             use = poolNow();
           }
           gacha.aiNote = { want: [...gacha.want].map((k) => k.slice(2)), avoid: f.avoid.map((e) => e.it.n), loose, n: use.length };
-          gacha.aiBusy = '挑选中…';
+          gacha.aiBusy = '小兔在翻卡…';
           paint();
         }
         const use = poolNow();
-        if (!use.length) throw new Error('卡池里一张卡都没有：少选 / 少避开几个标签再试');
+        if (!use.length) throw new Error('卡池空啦，少选几个标签试试？');
         if (!withTags && gacha.aiNote) gacha.aiNote = { ...gacha.aiNote, n: use.length, again: true };
         gacha.ai = await aiPick(store, use, ask);
         gacha.aiSel = 0;
       } catch (e) {
-        toast('error', 'AI 没挑出来：' + errText(e));
+        toast('error', '小兔没挑出来：' + errText(e));
       }
       gacha.aiBusy = false;
       if (card.isConnected) paint();
@@ -3111,7 +3132,9 @@ const Cards = safeModule('角色卡', () => {
       const ai = gacha.mode === 'ai';
       const seg = (k, t) => chip(t, gacha.mode === k, () => { gacha.mode = k; paint(); box.scrollTop = 0; },
         { flex: '1', textAlign: 'center', padding: '7px', fontSize: '0.95em', fontWeight: gacha.mode === k ? 'bold' : 'normal' });
-      box.append(el('div', { className: 'xfw-gmode', style: { display: 'flex', gap: '6px', flexShrink: '0' } }, [seg('draw', '🎴 抽卡'), seg('ai', '🤖 问 AI')]));
+      const askTab = seg('ai', '问小兔');
+      askTab.prepend(bunIcon());
+      box.append(el('div', { className: 'xfw-gmode', style: { display: 'flex', gap: '6px', flexShrink: '0' } }, [seg('draw', '🎴 抽卡'), askTab]));
       box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
         el('span', { textContent: '卡池：', style: { fontSize: '0.85em', opacity: '0.75' } }),
         chip('全部', !gacha.dust, () => { gacha.dust = false; paint(); }, sm),
@@ -3157,15 +3180,15 @@ const Cards = safeModule('角色卡', () => {
           ]));
         }
         box.append(el('div', { className: 'pm-filterpanel', style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [
-          el('div', { textContent: isAvoid ? '点的词：沾上任何一个的卡都不抽' : '同一组里选几个，有一个就行；不同组的都要有', style: { fontSize: '0.78em', opacity: '0.6' } }),
+          isAvoid ? bunSay('沾上这些的卡，小兔都帮你挡掉', { fontSize: '0.78em', opacity: '0.75' }) : el('div', { textContent: '同一组里有一个就行，不同组的都要有', style: { fontSize: '0.78em', opacity: '0.6' } }),
           ...parts,
         ]));
       }
       box.append(muted(`卡池 ${pool.length} 张 · 吃灰 ${P.SR.length} 张 · 从没聊过 ${pool.filter((c) => !c.last).length} 张`));
-      if (up && !ai) box.append(el('div', { style: { fontSize: '0.85em' } }, ['🎐 今日 UP：', colorTag(up.it.n, up.g.color, true), el('span', { textContent: '　这个题材的卡概率 ×3', style: { opacity: '0.6', fontSize: '0.9em' } })]));
+      if (up && !ai) box.append(el('div', { style: { fontSize: '0.85em' } }, ['🎐 今日 UP：', colorTag(up.it.n, up.g.color, true), el('span', { textContent: '  概率 ×3', style: { opacity: '0.6', fontSize: '0.9em', whiteSpace: 'pre' } })]));
       // 抽
       const go = (n) => {
-        if (!pool.length) return toast('warning', '卡池里没有卡：换个卡池，或者少选 / 少避开几个标签');
+        if (!pool.length) return toast('warning', '卡池空啦，少选几个标签试试？');
         gacha.last = { list: drawCards(store, pool, n, up), at: Date.now(), n, fresh: true };
         gacha.pick = n === 1 ? 0 : -1;
         paint();
@@ -3175,22 +3198,26 @@ const Cards = safeModule('角色卡', () => {
         btn('✦ 抽一次', () => go(1), { flex: '1', textAlign: 'center', fontWeight: 'bold', padding: '10px' }),
         btn('✦✦ 十连', () => go(10), { flex: '1', textAlign: 'center', fontWeight: 'bold', padding: '10px' }),
       ]));
-      if (!ai) box.append(muted(`R 70%：卡池里随便一张 · SR 25%：吃灰的卡 · SSR 5%：吃灰最久或从没聊过的。十连保底一张 SR；${PITY_SSR} 抽保底一张 SSR，还差 ${Math.max(1, PITY_SSR - gs.pity)} 抽。刚聊过的少出现。`, { fontSize: '0.75em' }));
+      if (!ai) {
+        box.append(el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [
+          bunSay(`十连必出 SR · 再抽 ${Math.max(1, PITY_SSR - gs.pity)} 次必出 SSR`, { flex: '1', fontSize: '0.8em', opacity: '0.8' }),
+          linkText(gacha.rates ? '收起' : '概率 ›', () => { gacha.rates = !gacha.rates; paint(); }),
+        ]));
+        if (gacha.rates) box.append(muted('R 70%：卡池里随便一张 · SR 25%：吃灰的卡 · SSR 5%：吃灰最久或从没聊过的。刚聊过的少出现。', { fontSize: '0.75em', lineHeight: '1.5' }));
+      }
       // 问问 AI
       if (ai) {
-        const askBox = el('textarea', { className: 'text_pole', rows: 2, placeholder: '跟 AI 说说今天想玩什么，比如：想要虐一点的古风，男主是师尊', value: gacha.ask, style: { width: '100%', boxSizing: 'border-box', margin: '0', resize: 'vertical' } });
+        const askBox = el('textarea', { className: 'text_pole', rows: 2, placeholder: '跟小兔说说今天想玩什么～比如：虐一点的古风，男主是师尊', value: gacha.ask, style: { width: '100%', boxSizing: 'border-box', margin: '0', resize: 'vertical' } });
         askBox.addEventListener('input', () => { gacha.ask = askBox.value; });
         box.append(el('div', { className: 'xfw-gask', style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
           askBox,
           el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
-            chip('精准：先定标签再挑', store.ai.pick !== 'one', () => { store.ai.pick = 'two'; saveStore(store); paint(); }, { fontSize: '0.8em', padding: '3px 10px' }),
+            chip('先筛标签再挑', store.ai.pick !== 'one', () => { store.ai.pick = 'two'; saveStore(store); paint(); }, { fontSize: '0.8em', padding: '3px 10px' }),
             chip('直接挑', store.ai.pick === 'one', () => { store.ai.pick = 'one'; saveStore(store); paint(); }, { fontSize: '0.8em', padding: '3px 10px' }),
           ]),
           el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
             btn(gacha.aiBusy || '✨ 帮我挑', () => askAi(store.ai.pick !== 'one'), { padding: '6px 14px', fontWeight: 'bold' }),
-            muted(store.ai.pick !== 'one'
-              ? `AI 先把你说的换成标签、填进上面的「想要 / 避开」，缩小卡池后再细看每张卡来挑 · 2 次请求`
-              : `从现在卡池的 ${pool.length} 张里直接挑 · 1 次请求`, { flex: '1', fontSize: '0.78em', lineHeight: '1.45' }),
+            muted(store.ai.pick !== 'one' ? '先按标签筛一遍，再细细挑 · 2 次请求' : `直接从 ${pool.length} 张里挑 · 1 次请求`, { flex: '1', fontSize: '0.78em', lineHeight: '1.45' }),
           ]),
           sumLine(),
         ]));
@@ -3205,14 +3232,14 @@ const Cards = safeModule('角色卡', () => {
         const N = gacha.aiNote;
         if (N) {
           stage.append(el('div', { className: 'xfw-gnote', style: { fontSize: '0.82em', lineHeight: '1.6', padding: '8px 10px', borderRadius: '10px', background: 'rgba(127,127,127,0.08)' } }, [
-            el('div', { textContent: `🏷 AI 理解成：${N.want.length ? '想要 ' + N.want.join('、') : '没有特别想要的标签'}${N.avoid.length ? ' · 避开 ' + N.avoid.join('、') : ''}` }),
-            N.loose.length ? el('div', { textContent: `「${N.loose.join('、')}」的卡太少，先放宽了`, style: { opacity: '0.75' } }) : null,
-            el('div', { textContent: `${N.again ? '按你改过的卡池重新挑' : '卡池缩到'} ${N.n} 张${N.n <= PICK_RICH_MAX ? '，每张都细看了设定' : ''}。上面的「想要 / 避开」已经按这个填好，可以自己改了再挑一次。`, style: { opacity: '0.75' } }),
+            bunSay(`小兔理解成：${N.want.length ? '想要 ' + N.want.join('、') : '没有特别想要的标签'}${N.avoid.length ? ' · 避开 ' + N.avoid.join('、') : ''}`, { fontSize: '1em' }),
+            N.loose.length ? el('div', { textContent: `「${N.loose.join('、')}」的卡太少，小兔先放宽了`, style: { opacity: '0.75' } }) : null,
+            el('div', { textContent: `${N.again ? '按你改过的标签' : '筛到'} ${N.n} 张${N.n <= PICK_RICH_MAX ? '，每张都细细看过' : ''}。不对的话改改上面的标签，再挑一次～`, style: { opacity: '0.75' } }),
           ].filter(Boolean)));
         }
         stage.append(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
-          el('b', { textContent: `🤖 AI 挑了 ${gacha.ai.length} 张`, style: { fontSize: '0.9em', flex: '1' } }),
-          btn('🔁 按现在的卡池再挑', () => askAi(false), { padding: '4px 10px', fontSize: '0.8em' }),
+          bunSay(`小兔挑出了 ${gacha.ai.length} 张，也许有你想要的`, { fontSize: '0.9em', fontWeight: 'bold', flex: '1' }),
+          btn('🔁 再挑一次', () => askAi(false), { padding: '4px 10px', fontSize: '0.8em' }),
         ]));
         gacha.ai.forEach((p, i) => {
           const sel = gacha.aiSel === i;
@@ -3260,7 +3287,7 @@ const Cards = safeModule('角色卡', () => {
             if (gacha.pick === i) f.style.outline = `2px solid ${TIER_COLOR[r.tier]}`;
             return f;
           })));
-        stage.append(muted(gacha.pick < 0 ? `这一抽最好的是 ${best} · 点一张看看` : '点别的卡可以换着看', { textAlign: 'center' }));
+        stage.append(gacha.pick < 0 ? bunSay(`这次最好的是 ${best}，点一张看看～`, { textAlign: 'center', opacity: '0.8' }) : muted('点别的卡换着看', { textAlign: 'center' }));
         if (gacha.pick >= 0) stage.append(gachaInfo(card, store, L.list[gacha.pick], () => go(10)));
         else stage.append(btn('再来十连', () => go(10), { padding: '8px 16px' }));
       }
