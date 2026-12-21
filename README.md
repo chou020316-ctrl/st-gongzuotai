@@ -77,7 +77,9 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 | `.xfw-gsub` / `.xfw-gmuse` | 问小兔下面那排「小兔挑张卡 / 小兔给灵感」/ 抽卡页最下面那行小字 |
 | `.xfw-muse` / `.xfw-musecard` / `.xfw-musehooks` / `.xfw-muserows` / `.xfw-muserow` / `.xfw-musewb` / `.xfw-musewbpanel` / `.xfw-musewbrow` | 灵感页：整页 / 选的卡 / 指定一个梗 / 五排选项 / 一排 / 世界书那行 / 条目面板 / 一条 |
 | `.xfw-museres` / `.xfw-musenote` / `.xfw-museauto` / `.xfw-musesec` / `.xfw-muse-voices` 等 / `.xfw-museitem` / `.xfw-museessaybox` / `.xfw-museessay` / `.xfw-museopener` / `.xfw-musequote` / `.xfw-musearr` / `.xfw-musebeat` / `.xfw-musecopy` / `.xfw-museerr` | 灵感结果：整块 / 顶上那行 / 小兔替你定的那几行 / 每一块（声部、副歌、装饰音、变奏各有自己的类）/ 一条 / 小作文 / 开场白 / 原文引用 / 编曲 / 大纲一段 / 复制 / 出错提示 |
-| `.xfw-musemod` | 小兔的设定里的一条 |
+| `.xfw-musemod` | 小兔的设定里的一条（灵感、整理两套设定页都用它） |
+| `.xfw-aiwith` / `.xfw-writewhat` / `.xfw-writesrc` / `.xfw-writego` / `.xfw-writefail` / `.xfw-tease` / `.xfw-teasetext` | 小兔分类的「顺手写」那行 / 简介悬念页：写什么 / 读什么 / 开始按钮 / 没写成的那块 / 写好的一条 / 悬念那句 |
+| `.xfw-musewbcut` | 灵感页世界书面板里「去掉 N 句」 |
 | `.xfw-moon` | 抽卡的小月亮（默认是跟着字色的线条图，皮肤可以自己换 background） |
 | `.xfw-moodpick` / `.xfw-moodpanel` / `.xfw-journalsort` / `.xfw-sortdir` / `.xfw-journalrow` | 手账的心情按钮 / 展开的小兔 / 排序 / 正序倒序 / 列表一行 |
 | `.xfw-batchpage` / `.xfw-batchlist` / `.xfw-batchrow` / `.xfw-batchmoods` / `.xfw-batchfoot` | 批量写：整页 / 列表 / 一行 / 展开的心情 / 底部保存 |
@@ -104,6 +106,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **2.12.0**：一句话悬念（`store.tease = { 头像: { t, by: card | sum, at } }`，私人书房要用）。整理页新增「简介悬念」页：写什么（简介 + 悬念 / 只写悬念 / 只写简介）、读什么（读整张卡 / 只看简介）、给哪些卡（没有悬念的 / 没有简介的 / 全部 / 上一轮没写成的）；没写成的（整批被拦、漏写、字段里写成道歉）列出来，可以「一张张再试」「改用简介写悬念」「整句去掉再试」。小兔分类多了「顺手写：简介 / 悬念」。分类、简介、悬念共用「整理用的小兔设定」（`store.orgPre`，00 身份 / 01 分寸 / 02 简介的写法 / 03 悬念的写法，规则和输出格式锁着），设定页和灵感的共用一个画法（`showPresetPage`）。露骨的词三选一（`store.ai.tame`：true 用 □ 遮掉 / `'cut'` 整句去掉 / false 原样发）：整句去掉会拿掉含露骨字词的句子，以及「性癖：」「【NSFW】」这类小标题下面那一段（`cutNsfw`）；灵感页的世界书面板在整句去掉时，每条后面写着去掉了几句，「去掉 🔞」改名「整条去掉 🔞」。卡更新替换时旧悬念和旧简介一起作废。
 - **2.11.1**：「未完的故事」去掉示例：一个都没有就显示「还没有」，故事夹里说明什么样的存档会出现，小纸条改成书房。「停在」那一句（`snipOf`，存档列表和当前页也用它）先去掉状态栏：代码块、HTML 注释、`<details>`、名字带 status / state / panel / 状态 / 面板的标签整段，class 或 id 带 status / state / panel / 状态 的元素整个；再按行筛掉「时间：深夜」这种键值、带 | 的、表情开头的、【标题】、短而带数字的、中文太少的。筛完没有正文就不显示，只写「讲到一半」。
 - **2.11.0**：小兔的空间 ·「未完的故事」读真存档（`Cards.unfinishedSaves`）：存档小标签「进行中」的排最前（不限楼层和天数），没贴标签的要满 30 楼、超过 7 天没碰，贴了「完结」的、正在聊的、只有开场白的都不算，最多 3 个。故事夹每行显示卡名、存档备注名、剧情进度（没写就显示最后一句）和多久没回去；点开看停在哪，「去见他」切进那个存档。小纸条也换成第一个未完的故事。还在读存档时显示「小兔在翻存档…」；一个都没有（或者读不到）才用小兔编的两个示例，并写明「小兔编的」。
 - **2.10.1**：小兔给灵感结果顶部「没选的小兔替你定了」改成一项一行（`.xfw-museauto`，项名加粗，换行时悬挂缩进）。

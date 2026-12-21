@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.12.0': '整理里多了「简介悬念」：小兔读整张卡，给每张写一句简介和一句「听说有个男人……」那样的悬念（之后私人书房要用）；没写成的可以一张张再试，或者改用简介来写。小兔分类也能顺手写。分类、简介、悬念有了自己的「小兔的设定」，每条能关能改。露骨的词多了「整句去掉」：🔞 条目不用整条扔掉了，只去掉露骨的那几句，人设留着～',
   '2.11.1': '「未完的故事」没有就直说没有，不再拿小兔编的故事充数；「停在哪」会先把状态栏、代码块、折叠块去掉，只留正文那一句～',
   '2.11.0': '小兔房间里的「未完的故事」换成你真的存档啦：贴了「进行中」的排前面，没贴标签的满 30 楼、超过 7 天没碰才算，贴了「完结」的不算。能看到停在哪、多久没回去，点「去见他」直接切进那个存档～',
   '2.10.1': '灵感结果最上面「没选的小兔替你定了」改成一项一行，不再糊成一团啦～',
@@ -3054,8 +3055,9 @@ const Cards = safeModule('角色卡', () => {
           if (it.lore) loreUps.push(it);
           bust[it.update] = Date.now(); // 头像换了，缩略图别用旧的
           const st = loadStore();
-          if (st.sum?.[it.update]) {
-            delete st.sum[it.update]; // 卡换了内容，旧简介作废
+          if (st.sum?.[it.update] || st.tease?.[it.update]) {
+            if (st.sum) delete st.sum[it.update]; // 卡换了内容，旧简介、旧悬念作废
+            if (st.tease) delete st.tease[it.update];
             saveStore(st);
           }
         }
@@ -3289,7 +3291,7 @@ const Cards = safeModule('角色卡', () => {
   const PICK_RICH = { notes: 150, desc: 400, pers: 100, scen: 150, first: 200, book: 0 };
   // 精准模式第一步：把她说的话换成标签（想要 / 避开），先把卡池缩小
   async function aiTags(store, ask) {
-    tameOn = store.ai.tame !== false;
+    setTame(store);
     const sys = `你在帮一位成年用户从她自己收藏的角色扮演角色卡（虚构设定）里挑卡。这一步只需要把她的想法换成标签筛选条件，不用挑卡。
 规则：
 1. 只能用【标签表】里的词，一字不差地照抄。
@@ -3318,7 +3320,7 @@ const Cards = safeModule('角色卡', () => {
     return { want: conv(j.want), avoid: conv(j.avoid) };
   }
   async function aiPick(store, pool, ask) {
-    tameOn = store.ai.tame !== false;
+    setTame(store);
     const list = pool;
     const L = pickNoteLen(list.length);
     const S = sums(store);
@@ -3335,7 +3337,7 @@ const Cards = safeModule('角色卡', () => {
       const about = S[c.avatar] ? tame(S[c.avatar]) : L ? '（作者备注）' + tame(fill(c.notes || '', c.name).replace(/\s+/g, ' ').trim()).slice(0, L) : '';
       lines.push(`#${i + 1} ${c.name}${tags ? `【${tags}】` : ''}${about && about !== '（作者备注）' ? ' ' + about : ''}${c.last ? '' : '（没聊过）'}`);
     }
-    const sys = `你在帮一位成年用户从她自己收藏的角色扮演角色卡（虚构设定）里挑一张今天玩。你只看到每张卡的名字、标签和一句简介（简介是之前概括好的；标着「作者备注」的卡还没有简介，只有作者备注的开头），不需要复述或展开卡的内容。${tameOn ? '部分露骨的字词已经用 □ 代替。' : ''}
+    const sys = `你在帮一位成年用户从她自己收藏的角色扮演角色卡（虚构设定）里挑一张今天玩。你只看到每张卡的名字、标签和一句简介（简介是之前概括好的；标着「作者备注」的卡还没有简介，只有作者备注的开头），不需要复述或展开卡的内容。${maskNote()}
 规则：
 1. 按她说的想法挑 3～5 张最合适的，按合适程度排序；她没说的方面不用管。
 2. 每张写一句理由（20～40 字），说清楚为什么合她这次的想法。
@@ -3430,10 +3432,7 @@ const Cards = safeModule('角色卡', () => {
     if (typeof p.add !== 'string') p.add = '';
     return p;
   };
-  const modOf = (store, m) => {
-    const x = musePre(store).mods[m.id] || {};
-    return { on: x.on !== false, text: typeof x.text === 'string' ? x.text : m.t, changed: typeof x.text === 'string' && x.text !== m.t };
-  };
+  const modOf = (store, m) => modIn(musePre(store), m);
   const museRec = (store, av) => (store.muse && typeof store.muse === 'object' ? store.muse : (store.muse = {}))[av] || null;
   const wbPref = (store, av) => {
     const W = store.museWb && typeof store.museWb === 'object' ? store.museWb : (store.museWb = {});
@@ -3510,7 +3509,7 @@ const Cards = safeModule('角色卡', () => {
 
   // 发给小兔的资料：卡、标签、简介、勾上的世界书、她写过的玩后感
   async function museContext(store, av) {
-    tameOn = store.ai.tame !== false;
+    setTame(store);
     const parts = [`【这张卡】\n${await cardText(av, MUSE_CLIP, 'off')}`];
     const tags = shownTagsOf(store, av).map((e) => e.it.n).join('、');
     if (tags) parts.push(`她给这张卡贴的标签：${tags}`);
@@ -3543,7 +3542,7 @@ const Cards = safeModule('角色卡', () => {
   function museSys(store, fmt) {
     const mods = MUSE_MODS.map((m) => modOf(store, m)).filter((m) => m.on && m.text.trim()).map((m) => m.text.trim());
     const add = musePre(store).add.trim();
-    return [...mods, add ? `她的补充：\n${add}` : '', tameOn ? '资料里部分露骨的字词已经用 □ 代替，按上下文理解就好。' : '', `输出格式（必须遵守，工作台要按它排版）：\n${fmt}`].filter(Boolean).join('\n\n');
+    return [...mods, add ? `她的补充：\n${add}` : '', maskNote(), `输出格式（必须遵守，工作台要按它排版）：\n${fmt}`].filter(Boolean).join('\n\n');
   }
   function museParse(text) {
     const t = String(text || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/```(?:json)?/gi, '');
@@ -3844,13 +3843,19 @@ const Cards = safeModule('角色卡', () => {
         chip('全选', false, () => setAll(() => true), sm),
         chip('只选打开的', false, () => setAll((e) => e.on), sm),
         chip('全不选', false, () => setAll(() => false), sm),
-        chip(`去掉 🔞${nsfwOn ? ` · ${nsfwOn}` : ''}`, false, () => {
+        chip(`整条去掉 🔞${nsfwOn ? ` · ${nsfwOn}` : ''}`, false, () => {
           for (const b of muse.books.list) pref.books[b.name] = b.entries.filter((e) => pickedIn(pref, b.name, e) && !e.nsfw).map((e) => e.id);
           saveStore(store);
           repaint();
         }, sm),
       ]));
+      if (nsfwOn) {
+        panel.append(muted(tameMode(store) === 'cut'
+          ? '🔞 条目留着，发之前只去掉露骨的句子；每条后面写着去掉了几句。'
+          : '🔞 条目里也有正经设定？把下面的「露骨的词」换成「整句去掉」，只去掉露骨的那几句，人设留着。', { fontSize: '0.72em', lineHeight: '1.5' }));
+      }
       const listBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+      const cutMode = tameMode(store) === 'cut';
       const fillWb = () => {
         listBox.innerHTML = '';
         const k = muse.wbQ.trim().toLowerCase();
@@ -3883,6 +3888,7 @@ const Cards = safeModule('角色卡', () => {
                 el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, [
                   el('span', { textContent: e.title || '（没名字的条目）', style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
                   e.nsfw ? el('span', { textContent: '🔞', title: '小兔觉得这条可能露骨', style: { flexShrink: '0' } }) : null,
+                  cutMode && (e.cutN ??= cutNsfw(e.content).cut) ? el('span', { className: 'xfw-musewbcut', textContent: `去掉 ${e.cutN} 句`, style: { fontSize: '0.75em', opacity: '0.7', flexShrink: '0', color: 'var(--SmartThemeQuoteColor, #c8885a)' } }) : null,
                   e.constant ? el('span', { textContent: '常驻', style: { fontSize: '0.75em', opacity: '0.6', flexShrink: '0' } }) : null,
                   el('span', { textContent: `${e.len} 字`, style: { fontSize: '0.75em', opacity: '0.55', flexShrink: '0' } }),
                 ].filter(Boolean)),
@@ -3904,7 +3910,7 @@ const Cards = safeModule('角色卡', () => {
 
     // 遮掉再发、小兔的设定
     wrap.append(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
-      capsule([['tame', '用 □ 遮掉再发'], ['raw', '原样发']], store.ai.tame !== false ? 'tame' : 'raw', (k) => { store.ai.tame = k === 'tame'; saveStore(store); repaint(); }, { cls: 'xfw-musetame', size: '0.8em', pad: '3px 11px' }),
+      capsule(TAME_OPTS, tameMode(store), (k) => { pickTame(store, k); saveStore(store); repaint(); }, { cls: 'xfw-musetame', size: '0.78em', pad: '3px 9px' }),
       el('span', { style: { flex: '1' } }),
       linkText('⚙ 小兔的设定 ›', () => showMusePreset(card, () => showGacha(card))),
     ]));
@@ -3943,13 +3949,13 @@ const Cards = safeModule('角色卡', () => {
     else kids.push(bunSay('小兔没连上：' + (E.msg || '不知道哪里出错了'), { fontSize: '0.88em' }));
     const acts = [];
     if (nsfwOn) {
-      acts.push(btn(`去掉 🔞 条目再试（${nsfwOn} 条）`, () => {
+      acts.push(btn(`整条去掉 🔞 再试（${nsfwOn} 条）`, () => {
         for (const b of muse.books.list) pref.books[b.name] = b.entries.filter((e) => pickedIn(pref, b.name, e) && !e.nsfw).map((e) => e.id);
         saveStore(store);
         again();
       }, { padding: '5px 10px', fontSize: '0.85em' }));
     }
-    if (store.ai.tame === false && E.kind !== 'net') acts.push(btn('打开遮掉再发再试', () => { store.ai.tame = true; saveStore(store); again(); }, { padding: '5px 10px', fontSize: '0.85em' }));
+    if (tameMode(store) !== 'cut' && E.kind !== 'net') acts.push(btn('整句去掉再试', () => { store.ai.tame = 'cut'; saveStore(store); again(); }, { padding: '5px 10px', fontSize: '0.85em' }));
     if (E.kind === 'cut' && pref.on) acts.push(btn('少带点世界书', () => { muse.wbOpen = true; muse.err = null; repaint(); }, { padding: '5px 10px', fontSize: '0.85em' }));
     acts.push(btn('再试一次', again, { padding: '5px 10px', fontSize: '0.85em' }));
     kids.push(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, acts));
@@ -4089,12 +4095,29 @@ const Cards = safeModule('角色卡', () => {
     return out;
   }
 
-  // ---------- 小兔的设定：每条能勾、能展开改，输出格式那条锁着 ----------
+  // ---------- 小兔的设定：每条能勾、能展开改，输出格式那条锁着（灵感和整理各一套，画法一样） ----------
   function showMusePreset(card, back) {
+    showPresetPage(card, back, {
+      title: '小兔的设定', pre: musePre, mods: MUSE_MODS, fmt: MUSE_FMT, fmtTitle: '04 输出格式',
+      intro: '这是小兔给你想灵感时的「设定」。每条都能关、能改，改坏了点「恢复默认」。',
+      fmtNote: '工作台要靠它把小兔的回答排成一块块卡片，所以锁着。',
+      addPh: '想让小兔多注意点什么，写在这里…（比如：我更喜欢慢热、别太快确定关系）',
+    });
+  }
+  function showOrgPreset(card, back) {
+    showPresetPage(card, back, {
+      title: '整理用的小兔设定', pre: orgPre, mods: ORG_MODS, fmtTitle: '04 规则和输出格式',
+      fmt: '小兔分类：按标签表一组一组挑词、拿不准的写原因、新词放进 new，输出 {"cards":[{"i":1,"tags":{…},"unsure":{…},"new":[…],"why":"简介","tease":"悬念"}]}\n写简介和悬念：{"cards":[{"i":1,"sum":"简介","tease":"悬念"}]}\n这一趟不写简介（或悬念）时，那一条设定不发。',
+      intro: '小兔分类、写简介、写悬念时用的「设定」，三处共用。每条都能关、能改；某些卡老被拦（道歉），可以在这里换个说法，改坏了点「恢复默认」。',
+      fmtNote: '工作台要按它把标签、简介、悬念存回每张卡，所以锁着。',
+      addPh: '想让小兔多注意点什么，写在这里…（比如：悬念别写得像广告词）',
+    });
+  }
+  function showPresetPage(card, back, o) {
     card.innerHTML = '';
-    header(card, '小兔的设定', back);
+    header(card, o.title, back);
     const store = loadStore();
-    const P2 = musePre(store);
+    const P2 = o.pre(store);
     const box = scrollBox();
     box.style.gap = '10px';
     card.append(box);
@@ -4107,9 +4130,9 @@ const Cards = safeModule('角色卡', () => {
     const paint = () => {
       const y = box.scrollTop;
       box.innerHTML = '';
-      box.append(bunSay('这是小兔给你想灵感时的「设定」。每条都能关、能改，改坏了点「恢复默认」。', { fontSize: '0.85em', lineHeight: '1.6' }));
-      for (const m of MUSE_MODS) {
-        const cur = modOf(store, m);
+      box.append(bunSay(o.intro, { fontSize: '0.85em', lineHeight: '1.6' }));
+      for (const m of o.mods) {
+        const cur = modIn(P2, m);
         const isOpen = open.has(m.id);
         const cb = el('input', { type: 'checkbox', checked: cur.on, style: { margin: '0', flexShrink: '0' } });
         cb.addEventListener('click', (ev) => ev.stopPropagation());
@@ -4137,15 +4160,15 @@ const Cards = safeModule('角色卡', () => {
       box.append(el('div', { className: 'xfw-musemod xfw-boxrow', style: { flexDirection: 'column', alignItems: 'stretch', gap: '8px' } }, [
         el('div', { onclick: () => { if (fOpen) open.delete('fmt'); else open.add('fmt'); paint(); }, style: { display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' } }, [
           el('span', { textContent: '🔒', style: { flexShrink: '0' } }),
-          el('b', { textContent: '04 输出格式', style: { flex: '1', fontSize: '0.92em' } }),
+          el('b', { textContent: o.fmtTitle, style: { flex: '1', fontSize: '0.92em' } }),
           el('span', { textContent: '不能关', style: { fontSize: '0.72em', opacity: '0.6' } }),
           el('span', { textContent: fOpen ? '▾' : '›', style: { opacity: '0.6' } }),
         ]),
-        fOpen ? el('div', { textContent: MUSE_FMT, style: { fontSize: '0.78em', opacity: '0.7', whiteSpace: 'pre-wrap', lineHeight: '1.55', wordBreak: 'break-all' } }) : null,
-        fOpen ? muted('工作台要靠它把小兔的回答排成一块块卡片，所以锁着。', { fontSize: '0.75em' }) : null,
+        fOpen ? el('div', { textContent: o.fmt, style: { fontSize: '0.78em', opacity: '0.7', whiteSpace: 'pre-wrap', lineHeight: '1.55', wordBreak: 'break-all' } }) : null,
+        fOpen ? muted(o.fmtNote, { fontSize: '0.75em' }) : null,
       ].filter(Boolean)));
       // 自定义补充
-      const add = el('textarea', { className: 'text_pole', rows: 4, value: P2.add, placeholder: '想让小兔多注意点什么，写在这里…（比如：我更喜欢慢热、别太快确定关系）', style: { width: '100%', margin: '0', boxSizing: 'border-box', resize: 'vertical', lineHeight: '1.6', fontSize: '0.88em' } });
+      const add = el('textarea', { className: 'text_pole', rows: 4, value: P2.add, placeholder: o.addPh, style: { width: '100%', margin: '0', boxSizing: 'border-box', resize: 'vertical', lineHeight: '1.6', fontSize: '0.88em' } });
       add.addEventListener('input', () => { P2.add = add.value; save(); });
       box.append(el('div', { className: 'xfw-musemod xfw-boxrow', style: { flexDirection: 'column', alignItems: 'stretch', gap: '8px' } }, [el('b', { textContent: '✎ 自定义补充', style: { fontSize: '0.92em' } }), add]));
       box.scrollTop = y;
@@ -4890,6 +4913,7 @@ const Cards = safeModule('角色卡', () => {
     const tabs = el('div', { style: { display: 'flex', gap: '6px', flexShrink: '0', flexWrap: 'wrap' } }, [
       chip('一张张分', tab === 'one', () => showSorter(card, 'one'), { fontSize: '0.85em', padding: '4px 12px' }),
       (() => { const t = chip('小兔分类', tab === 'ai', () => showSorter(card, 'ai'), { fontSize: '0.85em', padding: '4px 12px' }); t.prepend(bunIcon()); return t; })(),
+      chip('简介悬念', tab === 'write', () => showSorter(card, 'write'), { fontSize: '0.85em', padding: '4px 12px' }),
       chip('标签方案', tab === 'zone', () => showSorter(card, 'zone'), { fontSize: '0.85em', padding: '4px 12px' }),
       chip('版本归组', tab === 'ver', () => showSorter(card, 'ver'), { fontSize: '0.85em', padding: '4px 12px' }),
     ]);
@@ -4900,6 +4924,7 @@ const Cards = safeModule('角色卡', () => {
     if (tab === 'one') sortOne(card, box, store, startAt);
     else if (tab === 'ver') sortVersions(card, box, store);
     else if (tab === 'ai') sortAi(card, box, store);
+    else if (tab === 'write') sortWrite(card, box, store);
     else schemeSettings(card, box, store);
     if (keepY) box.scrollTop = keepY;
     sorterShown = { card, tab, box };
@@ -5044,18 +5069,112 @@ const Cards = safeModule('角色卡', () => {
     '强奸', '轮奸', '奸淫', '性奴', '肉便器', '全裸', '色情', 'R18', '18禁',
   ];
   const TAME_RE = new RegExp(TAME_WORDS.join('|') + '|\\b(?:sex\\w*|fuck\\w*|cock|dick|pussy|cum|nsfw|nude|naked|rape\\w*|orgasm\\w*|penis|vagina|nipples?|erotic\\w*|horny|slut\\w*|whore\\w*|bdsm)\\b', 'gi');
+  // 三种发法：用 □ 遮掉（默认）/ 整句去掉（含露骨字词的句子、NSFW 小标题下面那一段整个拿掉）/ 原样发
+  //  store.ai.tame：true | 'cut' | false
   let tameOn = true;
-  const tame = (t) => (tameOn ? String(t || '').replace(TAME_RE, '□') : String(t || ''));
+  let cutOn = false;
+  const tameMode = (store) => (store.ai.tame === 'cut' ? 'cut' : store.ai.tame === false ? 'raw' : 'tame');
+  const setTame = (store) => {
+    const m = tameMode(store);
+    tameOn = m !== 'raw';
+    cutOn = m === 'cut';
+  };
+  const TAME_OPTS = [['tame', '用 □ 遮掉'], ['cut', '整句去掉'], ['raw', '原样发']];
+  const pickTame = (store, k) => { store.ai.tame = k === 'cut' ? 'cut' : k === 'tame'; };
+  const TAME_TEST = new RegExp(TAME_RE.source, 'i');
+  // 作者常把 NSFW 设定写在人设里：「性癖：」「【NSFW】」这种小标题。标题后面直接跟着内容的，只去这一行；
+  // 只有标题的，下面那一段（到空行或者下一个小标题为止）都去掉。其余行里，含露骨字词的句子去掉
+  const NSFW_HEAD = /^[\s【\[（(<#*>\-·•]*(?:nsfw|r-?18|18禁|🔞|性癖|性偏好|性经验|性经历|性习惯|性生活|性爱|性方面|xp|敏感(?:点|带|部位)|床上|床事|床笫|情事|房事|sex\w*|kinks?|fetish\w*)[\s】\]）)>*]*(?:[:：]|$)/i;
+  const HEAD_LIKE = /^(?:[【\[#<]|\*\*|[^\s：:，。！？「」]{1,10}[:：])/;
+  function cutNsfw(text) {
+    const out = [];
+    let cut = 0;
+    let inSec = false;
+    for (const line of String(text || '').split('\n')) {
+      const s2 = line.trim();
+      if (!s2) {
+        inSec = false;
+        out.push(line);
+        continue;
+      }
+      if (NSFW_HEAD.test(s2)) {
+        cut++;
+        inSec = !s2.replace(NSFW_HEAD, '').trim();
+        continue;
+      }
+      if (inSec) {
+        if (HEAD_LIKE.test(s2)) inSec = false;
+        else {
+          cut++;
+          continue;
+        }
+      }
+      if (!TAME_TEST.test(line)) {
+        out.push(line);
+        continue;
+      }
+      const parts = line.match(/[^。！？；!?;…]+[。！？；!?;…」』”]*|[。！？；!?;…」』”]+/g) || [line];
+      const keep = parts.filter((x) => !TAME_TEST.test(x));
+      cut += parts.length - keep.length;
+      if (keep.join('').trim()) out.push(keep.join(''));
+    }
+    return { text: out.join('\n').replace(/\n{3,}/g, '\n\n'), cut };
+  }
+  const tame = (t) => {
+    const v = cutOn ? cutNsfw(t).text : String(t || '');
+    return tameOn ? v.replace(TAME_RE, '□') : v;
+  };
+  // 整理用的小兔设定：小兔分类、写简介、写悬念共用；每条都能关、能改。规则和输出格式锁着
+  //  store.orgPre = { mods: { id: { on, text } }, add: '' }
+  const ORG_MODS = [
+    { id: 'who', n: '00 身份', t: '你是「小兔」，在帮一位成年用户整理她自己收藏的 SillyTavern 角色卡（虚构的角色扮演设定）：贴分类标签、写一句话简介、写一句话悬念，方便她以后挑卡。角色扮演里，char 是卡里的角色，由 AI 扮演；user 是她自己扮演的角色。' },
+    { id: 'line', n: '01 分寸', t: '角色卡是虚构设定，里面可能有成人向、黑暗或者虐心的内容，这很正常，都是她自己的收藏。你做的是归档和概括：不需要复述、续写或评价卡的内容，也不写露骨的性描写和血腥细节；碰到这类设定，用概括的说法带过就好，比如「关系逐渐失控」「有一段不堪的过去」。照常把每张卡整理完，不用另外加提醒或说明。' },
+    { id: 'sum', n: '02 简介的写法', t: '简介的写法：每张 40～70 字，主要角色是谁（身份、和 user 的关系）、在什么背景下、故事的看点或核心矛盾是什么。多人卡、大世界卡就说清楚是什么样的群像或世界。用平实的说法概括，不照抄原文。实在读不出内容的卡，简介写「内容太少，看不出来」。' },
+    { id: 'tease', n: '03 悬念的写法', t: '悬念的写法：悬念是她走进「私人书房」时，小兔讲给她听的第一句话，像说书人开场。一句话，20～45 字，只讲这张卡最勾人的那个钩子（身份、处境、核心矛盾），可以用「听说」「从前」「有人说」这类口吻开头。不出现任何人名、卡名、门派名、地名，不透露结局和反转，用「……」收尾留个口子。不要写成简介，不要写「这是一个……的故事」。例：听说有个男人，为了飞升，亲手杀了自己的妻子……' },
+  ];
+  const orgPre = (store) => {
+    const p = store.orgPre && typeof store.orgPre === 'object' ? store.orgPre : (store.orgPre = {});
+    if (!p.mods || typeof p.mods !== 'object') p.mods = {};
+    if (typeof p.add !== 'string') p.add = '';
+    return p;
+  };
+  const modIn = (pre, m) => {
+    const x = pre.mods[m.id] || {};
+    return { on: x.on !== false, text: typeof x.text === 'string' ? x.text : m.t, changed: typeof x.text === 'string' && x.text !== m.t };
+  };
+  // need = { sum, tease }：这一趟要不要写简介、悬念（不写的那条设定就不发）
+  function orgSys(store, need, rules) {
+    const pre = orgPre(store);
+    const parts = [];
+    for (const m of ORG_MODS) {
+      if ((m.id === 'sum' && !need.sum) || (m.id === 'tease' && !need.tease)) continue;
+      const x = modIn(pre, m);
+      if (x.on && x.text.trim()) parts.push(x.text.trim());
+      else if (m.id === 'sum') parts.push('简介的写法：40～70 字，概括这张卡在讲什么。');
+      else if (m.id === 'tease') parts.push('悬念的写法：一句 20～45 字的说书开场，不出现名字，不剧透。');
+    }
+    const add = pre.add.trim();
+    return [...parts, add ? `她的补充：\n${add}` : '', maskNote(), rules].filter(Boolean).join('\n\n');
+  }
+  // 小兔分类顺手写什么：store.ai.with = { sum, tease }，默认都写
+  const withOf = (store) => {
+    const w = store.ai.with && typeof store.ai.with === 'object' ? store.ai.with : (store.ai.with = {});
+    return { sum: w.sum !== false, tease: w.tease !== false };
+  };
+  // 一句话悬念（私人书房里小兔讲的第一句）：{ 头像: { t, by: 'card' 读整张卡 | 'sum' 只看简介, at } }
+  const teases = (store) => (store.tease && typeof store.tease === 'object' && !Array.isArray(store.tease) ? store.tease : (store.tease = {}));
+  // 字段里写的是道歉、拒绝，不算写成
+  const REFUSE_RE = /抱歉|无法(?:协助|提供|完成|生成|满足)|不能(?:协助|提供|生成)|I can(?:'|no)t|I'm sorry|as an AI/i;
+  const maskNote = () => (cutOn ? '资料里露骨的句子已经去掉了，个别字词用 □ 代替，按上下文理解就好。' : tameOn ? '资料里部分露骨的字词已经用 □ 代替，按上下文理解就好。' : '');
   // 系统提示：按标签表的分组顺序一组一组判断（默认 性向 → 规模 → 题材 → 元素），拿不准的那组空着、写一句原因
-  function aiSys(sc) {
+  function aiSys(store, sc, need = withOf(store)) {
     const names = sc.groups.map((g) => g.name);
     const order = names.join(' → ');
     // 例子：第一组拿不准（空着、写原因），倒数第二组有题材，最后一组有元素
     const example = '{' + names.map((n, i) => `"${n}":${i === names.length - 1 && i > 0 ? '["火葬场"]' : i === names.length - 2 && i > 0 ? '["宫斗"]' : '[]'}`).join(',') + '}';
     const unsureEx = names[0] ? `{"${names[0]}":"卡里没写 user 的性别"}` : '{}';
-    return `你是角色卡分类助手，帮一位成年用户整理她自己收藏的 SillyTavern 角色卡（虚构的角色扮演设定），给每张卡贴分类标签。
-卡里可能有成人向的虚构情节，这很正常；你不需要复述、续写或评价卡的内容，只按规则输出标签。${tameOn ? '部分露骨的字词已经用 □ 代替，按上下文判断就好。' : ''}
-规则：
+    const fields = `${need.sum ? ',"why":"一句话简介"' : ''}${need.tease ? ',"tease":"一句话悬念"' : ''}`;
+    return orgSys(store, need, `【角色卡分类规则】
 1. 每张卡都按【标签表】的分组顺序，一组一组判断：${order}。
 2. 只能从【标签表】里挑词，一字不差地照抄；每一组都可以选好几个，也可以一个都不选。
 3. 某一组拿不准时，那一组留空，并在 unsure 里写一句原因（10～30 字，说清楚缺了什么信息、或者两种都有可能）；看得准的组不用写。只有「看不出来」才算拿不准：比如规模组都不沾就是单人卡，不算拿不准。
@@ -5064,8 +5183,7 @@ const Cards = safeModule('角色卡', () => {
 6. 「作者写的标签」只是参考，一切以卡的内容为准；有的卡会附上「世界书摘录」（这张卡自带的世界书），一样可以拿来判断。
 7. 卡里有很明显、但标签表里没有的元素或题材，可以写进 new（每张最多 2 个，用常见说法，2～5 个字），并写明放进哪一组；不要硬造。
 8. 只输出 JSON，不要别的话，tags 按上面的分组顺序写，格式：
-{"cards":[{"i":1,"tags":${example},"unsure":${unsureEx},"new":[{"g":"元素","n":"替身文"}],"why":"一句话简介"}]}
-why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 user 什么关系、在什么背景下、故事的看点是什么；用平实的说法，不写露骨细节。`;
+{"cards":[{"i":1,"tags":${example},"unsure":${unsureEx},"new":[{"g":"元素","n":"替身文"}]${fields}}]}${need.sum ? '\nwhy 是这张卡的一句话简介，按上面「简介的写法」写。' : ''}${need.tease ? '\ntease 是这张卡的一句话悬念，按上面「悬念的写法」写。' : ''}`);
   }
   const clip = (t, n) => {
     const v = String(t || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -5200,51 +5318,72 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     }
     return { t: Date.now(), tags, neu: neu.slice(0, 3), unsure, why: String(r.why || '').slice(0, 100), off: [] };
   }
-  // AI 写的一句话简介：{ 头像文件名: 简介 }，分类时顺手写，也可以在抽卡页单独补
+  // AI 写的一句话简介：{ 头像文件名: 简介 }，分类时顺手写，也可以在抽卡页、整理页单独补
   const sums = (store) => (store.sum && typeof store.sum === 'object' && !Array.isArray(store.sum) ? store.sum : (store.sum = {}));
   const SUM_BATCH = 50; // 简介一次最多写这么多张，再多 AI 的回答会太长
-  const sumRun = { on: false, stop: false, done: 0, total: 0, err: '', fails: 0 };
+  // failed：上一轮没写成的卡（整批被拦、漏写、写成了道歉）；what / src 记着上一轮写的是什么、读的是什么
+  const sumRun = { on: false, stop: false, done: 0, total: 0, err: '', fails: 0, failed: [], what: 'both', src: 'card' };
   let sumPaint = null;
-  function sumSys() {
-    return `你在帮一位成年用户整理她自己收藏的 SillyTavern 角色卡（虚构的角色扮演设定），给每张卡写一句简介，方便她以后挑卡。
-卡里可能有成人向的虚构情节，这很正常；简介不用提这些细节，也不用评价，写清楚这张卡在讲什么就好。${tameOn ? '部分露骨的字词已经用 □ 代替，按上下文理解就好。' : ''}
-规则：
-1. 每张 40～70 字：主要角色是谁（身份、和 user 的关系）、在什么背景下、故事的看点或核心矛盾是什么。多人卡、大世界卡就说清楚是什么样的群像或世界。
-2. 用平实的说法概括，不照抄原文，不写露骨内容。
-3. 实在读不出内容的卡，sum 写「内容太少，看不出来」。
-4. 只输出 JSON，不要别的话：{"cards":[{"i":1,"sum":"……"}]}`;
+  function writeSys(store, need, src) {
+    const fields = `${need.sum ? ',"sum":"简介"' : ''}${need.tease ? ',"tease":"悬念"' : ''}`;
+    const rules = [
+      src === 'sum' ? '这一批只给了每张卡之前写好的一句话简介，照着简介来写悬念就好。' : '每张卡读完再写，抓住这张卡自己的设定：换一张卡就不成立，才算写准了。',
+      '每张卡都要写，i 是卡的序号。',
+      `只输出 JSON，不要别的话：{"cards":[{"i":1${fields}}]}`,
+    ];
+    return orgSys(store, need, '【写简介和悬念的规则】\n' + rules.map((r, k) => `${k + 1}. ${r}`).join('\n'));
   }
-  async function runSum(store, avs) {
+  // what：both 简介 + 悬念 / tease 只写悬念 / sum 只写简介；src：card 读整张卡 / sum 只看简介（写悬念用，便宜、不容易被拦）
+  async function runSum(store, avs, { what = 'both', src = 'card', size: one = 0 } = {}) {
     if (sumRun.on || !avs.length) return;
-    Object.assign(sumRun, { on: true, stop: false, done: 0, total: avs.length, err: '', fails: 0 });
-    tameOn = store.ai.tame !== false;
+    if (what === 'sum') src = 'card';
+    const need = { sum: what !== 'tease' && src === 'card', tease: what !== 'sum' };
+    if (src === 'sum') avs = avs.filter((av) => sums(store)[av]);
+    if (!avs.length) return;
+    Object.assign(sumRun, { on: true, stop: false, done: 0, total: avs.length, err: '', fails: 0, failed: [], what, src });
+    setTame(store);
     sumPaint?.();
-    const size = Math.min(batchOf(store) || SUM_BATCH, SUM_BATCH);
+    const size = one || Math.min(batchOf(store) || SUM_BATCH, SUM_BATCH);
     const L = clipsFor(size);
     for (let i = 0; i < avs.length && !sumRun.stop; i += size) {
       const part = avs.slice(i, i + size);
       let reply;
       try {
-        const texts = [];
-        for (const av of part) texts.push(await cardText(av, L, bookMode(store)));
-        const user = '【角色卡】' + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
-        reply = await Judge.chat([{ role: 'system', content: sumSys() }, { role: 'user', content: user }], Judge.apiFor('sum'), part.length > 10 ? 420000 : 180000);
+        let user;
+        if (src === 'sum') {
+          user = '【简介】' + part.map((av, k) => `\n#${k + 1} ${tame(fill(sums(store)[av], chars()[charIndex(av)]?.name || ''))}`).join('');
+        } else {
+          const texts = [];
+          for (const av of part) texts.push(await cardText(av, L, bookMode(store)));
+          user = '【角色卡】' + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
+        }
+        reply = await Judge.chat([{ role: 'system', content: writeSys(store, need, src) }, { role: 'user', content: user }], Judge.apiFor('sum'), part.length > 10 ? 420000 : 180000);
       } catch (e) {
         sumRun.err = errText(e);
         break;
       }
-      let got = 0;
+      const got = new Set();
       for (const r of parseAi(reply.text) || []) {
         const av = part[(Number(r.i) || 0) - 1];
-        const t = String(r.sum || r.why || '').trim();
-        if (av && t) {
-          sums(store)[av] = t.slice(0, 100);
-          got++;
+        if (!av) continue;
+        let ok = true;
+        if (need.sum) {
+          const t = String(r.sum || r.why || '').trim();
+          if (t && !REFUSE_RE.test(t)) sums(store)[av] = t.slice(0, 100);
+          else ok = false;
         }
+        if (need.tease) {
+          const t = String(r.tease || '').trim();
+          if (t && !REFUSE_RE.test(t)) teases(store)[av] = { t: t.slice(0, 90), by: src, at: Date.now() };
+          else ok = false;
+        }
+        if (ok) got.add(av);
       }
-      if (got < part.length) {
-        sumRun.fails += part.length - got;
-        if (!got) sumRun.err = badAnswer(reply.text, reply.finish);
+      const miss = part.filter((av) => !got.has(av));
+      if (miss.length) {
+        sumRun.fails += miss.length;
+        sumRun.failed.push(...miss);
+        if (!got.size) sumRun.err = badAnswer(reply.text, reply.finish);
       }
       saveStore(store);
       sumRun.done = i + part.length;
@@ -5267,10 +5406,11 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
   async function runAi(store, avs) {
     if (aiRun.on || !avs.length) return;
     Object.assign(aiRun, { on: true, stop: false, done: 0, total: avs.length, err: '', fails: [] });
-    tameOn = store.ai.tame !== false;
+    setTame(store);
     aiPaint?.();
     const size = batchOf(store) || avs.length;
     const L = clipsFor(size);
+    const need = withOf(store);
     for (let i = 0; i < avs.length && !aiRun.stop; i += size) {
       const part = avs.slice(i, i + size);
       let reply;
@@ -5278,7 +5418,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
         const texts = [];
         for (const av of part) texts.push(await cardText(av, L, bookMode(store)));
         const user = `【标签表】\n${schemeTable(store.scheme)}\n\n【角色卡】` + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
-        reply = await Judge.chat([{ role: 'system', content: aiSys(store.scheme) }, { role: 'user', content: user }], Judge.apiFor('sort'), part.length > 10 ? 420000 : 180000);
+        reply = await Judge.chat([{ role: 'system', content: aiSys(store, store.scheme, need) }, { role: 'user', content: user }], Judge.apiFor('sort'), part.length > 10 ? 420000 : 180000);
       } catch (e) {
         // 连不上、密钥不对、没余额这类：后面的也不会成功，停下
         aiRun.err = errText(e) + (size > 10 ? '（一次带的卡多，也可能是超出了模型一次能读的长度，可以把「每次带」调小一点再试）' : '');
@@ -5289,7 +5429,8 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       let got = 0;
       for (const r of cards || []) {
         const av = part[(Number(r.i) || 0) - 1];
-        if (av && String(r.why || '').trim()) sums(store)[av] = String(r.why).trim().slice(0, 100); // 简介留着给「问问 AI」用
+        if (av && need.sum && String(r.why || '').trim() && !REFUSE_RE.test(r.why)) sums(store)[av] = String(r.why).trim().slice(0, 100); // 简介留着给「问问 AI」用
+        if (av && need.tease && String(r.tease || '').trim() && !REFUSE_RE.test(r.tease)) teases(store)[av] = { t: String(r.tease).trim().slice(0, 90), by: 'card', at: Date.now() };
         if (av && !store.ai.sug[av]) {
           store.ai.sug[av] = normSug(store, r);
           got++;
@@ -5333,6 +5474,113 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     delete store.ai.sug[av];
     dropTarget(av);
     saveStore(store);
+  }
+
+  // ---------- 简介悬念：单独写简介、悬念；读整张卡，被拦的可以改成只看简介 ----------
+  let writeRange = '';
+  function sortWrite(card, box, store) {
+    const again = () => showSorter(card, 'write');
+    sumPaint = () => {
+      if (box.isConnected) again();
+      else sumPaint = null;
+    };
+    const sm = { fontSize: '0.85em', padding: '4px 11px' };
+    const row = (label, ...kids) => el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [el('span', { textContent: label, style: { fontSize: '0.85em', opacity: '0.75' } }), ...kids]);
+    const all = cardList();
+    const live = new Set(all.map((c) => c.avatar));
+    const S = sums(store);
+    const T = teases(store);
+    for (const av of Object.keys(T)) if (!live.has(av)) delete T[av];
+    const what = ['both', 'tease', 'sum'].includes(store.ai.wWhat) ? store.ai.wWhat : 'both';
+    const src = what !== 'sum' && store.ai.wSrc === 'sum' ? 'sum' : 'card';
+    const ok = Judge.configuredFor('sum');
+    box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [
+      el('span', { textContent: ok ? `✓ 用副 API：${String(Judge.apiFor('sum').model || '').trim()}` : Judge.useSmart('sum') ? '⚠ 小兔的副 API 还没填好' : '⚠ 还没设置副 API', style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+      linkText(ok ? '副 API 设置 ›' : '去设置 ›', () => Comp.apiSettings(card, () => showSorter(card, 'write'))),
+    ]));
+    box.append(bunSay('简介是一句话讲清这张卡在讲什么；悬念是小兔在「私人书房」讲给你听的第一句，不带名字、不剧透。读整张卡写得准；总被拦的卡，可以改成只看简介来写悬念。', { marginTop: '-6px', fontSize: '0.8em', opacity: '0.8', lineHeight: '1.6' }));
+    const nSum = all.filter((c) => S[c.avatar]).length;
+    const nTease = all.filter((c) => T[c.avatar]).length;
+    box.append(muted(`${all.length} 张卡：${nSum} 张有简介 · ${nTease} 张有悬念`, { fontSize: '0.8em' }));
+    // 写什么、读什么
+    box.append(row('写什么：', capsule([['both', '简介 + 悬念'], ['tease', '只写悬念'], ['sum', '只写简介']], what, (k) => { store.ai.wWhat = k; saveStore(store); again(); }, { cls: 'xfw-writewhat', size: '0.8em', pad: '3px 10px' })));
+    if (what !== 'sum') box.append(row('读什么：', capsule([['card', '读整张卡'], ['sum', '只看简介']], src, (k) => { store.ai.wSrc = k; saveStore(store); again(); }, { cls: 'xfw-writesrc', size: '0.8em', pad: '3px 10px' })));
+    // 给哪些卡写
+    const base = src === 'sum' ? all.filter((c) => S[c.avatar]) : all;
+    const pools = {};
+    if (what !== 'sum') pools.noTease = ['没有悬念的', base.filter((c) => !T[c.avatar]).map((c) => c.avatar)];
+    if (src === 'card') pools.noSum = ['没有简介的', all.filter((c) => !S[c.avatar]).map((c) => c.avatar)];
+    pools.all = ['全部', base.map((c) => c.avatar)];
+    const lastFail = (sumRun.failed || []).filter((av) => live.has(av) && (src === 'card' || S[av]));
+    if (lastFail.length && !sumRun.on) pools.fail = ['上一轮没写成的', lastFail];
+    if (!pools[writeRange]) writeRange = Object.keys(pools)[0];
+    const todo = pools[writeRange][1];
+    box.append(row('给哪些卡：', ...Object.entries(pools).map(([k, [label, list]]) => chip(`${label} ${list.length}`, writeRange === k, () => { writeRange = k; again(); }, sm))));
+    if (src === 'sum' && nSum < all.length) box.append(muted(`只看简介时，没有简介的 ${all.length - nSum} 张写不了，先给它们写简介。`, { fontSize: '0.75em', marginTop: '-4px' }));
+    if (sumRun.on) {
+      const pct = sumRun.total ? Math.round((sumRun.done / sumRun.total) * 100) : 0;
+      box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+        el('div', { style: { flex: '1', height: '8px', borderRadius: '999px', border: '1px solid var(--SmartThemeBorderColor, #666)', overflow: 'hidden' } }, [
+          el('div', { style: { width: pct + '%', height: '100%', background: 'var(--SmartThemeQuoteColor, #c8885a)', transition: 'width .3s' } }),
+        ]),
+        el('span', { textContent: `${sumRun.done} / ${sumRun.total}`, style: { fontSize: '0.8em', opacity: '0.75', flexShrink: '0' } }),
+        btn(sumRun.stop ? '停下中…' : '停下', () => { sumRun.stop = true; again(); }, { padding: '4px 10px' }),
+      ]));
+    } else {
+      const size = Math.min(batchOf(store) || SUM_BATCH, SUM_BATCH);
+      box.append(row('每次带：', ...[4, 10, 20, 50].map((n) => chip(`${n} 张`, size === n, () => { store.ai.batch = n; saveStore(store); again(); }, sm))));
+      if (src === 'card') {
+        box.append(row('世界书：', ...BOOK_OPTS.map(([k, label]) => chip(label, bookMode(store) === k, () => { store.ai.book = k; saveStore(store); again(); }, sm))));
+      }
+      box.append(row('露骨的词：', capsule(TAME_OPTS, tameMode(store), (k) => { pickTame(store, k); saveStore(store); again(); }, { size: '0.8em', pad: '3px 10px' })));
+      box.append(el('div', { style: { display: 'flex', justifyContent: 'flex-end', marginTop: '-4px' } }, [linkText('⚙ 小兔的设定 ›', () => showOrgPreset(card, () => showSorter(card, 'write')))]));
+      const label = what === 'sum' ? '写简介' : what === 'tease' ? '写悬念' : '写简介和悬念';
+      const go = btn(todo.length ? `✨ 让小兔${label}（${todo.length} 张 · ${Math.ceil(todo.length / size)} 次请求）` : '这些卡都写好啦', () => {
+        if (!ok) return toast('warning', Judge.missFor('sum'));
+        if (!todo.length) return;
+        runSum(store, todo, { what, src }).then(() => {
+          if (sumRun.fails) toast('warning', `有 ${sumRun.fails} 张没写成，下面可以再试`);
+          else toast('success', '写好啦');
+        });
+      }, { textAlign: 'center', fontWeight: 'bold', padding: '9px', opacity: todo.length && ok ? '1' : '0.6' });
+      go.classList.add('xfw-writego');
+      box.append(go);
+      // 上一轮没写成的：一张张再试（整批被拦时，往往只是其中一两张的问题）、改用简介写悬念
+      if (sumRun.failed?.length) {
+        const F = sumRun.failed.filter((av) => live.has(av));
+        const viaSum = sumRun.what !== 'sum' && sumRun.src === 'card' ? F.filter((av) => S[av]) : [];
+        const acts = [];
+        if (F.length > 1 && sumRun.total > 1) acts.push(btn('一张张再试', () => runSum(store, F, { what: sumRun.what, src: sumRun.src, size: 1 }), { padding: '5px 10px', fontSize: '0.85em' }));
+        if (viaSum.length) acts.push(btn(`改用简介写悬念（${viaSum.length} 张）`, () => runSum(store, viaSum, { what: 'tease', src: 'sum' }), { padding: '5px 10px', fontSize: '0.85em' }));
+        if (tameMode(store) !== 'cut' && sumRun.src === 'card') acts.push(btn('整句去掉再试', () => { store.ai.tame = 'cut'; saveStore(store); runSum(store, F, { what: sumRun.what, src: 'card' }); }, { padding: '5px 10px', fontSize: '0.85em' }));
+        box.append(el('div', { className: 'xfw-writefail', style: { display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.85em', padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
+          el('b', { textContent: `上一轮有 ${F.length} 张没写成`, style: { color: 'var(--SmartThemeQuoteColor, #c8885a)' } }),
+          sumRun.err ? el('div', { textContent: '· ' + sumRun.err, style: { opacity: '0.85', lineHeight: '1.5' } }) : null,
+          el('div', { textContent: F.slice(0, 8).map((av) => chars()[charIndex(av)]?.name || av).join('、') + (F.length > 8 ? ` 等 ${F.length} 张` : ''), style: { opacity: '0.7', fontSize: '0.92em' } }),
+          acts.length ? el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, acts) : null,
+        ].filter(Boolean)));
+      } else if (sumRun.err) box.append(el('div', { textContent: '上次没写完：' + sumRun.err, style: { fontSize: '0.85em', color: 'var(--warning, #c0563f)', lineHeight: '1.5' } }));
+    }
+    // 写好的悬念：最近写的排前面
+    const done = all.filter((c) => T[c.avatar]).sort((a, b) => (T[b.avatar].at || 0) - (T[a.avatar].at || 0));
+    if (!done.length) {
+      box.append(bunSay(sumRun.on ? '小兔在写，写好的会一张张出现在这里…' : '写好的悬念会放在这里。', { padding: '8px 2px', opacity: '0.75' }));
+      return;
+    }
+    box.append(sectionTitle(`写好的悬念（${done.length} 张）`));
+    for (const c of done.slice(0, 40)) {
+      const t = T[c.avatar];
+      box.append(el('div', { className: 'xfw-tease xfw-boxrow', style: { flexDirection: 'column', alignItems: 'stretch', gap: '4px' } }, [
+        el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
+          el('b', { textContent: c.name, style: { flex: '1', minWidth: '0', fontSize: '0.88em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+          t.by === 'sum' ? el('span', { textContent: '看简介写的', style: { fontSize: '0.72em', opacity: '0.6', flexShrink: '0' } }) : null,
+          sumRun.on ? null : linkText('重写', () => runSum(store, [c.avatar], { what: 'tease', src: t.by === 'sum' ? 'sum' : 'card' })),
+        ].filter(Boolean)),
+        el('div', { className: 'xfw-teasetext', textContent: fill(t.t, c.name), style: { fontSize: '0.92em', lineHeight: '1.7' } }),
+        S[c.avatar] ? muted(fill(S[c.avatar], c.name), { fontSize: '0.75em', lineHeight: '1.5' }) : null,
+      ].filter(Boolean)));
+    }
+    if (done.length > 40) box.append(muted(`还有 ${done.length - 40} 张没列出来`, { fontSize: '0.75em', textAlign: 'center' }));
   }
 
   function sortAi(card, box, store) {
@@ -5404,12 +5652,20 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       ]));
       box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
         el('span', { textContent: '露骨的词：', style: { fontSize: '0.85em', opacity: '0.75' } }),
-        capsule([['tame', '用 □ 遮掉再发'], ['raw', '原样发']], store.ai.tame !== false ? 'tame' : 'raw', (k) => { store.ai.tame = k === 'tame'; saveStore(store); again(); }, { size: '0.82em', pad: '3px 12px' }),
+        capsule(TAME_OPTS, tameMode(store), (k) => { pickTame(store, k); saveStore(store); again(); }, { size: '0.8em', pad: '3px 10px' }),
+      ]));
+      const W = withOf(store);
+      box.append(el('div', { className: 'xfw-aiwith', style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+        el('span', { textContent: '顺手写：', style: { fontSize: '0.85em', opacity: '0.75' } }),
+        chip('简介', W.sum, () => { store.ai.with.sum = !W.sum; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
+        chip('悬念', W.tease, () => { store.ai.with.tease = !W.tease; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
+        el('span', { style: { flex: '1' } }),
+        linkText('⚙ 小兔的设定 ›', () => showOrgPreset(card, () => showSorter(card, 'ai'))),
       ]));
       box.append(muted([
         batchOf(store) === 4 ? '带得少看得细' : '带得多省次数，每张会看得短一点',
         bookMode(store) === 'thin' ? '设定太短的卡会顺便翻世界书' : bookMode(store) === 'all' ? '每张都翻世界书，更准但更长' : '',
-        store.ai.tame !== false ? '露骨的词换成 □ 再发，少被拦' : '',
+        tameMode(store) === 'tame' ? '露骨的词换成 □ 再发，少被拦' : tameMode(store) === 'cut' ? '含露骨字词的句子、NSFW 小标题下的那段去掉再发' : '',
       ].filter(Boolean).join(' · '), { marginTop: '-6px', lineHeight: '1.5' }));
       box.append(btn(todo.length ? `✨ 让小兔开始分（${todo.length} 张 · ${batches} 次请求）` : '这些卡小兔都看过了', () => {
         if (!ok) return toast('warning', '先设置副 API，小兔才能帮忙');
