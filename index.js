@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.9.2': '指定梗打开时，五个分类默认都收着，想看哪类点哪类～',
   '2.9.1': '指定梗可以多选了：点一下选上、再点一下取消，面板不会自己关～',
   '2.9.0': '副 API 设置里多了「小兔的副 API」：可以给问小兔单独设一个更聪明的模型，勾选它用在挑卡、给灵感、分类还是写简介，剧情成就继续用原来那个～',
   '2.8.4': '灵感页的人设小作文挪到开场白后面，改成解释「为什么这样定这一整个人设」～',
@@ -3268,7 +3269,7 @@ const Cards = safeModule('角色卡', () => {
   const MUSE_SEC = { voices: '声部 · 推荐人设', hooks: '副歌 · 推荐的梗', eggs: '装饰音 · 小彩蛋', vars: '变奏 · AU / if 线' };
   const MOOD_SENSE = { hooked: '上头', flutter: '心动', ship: '磕到了', stab: '被刀了', pity: '意难平', lol: '笑死', cool: '爽到了', shock: '惊呆', meh: '雷到了', mad: '生气' };
   const MUSE_CLIP = { notes: 800, desc: 12000, pers: 3000, scen: 3000, first: 4000, book: 0 };
-  const muse = { av: '', from: '', pickOpen: false, q: '', hookOpen: false, hookQ: '', hookFold: new Set(['剧情']), wbOpen: false, wbQ: '', wbFold: new Set(), books: null, busy: '', sec: '', err: null, essay: new Set(), arr: { v: 0, h: -1 }, outBusy: false };
+  const muse = { av: '', from: '', pickOpen: false, q: '', hookOpen: false, hookQ: '', hookFold: new Set(), wbOpen: false, wbQ: '', wbFold: new Set(), books: null, busy: '', sec: '', err: null, essay: new Set(), arr: { v: 0, h: -1 }, outBusy: false };
   const wbCache = new Map();
   const museSel = (store) => {
     const s = store.museSel && typeof store.museSel === 'object' ? store.museSel : (store.museSel = {});
