@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.11.0': '小兔房间里的「未完的故事」换成你真的存档啦：贴了「进行中」的排前面，没贴标签的满 30 楼、超过 7 天没碰才算，贴了「完结」的不算。能看到停在哪、多久没回去，点「去见他」直接切进那个存档～',
   '2.10.1': '灵感结果最上面「没选的小兔替你定了」改成一项一行，不再糊成一团啦～',
   '2.10.0': '小兔的空间装修好啦（香菜大王和 g老师一起设计的）：小纸条、私人书房、信箱、未完的故事、关于你，摸摸头、碰碰耳朵、送书签，还能关灯陪小兔睡觉～',
   '2.9.5': '导入时比得更细了：设定一样、但世界书 / 备选开场白 / 作者备注 / 正则更新了的，不会再说「一模一样」，会写清楚哪里不同，可以直接更新原来的卡；新世界书可以另存一本、覆盖原来那本，或者不动～',
@@ -6368,7 +6369,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     return (Array.isArray(j) ? j : Object.values(j)).filter((x) => x && x.file_name).map((x) => toSave(av, x));
   }
   // 最近玩过的存档（跨卡）：新版酒馆有现成的接口；没有的话按最近聊过的卡一张张读
-  async function recentSaves(max = 40) {
+  async function recentSaves(max = 40, cardsMax = 12) {
     try {
       // 多要一些：只有开场白的存档（导入时酒馆自动建的）要筛掉
       const r = await P.fetch(stUrl('api/chats/recent'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ max: max * 3 + 30 }) });
@@ -6380,7 +6381,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
         }
       }
     } catch (e) { /* 下面换个办法 */ }
-    const cards = cardList().filter((c) => c.last).sort((a, b) => b.last - a.last).slice(0, 12);
+    const cards = cardList().filter((c) => c.last).sort((a, b) => b.last - a.last).slice(0, cardsMax);
     const out = [];
     for (const c of cards) {
       try {
@@ -6424,6 +6425,31 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     const open = ctx().openCharacterChat || (await stModule('script.js'))?.openCharacterChat;
     if (typeof open !== 'function') throw new Error('这个酒馆版本切不了存档，请在酒馆的「管理聊天文件」里选');
     await open(s.id);
+  }
+  // 小兔的空间 · 未完的故事：贴了「进行中」的排前面；没贴标签的要满 30 楼、超过 7 天没碰；贴了「完结」的不算
+  async function unfinishedSaves(max = 3) {
+    const store = loadStore();
+    const tagsOf = (s) => metaOf(store, s.av, s.id).tags || [];
+    const pool = new Map();
+    const add = (s) => { if (charIndex(s.av) >= 0) pool.set(s.av + '\n' + s.id, s); };
+    for (const [av, ids] of Object.entries(savesOf(store))) {
+      if (charIndex(av) < 0 || !Object.values(ids).some((m) => (m.tags || []).includes('进行中'))) continue;
+      try {
+        (await chatsOf(av)).forEach(add);
+      } catch (e) { /* 这张读不到就跳过 */ }
+    }
+    try {
+      (await recentSaves(150, 40)).forEach(add);
+    } catch (e) { /* 同上 */ }
+    const now = Date.now();
+    const list = [...pool.values()].filter((s) => started(s) && !isCurSave(s) && !tagsOf(s).includes('完结'));
+    const going = list.filter((s) => tagsOf(s).includes('进行中'));
+    const rest = list.filter((s) => !tagsOf(s).includes('进行中') && s.n >= 30 && s.last && now - s.last > 7 * 864e5);
+    const newest = (a, b) => b.last - a.last;
+    return [...going.sort(newest), ...rest.sort(newest)].slice(0, max).map((s) => ({
+      ...s, name: chars()[charIndex(s.av)]?.name || '', title: saveTitle(store, s), note: String(metaOf(store, s.av, s.id).note || '').trim(),
+      snip: snipOf(s.mes), going: tagsOf(s).includes('进行中'),
+    }));
   }
   // 给这张卡新开一个存档
   async function newSave(av) {
@@ -6706,7 +6732,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     paintList();
   }
 
-  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
+  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
 });
 
 // ==========================================================
@@ -10126,7 +10152,7 @@ function bunnyButton(pane) {
   return b;
 }
 // 小兔的空间（合作版：香菜大王 & g老师，小克接进工作台）
-// 房间有自己固定的纸张配色，不跟皮肤变；书房、未完的故事、信都是本地示例，还没读真的卡和存档
+// 房间有自己固定的纸张配色，不跟皮肤变；未完的故事读真的存档（没有的话才用小兔编的两个），书房和信还是本地示例
 // 小兔的空间 · B。只在用户进门时装载表情。房间不依赖聊天、角色卡或模型。
 const BunnyNook = (() => {
   const key = 'xf_workbench_bunny_room_v1';
@@ -10228,6 +10254,9 @@ const BunnyNook = (() => {
 #xfw-root .xfw-bunroom .br-option, #xfw-root .xfw-bunroom .br-next {border:1px solid var(--line); gap:6px; padding:0 14px; border-radius:26px; font-size:14px}
 #xfw-root .xfw-bunroom .br-list {width:100%; display:grid; gap:10px}
 #xfw-root .xfw-bunroom .br-row {padding:17px; justify-content:space-between; gap:8px; font-size:15px}
+#xfw-root .xfw-bunroom .br-rowtext {flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; text-align:left}
+#xfw-root .xfw-bunroom .br-rowtitle {overflow-wrap:anywhere}
+#xfw-root .xfw-bunroom .br-rowsub {font-size:12px; letter-spacing:.02em; opacity:.64; line-height:1.6; overflow-wrap:anywhere}
 #xfw-root .xfw-bunroom .br-cta {border-radius:26px; padding:10px 23px; line-height:1.6; font-weight:500; background:var(--ink); color:var(--base); font-size:14px; letter-spacing:.045em}
 #xfw-root .xfw-bunroom .br-close {font-size:13px; opacity:.72; min-width:80px; padding:0 10px}
 #xfw-root .xfw-bunroom[data-view="quiet"] .br-face {width:144px; height:144px; margin:14px 0}
@@ -10286,7 +10315,7 @@ const BunnyNook = (() => {
     <div class="br-label"><span lang="en">TODAY</span><i></i>小纸条<time class="br-time"></time></div>
     <button type="button" class="br-note">
       <i class="br-pin" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M5 2h14v20l-7-5-7 5Z' fill='currentColor' stroke='none'/></svg></i>
-      <span class="br-noteText">《宫墙柳》停在冷宫那一夜。想听听是谁在敲门吗？</span>
+      <span class="br-noteText">等一下，小兔在翻你的存档…</span>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='m9 5.5 6.5 6.5L9 18.5'/></svg>
     </button>
     <div class="br-label"><span lang="en">ROOMS</span><i></i>房间</div>
@@ -10301,7 +10330,7 @@ const BunnyNook = (() => {
       </button>
       <button type="button" class="br-card br-stories">
         <i class="br-sticker br-icon br-curious" aria-hidden="true"></i>
-        <span class="br-name">未完的故事</span><span class="br-small br-count">2 个故事待续</span>
+        <span class="br-name">未完的故事</span><span class="br-small br-count">小兔在翻存档…</span>
       </button>
       <button type="button" class="br-card br-about">
         <i class="br-sticker br-icon br-heart" aria-hidden="true"></i>
@@ -10320,10 +10349,7 @@ const BunnyNook = (() => {
       <button type="button" class="br-option br-moon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M20.9 14.1a9.3 9.3 0 0 1-11-11A9.2 9.2 0 1 0 20.9 14.1Z'/></svg>月牙</button>
       <button type="button" class="br-option br-leaf"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M6.4 17.7C-2 8.6 9.1 5.1 20.8 3.3c-1.1 10.5-3.9 19.9-14.4 14.4ZM3 21 14.7 9.3'/></svg>叶子</button>
     </div>
-    <div class="br-list" hidden>
-      <button type="button" class="br-row br-one"><span class="br-a"></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='m9 5.5 6.5 6.5L9 18.5'/></svg></button>
-      <button type="button" class="br-row br-two"><span class="br-b"></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='m9 5.5 6.5 6.5L9 18.5'/></svg></button>
-    </div>
+    <div class="br-list" hidden></div>
     <div class="br-controls">
       <button type="button" class="br-cta" hidden>继续</button>
       <button type="button" class="br-next" hidden>换一本</button>
@@ -10370,22 +10396,23 @@ const BunnyNook = (() => {
     Object.assign(read(), update);
     lsSet(key, memory);
   }
-  // 房间自带的短篇，预览和扩展都不接触真实存档。
+  // 房间自带的短篇：只在还没有停在半路的真存档时出现，并且写明是小兔编的。
   const chapters = [
     {
       name:'宫墙柳', place:'冷宫那一夜',
-      note:'《宫墙柳》停在冷宫那一夜。想听听是谁在敲门吗？',
+      note:'小兔编的《宫墙柳》停在冷宫那一夜。想听听是谁在敲门吗？',
       start:'门响了三下。你依着旧日的暗号，回敲了两下。\n门外静了许久，才有人小声埋怨。\n「姐姐，怎的还少一下？」',
       end:'你幼时偷溜出府，总要弟弟替你望风。少敲一下，是告诉他，今日不出去了。\n门闩底下递进来一把钥匙。\n「那这回，换我进来。」'
     },
     {
       name:'末班车', place:'终点站',
-      note:'《末班车》到站了。后排有一把写着你名字的伞。',
+      note:'小兔编的《末班车》到站了。后排有一把写着你名字的伞。',
       start:'窗外的雨停了。司机叫住你，说后排有把伞，伞柄上刻的是你的名字。\n你认出了那个歪歪扭扭的字。六岁那年，你把它丢在了这趟车上。',
       end:'你撑开伞，一张小纸条飘了下来。\n「长大以后的我，你好。大人还要写暑假作业吗？」\n司机递给你一支铅笔。\n「快写吧，返程的车就要开了。」'
     }
   ];
-  function mount(box, previewClock) {
+  // live：扩展里传进来的真数据，{ stories: 找未完的故事的 Promise, enter: 切进存档 }；预览里不传，就只有示例
+  function mount(box, previewClock, live) {
     const m = read();
     /* EXTENSION */
     box.innerHTML = '<style>' + css + '</style>' + view;
@@ -10412,6 +10439,26 @@ const BunnyNook = (() => {
     box.brTick = tick;
     tick();
     let page, beforeRest, lastLine = '', giftHere = false, reading = 0, returnFocus;
+    let real = null, loading = !!live?.stories;
+    const mine = () => (real && real.length ? real : null);
+    const away = (s) => {
+      const days = Math.floor((Date.now() - s.last) / 864e5);
+      return days < 1 ? '今天刚来过' : days === 1 ? '昨天才来过' : days < 60 ? days + ' 天没回去了' : days < 365 ? Math.floor(days / 30) + ' 个多月没回去了' : '一年多没回去了';
+    };
+    const already = (s) => { const t = away(s); return /天|月|年/.test(t) && !/^今天|^昨天/.test(t) ? '已经' + (/^\d/.test(t) ? ' ' : '') + t : t; };
+    // 从后往前截一段；截掉了开头的「就补回来，原文自带引号的就不再套一层
+    const balance = (x) => ((x.match(/」/g) || []).length > (x.match(/「/g) || []).length ? '「' + x : x);
+    const cut = (t, n) => balance(t.length > n ? '…' + t.slice(-n) : t);
+    const quote = (t) => (/[「」]/.test(t) ? t : '「' + t + '」');
+    const stopAt = (s, n) => (s.note ? '停在「' + cut(s.note, n) + '」' : s.snip ? '停在' + quote(cut(s.snip.replace(/^…/, ''), n)) : '讲到一半');
+    if (live?.stories) {
+      Promise.resolve(live.stories).then((list) => { real = Array.isArray(list) ? list : []; }, () => { real = []; }).then(() => {
+        loading = false;
+        if (!box.isConnected || !page) return;
+        if (page.id === 'home') homeBits();
+        else if (page.id === 'stories') stories();
+      });
+    }
     function say(face, heading, line) {
       const pair = face === 'smile' || face === 'sleep';
       const [x,y] = pair ? [face === 'sleep' ? 846 : 0,0] : frames[face];
@@ -10452,22 +10499,40 @@ const BunnyNook = (() => {
       say(...state.say);
       box.scrollTop = 0;
       if (was && doc.activeElement?.matches?.(':focus-visible')) {
-        const target = home ? returnFocus : get(state.id === 'choose' ? 'cherry' : state.id === 'stories' ? 'one' : state.action ? 'cta' : 'close');
+        const target = home ? returnFocus : (state.id === 'choose' ? get('cherry') : state.id === 'stories' ? get('one') : get(state.action ? 'cta' : 'close'));
         if (target && !target.hidden) target.focus({preventScroll:true});
       }
+    }
+    // 小纸条和「未完的故事」那格：有真存档就用真的，还在翻就先等等，都没有才用小兔编的
+    function homeBits() {
+      const R = mine();
+      if (R) {
+        const s = R[0];
+        put('count',R.length + ' 个故事待续');
+        put('noteText','《' + s.name + '》' + stopAt(s, 22) + '，' + (s.going ? '你说过还没完。' : already(s) + '。') + '要回去看看吗？');
+        on('note',() => story(0));
+        return;
+      }
+      if (loading) {
+        put('count','小兔在翻存档…');
+        put('noteText','等一下，小兔在翻你的存档…');
+        on('note',stories);
+        return;
+      }
+      const first = m.finished.findIndex(done => !done);
+      const count = m.finished.filter(done => !done).length;
+      put('count',count ? count + ' 个小兔编的故事' : '重温小兔编的故事');
+      put('noteText',first >= 0 ? chapters[first].note : '书签先留在这里。换我给你念个开头，你猜猜，今天我挑了哪本书？');
+      on('note',first >= 0 ? () => chapter(first,false) : () => book(0,false));
     }
     function home() {
       const hour = new Date().getHours();
       const night = hour >= 21 || hour < 6;
-      const first = m.finished.findIndex(done => !done);
-      const count = m.finished.filter(done => !done).length;
-      put('count',count ? count + ' 个故事待续' : '重温 2 个故事');
+      homeBits();
       put('giftlabel',m.mark ? '上次的书签呢？' : '送她一枚书签');
       put('unread',m.letter ? '小兔的信' : '1 封新来信');
       get('mail').dataset.dot = m.letter ? 'no' : 'yes';
       put('memory',m.mark ? '那枚' + marks.get(m.mark) + '书签' : m.letter ? '并排坐的那天' : m.story ? '一起读过故事' : '小兔还记得');
-      put('noteText',first >= 0 ? chapters[first].note : '书签先留在这里。换我给你念个开头，你猜猜，今天我挑了哪本书？');
-      on('note',first >= 0 ? () => chapter(first,false) : () => book(0,false));
       const welcome = night ? ['smile','这么晚还没睡呀？','那就分你一半毯子吧。'] :
         !m.mark ? ['hello',hour < 11 ? '早呀，你来啦。' : '你来啦。','等我一下，耳朵还夹在书里。'] :
         giftHere ? ['hello','坐我旁边吧。','我有一页想念给你听。'] : ['hello','你又来啦。','等我把耳朵从书里抽出来。'];
@@ -10511,12 +10576,43 @@ const BunnyNook = (() => {
             paper:['给你','今天去买凳子，店家问我要几张。\n我量了量咱俩的宽度，要了张长的。','小兔'],action:['收好',home]});
         }]});
     }
+    // 故事夹的一行：标题 + 一行小字
+    function row(i, title, sub, action) {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.className = 'br-row' + (i ? '' : ' br-one');
+      b.innerHTML = '<span class="br-rowtext"><span class="br-rowtitle"></span><span class="br-rowsub"></span></span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d=\'m9 5.5 6.5 6.5L9 18.5\'/></svg>';
+      b.querySelector('.br-rowtitle').textContent = title;
+      const small = b.querySelector('.br-rowsub');
+      if (sub) small.textContent = sub; else small.remove();
+      b.onclick = action;
+      return b;
+    }
     function stories() {
-      chapters.forEach((item,i) => {
-        put(i ? 'b' : 'a','《' + item.name + '》　' + (m.finished[i] ? '再读一遍' : item.place));
-        on(i ? 'two' : 'one',() => chapter(i,false));
-      });
-      panel({id:'stories',say:['curious','想回到哪一页？','我替你夹好了。']});
+      const list = get('list');
+      const R = mine();
+      if (R) {
+        list.replaceChildren(...R.map((s,i) => row(i,'《' + s.name + '》　' + s.title,stopAt(s, 30) + ' · ' + (s.going ? '进行中 · ' : '') + away(s),() => story(i))));
+        panel({id:'stories',say:['curious','想回到哪一页？',(R.length > 1 ? '这 ' + R.length + ' 个都' : '这个') + '停在半路，我替你夹好了。']});
+      } else if (loading) {
+        list.replaceChildren();
+        panel({id:'stories',say:['think','等等，','我在翻你的存档。']});
+      } else {
+        list.replaceChildren(...chapters.map((item,i) => row(i,'《' + item.name + '》　' + (m.finished[i] ? '再读一遍' : item.place),'小兔编的',() => chapter(i,false))));
+        panel({id:'stories',say:['think','还没有停在半路的故事呢。','这两个是我自己编的，先读着玩？']});
+      }
+    }
+    // 一个真的未完的故事：停在哪、多久没回去，点「去见他」切进那个存档
+    function story(i) {
+      const s = mine()?.[i];
+      if (!s) { stories(); return; }
+      const text = [s.note, s.snip && quote(balance(s.snip))].filter(Boolean).join('\n\n') || '这一段还没写进度，\n最后一句也读不出来。';
+      panel({id:'story',say:['curious',s.going ? '这个你说过还没完。' : '上回就停在这里。',s.going ? away(s) + '。' : already(s) + '。'],
+        paper:['《' + s.name + '》　' + s.title,text,s.n + ' 楼'],
+        action:['去见他',() => {
+          Promise.resolve(live?.enter?.(s)).catch((e) => say('pout','哎呀，门没推开。',String(e?.message || e || '')));
+        }],
+        next:['换个故事',stories]});
     }
     function chapter(i, end) {
       const c = chapters[i];
@@ -10567,7 +10663,7 @@ function showBunnyRoom(pane) {
   wbHeader(pane, '小兔的空间', () => { if (!back?.()) showNow(pane); });
   const box = el('div', { className:'xfw-bunroom' });
   pane.append(box);
-  back = BunnyNook.mount(box);
+  back = BunnyNook.mount(box, null, { stories: Cards.unfinishedSaves?.(3), enter: (s) => Cards.enterSave(s) });
 }
 
 async function showNow(pane) {
