@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.14.4': '进小兔的房间不会「缩一下」了：小纸条固定两行高，存档读完换成真的那句时，整页不再重新排～',
   '2.14.3': '未完的故事一张卡只放一条（贴了「进行中」的优先，其次最近的），不会三条都是同一张卡了；分支、存档点的名字带上编号，不再三条都叫「…· 未命名」；同一张卡 30 天内只来一封信～',
   '2.14.2': '信箱只放最新的三封，右上角「历史来信」里是全部（最多留 40 封）；每封信最下面写着它来自哪张卡的哪个存档～',
   '2.14.1': '实在写不了的卡不会一直浪费额度了：同一张试了两次都没写成，就放进「写不了的」，不再算在「没有简介 / 没有悬念」里；没写成的那块也能「这几张先跳过」。想再试就点「写不了的」单独开始，写成了自动放回去～',
@@ -10902,7 +10903,8 @@ const BunnyNook = (() => {
   width:100%; background:var(--surface); border:1px solid var(--line); border-radius:16px; text-align:left; position:relative;
 }
 #xfw-root .xfw-bunroom .br-note {gap:10px; padding:13px 12px 13px 16px; justify-content:flex-start; font-size:clamp(14px,.9em,16px); letter-spacing:.018em; line-height:1.75}
-#xfw-root .xfw-bunroom .br-noteText {flex:1; min-width:0; line-break:strict; overflow-wrap:anywhere; text-wrap:pretty}
+/* 小纸条固定两行高：存档读完、换成真的那句时高度不变，整页不会「缩一下」 */
+#xfw-root .xfw-bunroom .br-noteText {flex:1; min-width:0; line-break:strict; overflow-wrap:anywhere; text-wrap:pretty; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-height:3.5em}
 #xfw-root .xfw-bunroom .br-pin {color:var(--ruby); align-self:flex-start; margin-top:4px}
 #xfw-root .xfw-bunroom .br-pin svg {height:17px; width:14px; fill:currentColor; stroke:none}
 #xfw-root .xfw-bunroom .br-note>svg, #xfw-root .xfw-bunroom .br-row>svg {opacity:.45; width:15px; height:15px}
@@ -10992,7 +10994,7 @@ const BunnyNook = (() => {
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-rail button {min-height:36px}
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-label {margin-bottom:6px}
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-note {padding:9px 12px 9px 14px; line-height:1.6}
-#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-noteText {display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-noteText {min-height:3.2em}
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-card {padding:9px 12px}
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-icon {margin-bottom:3px}
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-detail {gap:11px; margin-top:6px}
