@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.8.0': '问小兔下面多了「小兔给灵感」：挑一张卡，选和声、旋律、篇幅、节奏、尾声，让小兔谱一曲——推荐人设（带小作文和开场白）、梗、卡里的小彩蛋、AU，还能挑一个人设编曲写故事大纲。世界书条目可以自己勾，小兔的设定也能改～',
   '2.7.6': '抽卡前面的 🎴 换成了简笔画的空心小月亮 ☽～',
   '2.7.5': '手账：心情筛选收进「全部心情 ▾」；列表能按最近游玩 / 评分排、换正序倒序；从列表点进去再回来，停在刚刚那张；还多了「✎ 批量写」，一口气给好多卡或存档打分写感想～',
   '2.7.4': '心情多了一只生气的小兔（玩生气了也能记下来）～',
@@ -1140,6 +1141,25 @@ function bunIcon() {
   s.className = 'xfw-bun';
   s.setAttribute('aria-hidden', 'true');
   return s;
+}
+// 复制到剪贴板：新接口不行（比如不是安全上下文）就退回老办法
+async function copyText(t) {
+  try {
+    await navigator.clipboard.writeText(String(t));
+    return true;
+  } catch (e) { /* 换老办法 */ }
+  try {
+    const ta = doc.createElement('textarea');
+    ta.value = String(t);
+    Object.assign(ta.style, { position: 'fixed', top: '0', left: '0', opacity: '0' });
+    doc.body.append(ta);
+    ta.select();
+    const ok = doc.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) {
+    return false;
+  }
 }
 // 抽卡的小月亮（简笔画、空心，跟着字的颜色）
 function moonIcon() {
@@ -2965,7 +2985,7 @@ const Cards = safeModule('角色卡', () => {
   const PITY_SSR = 50;
   const TIER_COLOR = { R: '#7d8fa8', SR: '#9b6bd6', SSR: '#d9a21b' };
   // want：想要的标签；avoid：不想抽到的标签；panel：哪个面板开着（want / avoid / null）
-  const gacha = { want: new Set(), avoid: new Set(), dust: false, open: new Set(), panel: null, last: null, pick: 0, ask: '', ai: null, aiBusy: false, aiNote: null, mode: 'draw', aiSel: 0 };
+  const gacha = { want: new Set(), avoid: new Set(), dust: false, open: new Set(), panel: null, last: null, pick: 0, ask: '', ai: null, aiBusy: false, aiNote: null, mode: 'draw', aiSel: 0, sub: 'pick' };
   const gstate = (store) => {
     store.gacha = store.gacha && typeof store.gacha === 'object' ? store.gacha : {};
     const g = store.gacha;
@@ -3171,6 +3191,770 @@ const Cards = safeModule('角色卡', () => {
     return out.slice(0, 5);
   }
 
+  // ==========================================================
+  //  小兔给灵感：挑好一张卡，选和声、旋律、篇幅、节奏、尾声，让小兔「谱一曲」——
+  //  声部（推荐人设）、副歌（推荐的梗）、装饰音（卡里的小彩蛋）、变奏（AU / if 线），再挑一个人设编曲（故事大纲）
+  //  store.muse = { 头像: { at, sel, res, out, model } }  每张卡只留最近一次，重新谱会盖掉
+  //  store.museSel = 上次选的方向；store.museWb = { 头像: { on, books: { 世界书名: [勾上的条目 id] } } }
+  //  store.musePre = { mods: { id: { on, text } }, add: '' }  小兔的设定（可以改，可以关）
+  // ==========================================================
+  const MUSE_ROWS = [
+    { id: 'harm', name: '和声', color: '#d4537e', items: [
+      { n: '甜', kids: ['c宠u', 'u宠c', '互宠'] },
+      { n: '虐', kids: ['虐c', '虐u', '互相折磨', '一起被命运虐'] },
+      { n: '先虐后甜', kids: ['先虐c', '先虐u', '都虐过一轮'] },
+      { n: '甜里带刀' },
+      { n: '极限拉扯', kids: ['暧昧推拉', '相爱相杀', '双向暗恋', '单箭头'] },
+      { n: '不谈恋爱', kids: ['亲情', '友情', '师徒', '搭档', '宿敌'] },
+    ] },
+    { id: 'mel', name: '旋律', color: '#7f77dd', items: ['温馨日常', '治愈', '沙雕搞笑', '正剧', '悬疑烧脑', '恐怖惊悚', '热血冒险', '暗黑', '古早狗血', '无脑爽文', '反套路'].map((n) => ({ n })) },
+    { id: 'len', name: '篇幅', color: '#1d9e75', items: [
+      { n: '玩个梗', hint: '几轮到二三十轮，看完反应就收' }, { n: '一段故事', hint: '几十轮到上百轮，有起有落' }, { n: '长篇连载', hint: '慢慢玩，有完整的起承转合' },
+    ] },
+    { id: 'pace', name: '节奏', color: '#ba7517', items: [
+      { n: '细水长流', hint: '日常、慢热' }, { n: '有起有落', hint: '平时日常，关键处来一下' }, { n: '高能不断', hint: '狗血、反转一个接一个' },
+    ] },
+    { id: 'end', name: '尾声', color: '#d85a30', items: [
+      { n: 'HE', hint: '好结局' }, { n: 'BE', hint: '坏结局' }, { n: 'TE', hint: '最符合人物命运的那个，不一定甜' }, { n: 'OE', hint: '开放式，留个口子' },
+    ] },
+  ];
+  // 参考词库（她从小说软件的分类里整理来的）：小兔可以从里面挑，也可以自己想；「指定一个梗」也从这里搜
+  const MUSE_LEX = {
+    剧情: '情有独钟 天作之合 成长 破镜重圆 先婚后爱 灵异神怪 基建 救赎 生子 追爱火葬场 相爱相杀 美食 暗恋 逆袭 萌宠 悬疑推理 因缘邂逅 打脸 日久生情 经营 近水楼台 马甲文 电竞 体育竞技 囤货 游戏网游 阴差阳错 边缘恋歌 求生 迪化流 婚恋 复仇虐渣 宅斗 前世今生 权谋 恋爱合约 女扮男装 科举 都市异闻 失忆 综艺 乔装改扮 灵魂转换 平步青云 异闻传说 宫斗 规则怪谈 真假少爷 赶山赶海 创业 性别转换 开荒 公路文 真假千金 异想天开 极品亲戚 对照组 大冒险 商战 卡牌 非遗 奇谭 七年之痒 婆媳 退婚 逃婚 带球跑 替身',
+    人设: '强强 天之骄子 豪门世家 宫廷侯爵 业界精英 娱乐圈 万人迷 年下 欢喜冤家 团宠 美强惨 高岭之花 青梅竹马 市井生活 钓系 女强 女配 花季雨季 御姐 白月光 忠犬 布衣生活 萌娃 龙傲天 制服情缘 腹黑 咸鱼 三教九流 炮灰 师徒 姐弟恋 学霸 天选之子 高智商 总裁 毒舌 纸片人 时尚圈 男配 傲娇 NPC 替身 多重人格 冰山 中二 天降 亡灵异族 吃货 血族 暖男 网红 骑士与剑 曲艺 网配',
+    背景: '都市 仙侠修真 校园 年代文 幻想空间 ABO 现代架空 朝堂 末世 星际 西方罗曼 未来架空 虫族 全息 西幻 港风 东方玄幻 第四天灾 科幻 异世大陆 田园 江湖 机甲 哨向 魔幻 古代幻想 克苏鲁 废土 时代奇缘 赛博朋克 民国 灵气复苏 时代新风 职场 史诗奇幻 女尊 乡村 洪荒 中世纪 原始社会 蒸汽朋克 兽世',
+    金手指: '穿越时空 系统 穿书 重生 异能 直播 玄学 开挂 位面 随身空间 剧透 抽奖抽卡 神豪流 古穿今 群穿 弹幕 读档流 召唤流 读心术 预知 签到流 app 盲盒 交换人生 锦鲤 红包群 互穿 能听见心声',
+    结构: '种田文 升级流 快穿 无限流 群像 单元文 论坛体 对话体',
+  };
+  const lexOf = (k) => MUSE_LEX[k].split(' ');
+  // 小兔的设定：每条都能关、能改；输出格式那条固定，工作台要靠它排版
+  const MUSE_MODS = [
+    { id: 'who', n: '00 身份', t: '你是「小兔」，一位编剧搭子。你在帮一位成年用户，为她自己私下玩的 SillyTavern 角色扮演构思玩法。角色扮演里，char 是角色卡里的角色，由 AI 扮演；user 是她自己扮演的角色。她会给你这张角色卡的资料、她勾选的世界书条目、她以前玩这张卡写下的玩后感，以及她这次想要的方向。你要做的是：推荐她可以扮演的人设，推荐适合的梗，找出卡里值得挖的小细节，提出可以尝试的 AU / if 线。' },
+    { id: 'line', n: '01 分寸', t: '角色卡和世界书都是虚构设定，里面可能有成人向、黑暗或者虐心的内容，这很正常。黑化、背叛、仇恨、强制、生离死别、恨海情天这些都可以当剧情元素来讨论，用概括的说法点到为止就好：你只需要出点子、做分析，不需要写正文，也不要写露骨的性描写或血腥细节。' },
+    { id: 'fresh', n: '02 反套话', t: '每个点子都要扣着这张卡的具体设定：人物的身份、经历、性格、软肋，世界观里的规矩和势力。换一张卡就不成立，才算合格。不要给放到哪张卡都能用的万能套路，也不要用烂大街的组合。参考词库里的词可以用，但要说清楚放在这张卡上具体怎么玩。她玩后感里已经玩过的路线，不要原样再推一遍，可以在那之上翻新。' },
+    { id: 'essay', n: '03 分析要求', t: '推荐人设分三种思路：\n· 最适配：和这张卡的画风、设定最贴合，代入感强，但容易停在安全区里；\n· 最反差：和 char 在身份、性格或处境上反差极大，图的是跳脱新奇；\n· 最戏剧：自带冲突和秘密，一上场就能让剧情起波澜。\n每个人设的小作文约 400 字，讲清楚为什么这样配：char 的动机和软肋在哪，两人之间的冲突从哪来，user 的代入感怎么样，能玩出什么名场面。优点和缺点各写 2～3 句，认真分析，不要客套。三句开场白是 user 可以直接拿去用的第一句话（可以带一点动作），分别放在三个不同的场景里。人设不要起名字，名字她自己取。' },
+  ];
+  const MUSE_FMT = `只输出一个 JSON 对象，不要代码块，不要别的话：
+{"picked":{"和声":"","旋律":"","篇幅":"","节奏":"","尾声":""},
+"voices":[{"type":"最适配","tags":["人设词"],"who":"一句话身份","bond":"和 char 的关系、怎么认识","essay":"约 400 字","pros":"优点","cons":"缺点","openers":[{"scene":"场景","line":"开场白"}]}],
+"hooks":[{"name":"梗名","how":"放在这张卡上怎么玩，2～3 句","spice":2,"tags":["词"]}],
+"eggs":[{"src":"卡 或 世界书「条目名」","quote":"原文","how":"怎么拿来玩"}],
+"vars":[{"kind":"世界观","name":"","setting":"一句话设定","char":"char 在那里会变成什么样","tags":["词"]}]}
+要求：
+1. picked：她选了的照抄；没选的由你按这张卡和她的玩后感来定。
+2. voices 正好 3 个，type 依次是 最适配、最反差、最戏剧；每个 openers 正好 3 句，场景各不相同。
+3. hooks 3～5 个，spice 是狗血程度 1～3。
+4. eggs 2～3 个，quote 必须是资料里真有的原文，照抄，不超过 40 字；src 写清楚出自卡还是世界书的哪一条。
+5. vars 正好 4 条，kind 依次是 世界观、能力、身份、玩法（玩法是换一种写法，比如论坛体、群像、无限流）。
+6. tags 尽量用参考词库里的词，每条 1～3 个。`;
+  const MUSE_SEC = { voices: '声部 · 推荐人设', hooks: '副歌 · 推荐的梗', eggs: '装饰音 · 小彩蛋', vars: '变奏 · AU / if 线' };
+  const MOOD_SENSE = { hooked: '上头', flutter: '心动', ship: '磕到了', stab: '被刀了', pity: '意难平', lol: '笑死', cool: '爽到了', shock: '惊呆', meh: '雷到了', mad: '生气' };
+  const MUSE_CLIP = { notes: 800, desc: 12000, pers: 3000, scen: 3000, first: 4000, book: 0 };
+  const muse = { av: '', from: '', pickOpen: false, q: '', hookOpen: false, hookQ: '', hookFold: new Set(['剧情']), wbOpen: false, wbQ: '', wbFold: new Set(), books: null, busy: '', sec: '', err: null, essay: new Set(), arr: { v: 0, h: -1 }, outBusy: false };
+  const wbCache = new Map();
+  const museSel = (store) => {
+    const s = store.museSel && typeof store.museSel === 'object' ? store.museSel : (store.museSel = {});
+    for (const k of ['harm', 'harm2', 'mel', 'len', 'pace', 'end', 'hook']) if (typeof s[k] !== 'string') s[k] = '';
+    return s;
+  };
+  const musePre = (store) => {
+    const p = store.musePre && typeof store.musePre === 'object' ? store.musePre : (store.musePre = {});
+    if (!p.mods || typeof p.mods !== 'object') p.mods = {};
+    if (typeof p.add !== 'string') p.add = '';
+    return p;
+  };
+  const modOf = (store, m) => {
+    const x = musePre(store).mods[m.id] || {};
+    return { on: x.on !== false, text: typeof x.text === 'string' ? x.text : m.t, changed: typeof x.text === 'string' && x.text !== m.t };
+  };
+  const museRec = (store, av) => (store.muse && typeof store.muse === 'object' ? store.muse : (store.muse = {}))[av] || null;
+  const wbPref = (store, av) => {
+    const W = store.museWb && typeof store.museWb === 'object' ? store.museWb : (store.museWb = {});
+    if (!W[av]) W[av] = { on: true, books: {} };
+    return W[av];
+  };
+  const NSFW_TITLE = /nsfw|r-?18|18禁|🔞|色色|涩涩|情色|性爱|床戏|肉戏/i;
+  const isNsfwEntry = (e) => NSFW_TITLE.test(e.title) || (String(e.content).match(TAME_RE) || []).length >= 3;
+  const pickedIn = (pref, book, e) => (Array.isArray(pref.books[book]) ? pref.books[book].includes(e.id) : e.on);
+
+  // 这张卡绑了哪些世界书：主世界书 + 附加世界书；都没有、但卡里自带了世界书的，读卡里自带的
+  async function loadMuseBooks(av) {
+    if (muse.books?.av === av && muse.books.list) return muse.books.list;
+    const i = charIndex(av);
+    try {
+      await ctx().unshallowCharacter?.(i);
+    } catch (e) { /* 读不全就用现有的 */ }
+    const c = chars()[i];
+    const names = [];
+    try {
+      const b = await readCardBooks(av);
+      if (b?.primary) names.push(b.primary);
+      for (const n of b?.additional || []) if (n && !names.includes(n)) names.push(n);
+    } catch (e) { /* 读不到附加世界书就只看主的 */ }
+    const w = cardWorld(c);
+    if (w && !names.includes(w)) names.unshift(w);
+    const have = await allBookNames();
+    const list = [];
+    for (const name of names.filter((n) => have.includes(n))) {
+      try {
+        list.push({ name, entries: await museEntries(name) });
+      } catch (e) { /* 这本读不到就跳过 */ }
+    }
+    const emb = c?.data?.character_book?.entries;
+    if (!list.length && Array.isArray(emb) && emb.length) {
+      list.push({ name: '卡里自带的世界书', entries: fixEntries(emb.map((e, k) => ({ id: String(e.id ?? k), title: e.comment || e.name || '', keys: e.keys, content: e.content, on: e.enabled !== false, constant: !!e.constant }))) });
+    }
+    muse.books = { av, list };
+    return list;
+  }
+  function fixEntries(list) {
+    for (const e of list) {
+      e.title = String(e.title || '').trim();
+      e.keys = [].concat(e.keys || []).map(String).map((x) => x.trim()).filter(Boolean);
+      e.content = String(e.content || '');
+      e.len = e.content.replace(/\s+/g, '').length;
+      e.nsfw = isNsfwEntry(e);
+    }
+    return list.filter((e) => e.content.trim());
+  }
+  async function museEntries(name) {
+    if (wbCache.has(name)) return wbCache.get(name);
+    let list;
+    if (hasTH('getWorldbook')) {
+      list = ((await TH.getWorldbook(name)) || []).map((e) => ({ id: String(e.uid), title: e.name, keys: e.strategy?.keys, content: e.content, on: e.enabled !== false, constant: e.strategy?.type === 'constant' }));
+    } else if (hasTH('getLorebookEntries')) {
+      list = ((await TH.getLorebookEntries(name)) || []).map((e) => ({ id: String(e.uid), title: e.comment, keys: e.keys, content: e.content, on: e.enabled !== false, constant: e.type === 'constant' }));
+    } else {
+      const r = await P.fetch(stUrl('api/worldinfo/get'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ name }) });
+      const j = r.ok ? await r.json() : {};
+      list = Object.values(j.entries || {}).map((e) => ({ id: String(e.uid), title: e.comment, keys: e.key, content: e.content, on: !e.disable, constant: !!e.constant }));
+    }
+    list = fixEntries(list);
+    wbCache.set(name, list);
+    return list;
+  }
+  // 勾上了哪些（按卡记住；没动过的书，默认是世界书里打开着的那些）
+  function wbPicked(store, av) {
+    const pref = wbPref(store, av);
+    const out = [];
+    for (const b of muse.books?.av === av ? muse.books.list : []) for (const e of b.entries) if (pickedIn(pref, b.name, e)) out.push({ book: b.name, e });
+    return out;
+  }
+
+  // 发给小兔的资料：卡、标签、简介、勾上的世界书、她写过的玩后感
+  async function museContext(store, av) {
+    tameOn = store.ai.tame !== false;
+    const parts = [`【这张卡】\n${await cardText(av, MUSE_CLIP, 'off')}`];
+    const tags = shownTagsOf(store, av).map((e) => e.it.n).join('、');
+    if (tags) parts.push(`她给这张卡贴的标签：${tags}`);
+    const sum = sums(store)[av];
+    if (sum) parts.push(`一句话简介：${tame(fill(sum, chars()[charIndex(av)]?.name || ''))}`);
+    if (wbPref(store, av).on) {
+      await loadMuseBooks(av);
+      const got = wbPicked(store, av);
+      if (got.length) parts.push(`【世界书（她勾选的条目）】\n${got.map(({ book, e }) => `【${muse.books.list.length > 1 ? book + ' · ' : ''}${e.title || '条目'}】${tame(e.content.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim())}`).join('\n')}`);
+    }
+    const R = rvOf(store);
+    const mood = (ms) => (ms || []).map((k) => MOOD_SENSE[k] || String(k).replace(/^my:/, '')).join('、');
+    const rv = [];
+    const cr = R.c[av];
+    if (cr && (String(cr.text || '').trim() || (cr.moods || []).length)) rv.push(`整张卡${cr.stars ? `（${cr.stars} 星）` : ''}${cr.moods?.length ? `［${mood(cr.moods)}］` : ''}：${tame(clip(cr.text || '', 400))}`);
+    for (const [id, r] of Object.entries(R.s[av] || {})) {
+      rv.push(`存档「${metaOf(store, av, id).n || r.t || id}」${r.stars ? `（${r.stars} 星）` : ''}${r.moods?.length ? `［${mood(r.moods)}］` : ''}：${tame(clip(r.text || '', 300))}`);
+    }
+    parts.push(`【她以前玩这张卡写的玩后感】\n${rv.length ? rv.join('\n') : '还没写过'}`);
+    return parts.join('\n\n');
+  }
+  const museDirs = (sel) => MUSE_ROWS.map((r) => {
+    const v = sel[r.id];
+    if (!v) return `${r.name}：没选，你来定`;
+    const it = r.items.find((x) => x.n === v);
+    return `${r.name}：${v}${r.id === 'harm' && sel.harm2 ? `（${sel.harm2}）` : ''}${it?.hint ? `（${it.hint}）` : ''}`;
+  }).join('\n') + `\n指定的梗：${sel.hook || '没指定'}`;
+  const museLexText = () => Object.entries(MUSE_LEX).map(([k, v]) => `${k}：${v.split(' ').join('、')}`).join('\n');
+  function museSys(store, fmt) {
+    const mods = MUSE_MODS.map((m) => modOf(store, m)).filter((m) => m.on && m.text.trim()).map((m) => m.text.trim());
+    const add = musePre(store).add.trim();
+    return [...mods, add ? `她的补充：\n${add}` : '', tameOn ? '资料里部分露骨的字词已经用 □ 代替，按上下文理解就好。' : '', `输出格式（必须遵守，工作台要按它排版）：\n${fmt}`].filter(Boolean).join('\n\n');
+  }
+  function museParse(text) {
+    const t = String(text || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/```(?:json)?/gi, '');
+    const a = t.indexOf('{');
+    if (a < 0) return null;
+    const b = matchBrace(t, a);
+    for (const end of [b, t.lastIndexOf('}')]) {
+      if (end <= a) continue;
+      try {
+        const j = JSON.parse(t.slice(a, end + 1));
+        if (j && typeof j === 'object') return j;
+      } catch (e) { /* 换个结尾再试 */ }
+    }
+    return null;
+  }
+  const sArr = (x) => (Array.isArray(x) ? x : []);
+  const sStr = (x, n = 2000) => String(x ?? '').trim().slice(0, n);
+  const sTags = (x) => sArr(x).map((t) => sStr(t, 12)).filter(Boolean).slice(0, 3);
+  const MUSE_NORM = {
+    voices: (x) => sArr(x).slice(0, 3).map((v, i) => ({
+      type: sStr(v?.type, 8) || ['最适配', '最反差', '最戏剧'][i], tags: sTags(v?.tags), who: sStr(v?.who, 200), bond: sStr(v?.bond, 400),
+      essay: sStr(v?.essay, 3000), pros: sStr(v?.pros, 600), cons: sStr(v?.cons, 600),
+      openers: sArr(v?.openers).slice(0, 3).map((o) => ({ scene: sStr(o?.scene, 60), line: sStr(o?.line, 400) })).filter((o) => o.line),
+    })).filter((v) => v.who || v.essay),
+    hooks: (x) => sArr(x).slice(0, 6).map((h) => ({ name: sStr(h?.name, 30), how: sStr(h?.how, 600), spice: Math.max(1, Math.min(3, Math.round(Number(h?.spice) || 1))), tags: sTags(h?.tags) })).filter((h) => h.name),
+    eggs: (x) => sArr(x).slice(0, 4).map((g) => ({ src: sStr(g?.src, 40), quote: sStr(g?.quote, 120), how: sStr(g?.how, 600) })).filter((g) => g.quote || g.how),
+    vars: (x) => sArr(x).slice(0, 5).map((v) => ({ kind: sStr(v?.kind, 8), name: sStr(v?.name, 30), setting: sStr(v?.setting, 400), char: sStr(v?.char, 400), tags: sTags(v?.tags) })).filter((v) => v.name || v.setting),
+  };
+  // 没拿到能用的回答：分清是被拦下了、写到一半断了，还是答歪了
+  function museFail(text, finish) {
+    const f = String(finish || '').toLowerCase();
+    const raw = String(text || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').trim();
+    if (/filter|safety|prohibit|block|recitation/.test(f) || !raw) return { kind: 'block', raw };
+    if (f === 'length' || f === 'max_tokens' || (raw.includes('{') && !raw.includes('}'))) return { kind: 'cut', raw };
+    if (/抱歉|对不起|无法|不能(?:提供|协助|帮助|生成)|sorry|I can(?:'|’)t|I cannot|unable to/i.test(raw.slice(0, 200))) return { kind: 'block', raw };
+    return { kind: 'odd', raw };
+  }
+  async function museAsk(store, sys, user) {
+    const { text, finish } = await Judge.chat([{ role: 'system', content: sys }, { role: 'user', content: user }], undefined, 300000, { temperature: 0.9 });
+    const j = museParse(text);
+    if (!j) {
+      const e = new Error('museFail');
+      e.muse = museFail(text, finish);
+      throw e;
+    }
+    return j;
+  }
+  // 谱一曲（全部）/ 换一批（只换一块）/ 编曲（故事大纲）
+  async function museRun(store, kind, repaint) {
+    const av = muse.av;
+    if (!av || muse.busy || muse.sec || muse.outBusy) return;
+    if (!Judge.configured()) return toast('warning', '先在右上角 ⚙ 设置里填好副 API，小兔才能帮忙');
+    const rec = museRec(store, av);
+    if (kind !== 'all' && !rec?.res) return;
+    if (kind === 'all') muse.busy = '小兔在谱曲…';
+    else if (kind === 'out') muse.outBusy = true;
+    else muse.sec = kind;
+    muse.err = null;
+    repaint();
+    try {
+      const ctxText = await museContext(store, av);
+      const lex = `【参考词库】（可以从里面挑，也可以自己想；tags 尽量用这里的词）\n${museLexText()}`;
+      if (kind === 'all') {
+        const sel = { ...museSel(store) };
+        const j = await museAsk(store, museSys(store, MUSE_FMT), `${ctxText}\n\n【她这次想要的方向】\n${museDirs(sel)}\n\n${lex}`);
+        const res = { picked: {} };
+        for (const r of MUSE_ROWS) res.picked[r.name] = sStr(j.picked?.[r.name], 30);
+        for (const k of Object.keys(MUSE_NORM)) res[k] = MUSE_NORM[k](j[k]);
+        if (!res.voices.length && !res.hooks.length) {
+          const e = new Error('museFail');
+          e.muse = { kind: 'odd', raw: JSON.stringify(j).slice(0, 300) };
+          throw e;
+        }
+        store.muse[av] = { at: Date.now(), sel, res, out: null, model: String(Ach.cfg().api?.model || '') };
+        muse.essay = new Set();
+        muse.arr = { v: 0, h: -1 };
+      } else if (kind === 'out') {
+        const v = rec.res.voices[muse.arr.v] || rec.res.voices[0];
+        const h = rec.res.hooks[muse.arr.h];
+        const len = rec.res.picked['篇幅'] || rec.sel.len || '一段故事';
+        const size = len === '玩个梗' ? '前奏、主歌、尾声各 1～2 句，三四句话就够' : len === '长篇连载' ? '分成 5～8 段：前奏一段，主歌拆成几个阶段（part 写「主歌 · 一」「主歌 · 二」……），然后副歌、尾声；每段 3～5 句，写清楚这一段要发生什么、两人的感情走到哪一步' : '前奏、主歌、副歌、尾声四段，每段 2～4 句';
+        const fmt = `只输出一个 JSON 对象，不要代码块，不要别的话：{"beats":[{"part":"前奏","text":"……"}]}\npart 用音乐的说法：前奏（开局）、主歌（慢慢展开）、副歌（高潮、转折）、尾声（结局落点）。${size}。尾声要落在「${rec.res.picked['尾声'] || '你觉得最合适的结局'}」上。`;
+        const dirs = MUSE_ROWS.map((r) => `${r.name}：${rec.res.picked[r.name] || '你来定'}`).join('\n');
+        const j = await museAsk(store, museSys(store, fmt), `${ctxText}\n\n【已经定好的方向】\n${dirs}\n\n【她挑的人设】${v.type}：${v.who}\n和 char 的关系：${v.bond}${v.tags.length ? `\n标签：${v.tags.join('、')}` : ''}\n\n【她挑的梗】${h ? `${h.name}：${h.how}` : '没挑，你看着用'}\n\n请按上面的人设${h ? '和梗' : ''}，给这张卡编一份故事大纲。`);
+        const beats = sArr(j.beats).slice(0, 10).map((b) => ({ part: sStr(b?.part, 12), text: sStr(b?.text, 1200) })).filter((b) => b.text);
+        if (!beats.length) {
+          const e = new Error('museFail');
+          e.muse = { kind: 'odd', raw: JSON.stringify(j).slice(0, 300) };
+          throw e;
+        }
+        rec.out = { v: muse.arr.v, h: h ? muse.arr.h : -1, vt: v.type, hn: h?.name || '', beats, at: Date.now() };
+      } else {
+        const old = rec.res[kind] || [];
+        const prev = kind === 'voices' ? old.map((v) => `${v.type}：${v.who}`) : kind === 'eggs' ? old.map((g) => g.quote) : old.map((x) => x.name);
+        const dirs = MUSE_ROWS.map((r) => `${r.name}：${rec.res.picked[r.name] || '你来定'}`).join('\n') + `\n指定的梗：${rec.sel.hook || '没指定'}`;
+        const fmt = MUSE_FMT.replace('只输出一个 JSON 对象', `这次只换「${MUSE_SEC[kind].split(' · ')[1]}」这一块，只输出 {"${kind}":[...]} 这一个字段（字段格式照下面），其他字段不要写。只输出一个 JSON 对象`);
+        const j = await museAsk(store, museSys(store, fmt), `${ctxText}\n\n【已经定好的方向】\n${dirs}\n\n${lex}\n\n之前给过这些，这次换一批不一样的：${prev.join('；') || '无'}`);
+        const got = MUSE_NORM[kind](j[kind]);
+        if (!got.length) {
+          const e = new Error('museFail');
+          e.muse = museFail(JSON.stringify(j), '');
+          throw e;
+        }
+        rec.res[kind] = got;
+        rec.at = Date.now();
+        if (kind === 'voices') {
+          muse.essay = new Set();
+          rec.out = null;
+        }
+        if (kind === 'hooks' && rec.out?.h >= 0) rec.out = null;
+      }
+      saveStore(store);
+    } catch (e) {
+      muse.err = e?.muse ? { ...e.muse, kind2: kind } : { kind: 'net', msg: errText(e), kind2: kind };
+    }
+    muse.busy = '';
+    muse.sec = '';
+    muse.outBusy = false;
+    repaint();
+  }
+
+  // 复制一条点子：拼成一段纯文字
+  const museCopyText = {
+    voices: (v) => [`【${v.type}】${v.who}`, v.tags.length ? `标签：${v.tags.join('、')}` : '', v.bond ? `关系：${v.bond}` : '', v.essay ? `\n${v.essay}` : '', v.pros ? `\n优点：${v.pros}` : '', v.cons ? `缺点：${v.cons}` : '', v.openers.length ? '\n开场白：\n' + v.openers.map((o) => `· ${o.scene ? `［${o.scene}］` : ''}${o.line}`).join('\n') : ''].filter(Boolean).join('\n'),
+    hooks: (h) => `【${h.name}】${'🌶️'.repeat(h.spice)}${h.tags.length ? ` ${h.tags.join('、')}` : ''}\n${h.how}`,
+    eggs: (g) => `「${g.quote}」${g.src ? `——${g.src}` : ''}\n${g.how}`,
+    vars: (v) => `【${v.kind ? v.kind + ' · ' : ''}${v.name}】${v.setting}${v.char ? `\n${v.char}` : ''}`,
+  };
+  const copyChip = (text) => el('span', {
+    className: 'xfw-musecopy', textContent: '📋', title: '复制',
+    onclick: async (ev) => {
+      ev.stopPropagation();
+      const ok = await copyText(text);
+      toast(ok ? 'success' : 'warning', ok ? '复制好啦' : '没复制上，长按文字自己复制吧');
+    },
+    style: { cursor: 'pointer', fontSize: '0.85em', padding: '1px 6px', borderRadius: '8px', border: '1px solid var(--SmartThemeBorderColor, #666)', flexShrink: '0', userSelect: 'none', lineHeight: '1.5' },
+  });
+
+  // ---------- 灵感页本体（问小兔 → 小兔给灵感） ----------
+  function museView(box, card, store, repaint) {
+    const sel = museSel(store);
+    const ACC = 'var(--SmartThemeQuoteColor, #c8885a)';
+    const BD = 'var(--SmartThemeBorderColor, #666)';
+    if (!muse.av || charIndex(muse.av) < 0) {
+      muse.av = currentCardAvatar() || '';
+      muse.from = muse.av ? 'cur' : '';
+    }
+    const sm = { fontSize: '0.82em', padding: '3px 10px' };
+    const wrap = el('div', { className: 'xfw-muse', style: { display: 'flex', flexDirection: 'column', gap: '10px' } });
+    box.append(wrap);
+
+    // 卡
+    const c = muse.av ? chars()[charIndex(muse.av)] : null;
+    const rvN = (() => {
+      const R = rvOf(store);
+      return (R.c[muse.av] ? 1 : 0) + Object.keys(R.s[muse.av] || {}).length;
+    })();
+    const cardRow = el('div', { className: 'xfw-musecard', style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 10px', borderRadius: '12px', border: `1px solid ${BD}` } });
+    if (c) {
+      const pic = img(thumbUrl('avatar', c.avatar), '38px');
+      pic.style.height = '50px';
+      cardRow.append(pic, el('div', { style: { flex: '1', minWidth: '0' } }, [
+        el('b', { textContent: c.name, style: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+        muted(`${{ cur: '当前的卡', draw: '抽到的卡', pick: '你换的卡' }[muse.from] || '这张卡'}${rvN ? ` · 有 ${rvN} 篇玩后感` : ''}`, { fontSize: '0.75em' }),
+      ]));
+    } else cardRow.append(bunSay('先挑一张卡，小兔再陪你想～', { flex: '1', fontSize: '0.85em' }));
+    cardRow.append(chip(muse.pickOpen ? '收起' : '换一张', muse.pickOpen, () => { muse.pickOpen = !muse.pickOpen; muse.q = ''; repaint(); }, sm));
+    wrap.append(cardRow);
+    if (muse.pickOpen) {
+      const q = el('input', { className: 'text_pole', type: 'search', placeholder: '搜卡名…', value: muse.q, style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
+      const res = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } });
+      const fillRes = () => {
+        res.innerHTML = '';
+        const k = muse.q.trim().toLowerCase();
+        const list = cardList().filter((x) => !k || x.name.toLowerCase().includes(k)).sort((a, b) => b.last - a.last).slice(0, 8);
+        if (!list.length) res.append(bunSay('小兔没找到…换个词试试？', { fontSize: '0.8em', opacity: '0.7' }));
+        for (const x of list) {
+          res.append(el('div', {
+            onclick: () => { muse.av = x.avatar; muse.from = 'pick'; muse.pickOpen = false; muse.err = null; muse.essay = new Set(); repaint(); },
+            style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '5px 6px', borderRadius: '8px', cursor: 'pointer', border: `1px solid ${x.avatar === muse.av ? ACC : 'transparent'}` },
+          }, [img(thumbUrl('avatar', x.avatar), '28px'), el('span', { textContent: x.name, style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.9em' } }), muted(ago(x.last), { fontSize: '0.72em' })]));
+        }
+      };
+      q.addEventListener('input', () => { muse.q = q.value; fillRes(); });
+      fillRes();
+      wrap.append(el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px', borderRadius: '12px', border: `1px dashed ${BD}` } }, [q, res]));
+    }
+    if (!c) return;
+
+    // 指定一个梗
+    const hookHead = el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } }, [
+      chip(`指定一个梗 ${muse.hookOpen ? '▴' : '▾'}`, muse.hookOpen, () => { muse.hookOpen = !muse.hookOpen; muse.hookQ = ''; repaint(); }, { ...sm, borderStyle: sel.hook ? 'solid' : 'dashed' }),
+      sel.hook ? chip(`${sel.hook} ×`, true, () => { sel.hook = ''; saveStore(store); repaint(); }, sm) : muted('可以不指定，小兔自己想', { fontSize: '0.75em' }),
+    ]);
+    wrap.append(hookHead);
+    if (muse.hookOpen) {
+      const q = el('input', { className: 'text_pole', type: 'search', placeholder: '搜梗，或者直接写一个…', value: muse.hookQ, style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
+      const list = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
+      const take = (w) => { sel.hook = w; muse.hookOpen = false; saveStore(store); repaint(); };
+      const fillHooks = () => {
+        list.innerHTML = '';
+        const k = muse.hookQ.trim();
+        if (k) {
+          const hits = Object.values(MUSE_LEX).flatMap((v) => v.split(' ')).filter((w, i, a) => w.includes(k) && a.indexOf(w) === i).slice(0, 40);
+          list.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
+            ...hits.map((w) => chip(w, sel.hook === w, () => take(w), sm)),
+            hits.includes(k) ? null : chip(`就用「${k.slice(0, 16)}」`, false, () => take(k.slice(0, 16)), { ...sm, borderStyle: 'dashed' }),
+          ].filter(Boolean)));
+          return;
+        }
+        for (const g of ['剧情', '金手指', '人设', '背景', '结构']) {
+          const open = muse.hookFold.has(g);
+          list.append(el('div', { style: { display: 'flex', flexDirection: 'column', gap: '5px' } }, [
+            el('div', {
+              textContent: `${open ? '▾' : '▸'} ${g}`,
+              onclick: () => { if (open) muse.hookFold.delete(g); else muse.hookFold.add(g); fillHooks(); },
+              style: { fontSize: '0.8em', fontWeight: 'bold', opacity: '0.75', cursor: 'pointer', userSelect: 'none' },
+            }),
+            open ? el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', paddingLeft: '12px' } }, lexOf(g).map((w) => chip(w, sel.hook === w, () => take(w), { fontSize: '0.78em', padding: '2px 9px' }))) : null,
+          ].filter(Boolean)));
+        }
+      };
+      q.addEventListener('input', () => { muse.hookQ = q.value; fillHooks(); });
+      fillHooks();
+      wrap.append(el('div', { className: 'xfw-musehooks', style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', borderRadius: '12px', border: `1px dashed ${BD}` } }, [q, list]));
+    }
+
+    // 五排：和声、旋律、篇幅、节奏、尾声（每排单选，不选交给小兔）
+    const rows = el('div', { className: 'xfw-muserows', style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+    for (const r of MUSE_ROWS) {
+      const cur = sel[r.id];
+      const it = r.items.find((x) => x.n === cur);
+      rows.append(el('div', { className: 'xfw-muserow', style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+        el('span', { textContent: r.name, style: { fontSize: '0.8em', fontWeight: 'bold', color: r.color, width: '2.3em', flexShrink: '0' } }),
+        ...r.items.map((x) => sChip(x.n, cur === x.n, r.color, () => {
+          sel[r.id] = cur === x.n ? '' : x.n;
+          if (r.id === 'harm') sel.harm2 = '';
+          saveStore(store);
+          repaint();
+        }, sm)),
+      ]));
+      if (it?.kids) {
+        rows.append(el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center', paddingLeft: '2.75em' } }, [
+          el('span', { textContent: '›', style: { opacity: '0.4' } }),
+          ...it.kids.map((k) => sChip(k, sel.harm2 === k, r.color, () => { sel.harm2 = sel.harm2 === k ? '' : k; saveStore(store); repaint(); }, { fontSize: '0.78em', padding: '2px 9px' })),
+        ]));
+      }
+      if (it?.hint) rows.append(muted(it.hint, { fontSize: '0.72em', paddingLeft: '3.4em', marginTop: '-4px' }));
+    }
+    wrap.append(rows);
+
+    // 世界书：开关 + 一条条勾
+    const pref = wbPref(store, muse.av);
+    const loaded = muse.books?.av === muse.av;
+    if (pref.on && !loaded) loadMuseBooks(muse.av).then(() => { if (box.isConnected) repaint(); }).catch(() => { muse.books = { av: muse.av, list: [] }; });
+    const picked = loaded ? wbPicked(store, muse.av) : [];
+    const total = loaded ? muse.books.list.reduce((n, b) => n + b.entries.length, 0) : 0;
+    const chars2 = picked.reduce((n, x) => n + x.e.len, 0);
+    const fmtN = (n) => (n >= 10000 ? `${(n / 10000).toFixed(1)} 万` : String(n));
+    const wbLine = el('div', { className: 'xfw-musewb', style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
+      chip(`📖 带上世界书${pref.on ? '' : '（关）'}`, pref.on, () => { pref.on = !pref.on; saveStore(store); repaint(); }, sm),
+      pref.on ? muted(!loaded ? '小兔在翻世界书…' : total ? `已选 ${picked.length} / ${total} 条 · 约 ${fmtN(chars2)} 字` : '这张卡没有绑世界书', { fontSize: '0.75em', flex: '1' }) : muted('只看卡的设定', { fontSize: '0.75em', flex: '1' }),
+      pref.on && total ? linkText(muse.wbOpen ? '收起' : '挑条目 ›', () => { muse.wbOpen = !muse.wbOpen; repaint(); }) : null,
+    ].filter(Boolean));
+    wrap.append(wbLine);
+    if (pref.on && loaded && total && muse.wbOpen) {
+      const panel = el('div', { className: 'xfw-musewbpanel', style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', borderRadius: '12px', border: `1px dashed ${BD}` } });
+      const setAll = (fn) => {
+        for (const b of muse.books.list) pref.books[b.name] = b.entries.filter(fn).map((e) => e.id);
+        saveStore(store);
+        repaint();
+      };
+      const nsfwOn = picked.filter((x) => x.e.nsfw).length;
+      panel.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
+        chip('全选', false, () => setAll(() => true), sm),
+        chip('只选打开的', false, () => setAll((e) => e.on), sm),
+        chip('全不选', false, () => setAll(() => false), sm),
+        chip(`去掉 🔞${nsfwOn ? ` · ${nsfwOn}` : ''}`, false, () => {
+          for (const b of muse.books.list) pref.books[b.name] = b.entries.filter((e) => pickedIn(pref, b.name, e) && !e.nsfw).map((e) => e.id);
+          saveStore(store);
+          repaint();
+        }, sm),
+      ]));
+      const listBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+      const fillWb = () => {
+        listBox.innerHTML = '';
+        const k = muse.wbQ.trim().toLowerCase();
+        for (const b of muse.books.list) {
+          const ents = b.entries.filter((e) => !k || `${e.title} ${e.keys.join(' ')}`.toLowerCase().includes(k));
+          if (!ents.length) continue;
+          const on = b.entries.filter((e) => pickedIn(pref, b.name, e)).length;
+          const fold = muse.wbFold.has(b.name) && !k;
+          listBox.append(el('div', {
+            textContent: `${fold ? '▸' : '▾'} ${b.name} · 已选 ${on} / ${b.entries.length}`,
+            onclick: () => { if (fold) muse.wbFold.delete(b.name); else muse.wbFold.add(b.name); fillWb(); },
+            style: { fontSize: '0.82em', fontWeight: 'bold', cursor: 'pointer', userSelect: 'none' },
+          }));
+          if (fold) continue;
+          for (const e of ents) {
+            const box2 = el('input', { type: 'checkbox', checked: pickedIn(pref, b.name, e), style: { margin: '2px 0 0', flexShrink: '0' } });
+            box2.addEventListener('change', () => {
+              const ids = new Set(b.entries.filter((x) => pickedIn(pref, b.name, x)).map((x) => x.id));
+              if (box2.checked) ids.add(e.id);
+              else ids.delete(e.id);
+              pref.books[b.name] = [...ids];
+              saveStore(store);
+              const got = wbPicked(store, muse.av);
+              const sum = wbLine.querySelector('div');
+              if (sum) sum.textContent = `已选 ${got.length} / ${total} 条 · 约 ${fmtN(got.reduce((n, x) => n + x.e.len, 0))} 字`;
+            });
+            listBox.append(el('label', { className: 'xfw-musewbrow', style: { display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '0.85em', paddingLeft: '10px', cursor: 'pointer', opacity: e.on ? '1' : '0.65' } }, [
+              box2,
+              el('div', { style: { flex: '1', minWidth: '0' } }, [
+                el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, [
+                  el('span', { textContent: e.title || '（没名字的条目）', style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+                  e.nsfw ? el('span', { textContent: '🔞', title: '小兔觉得这条可能露骨', style: { flexShrink: '0' } }) : null,
+                  e.constant ? el('span', { textContent: '常驻', style: { fontSize: '0.75em', opacity: '0.6', flexShrink: '0' } }) : null,
+                  el('span', { textContent: `${e.len} 字`, style: { fontSize: '0.75em', opacity: '0.55', flexShrink: '0' } }),
+                ].filter(Boolean)),
+                e.keys.length ? el('div', { textContent: e.keys.slice(0, 4).join('、'), style: { fontSize: '0.75em', opacity: '0.55', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }) : null,
+              ].filter(Boolean)),
+            ]));
+          }
+        }
+      };
+      if (total > 15) {
+        const q = el('input', { className: 'text_pole', type: 'search', placeholder: '搜条目名、关键词…', value: muse.wbQ, style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
+        q.addEventListener('input', () => { muse.wbQ = q.value; fillWb(); });
+        panel.append(q);
+      }
+      fillWb();
+      panel.append(listBox, muted('勾过的按卡记住，下次还是这些。选得特别多的话小兔会慢一点，太长也可能报错，少勾几条就好。', { fontSize: '0.72em', lineHeight: '1.5' }));
+      wrap.append(panel);
+    }
+
+    // 遮掉再发、小兔的设定
+    wrap.append(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
+      chip(store.ai.tame !== false ? '□ 遮掉再发' : '原样发', store.ai.tame !== false, () => { store.ai.tame = store.ai.tame === false; saveStore(store); repaint(); }, sm),
+      el('span', { style: { flex: '1' } }),
+      linkText('⚙ 小兔的设定 ›', () => showMusePreset(card, () => showGacha(card))),
+    ]));
+
+    // 即兴 + 谱一曲
+    const rec = museRec(store, muse.av);
+    const dice = () => {
+      const r = (a) => a[Math.floor(Math.random() * a.length)];
+      for (const row of MUSE_ROWS) sel[row.id] = r(row.items).n;
+      const h = MUSE_ROWS[0].items.find((x) => x.n === sel.harm);
+      sel.harm2 = h?.kids && Math.random() < 0.75 ? r(h.kids) : '';
+      saveStore(store);
+      repaint();
+    };
+    wrap.append(el('div', { style: { display: 'flex', gap: '8px' } }, [
+      btn('🎲 即兴', dice, { padding: '9px 14px', flexShrink: '0' }),
+      btn(muse.busy || (rec ? '小兔，重新谱一曲' : '小兔，谱一曲'), () => museRun(store, 'all', repaint), { flex: '1', textAlign: 'center', fontWeight: 'bold', padding: '9px' }),
+    ]));
+    if (muse.busy) wrap.append(muted('要写一会儿，大概二三十秒～', { fontSize: '0.75em', textAlign: 'center' }));
+    else if (rec) wrap.append(muted('会盖掉上次的结果', { fontSize: '0.72em', textAlign: 'right', marginTop: '-6px' }));
+
+    // 没拿到结果
+    if (muse.err) wrap.append(museErrBox(store, repaint));
+    if (rec?.res) wrap.append(museResult(store, rec, repaint));
+  }
+
+  function museErrBox(store, repaint) {
+    const E = muse.err;
+    const pref = wbPref(store, muse.av);
+    const nsfwOn = pref.on ? wbPicked(store, muse.av).filter((x) => x.e.nsfw).length : 0;
+    const again = () => museRun(store, E.kind2 || 'all', repaint);
+    const kids = [];
+    if (E.kind === 'block') kids.push(bunSay('小兔被拦下来了…副 API 那边的内容审核没让它回答。', { fontWeight: 'bold', fontSize: '0.88em' }));
+    else if (E.kind === 'cut') kids.push(bunSay('小兔写到一半被截断了，可能是资料太长、或者回答太长。', { fontSize: '0.88em' }));
+    else if (E.kind === 'odd') kids.push(bunSay('小兔回的格式歪了，工作台排不出来。', { fontSize: '0.88em' }));
+    else kids.push(bunSay('小兔没连上：' + (E.msg || '不知道哪里出错了'), { fontSize: '0.88em' }));
+    const acts = [];
+    if (nsfwOn) {
+      acts.push(btn(`去掉 🔞 条目再试（${nsfwOn} 条）`, () => {
+        for (const b of muse.books.list) pref.books[b.name] = b.entries.filter((e) => pickedIn(pref, b.name, e) && !e.nsfw).map((e) => e.id);
+        saveStore(store);
+        again();
+      }, { padding: '5px 10px', fontSize: '0.85em' }));
+    }
+    if (store.ai.tame === false && E.kind !== 'net') acts.push(btn('打开遮掉再发再试', () => { store.ai.tame = true; saveStore(store); again(); }, { padding: '5px 10px', fontSize: '0.85em' }));
+    if (E.kind === 'cut' && pref.on) acts.push(btn('少带点世界书', () => { muse.wbOpen = true; muse.err = null; repaint(); }, { padding: '5px 10px', fontSize: '0.85em' }));
+    acts.push(btn('再试一次', again, { padding: '5px 10px', fontSize: '0.85em' }));
+    kids.push(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, acts));
+    if (E.raw) kids.push(el('details', { style: { fontSize: '0.75em', opacity: '0.75' } }, [el('summary', { textContent: '它回了什么' }), el('div', { textContent: E.raw.slice(0, 600), style: { whiteSpace: 'pre-wrap', lineHeight: '1.5', paddingTop: '4px' } })]));
+    return el('div', { className: 'xfw-museerr', style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', borderRadius: '12px', border: '1px dashed var(--warning, #c0563f)' } }, kids);
+  }
+
+  // 结果：小兔替你定的、声部、副歌、装饰音、变奏、编曲
+  function museResult(store, rec, repaint) {
+    const R = rec.res;
+    const BD = 'var(--SmartThemeBorderColor, #666)';
+    const ACC = 'var(--SmartThemeQuoteColor, #c8885a)';
+    const out = el('div', { className: 'xfw-museres', style: { display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '4px' } });
+    const mine = MUSE_ROWS.map((r) => rec.sel[r.id] ? `${rec.sel[r.id]}${r.id === 'harm' && rec.sel.harm2 ? `（${rec.sel.harm2}）` : ''}` : '').filter(Boolean);
+    const auto = MUSE_ROWS.filter((r) => !rec.sel[r.id] && R.picked[r.name]).map((r) => `${r.name}是${R.picked[r.name]}`);
+    out.append(el('div', { className: 'xfw-musenote', style: { fontSize: '0.8em', lineHeight: '1.6', padding: '8px 10px', borderRadius: '10px', background: 'rgba(127,127,127,0.08)' } }, [
+      bunSay(`${fmtDay(rec.at)} 谱的 · ${mine.length ? '照着「' + mine.join(' · ') + '」想的' : '方向全交给小兔'}${rec.sel.hook ? ` · 梗：${rec.sel.hook}` : ''}`, { fontSize: '1em' }),
+      auto.length ? el('div', { textContent: `没选的小兔替你定了：${auto.join('、')}`, style: { opacity: '0.75' } }) : null,
+    ].filter(Boolean)));
+    const tagRow = (tags) => (tags.length ? el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } }, tags.map((t) => colorTag(t, null))) : null);
+    const section = (key, body) => {
+      const busy = muse.sec === key;
+      return el('div', { className: `xfw-musesec xfw-muse-${key}`, style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', borderRadius: '14px', border: `1px solid ${BD}` } }, [
+        el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [
+          el('b', { textContent: MUSE_SEC[key].split(' · ')[0], style: { fontSize: '1em' } }),
+          el('span', { textContent: MUSE_SEC[key].split(' · ')[1], style: { fontSize: '0.78em', opacity: '0.6', flex: '1' } }),
+        ]),
+        ...body,
+        el('div', { style: { textAlign: 'right', fontSize: '0.8em' } }, [busy ? el('span', { textContent: '小兔在换…', style: { opacity: '0.6' } }) : linkText('换一批 ↻', () => museRun(store, key, repaint))]),
+      ]);
+    };
+    const item = (kids, extra = {}) => el('div', { className: 'xfw-museitem', style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', borderRadius: '10px', border: `1px dashed ${BD}`, ...extra } }, kids);
+    const line = (t, s = {}) => el('div', { textContent: t, style: { fontSize: '0.88em', lineHeight: '1.7', whiteSpace: 'pre-wrap', wordBreak: 'break-word', ...s } });
+
+    // 声部
+    out.append(section('voices', R.voices.map((v, i) => {
+      const open = muse.essay.has(i);
+      const essay = el('div', {
+        className: 'xfw-museessay', textContent: v.essay,
+        onclick: () => { if (open) muse.essay.delete(i); else muse.essay.add(i); repaint(); },
+        style: { fontSize: '0.88em', lineHeight: '1.75', whiteSpace: 'pre-wrap', cursor: 'pointer', ...(open ? {} : { overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: '2', WebkitBoxOrient: 'vertical' }) },
+      });
+      return item([
+        el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+          el('span', { textContent: v.type, style: { fontSize: '0.75em', padding: '1px 8px', borderRadius: '999px', background: ACC, color: 'var(--wbm-on-accent, #fff)', flexShrink: '0' } }),
+          el('b', { textContent: v.who, style: { flex: '1', minWidth: '0', fontSize: '0.92em', lineHeight: '1.5' } }),
+          copyChip(museCopyText.voices(v)),
+        ]),
+        tagRow(v.tags),
+        v.bond ? line(`和 char：${v.bond}`, { opacity: '0.85' }) : null,
+        v.essay ? essay : null,
+        v.essay ? el('div', { style: { fontSize: '0.75em', textAlign: 'right' } }, [linkText(open ? '收起小作文 ▴' : '展开小作文 ▾', () => { if (open) muse.essay.delete(i); else muse.essay.add(i); repaint(); })]) : null,
+        v.pros ? line(`👍 ${v.pros}`) : null,
+        v.cons ? line(`🤔 ${v.cons}`) : null,
+        v.openers.length ? el('div', { style: { display: 'flex', flexDirection: 'column', gap: '5px' } }, [
+          el('div', { textContent: '开场白', style: { fontSize: '0.75em', opacity: '0.6' } }),
+          ...v.openers.map((o) => el('div', { className: 'xfw-museopener', style: { display: 'flex', gap: '6px', alignItems: 'flex-start' } }, [
+            el('div', { style: { flex: '1', minWidth: '0', fontSize: '0.88em', lineHeight: '1.6' } }, [
+              o.scene ? el('span', { textContent: `［${o.scene}］`, style: { opacity: '0.6' } }) : null,
+              o.line,
+            ].filter(Boolean)),
+            copyChip(o.line),
+          ])),
+        ]) : null,
+      ].filter(Boolean));
+    })));
+    // 副歌
+    out.append(section('hooks', R.hooks.map((h) => item([
+      el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+        el('b', { textContent: h.name, style: { fontSize: '0.95em' } }),
+        el('span', { textContent: '🌶️'.repeat(h.spice), title: `狗血程度 ${h.spice}`, style: { fontSize: '0.8em', flex: '1' } }),
+        copyChip(museCopyText.hooks(h)),
+      ]),
+      tagRow(h.tags),
+      line(h.how),
+    ].filter(Boolean)))));
+    // 装饰音
+    out.append(section('eggs', R.eggs.map((g) => item([
+      el('div', { style: { display: 'flex', gap: '6px', alignItems: 'flex-start' } }, [
+        el('div', { className: 'xfw-musequote', style: { flex: '1', minWidth: '0', fontSize: '0.88em', lineHeight: '1.6', padding: '2px 0 2px 10px', borderLeft: `3px solid ${ACC}`, borderRadius: '0' } }, [
+          `「${g.quote}」`,
+          g.src ? el('div', { textContent: `—— ${g.src}`, style: { fontSize: '0.85em', opacity: '0.6' } }) : null,
+        ].filter(Boolean)),
+        copyChip(museCopyText.eggs(g)),
+      ]),
+      line(g.how),
+    ]))));
+    // 变奏
+    out.append(section('vars', R.vars.map((v) => item([
+      el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+        v.kind ? el('span', { textContent: v.kind, style: { fontSize: '0.72em', padding: '1px 7px', borderRadius: '999px', border: `1px solid ${ACC}`, flexShrink: '0' } }) : null,
+        el('b', { textContent: v.name, style: { flex: '1', minWidth: '0', fontSize: '0.92em' } }),
+        copyChip(museCopyText.vars(v)),
+      ].filter(Boolean)),
+      tagRow(v.tags),
+      line(v.setting),
+      v.char ? line(`char：${v.char}`, { opacity: '0.85' }) : null,
+    ].filter(Boolean)))));
+
+    // 编曲：挑一个人设（梗可挑可不挑），让小兔写故事大纲
+    const O = rec.out;
+    const arrKids = [
+      el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [
+        el('b', { textContent: '编曲' }),
+        el('span', { textContent: '故事大纲', style: { fontSize: '0.78em', opacity: '0.6', flex: '1' } }),
+      ]),
+      el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+        el('span', { textContent: '人设', style: { fontSize: '0.78em', opacity: '0.65' } }),
+        ...R.voices.map((v, i) => chip(v.type, muse.arr.v === i, () => { muse.arr.v = i; repaint(); }, { fontSize: '0.8em', padding: '3px 10px' })),
+      ]),
+      R.hooks.length ? el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+        el('span', { textContent: '梗', style: { fontSize: '0.78em', opacity: '0.65' } }),
+        ...R.hooks.map((h, i) => chip(h.name, muse.arr.h === i, () => { muse.arr.h = muse.arr.h === i ? -1 : i; repaint(); }, { fontSize: '0.8em', padding: '3px 10px' })),
+      ]) : null,
+      btn(muse.outBusy ? '小兔在编曲…' : O ? '重新编曲' : '开始编曲', () => museRun(store, 'out', repaint), { textAlign: 'center', padding: '8px', fontWeight: 'bold' }),
+    ];
+    if (O) {
+      arrKids.push(el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
+        muted(`用「${O.vt}」${O.hn ? ` · 梗：${O.hn}` : ''}编的`, { fontSize: '0.75em', flex: '1' }),
+        copyChip(O.beats.map((b) => `【${b.part}】${b.text}`).join('\n')),
+      ]));
+      for (const b of O.beats) {
+        arrKids.push(el('div', { className: 'xfw-musebeat', style: { display: 'flex', gap: '10px', alignItems: 'flex-start' } }, [
+          el('span', { textContent: b.part || '·', style: { fontSize: '0.75em', fontWeight: 'bold', color: ACC, width: '4.2em', flexShrink: '0', paddingTop: '3px' } }),
+          line(b.text, { flex: '1', minWidth: '0' }),
+        ]));
+      }
+    }
+    out.append(el('div', { className: 'xfw-musesec xfw-musearr', style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', borderRadius: '14px', border: `1px solid ${BD}` } }, arrKids.filter(Boolean)));
+    return out;
+  }
+
+  // ---------- 小兔的设定：每条能勾、能展开改，输出格式那条锁着 ----------
+  function showMusePreset(card, back) {
+    card.innerHTML = '';
+    header(card, '小兔的设定', back);
+    const store = loadStore();
+    const P2 = musePre(store);
+    const box = scrollBox();
+    box.style.gap = '10px';
+    card.append(box);
+    const open = new Set();
+    let tmr = 0;
+    const save = () => {
+      clearTimeout(tmr);
+      tmr = setTimeout(() => saveStore(store), 400);
+    };
+    const paint = () => {
+      const y = box.scrollTop;
+      box.innerHTML = '';
+      box.append(bunSay('这是小兔给你想灵感时的「设定」。每条都能关、能改，改坏了点「恢复默认」。', { fontSize: '0.85em', lineHeight: '1.6' }));
+      for (const m of MUSE_MODS) {
+        const cur = modOf(store, m);
+        const isOpen = open.has(m.id);
+        const cb = el('input', { type: 'checkbox', checked: cur.on, style: { margin: '0', flexShrink: '0' } });
+        cb.addEventListener('click', (ev) => ev.stopPropagation());
+        cb.addEventListener('change', () => { P2.mods[m.id] = { ...(P2.mods[m.id] || {}), on: cb.checked }; saveStore(store); paint(); });
+        const kids = [el('div', {
+          onclick: () => { if (isOpen) open.delete(m.id); else open.add(m.id); paint(); },
+          style: { display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' },
+        }, [
+          cb,
+          el('b', { textContent: m.n, style: { flex: '1', fontSize: '0.92em', opacity: cur.on ? '1' : '0.5' } }),
+          cur.changed ? el('span', { textContent: '改过', style: { fontSize: '0.72em', opacity: '0.6' } }) : null,
+          el('span', { textContent: isOpen ? '▾' : '›', style: { opacity: '0.6' } }),
+        ].filter(Boolean))];
+        if (isOpen) {
+          const ta = el('textarea', { className: 'text_pole', rows: 8, value: cur.text, style: { width: '100%', margin: '0', boxSizing: 'border-box', resize: 'vertical', lineHeight: '1.6', fontSize: '0.88em' } });
+          ta.addEventListener('input', () => { P2.mods[m.id] = { ...(P2.mods[m.id] || {}), text: ta.value }; save(); });
+          kids.push(ta, el('div', { style: { display: 'flex', justifyContent: 'flex-end' } }, [
+            smallBtn('恢复默认', () => { P2.mods[m.id] = { on: cur.on }; saveStore(store); paint(); }, { opacity: '0.8' }),
+          ]));
+        }
+        box.append(el('div', { className: 'xfw-musemod xfw-boxrow', style: { flexDirection: 'column', alignItems: 'stretch', gap: '8px' } }, kids));
+      }
+      // 输出格式：锁着
+      const fOpen = open.has('fmt');
+      box.append(el('div', { className: 'xfw-musemod xfw-boxrow', style: { flexDirection: 'column', alignItems: 'stretch', gap: '8px' } }, [
+        el('div', { onclick: () => { if (fOpen) open.delete('fmt'); else open.add('fmt'); paint(); }, style: { display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' } }, [
+          el('span', { textContent: '🔒', style: { flexShrink: '0' } }),
+          el('b', { textContent: '04 输出格式', style: { flex: '1', fontSize: '0.92em' } }),
+          el('span', { textContent: '不能关', style: { fontSize: '0.72em', opacity: '0.6' } }),
+          el('span', { textContent: fOpen ? '▾' : '›', style: { opacity: '0.6' } }),
+        ]),
+        fOpen ? el('div', { textContent: MUSE_FMT, style: { fontSize: '0.78em', opacity: '0.7', whiteSpace: 'pre-wrap', lineHeight: '1.55', wordBreak: 'break-all' } }) : null,
+        fOpen ? muted('工作台要靠它把小兔的回答排成一块块卡片，所以锁着。', { fontSize: '0.75em' }) : null,
+      ].filter(Boolean)));
+      // 自定义补充
+      const add = el('textarea', { className: 'text_pole', rows: 4, value: P2.add, placeholder: '想让小兔多注意点什么，写在这里…（比如：我更喜欢慢热、别太快确定关系）', style: { width: '100%', margin: '0', boxSizing: 'border-box', resize: 'vertical', lineHeight: '1.6', fontSize: '0.88em' } });
+      add.addEventListener('input', () => { P2.add = add.value; save(); });
+      box.append(el('div', { className: 'xfw-musemod xfw-boxrow', style: { flexDirection: 'column', alignItems: 'stretch', gap: '8px' } }, [el('b', { textContent: '✎ 自定义补充', style: { fontSize: '0.92em' } }), add]));
+      box.scrollTop = y;
+    };
+    paint();
+  }
+
   function showGacha(card) {
     card.innerHTML = '';
     header(card, [moonIcon(), '抽卡'], () => showHome(card));
@@ -3291,6 +4075,24 @@ const Cards = safeModule('角色卡', () => {
       const drawTab = seg('draw', '抽卡');
       drawTab.prepend(moonIcon());
       box.append(el('div', { className: 'xfw-gmode', style: { display: 'flex', gap: '6px', flexShrink: '0' } }, [drawTab, askTab]));
+      // 问小兔下面再分两页：小兔挑张卡 / 小兔给灵感（跟陪伴页那排一样的胶囊开关）
+      const museOn = ai && gacha.sub === 'muse';
+      if (ai) {
+        box.append(el('div', {
+          className: 'xfw-gsub xfw-seg small',
+          style: { display: 'flex', gap: '4px', padding: '3px', borderRadius: '999px', border: '1px solid var(--SmartThemeBorderColor, #666)', flexShrink: '0', background: 'rgba(127, 127, 127, 0.08)', marginTop: '-2px' },
+        }, [['pick', '小兔挑张卡'], ['muse', '小兔给灵感']].map(([k, t]) => el('span', {
+          className: 'xfw-segitem' + (gacha.sub === k ? ' on' : ''), textContent: t,
+          onclick: () => { if (gacha.sub !== k) { gacha.sub = k; paint(); box.scrollTop = 0; } },
+          style: { flex: '1', textAlign: 'center', padding: '4px 0', borderRadius: '999px', fontSize: '0.85em', cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap',
+            ...(gacha.sub === k ? { background: 'var(--SmartThemeQuoteColor, #c8885a)', color: 'var(--wbm-on-accent, #fff)', fontWeight: 'bold' } : { opacity: '0.75' }) },
+        }))));
+      }
+      if (museOn) {
+        museView(box, card, store, paint);
+        box.scrollTop = y;
+        return;
+      }
       box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
         el('span', { textContent: '卡池：', style: { fontSize: '0.85em', opacity: '0.75' } }),
         chip('全部', !gacha.dust, () => { gacha.dust = false; paint(); }, sm),
@@ -3418,7 +4220,20 @@ const Cards = safeModule('角色卡', () => {
       }
       // 抽到的
       const L = gacha.last;
+      // 抽卡页最下面：没灵感的话，拿抽到的（或者当前的）卡去问小兔
+      const museLink = () => el('div', { className: 'xfw-gmuse', style: { textAlign: 'center', fontSize: '0.8em', padding: '6px 0 2px' } }, [linkText('没什么灵感？让小兔和你一起想 ›', () => {
+        const r = L ? (L.n === 1 ? L.list[0] : L.list[gacha.pick]) : null;
+        muse.av = r?.av || currentCardAvatar() || '';
+        muse.from = r?.av ? 'draw' : 'cur';
+        muse.err = null;
+        muse.essay = new Set();
+        gacha.mode = 'ai';
+        gacha.sub = 'muse';
+        paint();
+        box.scrollTop = 0;
+      })]);
       if (!L) {
+        box.append(museLink());
         box.scrollTop = y;
         return;
       }
@@ -3447,6 +4262,7 @@ const Cards = safeModule('角色卡', () => {
         if (gacha.pick >= 0) stage.append(gachaInfo(card, store, L.list[gacha.pick], () => go(10)));
         else stage.append(btn('再来十连', () => go(10), { padding: '8px 16px' }));
       }
+      box.append(museLink());
       // 已经翻开的直接显示正面；刚抽的由 reveal() 一张张翻
       if (!L.fresh) stage.querySelectorAll('.xfw-gflip').forEach((f) => f.classList.add('on'));
       box.scrollTop = y;
@@ -10648,7 +11464,7 @@ const Judge = (() => {
     if (status >= 500) return `对方服务器出错了（${status}），等会儿再试`;
     return `接口返回错误（${status}）：${String(text || '').replace(/\s+/g, ' ').slice(0, 90)}`;
   }
-  async function chat(messages, a = api(), timeout = 120000) {
+  async function chat(messages, a = api(), timeout = 120000, opts = {}) {
     const url = endpoint(a.url);
     if (!url) throw new Error('还没填接口地址');
     const ctrl = new AbortController();
@@ -10657,7 +11473,7 @@ const Judge = (() => {
       const res = await send(url, {
         method: 'POST', signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + String(a.key || '').trim() },
-        body: JSON.stringify({ model: String(a.model || '').trim(), messages, temperature: 0.2, stream: false }),
+        body: JSON.stringify({ model: String(a.model || '').trim(), messages, temperature: opts.temperature ?? 0.2, stream: false }),
       });
       const text = await res.text();
       if (!res.ok) throw new Error(explain(res.status, text));
