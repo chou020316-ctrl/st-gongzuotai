@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.6.5': '档案里的存档一页 3 条，像开场白一样左右翻；「小兔看看」点了只是带你去小兔分类、选好这张卡，要你点开始才会发请求；选中的那张分完（应用或跳过）就会自己消失，也可以点 × 拿掉～',
   '2.6.4': '副 API 设置搬到了右上角 ⚙ 设置里（最上面一行就是）；从小兔分类页点「副 API 设置」再返回，会回到小兔分类，不会跑到成就页了～',
   '2.6.3': '世界书页不会每次打开酒馆都把几百张卡读一遍了：读过的卡小兔会记住，下次只读新卡和改过的卡～',
   '2.6.2': '小兔搬进了整个工作台：各页的提示都换成小兔说的，长说明也剪短了；外观里多了三套香菜大王做的简约皮肤：黑樱桃、松间雾、雾蓝～',
@@ -3501,12 +3502,15 @@ const Cards = safeModule('角色卡', () => {
         ...(on.length ? [] : old.map((id) => colorTag(tagById(id)?.name || '?', null, true))),
         !on.length && !old.length ? el('span', { textContent: '还没贴标签', style: { fontSize: '0.8em', opacity: '0.6' } }) : null,
         chip(tagOpen ? '收起' : '🏷 贴标签', tagOpen, () => { tagOpen = !tagOpen; paintTags(); }),
-        chip('✨ AI 看看', false, () => {
-          aiTarget = [avatar];
-          aiRange = 'one';
-          showSorter(card, 'ai');
-          if (!store.ai.sug[avatar] && Judge.configured()) runAi(store, [avatar]);
-        }),
+        (() => {
+          const t = chip('小兔看看', false, () => {
+            aiTarget = [avatar];
+            aiRange = 'one';
+            showSorter(card, 'ai');
+          });
+          t.prepend(bunIcon());
+          return t;
+        })(),
       ].filter(Boolean)));
       if (tagOpen) {
         tagBox.append(el('div', { style: { padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [tagPicker(store, avatar, paintTags)]));
@@ -4129,6 +4133,12 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
   let aiPaint = null; // 「AI 分类」页开着时用来刷新
   let aiRange = 'none'; // none = 没贴新标签的，all = 全部，new = 刚导入的，one = 指定的那张
   let aiTarget = [];
+  // 指定的卡分完了（应用或跳过）就从「指定」里拿掉，都拿掉了这一栏就不显示
+  function dropTarget(av) {
+    if (!aiTarget.includes(av)) return;
+    aiTarget = aiTarget.filter((x) => x !== av);
+    if (!aiTarget.length && aiRange === 'one') aiRange = 'none';
+  }
   let lastImported = [];
   async function runAi(store, avs) {
     if (aiRun.on || !avs.length) return;
@@ -4197,6 +4207,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       await putTag(av, ensureTag(store, e.g, e.it).id, true);
     }
     delete store.ai.sug[av];
+    dropTarget(av);
     saveStore(store);
   }
 
@@ -4245,7 +4256,8 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
       el('span', { textContent: '给哪些卡分：', style: { fontSize: '0.85em', opacity: '0.75' } }),
       ...Object.entries(pools).map(([k, [label, list]]) => chip(`${label} ${list.length}`, aiRange === k, () => { aiRange = k; again(); }, { fontSize: '0.85em', padding: '4px 11px' })),
-    ]));
+      pools.one && !aiRun.on ? chip('×', false, () => { aiTarget = []; if (aiRange === 'one') aiRange = 'none'; again(); }, { fontSize: '0.85em', padding: '4px 9px', opacity: '0.6' }) : null,
+    ].filter(Boolean)));
     if (aiRun.on) {
       const pct = aiRun.total ? Math.round((aiRun.done / aiRun.total) * 100) : 0;
       box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
@@ -4357,7 +4369,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
             el('b', { textContent: c?.name || av, onclick: () => showProfile(card, av, again), style: { cursor: 'pointer' } }),
             sg.why ? muted(sg.why) : null,
           ]),
-          chip('跳过', false, () => { delete sug[av]; saveStore(store); again(); }),
+          chip('跳过', false, () => { delete sug[av]; dropTarget(av); saveStore(store); again(); }),
           chip('应用', true, async () => {
             await applySug(store, av, mode);
             toast('success', `贴好啦：${c?.name || ''}`);
@@ -5037,7 +5049,8 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     const wrap = el('div', { className: 'xfw-saves', style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
     let list = null;
     let err = '';
-    let showAll = false;
+    let pg = 0;
+    const PER = 3;
     const paint = async (reload) => {
       if (reload || !list) {
         try {
@@ -5051,16 +5064,21 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       if (!wrap.isConnected && list) { /* 第一次画还没挂上也画 */ }
       const store = loadStore();
       const sorted = sortSaves(store, list);
-      const shown = showAll ? sorted : sorted.slice(0, 5);
+      const pages = Math.max(1, Math.ceil(sorted.length / PER));
+      pg = Math.min(pg, pages - 1);
+      const shown = sorted.slice(pg * PER, pg * PER + PER);
+      const turn = (d) => { pg = (pg + d + pages) % pages; saveOpen.key = ''; paint(); };
       wrap.innerHTML = '';
-      wrap.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
-        el('b', { textContent: `存档 · ${list.length}`, style: { flex: '1', fontSize: '0.9em' } }),
-        chip('＋ 新开存档', false, () => newSave(avatar).catch((e) => toast('error', errText(e)))),
-      ]));
+      wrap.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85em' } }, [
+        el('span', { textContent: `存档 · ${list.length}`, style: { flex: '1', opacity: '0.75' } }),
+        pages > 1 ? chip('‹', false, () => turn(-1)) : null,
+        pages > 1 ? el('span', { textContent: `${pg + 1} / ${pages}`, style: { margin: '0 2px' } }) : null,
+        pages > 1 ? chip('›', false, () => turn(1)) : null,
+        chip('＋ 新开', false, () => newSave(avatar).catch((e) => toast('error', errText(e)))),
+      ].filter(Boolean)));
       if (err) wrap.append(muted('存档读不出来：' + err));
       else if (!list.length) wrap.append(asEmpty(bunSay('还没有存档，点「打开聊天」就有第一条啦', { padding: '4px 2px', opacity: '0.7' })));
       for (const s of shown) wrap.append(saveItem(store, s, { repaint: (r) => paint(r) }));
-      if (sorted.length > shown.length) wrap.append(linkText(`展开全部 ${sorted.length} 条`, () => { showAll = true; paint(); }));
     };
     wrap.append(bunSay('小兔在翻存档…', { opacity: '0.6' }));
     paint();
