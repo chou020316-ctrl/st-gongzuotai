@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.6.2': '小兔搬进了整个工作台：各页的提示都换成小兔说的，长说明也剪短了；外观里多了三套香菜大王做的简约皮肤：黑樱桃、松间雾、雾蓝～',
   '2.6.1': '「小兔理解成」改成了「小兔猜你」；「当前」页的提示也换成小兔说的了～',
   '2.6.0': '工作台住进了一只小兔！抽卡页先换上了小兔的口吻：「问小兔」帮你挑卡，话也变短了；简约的几套外观用手绘线条小兔，樱桃兔皮肤用自己的小兔图～',
   '2.5.3': '抽卡页顶上分成「🎴 抽卡」「🤖 问 AI」两页，抽到的卡、AI 挑的卡都紧跟在按钮下面；简介里的 {{user}} 会换成你的名字～',
@@ -2192,7 +2193,7 @@ const Cards = safeModule('角色卡', () => {
         style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', borderRadius: '10px', cursor: 'pointer', flexShrink: '0', fontSize: '0.85em',
           border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' },
       }, [
-        el('span', { textContent: `刚导入 ${fresh.length} 张卡 · ✨ 让 AI 贴标签 ›`, style: { flex: '1', minWidth: '0' } }),
+        el('span', { style: { flex: '1', minWidth: '0' } }, [bunIcon(), `刚搬进来 ${fresh.length} 张卡，要小兔帮忙贴标签吗？›`]),
         chip('×', false, () => { lastImported = []; showHome(card); }, { padding: '2px 8px' }),
       ]));
     }
@@ -2420,7 +2421,7 @@ const Cards = safeModule('角色卡', () => {
         for (; upto < end; upto++) put(entries[upto]);
         ui.need = upto;
         if (upto < entries.length) {
-          tail.textContent = `往下滑接着显示 · 还有 ${entries.length - upto} 项`;
+          tail.textContent = `往下滑，还有 ${entries.length - upto} 项`;
           box.append(tail);
         }
       };
@@ -2461,7 +2462,7 @@ const Cards = safeModule('角色卡', () => {
         if (opened) for (const m of members) box.append(row(m, true, sumHit(m, q)));
       };
       more(Math.max(LIST_PAGE, ui.need || 0));
-      if (!list.length) box.append(asEmpty(muted(q ? '没有找到' : '这里还没有卡', { padding: '8px 2px' })));
+      if (!list.length) box.append(asEmpty(bunSay(q ? '小兔没找到…换个词试试？' : '这里还空空的', { padding: '8px 2px', opacity: '0.7' })));
     }
     let loadMore = () => {};
 
@@ -2564,10 +2565,10 @@ const Cards = safeModule('角色卡', () => {
   function importBar() {
     const s = importState;
     if (!s) return null;
-    const label = s.stage === 'check' ? `正在检查 ${s.done} / ${s.total} 个文件…`
-      : s.stage === 'import' ? `正在导入 ${s.done} / ${s.total}（成功 ${s.ok}）…`
-        : s.stage === 'lore' ? `正在导入卡里自带的世界书 ${s.done} / ${s.total}…`
-        : `导入完成：成功 ${s.ok} 张${s.fails.length ? `，${s.fails.length} 个没导进来` : ''}`;
+    const label = s.stage === 'check' ? `小兔在检查 ${s.done} / ${s.total} 个文件…`
+      : s.stage === 'import' ? `小兔在搬卡 ${s.done} / ${s.total}（搬好 ${s.ok}）…`
+        : s.stage === 'lore' ? `小兔在搬卡里的世界书 ${s.done} / ${s.total}…`
+        : `搬好啦：${s.ok} 张${s.fails.length ? `，${s.fails.length} 个没搬进来` : ''}`;
     const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
     return el('div', {
       className: 'pm-importbar',
@@ -2575,7 +2576,7 @@ const Cards = safeModule('角色卡', () => {
         border: `1px dashed ${s.stage === 'done' && s.fails.length ? '#d6282f' : 'var(--SmartThemeQuoteColor, #c8885a)'}` },
     }, [
       el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
-        el('span', { textContent: label, style: { flex: '1', minWidth: '0' } }),
+        el('span', { style: { flex: '1', minWidth: '0' } }, [bunIcon(), label]),
         s.stage === 'import' ? chip(s.stop ? '停下中…' : '停下', false, () => { s.stop = true; paintImportBar(); }) : null,
         s.stage === 'done' ? chip('×', false, () => { importState = null; paintImportBar(); }, { padding: '2px 8px' }) : null,
       ].filter(Boolean)),
@@ -2597,7 +2598,7 @@ const Cards = safeModule('角色卡', () => {
   }
   // 导入角色卡：先选文件、看看酒馆里有没有一样的，再一个个交给酒馆的导入接口（一次选几百个也行，有进度、有失败原因）
   function importCards(card) {
-    if (importState && importState.stage !== 'done') return toast('info', '上一批还没导完，等它导完再选');
+    if (importState && importState.stage !== 'done') return toast('info', '上一批还没搬完，等小兔搬完再选～');
     const st = doc.getElementById('character_import_file');
     const pick = doc.createElement('input');
     pick.type = 'file';
@@ -2795,9 +2796,9 @@ const Cards = safeModule('角色卡', () => {
       ui.query = '';
       ui.scroll = 0;
     }
-    if (loreOk && loreNeedsReload) toast('info', '卡里的世界书已经存好了。这个酒馆里要重进一次，点开世界书才会看到内容（之前看到的是空的旧记忆）');
-    toast(fails || stopped ? 'warning' : 'success', `导入了 ${added.length} 张卡${updated.length ? `，更新了 ${updated.length} 张` : ''}${loreOk ? `，导好了 ${loreOk} 本卡里的世界书` : ''}${fails ? `，${fails} 个没导进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没导（停下了）` : ''}`);
-    if (!fails && !stopped) importState = null; // 全部成功就不留这一条了，上面会出现「让 AI 贴标签」
+    if (loreOk && loreNeedsReload) toast('info', '卡里的世界书存好啦。重进一次酒馆，世界书里才看得到内容');
+    toast(fails || stopped ? 'warning' : 'success', `搬好啦：${added.length} 张新卡${updated.length ? `，更新了 ${updated.length} 张` : ''}${loreOk ? `，${loreOk} 本卡里的世界书` : ''}${fails ? `，${fails} 个没搬进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没搬（停下了）` : ''}`);
+    if (!fails && !stopped) importState = null; // 全部成功就不留这一条了，上面会出现「要小兔帮忙贴标签吗」
     if (card.isConnected && Hub.active === 'cards' && (card.querySelector('.pm-filter') || card.querySelector('.pm-importbar'))) showHome(card);
   }
 
@@ -3044,7 +3045,7 @@ const Cards = safeModule('角色卡', () => {
         kids.push(bunSay(`还有 ${miss.length} 张卡没有简介，小兔不知道它们讲什么。先让小兔读一遍？`, { fontSize: '0.8em', opacity: '0.85' }));
         kids.push(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
           btn(`📝 写简介`, async () => {
-            if (!Judge.configured()) return toast('warning', '先在「AI 分类」里填好副 API，小兔才能帮忙');
+            if (!Judge.configured()) return toast('warning', '先在「小兔分类」里填好副 API，小兔才能帮忙');
             await runSum(store, miss);
             if (sumRun.err) toast('error', '简介没写完：' + sumRun.err);
             else toast('success', `简介写好啦${sumRun.fails ? `（${sumRun.fails} 张没写上，再点一次就好）` : ''}`);
@@ -3067,7 +3068,7 @@ const Cards = safeModule('角色卡', () => {
     // 问问 AI：精准模式先让 AI 定标签（写进「想要 / 避开」），卡太少就从最后一组开始放宽，再从剩下的卡里挑
     const askAi = async (withTags) => {
       if (gacha.aiBusy) return;
-      if (!Judge.configured()) return toast('warning', '先在「AI 分类」里填好副 API，小兔才能帮忙');
+      if (!Judge.configured()) return toast('warning', '先在「小兔分类」里填好副 API，小兔才能帮忙');
       const ask = gacha.ask.trim();
       if (!ask) return toast('info', '先跟小兔说说想玩什么呀');
       gacha.aiBusy = withTags ? '小兔在想标签…' : '小兔在翻卡…';
@@ -3326,7 +3327,7 @@ const Cards = safeModule('角色卡', () => {
     const box = scrollBox();
     box.style.gap = '10px';
     card.append(box);
-    const wait = muted('正在比对同名的卡…');
+    const wait = bunSay('小兔在比对同名的卡…', { opacity: '0.7' });
     box.append(wait);
     const groups = new Map();
     for (const c of chars()) {
@@ -3349,11 +3350,11 @@ const Cards = safeModule('角色卡', () => {
     if (!card.isConnected) return;
     wait.remove();
     if (!found.length) {
-      box.append(asEmpty(muted('没有同名的卡，干干净净 ✓', { padding: '8px 2px' })));
+      box.append(asEmpty(bunSay('没有同名的卡，干干净净～', { padding: '8px 2px', opacity: '0.75' })));
       return;
     }
     const same = found.filter((g) => [...g.sigs.values()].some((x) => x.length > 1));
-    box.append(muted(`有 ${found.length} 组同名的卡，其中 ${same.length} 组里有内容一模一样的。点进档案可以看聊天、删掉多出来的那张。`));
+    box.append(bunSay(`小兔找到 ${found.length} 组同名的卡，${same.length} 组里有一模一样的。点进档案就能删掉多的那张。`, { opacity: '0.85' }));
     found.sort((a, b) => Number([...b.sigs.values()].some((x) => x.length > 1)) - Number([...a.sigs.values()].some((x) => x.length > 1)));
     for (const g of found) {
       const name = chars()[charIndex(g.avs[0])]?.name || '';
@@ -3388,7 +3389,7 @@ const Cards = safeModule('角色卡', () => {
     const box = scrollBox();
     box.style.gap = '12px';
     card.append(box);
-    box.append(muted('读取中…'));
+    box.append(bunSay('小兔在找…', { opacity: '0.6' }));
     let idx = charIndex(avatar);
     if (idx < 0) {
       box.innerHTML = '';
@@ -3415,7 +3416,7 @@ const Cards = safeModule('角色卡', () => {
         pickImage(async (file) => {
           try {
             await changeCardAvatar(avatar, file);
-            toast('success', '头像已更换');
+            toast('success', '头像换好啦');
           } catch (e) {
             toast('error', '换头像失败：' + errText(e));
           }
@@ -3442,7 +3443,7 @@ const Cards = safeModule('角色卡', () => {
         chip(favOn ? '⭐ 在追' : '☆ 在追', favOn, async () => {
           try {
             await setFav(avatar, !favOn);
-            toast('success', favOn ? '已取消在追' : '已标成在追（也就是酒馆的收藏）');
+            toast('success', favOn ? '不追了' : '在追啦（就是酒馆的收藏）');
           } catch (e) {
             toast('error', errText(e));
           }
@@ -3485,7 +3486,7 @@ const Cards = safeModule('角色卡', () => {
         btn('🔄 更新替换', () => runCharMenu(avatar, 'replace_update').catch((e) => toast('error', errText(e))), { textAlign: 'center', padding: '6px 4px' }),
       ]),
     );
-    box.append(muted('重命名、更新替换会先打开这张卡，再弹出酒馆自己的窗口，和在角色卡界面里点一样。', { marginTop: '-6px' }));
+    box.append(muted('重命名、更新替换会先打开这张卡，再弹出酒馆自己的窗口。', { marginTop: '-6px' }));
     box.append(savesSection(card, avatar));
 
     // 开场白：主开场白 + 所有备用开场白，左右翻
@@ -3594,7 +3595,7 @@ const Cards = safeModule('角色卡', () => {
               img(thumbUrl('persona', p.avatar), '30px'),
               el('span', { textContent: (p.title ? `${p.name} · ${p.title}` : p.name) + ' ›', style: { fontSize: '0.85em' } }),
             ])))
-          : muted('还没有人设挂在这张卡上，可以在「人设」页里挂'),
+          : muted('还没有人设挂在这张卡上，去「人设」页挂一个吧'),
       ]),
     );
 
@@ -3722,7 +3723,7 @@ const Cards = safeModule('角色卡', () => {
     const store = loadStore();
     const tabs = el('div', { style: { display: 'flex', gap: '6px', flexShrink: '0', flexWrap: 'wrap' } }, [
       chip('一张张分', tab === 'one', () => showSorter(card, 'one'), { fontSize: '0.85em', padding: '4px 12px' }),
-      chip('✨ AI 分类', tab === 'ai', () => showSorter(card, 'ai'), { fontSize: '0.85em', padding: '4px 12px' }),
+      (() => { const t = chip('小兔分类', tab === 'ai', () => showSorter(card, 'ai'), { fontSize: '0.85em', padding: '4px 12px' }); t.prepend(bunIcon()); return t; })(),
       chip('标签方案', tab === 'zone', () => showSorter(card, 'zone'), { fontSize: '0.85em', padding: '4px 12px' }),
       chip('版本归组', tab === 'ver', () => showSorter(card, 'ver'), { fontSize: '0.85em', padding: '4px 12px' }),
     ]);
@@ -3746,7 +3747,7 @@ const Cards = safeModule('角色卡', () => {
     let i = Math.min(startAt || 0, Math.max(0, queue.length - 1));
     const left = () => cardList().filter((c) => !hasScheme(store, c.avatar)).length;
     if (!queue.length) {
-      box.append(muted('所有卡都贴上新标签啦 ✧', { padding: '12px 2px', fontSize: '1em' }));
+      box.append(bunSay('所有卡都贴上新标签啦～', { padding: '12px 2px', fontSize: '1em' }));
       return;
     }
     const paint = async () => {
@@ -3811,7 +3812,7 @@ const Cards = safeModule('角色卡', () => {
         el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px', marginTop: '4px' } }, [
           btn('‹ 上一张', () => { if (i > 0) { i--; paint(); } else toast('info', '已经是第一张了'); }, { textAlign: 'center' }),
           btn('💬 打开', () => openCard(av).catch((e) => toast('error', errText(e))), { textAlign: 'center' }),
-          btn('下一张 ›', () => { if (i < queue.length - 1) { i++; paint(); } else toast('success', '这一轮看完啦'); }, { textAlign: 'center', fontWeight: 'bold' }),
+          btn('下一张 ›', () => { if (i < queue.length - 1) { i++; paint(); } else toast('success', '这一轮看完啦～'); }, { textAlign: 'center', fontWeight: 'bold' }),
         ]),
       );
     };
@@ -4177,14 +4178,14 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       el('span', { textContent: ok ? `✓ 用副 API：${String(Ach.cfg().api?.model || '').trim()}` : '⚠ 还没设置副 API', style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
       linkText(ok ? '副 API 设置 ›' : '去设置 ›', () => openCompanion({ view: 'ach', api: true })),
     ]));
-    box.append(muted('AI 只读卡本身的内容（名字、作者备注、设定、开场白，作者写在卡里的标签当参考），不看你贴过的标签。它只能从你的标签方案里挑词，方案里没有的会单独列成「新词建议」。', { marginTop: '-6px' }));
+    box.append(bunSay('小兔只看卡本身的内容，从你的标签方案里挑词；方案里没有的，会放进「新词建议」问你。', { marginTop: '-6px', fontSize: '0.8em', opacity: '0.8' }));
     // 以前贴的旧标签（不在方案里的）：在这里也能一口气撕掉
     const scIds = schemeIdSet(sc);
     const oldIds = [...new Set(all.flatMap((c) => cardTagIds(c.avatar)))].filter((id) => !scIds.has(id) && tagById(id));
     if (oldIds.length) {
       const nCards = all.filter((c) => cardTagIds(c.avatar).some((id) => oldIds.includes(id))).length;
       box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } }, [
-        el('span', { textContent: `${nCards} 张卡上还贴着 ${oldIds.length} 个旧标签（你以前贴的、不在方案里）`, style: { flex: '1', minWidth: '0', fontSize: '0.8em', opacity: '0.75' } }),
+        el('span', { textContent: `${nCards} 张卡上还贴着 ${oldIds.length} 个旧标签（不在方案里的）`, style: { flex: '1', minWidth: '0', fontSize: '0.8em', opacity: '0.75' } }),
         btn('全部撕掉', async () => {
           if (!(await askConfirm(`撕掉全部 ${oldIds.length} 个旧标签？`, [`会从 ${nCards} 张卡上撕下来，方案里的标签不受影响。`, '撕之前会存快照，可以在「标签方案」里撤销。']))) return;
           snapshot(store, `清掉 ${oldIds.length} 个旧标签`, false);
@@ -4232,23 +4233,25 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
         chip('遮掉再发', store.ai.tame !== false, () => { store.ai.tame = true; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
         chip('原样发', store.ai.tame === false, () => { store.ai.tame = false; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
       ]));
-      box.append(muted((batchOf(store) === 4 ? '一次带得少，AI 看得最细；按次收费的接口可以一次多带几张，更省。' : '一次带得多更省次数，每张卡会摘得短一点；卡特别多时可能超出模型一次能读的长度，没分到的卡重新点开始就会补上。')
-        + (store.ai.tame !== false ? ' 发给 AI 前会把露骨的字词换成 □（分类用不着，少触发模型的内容审核）。' : '')
-        + (bookMode(store) === 'thin' ? ' 卡的设定很短、开场白只是占位时，会顺便摘一段它自带的世界书给 AI 看。' : bookMode(store) === 'all' ? ' 每张卡都附上一段它自带的世界书，更准但更长。' : ''), { marginTop: '-6px' }));
-      box.append(btn(todo.length ? `✨ 开始分类（${todo.length} 张 · ${batches} 次请求）` : '这些卡都已经有建议了', () => {
-        if (!ok) return toast('warning', '先设置副 API');
+      box.append(muted([
+        batchOf(store) === 4 ? '带得少看得细' : '带得多省次数，每张会看得短一点',
+        bookMode(store) === 'thin' ? '设定太短的卡会顺便翻世界书' : bookMode(store) === 'all' ? '每张都翻世界书，更准但更长' : '',
+        store.ai.tame !== false ? '露骨的词换成 □ 再发，少被拦' : '',
+      ].filter(Boolean).join(' · '), { marginTop: '-6px', lineHeight: '1.5' }));
+      box.append(btn(todo.length ? `✨ 让小兔开始分（${todo.length} 张 · ${batches} 次请求）` : '这些卡小兔都看过了', () => {
+        if (!ok) return toast('warning', '先设置副 API，小兔才能帮忙');
         if (!todo.length) return;
         runAi(store, todo);
       }, { textAlign: 'center', fontWeight: 'bold', padding: '9px', opacity: todo.length && ok ? '1' : '0.6' }));
-      if (aiRun.err) box.append(el('div', { textContent: `停在第 ${aiRun.done} 张：${aiRun.err}`, style: { fontSize: '0.85em', color: 'var(--SmartThemeQuoteColor, #c8885a)' } }));
+      if (aiRun.err) box.append(el('div', { textContent: `小兔停在第 ${aiRun.done} 张：${aiRun.err}`, style: { fontSize: '0.85em', color: 'var(--SmartThemeQuoteColor, #c8885a)' } }));
       const fails = aiRun.fails || [];
       if (fails.length) {
         const n = fails.reduce((x, f) => x + f.n, 0);
         const reasons = [...new Set(fails.map((f) => f.why))];
         box.append(el('div', { className: 'pm-aifails', style: { display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.85em', padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
-          el('b', { textContent: `上一轮有 ${n} 张没分成（${fails.length} 次请求）`, style: { color: 'var(--SmartThemeQuoteColor, #c8885a)' } }),
+          el('b', { textContent: `上一轮有 ${n} 张小兔没分成（${fails.length} 次请求）`, style: { color: 'var(--SmartThemeQuoteColor, #c8885a)' } }),
           ...reasons.map((w) => el('div', { textContent: '· ' + w, style: { opacity: '0.85' } })),
-          muted('没分成的卡没有建议，调整上面的设置后再点「开始分类」就会只补这些。'),
+          muted('改改上面的设置再点开始，小兔只补这几张。'),
         ]));
       }
     }
@@ -4256,16 +4259,16 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     // 建议列表
     const avs = Object.keys(sug).sort((a, b) => sug[b].t - sug[a].t);
     if (!avs.length) {
-      box.append(muted(aiRun.on ? '分好的卡会一张张出现在这里…' : '分好的卡会列在这里，你打勾确认了才贴上去。', { padding: '8px 2px' }));
+      box.append(bunSay(aiRun.on ? '小兔在看卡，分好的会一张张出现在这里…' : '小兔分好的卡会放在这里，你点头了才贴上去。', { padding: '8px 2px', opacity: '0.75' }));
       return;
     }
-    box.append(sectionTitle(`🗳 AI 建议（${avs.length} 张）`));
+    box.append(sectionTitle(`小兔的建议（${avs.length} 张）`));
     const mode = store.ai.mode === 'add' ? 'add' : 'replace';
     box.append(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } }, [
       el('span', { textContent: '应用时：', style: { fontSize: '0.85em', opacity: '0.75' } }),
       chip('覆盖', mode === 'replace', () => { store.ai.mode = 'replace'; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
       chip('只补充', mode === 'add', () => { store.ai.mode = 'add'; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' }),
-      el('span', { textContent: mode === 'replace' ? '方案里的标签换成 AI 给的' : '保留已贴的，只加新的', style: { fontSize: '0.75em', opacity: '0.6' } }),
+      el('span', { textContent: mode === 'replace' ? '换成小兔给的' : '留着已贴的，只加新的', style: { fontSize: '0.75em', opacity: '0.6' } }),
     ]));
     // 新词建议：点一下加进方案（同一个词在别的卡上也就能用了）
     const newWords = new Map();
@@ -4293,9 +4296,9 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       ]));
     }
     box.append(btn(`全部应用（${avs.length} 张）`, async () => {
-      const lines = [mode === 'replace' ? '每张卡上方案里的标签会换成 AI 给的（旧标签不动）。' : '每张卡保留已经贴的，加上 AI 给的。', '应用前会存快照，可以在「标签方案」里撤销。'];
+      const lines = [mode === 'replace' ? '每张卡上方案里的标签会换成小兔给的（旧标签不动）。' : '每张卡留着已经贴的，加上小兔给的。', '应用前会存快照，可以在「标签方案」里撤销。'];
       if (!(await askConfirm(`把 ${avs.length} 张卡的建议都贴上？`, lines))) return;
-      snapshot(store, `AI 分类应用了 ${avs.length} 张卡`, false);
+      snapshot(store, `小兔分类贴了 ${avs.length} 张卡`, false);
       for (const av of avs) await applySug(store, av, mode);
       toast('success', `贴好啦：${avs.length} 张`);
       again();
@@ -4338,7 +4341,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
             }, { padding: '3px 10px', ...(on ? {} : { opacity: '0.5', textDecoration: 'line-through' }) });
           }),
           ...pending.map((x) => chip(`＋${x.n}`, false, () => approve({ n: x.n, g: x.g }), { fontSize: '0.85em', padding: '3px 10px', borderStyle: 'dashed', opacity: '0.75' })),
-          !ents.length && !pending.length ? el('span', { textContent: 'AI 没挑出标签', style: { opacity: '0.5', fontSize: '0.8em' } }) : null,
+          !ents.length && !pending.length ? el('span', { textContent: '小兔没挑出标签', style: { opacity: '0.5', fontSize: '0.8em' } }) : null,
           chip(sugOpen.has(av) ? '收起' : '✏️ 改标签', sugOpen.has(av), () => {
             if (sugOpen.has(av)) sugOpen.delete(av);
             else sugOpen.add(av);
@@ -4379,7 +4382,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     };
     const line = (kids) => el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, kids);
     const wrap = el('div', { className: 'pm-tagpicker', style: { display: 'flex', flexDirection: 'column', gap: '4px' } });
-    wrap.append(el('div', { textContent: '点一下加上 / 去掉，改的是建议；点上面的「应用」才会真的贴到卡上', style: { fontSize: '0.78em', opacity: '0.6' } }));
+    wrap.append(el('div', { textContent: '点一下加上 / 去掉；点上面的「应用」才会真的贴上', style: { fontSize: '0.78em', opacity: '0.6' } }));
     const on = onNames();
     for (const g of sc.groups) {
       const key = 'g:' + g.id;
@@ -4410,8 +4413,8 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
 
   function sortVersions(card, box, store) {
     const sugg = versionSuggestions(store);
-    box.append(el('div', { textContent: `发现 ${sugg.length} 组名字很像的卡`, style: { fontSize: '0.9em' } }));
-    box.append(muted('收进同一个版本夹以后，列表里它们会叠成一行，点开再选。只是归在一起，不会改卡的任何内容。', { marginTop: '-6px' }));
+    box.append(bunSay(`小兔发现 ${sugg.length} 组名字很像的卡`, { fontSize: '0.9em' }));
+    box.append(muted('收进一个版本夹，列表里会叠成一行，点开再选。不会改卡的内容。', { marginTop: '-6px' }));
     for (const s of sugg) {
       const nameInput = el('input', { className: 'text_pole', value: s.name, style: { flex: '1', minWidth: '0', margin: '0' } });
       box.append(
@@ -4471,7 +4474,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     const counts = tagCounts();
     const cnt = (it) => entryIds(it).length ? charAvatars().filter((av) => hasItem(av, it)).length : 0;
     const again = () => showSorter(card, 'zone');
-    box.append(muted('标签就是酒馆自己的标签，按组放好。点一个词可以改名、删掉，「＋」加新词。还没贴到卡上的词，不会在酒馆里多出空标签。'));
+    box.append(muted('点一个词可以改名、删掉，「＋」加新词。没贴到卡上的词，不会在酒馆里多出空标签。'));
     if (store.snap) {
       box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
         el('div', { style: { flex: '1', minWidth: '0', fontSize: '0.85em' } }, [
@@ -4484,7 +4487,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
         btn('撤销', async () => {
           if (!(await askConfirm('撤销上一次改动？', [`「${store.snap.what}」时撕掉的标签会贴回去，删掉的标签会加回来。`, '之后新贴的标签不受影响。']))) return;
           await undoSnap(store);
-          toast('success', '已撤销');
+          toast('success', '撤销好啦');
           again();
         }),
       ]));
@@ -4645,10 +4648,10 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       .sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
     box.append(sectionTitle(`🗂 旧标签（${oldIds.length}）`));
     if (!oldIds.length) {
-      box.append(muted('没有旧标签了，干干净净 ✓'));
+      box.append(bunSay('没有旧标签了，干干净净～', { opacity: '0.75' }));
       return;
     }
-    box.append(muted('不在方案里的标签。点一个可以并进方案里的词（贴着它的卡改贴那个词），或者单独清掉；也可以一口气全清掉。清之前都会存快照。', { marginTop: '-6px' }));
+    box.append(muted('不在方案里的标签。点一个可以并进方案里的词，或者清掉；清之前都会存快照，能撤销。', { marginTop: '-6px' }));
     const oldEdit = oldIds.find((id) => schemeEdit === 'old:' + id);
     box.append(line(oldIds.map((id) => chip(`${tagById(id).name} ${counts.get(id) || 0}`, schemeEdit === 'old:' + id, () => {
       schemeEdit = schemeEdit === 'old:' + id ? null : 'old:' + id;
@@ -4908,7 +4911,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     });
     const pinChip = chip(m.pin ? '📍' : '📌', !!m.pin, () => {
       setMeta(store, s.av, s.id, { pin: m.pin ? 0 : Date.now() });
-      toast('success', m.pin ? '取消置顶' : '置顶了');
+      toast('success', m.pin ? '取消置顶啦' : '钉好啦');
       repaint();
     }, { padding: '2px 7px', opacity: m.pin ? '1' : '0.45' });
     const headKids = [
@@ -4953,7 +4956,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     }
     // 编辑：备注名、小标签（常用的 + 自己写的）、进度
     const nameIn = el('input', { className: 'text_pole', value: m.n || '', placeholder: '备注名，比如：HE 主线 / 雨夜分支', style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
-    const noteIn = el('textarea', { className: 'text_pole', rows: 2, value: m.note || '', placeholder: '剧情进度（可以不写），比如：刚进王府，第 38 楼表白后', style: { width: '100%', margin: '0', boxSizing: 'border-box', resize: 'vertical' } });
+    const noteIn = el('textarea', { className: 'text_pole', rows: 2, value: m.note || '', placeholder: '剧情进度（可以不写），比如：刚进王府', style: { width: '100%', margin: '0', boxSizing: 'border-box', resize: 'vertical' } });
     const tags = new Set(m.tags || []);
     const mine = () => (Array.isArray(store.saveTags) ? store.saveTags : (store.saveTags = []));
     const tagRow = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } });
@@ -4982,7 +4985,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
           if (addIn.value.trim()) addTag();
           setMeta(store, s.av, s.id, { n: nameIn.value.trim().slice(0, 40), note: noteIn.value.trim().slice(0, 120), tags: [...tags] });
           saveOpen.edit = false;
-          toast('success', '存好了');
+          toast('success', '小兔记下啦');
           repaint();
         }, { fontWeight: 'bold' }),
         smallBtn('取消', () => { saveOpen.edit = false; repaint(); }),
@@ -5017,11 +5020,11 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
         chip('＋ 新开存档', false, () => newSave(avatar).catch((e) => toast('error', errText(e)))),
       ]));
       if (err) wrap.append(muted('存档读不出来：' + err));
-      else if (!list.length) wrap.append(asEmpty(muted('还没有存档，点「打开聊天」就会有第一条', { padding: '4px 2px' })));
+      else if (!list.length) wrap.append(asEmpty(bunSay('还没有存档，点「打开聊天」就有第一条啦', { padding: '4px 2px', opacity: '0.7' })));
       for (const s of shown) wrap.append(saveItem(store, s, { repaint: (r) => paint(r) }));
       if (sorted.length > shown.length) wrap.append(linkText(`展开全部 ${sorted.length} 条`, () => { showAll = true; paint(); }));
     };
-    wrap.append(muted('正在读存档…'));
+    wrap.append(bunSay('小兔在翻存档…', { opacity: '0.6' }));
     paint();
     return wrap;
   }
@@ -5059,7 +5062,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       const tab = sv.tab;
       if (!data[tab] || force) {
         box.innerHTML = '';
-        box.append(muted('正在读存档…'));
+        box.append(bunSay('小兔在翻存档…', { opacity: '0.6' }));
       }
       let list;
       try {
@@ -5082,7 +5085,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       box.innerHTML = '';
       for (const s of shown) box.append(saveItem(store, s, { showCard: true, repaint: (r) => paintList(r) }));
       if (!shown.length) {
-        box.append(asEmpty(muted(tab === 'pin' && !list.length ? '还没有置顶的存档，点存档右上角的 📌 就能钉住' : q || sv.tag ? '没有找到' : '还没有存档', { padding: '8px 2px' })));
+        box.append(asEmpty(bunSay(tab === 'pin' && !list.length ? '还没有钉住的存档，点存档右上角的 📌 就能钉住' : q || sv.tag ? '小兔没找到…换个词试试？' : '这里还空空的', { padding: '8px 2px', opacity: '0.7' })));
       } else if (tab === 'recent') box.append(muted(`最近玩过的 ${list.length} 条存档`, { textAlign: 'center', padding: '6px 0' }));
       box.scrollTop = y;
     };
@@ -5490,7 +5493,7 @@ const Personas = safeModule('人设', () => {
     ui.names = null;
     ui.panel = false;
     ui.scroll = 0;
-    card.append(muted('读取中…'));
+    card.append(bunSay('小兔在找…', { opacity: '0.6' }));
     await refreshAvatarFiles();
     await showHome(card);
   }
@@ -5498,7 +5501,7 @@ const Personas = safeModule('人设', () => {
   async function doSwitch(card, p, lock, then) {
     try {
       await switchTo(p.avatar, lock);
-      toast('success', `${lock ? '已锁定到这个聊天' : '已换上'}：${p.name}${p.title ? ' · ' + p.title : ''}`);
+      toast('success', `${lock ? '锁好啦' : '换上啦'}：${p.name}${p.title ? ' · ' + p.title : ''}`);
     } catch (e) {
       toast('error', '换上失败：' + errText(e));
     }
@@ -5545,7 +5548,7 @@ const Personas = safeModule('人设', () => {
           ]),
           el('span', { textContent: '当前 ›', style: { fontSize: '0.8em', opacity: '0.6', flexShrink: '0' } }),
         ]
-        : [muted('还没有选择人设')]),
+        : [bunSay('还没选人设呢', { opacity: '0.7' })]),
     );
 
     const search = el('input', {
@@ -5564,7 +5567,7 @@ const Personas = safeModule('人设', () => {
         const hit = all.filter((p) => [p.name, p.rawTitle, p.desc, cardsLabel(p)].join('\n').toLowerCase().includes(q));
         box.append(sectionTitle(`🔍 搜索结果（${hit.length}）`));
         for (const p of hit) box.append(row(p, { showName: true, cards: cardsLabel(p) }));
-        if (!hit.length) box.append(asEmpty(muted('没有找到', { padding: '6px 2px' })));
+        if (!hit.length) box.append(asEmpty(bunSay('小兔没找到…换个词试试？', { padding: '6px 2px', opacity: '0.7' })));
         return;
       }
 
@@ -5573,7 +5576,7 @@ const Personas = safeModule('人设', () => {
         const mine = all.filter((p) => cardsOf(store, p.avatar).some((r) => r.avatar === curCard.avatar));
         box.append(sectionTitle(`🎴 本卡可用 · ${curCard.name}（${mine.length}）`));
         for (const p of mine) box.append(row(p, { showName: true }));
-        if (!mine.length) box.append(muted('还没有人设挂在这张卡上：点开一个人设，选「挂到当前卡」', { padding: '2px 2px 6px' }));
+        if (!mine.length) box.append(muted('这张卡还没挂人设：点开一个，选「挂到当前卡」就好', { padding: '2px 2px 6px' }));
       } else if (curCard && curCard.group) {
         box.append(muted('现在是群聊，没有「本卡可用」', { padding: '8px 2px' }));
       }
@@ -5593,7 +5596,7 @@ const Personas = safeModule('人设', () => {
       }
       const names = [...byName.keys()].sort((a, b) => byName.get(b).length - byName.get(a).length || a.localeCompare(b, 'zh'));
       if (!names.length) {
-        box.append(asEmpty(muted('酒馆里还没有人设', { padding: '8px 2px' })));
+        box.append(asEmpty(bunSay('这里还空空的，酒馆里还没有人设', { padding: '8px 2px', opacity: '0.7' })));
       } else {
         for (const n of [...ui.names]) if (!byName.has(n)) ui.names.delete(n);
         box.append(sectionTitle('👤 按名字'));
@@ -5678,13 +5681,13 @@ const Personas = safeModule('人设', () => {
       const junk = junkList();
       if (junk.length) {
         box.append(sectionTitle(`🧹 无效条目（${junk.length}）`));
-        box.append(muted('人设表里有几条记录没有对应的头像文件，不是真正的人设。多半是人设生成器「覆盖当前人设」时顺手写进去的，删掉不影响任何人设。', { padding: '0 2px 6px' }));
+        box.append(muted('这几条记录没有头像文件，不是真的人设，多半是人设生成器顺手留下的。删掉不影响任何人设。', { padding: '0 2px 6px' }));
         box.append(
           el('div', { style: { display: 'flex', gap: '6px', paddingBottom: '10px' } }, [
             smallBtn('清理掉', async () => {
               if (!(await askConfirm(`删除这 ${junk.length} 条无效记录？`, ['真正的人设不受影响。']))) return;
               await cleanJunk(junk);
-              toast('success', `已清理 ${junk.length} 条无效记录`);
+              toast('success', `清掉 ${junk.length} 条啦`);
               render();
             }),
           ]),
@@ -5791,7 +5794,7 @@ const Personas = safeModule('人设', () => {
     const doChangeAvatar = () => {
       try {
         changeAvatar(avatar, () => {
-          toast('success', '头像已更换');
+          toast('success', '头像换好啦');
           reload();
         });
       } catch (e) {
@@ -5826,11 +5829,11 @@ const Personas = safeModule('人设', () => {
     const actions = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } });
     if (!isCur) actions.append(btn('换上', () => doSwitch(card, p, false, reload)));
     if (chatOpen()) {
-      if (isCur && lockAv === avatar) actions.append(btn('🔓 解除本聊天锁定', () => act(() => lockHere(false), '已解除本聊天的人设锁定')));
+      if (isCur && lockAv === avatar) actions.append(btn('🔓 解除本聊天锁定', () => act(() => lockHere(false), '解锁啦')));
       else actions.append(btn(isCur ? '🔒 锁定到本聊天' : '🔒 换上并锁定到本聊天', () => doSwitch(card, p, true, reload), { fontWeight: 'bold' }));
     }
     box.append(actions);
-    if (chatOpen()) box.append(muted('锁定后，以后打开这个聊天会自动换回这个人设。换着开场白玩时，每个聊天各锁各的就行。', { marginTop: '-8px' }));
+    if (chatOpen()) box.append(muted('锁定后，打开这个聊天会自动换回这个人设。每个聊天各锁各的。', { marginTop: '-8px' }));
 
     // 更多：复制 / 生成器
     const more = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
@@ -5858,7 +5861,7 @@ const Personas = safeModule('人设', () => {
         : null,
     ]);
     box.append(more);
-    if (weaverReady()) box.append(muted('人设生成器的「覆盖当前人设」改的是正在用的人设，所以会先换上这个人设再打开生成器。', { marginTop: '-8px' }));
+    if (weaverReady()) box.append(muted('人设生成器改的是正在用的人设，所以会先换上它再打开。', { marginTop: '-8px' }));
 
     // 名字
     const nameInput = input(p.name, '名字');
@@ -5888,7 +5891,7 @@ const Personas = safeModule('人设', () => {
       try {
         await setTitle(avatar, v);
         p.rawTitle = v;
-        toast('success', v ? `备注已保存：${v}` : '已清空备注');
+        toast('success', v ? `备注记下啦：${v}` : '已清空备注');
       } catch (e) {
         toast('error', '保存失败：' + errText(e));
       }
@@ -5953,7 +5956,7 @@ const Personas = safeModule('人设', () => {
         try {
           await setLorebook(avatar, sel.value);
           p.lorebook = sel.value;
-          toast('success', sel.value ? `已绑定世界书：${sel.value}` : '已解除人设世界书');
+          toast('success', sel.value ? `绑好啦：${sel.value}` : '已解除人设世界书');
         } catch (e) {
           toast('error', '保存失败：' + errText(e));
         }
@@ -5979,7 +5982,7 @@ const Personas = safeModule('人设', () => {
         p.desc = area.value;
         descDirty = false;
         refresh();
-        toast('success', '描述已保存');
+        toast('success', '描述存好啦');
       } catch (e) {
         toast('error', '保存失败：' + errText(e));
       }
@@ -6098,7 +6101,7 @@ const Personas = safeModule('人设', () => {
           ]),
         );
       }
-      if (!list.length) box.append(asEmpty(muted('没有找到这张卡', { padding: '6px 2px' })));
+      if (!list.length) box.append(asEmpty(bunSay('小兔没找到这张卡…', { padding: '6px 2px', opacity: '0.7' })));
     };
     search.addEventListener('input', render);
     render();
@@ -6451,7 +6454,7 @@ const Books = safeModule('世界书', () => {
     card.append(list);
     card.append(
       el('div', {
-        textContent: '「全局」「主」「附加」亮着表示已绑定：全局对所有卡生效，主 / 附加只对当前角色卡生效。点书名进入条目的分类开关。',
+        textContent: '亮着的就是绑上了：「全局」对所有卡生效，「主」「附加」只对当前卡。点书名进去开关条目。',
         style: { fontSize: '0.78em', opacity: '0.6' },
       }),
     );
@@ -6648,7 +6651,7 @@ const Books = safeModule('世界书', () => {
     // 管理标签：加新的、点一个改名或删掉
     function tagManager(bt) {
       const wrap = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px 10px', margin: '0 0 6px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } });
-      wrap.append(el('div', { textContent: '这里只列你后加的世界书（角色卡自带的不用贴）。点书下面的标签贴上 / 撕掉，可以贴好几个；没认出来的角色卡世界书，点最后红色的「这是角色卡」。点这里的标签能改名、删掉：', style: { fontSize: '0.8em', opacity: '0.7' } }));
+      wrap.append(el('div', { textContent: '这里只列你后加的世界书。点书下面的标签贴上 / 撕掉；没认出来的角色卡世界书，点红色的「这是角色卡」。点这里的标签能改名、删掉：', style: { fontSize: '0.8em', opacity: '0.7' } }));
       const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } });
       for (const c of bt.cats) row.append(tabChip(c.name, tagEditing === c.id, () => { tagEditing = tagEditing === c.id ? null : c.id; render(); }));
       const addBox = el('input', { className: 'text_pole', placeholder: '＋ 新标签', style: { width: '7em', margin: '0', padding: '3px 9px', fontSize: '0.85em', borderRadius: '999px' } });
@@ -6737,7 +6740,7 @@ const Books = safeModule('世界书', () => {
       info.textContent =
         `共 ${names.length} 本世界书 · ` +
         (charWb ? `当前角色：${charName || '（未命名）'}` : '当前没有打开角色卡，只能设置全局') +
-        (filling ? ` · 正在读角色卡 ${filling.done}/${filling.total}` : '');
+        (filling ? ` · 小兔在读角色卡 ${filling.done}/${filling.total}` : '');
 
       const scroll = list.scrollTop;
       list.innerHTML = '';
@@ -6789,10 +6792,10 @@ const Books = safeModule('世界书', () => {
         if (lack.length || loreRun) {
           const lb = el('div', { className: 'wbm-lorebar', style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 10px', margin: '0 0 4px', borderRadius: '10px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } });
           if (loreRun) {
-            lb.append(el('div', { textContent: `正在导入卡里自带的世界书 ${loreRun.done} / ${loreRun.total}…`, style: { flex: '1', fontSize: '0.8em' } }));
+            lb.append(bunSay(`小兔在搬卡里的世界书 ${loreRun.done} / ${loreRun.total}…`, { flex: '1', fontSize: '0.8em' }));
           } else {
             lb.append(
-              el('div', { textContent: `${lack.length} 张卡自带的世界书还没导进来（酒馆要打开卡、点「导入」才会有）${filling ? '，卡还没读完，数字可能还会变' : ''}`, style: { flex: '1', minWidth: '0', fontSize: '0.8em', opacity: '0.8' } }),
+              bunSay(`${lack.length} 张卡自带的世界书还没搬进来${filling ? '（卡还没读完，数字可能还会变）' : ''}`, { flex: '1', minWidth: '0', fontSize: '0.8em', opacity: '0.85' }),
               btn('全部导入', async () => {
                 loreRun = { done: 0, total: lack.length, ok: 0, fail: [] };
                 render();
@@ -6808,8 +6811,8 @@ const Books = safeModule('世界书', () => {
                 }
                 const r = loreRun;
                 loreRun = null;
-                toast(r.fail.length ? 'warning' : 'success', `导好了 ${r.ok} 本世界书，都绑到各自的卡上了${r.fail.length ? `；${r.fail.length} 张没导成：${r.fail.slice(0, 2).join('；')}` : ''}`);
-                if (r.ok && loreNeedsReload) toast('info', '这个酒馆里要重进一次，点开这些世界书才会看到内容（之前看到的是空的旧记忆）');
+                toast(r.fail.length ? 'warning' : 'success', `搬好 ${r.ok} 本世界书，都绑回各自的卡上啦${r.fail.length ? `；${r.fail.length} 张没搬成：${r.fail.slice(0, 2).join('；')}` : ''}`);
+                if (r.ok && loreNeedsReload) toast('info', '重进一次酒馆，这些世界书里才看得到内容');
                 await load();
                 render();
               }, { padding: '4px 10px', flexShrink: '0' }),
@@ -6846,7 +6849,7 @@ const Books = safeModule('世界书', () => {
           };
           const box = el('div', { className: 'wbm-orphans', style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '8px 10px', margin: '0 0 4px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)' } });
           box.append(el('div', { style: { fontSize: '0.8em', opacity: '0.75' } }, [
-            `${orphans.length} 本是你标的、现在没有卡在用（多半是卡已经删了）。还在用的点「留着」，以后就不再提醒。 `,
+            `小兔发现 ${orphans.length} 本你标过的书，现在没有卡在用（多半是卡删了）。还要的点「留着」，就不再提醒。 `,
             linkText(orphanOpen ? '收起' : '看看是哪几本', () => { orphanOpen = !orphanOpen; render(); }),
           ]));
           if (orphanOpen) {
@@ -6868,10 +6871,8 @@ const Books = safeModule('世界书', () => {
       for (const n of cur) list.append(bookRow(n, subOf(n)));
       shown += cur.length;
       if (!q && !cur.length) {
-        list.append(el('div', {
-          textContent: bookTab === 'card' ? (filling ? '正在读角色卡，读完就知道哪些世界书是卡自带的…' : '没有绑在角色卡上的世界书') : bookTab === 'none' ? '都分好啦 ✓' : '这个标签下还没有世界书：点「🏷 贴标签」去贴',
-          style: { opacity: '0.6', padding: '8px 2px', fontSize: '0.9em' },
-        }));
+        list.append(bunSay(bookTab === 'card' ? (filling ? '小兔在读角色卡，读完就知道哪些书是卡自带的…' : '没有绑在角色卡上的世界书') : bookTab === 'none' ? '都分好啦～' : '这个标签下还没有世界书：点「🏷 贴标签」去贴',
+          { opacity: '0.7', padding: '8px 2px', fontSize: '0.9em' }));
         shown++;
       }
       if (!shown) list.append(asEmpty(el('div', { textContent: '没有匹配的世界书', style: { opacity: '0.7', padding: '8px 2px' } })));
@@ -6879,7 +6880,7 @@ const Books = safeModule('世界书', () => {
     }
 
     searchInput.addEventListener('input', render);
-    list.append(el('div', { textContent: '读取中…', style: { opacity: '0.7' } }));
+    list.append(bunSay('小兔在找…', { opacity: '0.6' }));
     try {
       await load();
     } catch (e) {
@@ -6989,7 +6990,7 @@ const Books = safeModule('世界书', () => {
       const prev = keepPending ? pendingChanges() : new Map();
       const scroll = list.scrollTop;
       list.innerHTML = '';
-      list.append(el('div', { textContent: '读取中…', style: { opacity: '0.7' } }));
+      list.append(bunSay('小兔在找…', { opacity: '0.6' }));
       try {
         entries = await api.read(book);
       } catch (e) {
@@ -7034,8 +7035,8 @@ const Books = safeModule('世界书', () => {
       list.innerHTML = '';
       const total = grouped.groups.reduce((n, g) => n + g.items.length, 0);
       info.textContent = grouped.flat
-        ? `没找到分隔标记，逐条显示，共 ${total} 条。`
-        : `共 ${grouped.groups.length} 个分类、${total} 条。点 ▸ 展开单条；勾选后点「应用」才生效。`;
+        ? `没找到分隔标记，一条条列出来，共 ${total} 条。`
+        : `共 ${grouped.groups.length} 个分类、${total} 条。勾选后点「应用」才生效。`;
 
       for (const g of grouped.groups) {
         const items = g.items.filter(matches);
@@ -7114,7 +7115,7 @@ const Books = safeModule('世界书', () => {
       if (!map.size) return toast('info', '没有改动');
       try {
         await api.setEnabled(book, map);
-        toast('success', `已更新 ${map.size} 条条目`);
+        toast('success', `改好 ${map.size} 条啦`);
         await reload();
       } catch (e) {
         console.error(e);
@@ -7247,7 +7248,7 @@ const Books = safeModule('世界书', () => {
       el('div', { style: { display: 'flex', gap: '6px', justifyContent: 'flex-end' } }, [btn('还原', () => fill()), saveBtn]),
     );
 
-    form.append(el('div', { textContent: '读取中…', style: { opacity: '0.7' } }));
+    form.append(bunSay('小兔在找…', { opacity: '0.6' }));
     let d;
     try {
       d = await api.detail(book, uid);
@@ -7346,7 +7347,7 @@ const Books = safeModule('世界书', () => {
       }
       try {
         await api.saveDetail(book, uid, patch);
-        toast('success', `已保存 ${keys.length} 处修改`);
+        toast('success', `存好 ${keys.length} 处修改啦`);
       } catch (e) {
         console.error(e);
         return toast('error', '保存失败：' + errText(e));
@@ -7519,7 +7520,7 @@ const Presets = safeModule('预设', () => {
       grid([field('深度', c.depth, '0 = 最新一条消息之后'), field('顺序', c.order, '同一深度里，数字小的在前')]),
       contentField('内容', c.content, count, orig.name || '内容'),
       trig.length ? muted('只在这些时候发送：' + trig.map((t) => TRIGGER_NAMES[t] || t).join('、') + '（在酒馆的条目编辑里改）', { fontSize: '0.8em' }) : null,
-      muted('这里的「保存」改的是酒馆正在用的这一份；想写进预设文件，回到列表点右上角「保存」。', { fontSize: '0.8em' }),
+      muted('这里改的是正在用的这一份；要写进预设文件，回列表点右上角「保存」。', { fontSize: '0.8em' }),
     ].filter(Boolean));
     const saveBtn = btn('保存', save, { fontWeight: 'bold' });
     dpage.append(el('div', { style: { display: 'flex', gap: '6px', justifyContent: 'flex-end', flexShrink: '0' } }, [btn('还原', fill), saveBtn]));
@@ -7574,7 +7575,7 @@ const Presets = safeModule('预设', () => {
         Object.assign(orig, { ...now, name: pr.name, depth: String(depth), order: String(order) });
         onSaved?.();
         fill();
-        toast('success', '条目已保存');
+        toast('success', '条目存好啦');
       } catch (e) {
         toast('error', '保存失败：' + errText(e));
       }
@@ -7743,7 +7744,7 @@ const Presets = safeModule('预设', () => {
       try {
         if (m.size) await applyEntries(m);
         for (const [gid] of pw) await toggleGroupPower(gid);
-        toast('success', `已应用 ${m.size + pw.size} 处改动；想一直这样，记得点右上角「保存」`);
+        toast('success', `改好 ${m.size + pw.size} 处啦；想一直这样，记得点右上角「保存」`);
       } catch (e) {
         toast('error', '应用失败：' + errText(e));
       }
@@ -8060,7 +8061,7 @@ const Looks = safeModule('美化', () => {
       style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
     });
     pane.append(curBox, search, box);
-    box.append(muted('读取中…', { padding: '6px 2px' }));
+    box.append(bunSay('小兔在找…', { padding: '6px 2px', opacity: '0.6' }));
     const list = await loadLooks(force);
     if (!pane.isConnected) return;
     const byName = new Map(list.map((t) => [t.name, t]));
@@ -8076,7 +8077,7 @@ const Looks = safeModule('美化', () => {
             sub: '正在用的美化' + (hasCss(cur) ? ' · 带自定义 CSS' : ''),
             onClick: () => {},
           })
-          : muted('还没有选美化（用的是酒馆默认样子）', { padding: '4px 2px' }),
+          : bunSay('还没选美化，用的是酒馆默认的样子', { padding: '4px 2px', opacity: '0.7' }),
       );
     }
 
@@ -8132,7 +8133,7 @@ const Looks = safeModule('美化', () => {
         const hit = sorted.filter((t) => t.name.toLowerCase().includes(q));
         box.append(sectionTitle(`🔍 搜索结果（${hit.length}）`));
         hit.forEach((t) => box.append(lookRow(t)));
-        if (!hit.length) box.append(asEmpty(muted('没有找到', { padding: '6px 2px' })));
+        if (!hit.length) box.append(asEmpty(bunSay('小兔没找到…换个词试试？', { padding: '6px 2px', opacity: '0.7' })));
         return;
       }
       const recent = (loadStore().recentLooks || []).filter((n) => byName.has(n) && n !== currentName()).slice(0, 4);
@@ -8142,8 +8143,8 @@ const Looks = safeModule('美化', () => {
       }
       box.append(sectionTitle(`🎨 全部美化（${list.length}）`));
       sorted.forEach((t) => box.append(lookRow(t)));
-      if (!list.length) box.append(asEmpty(muted('酒馆里还没有美化，可以点右上角「＋ 导入」', { padding: '6px 2px' })));
-      box.append(muted(ui.manage ? '点「删除」会把那套美化从酒馆里删掉。' : '这里换的是「用户设置 → UI 主题」里的美化，和在那边下拉框里选是一样的。工作台自己的外观在右上角的设置里。', { padding: '12px 2px 4px' }));
+      if (!list.length) box.append(asEmpty(bunSay('这里还空空的，点右上角「＋ 导入」放一套美化进来吧', { padding: '6px 2px', opacity: '0.7' })));
+      box.append(muted(ui.manage ? '点「删除」会把那套美化从酒馆里删掉。' : '这里换的是酒馆的美化（「用户设置 → UI 主题」）。工作台自己的外观在右上角齿轮里。', { padding: '12px 2px 4px' }));
     }
 
     search.addEventListener('input', () => { ui.query = search.value; render(); });
@@ -8237,7 +8238,7 @@ const Looks = safeModule('美化', () => {
         settingsHome(pane);
       }),
     ]));
-    box.append(muted('红白黑、夜间是自带的；跟随酒馆美化会用酒馆当前美化的颜色；素笺和樱桃兔这几套是内置皮肤，会跟着更新。自己做的皮肤只存在这台手机上。'));
+    box.append(muted('内置的几套会跟着更新；自己做的皮肤只存在这台手机上。'));
     box.append(el('div', { className: 'xfw-label', textContent: '关于', style: { paddingTop: '6px' } }));
     box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       el('span', { textContent: `工作台 v${Upd.version || '?'}`, style: { flex: '1', fontSize: '0.9em' } }),
@@ -8266,7 +8267,7 @@ const Looks = safeModule('美化', () => {
       pane.append(el('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px', padding: '6px 2px' } }, [
         el('b', { textContent: skin.name }),
         skin.author ? muted('作者：' + skin.author) : null,
-        muted('这是跟着扩展一起来的内置皮肤：不占手机空间，以后有新版本会跟着 🔄 一起更新，所以不能直接改。想调颜色、换图，就复制一份来改，复制出来的那份完全是你自己的。'),
+        muted('内置皮肤会跟着 🔄 一起更新，所以不能直接改。想调颜色、换图，就复制一份来改。'),
         copyBtn,
       ]));
       return;
@@ -8286,7 +8287,7 @@ const Looks = safeModule('美化', () => {
       ]);
     const small = { padding: '4px 10px', fontSize: '0.85em', textAlign: 'center' };
 
-    box.append(muted('改的时候面板会马上跟着变。图片只存在这台手机的浏览器里；换手机或者怕丢，就用最下面的「导出皮肤文件」备份一份。'));
+    box.append(muted('改的时候面板会马上跟着变。图片只存在这台手机上，怕丢就用最下面的「导出皮肤文件」备份。'));
 
     // 名字
     const name = el('input', { className: 'text_pole', value: skin.name, style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
@@ -8398,7 +8399,7 @@ const Looks = safeModule('美化', () => {
         btn('保存 CSS', () => {
           skin.css = css.value;
           refresh();
-          toast('success', 'CSS 已保存');
+          toast('success', 'CSS 存好啦');
         }, { ...small, alignSelf: 'flex-end' }),
       ]),
     ]));
