@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.7.3': '手账改成一张卡一页：上面是卡的照片、评分和玩后感，下面是最近三条存档的评价，底下「上一张 / 下一张」翻～',
   '2.7.2': '心情换上了兔头小表情～',
   '2.7.1': '心情小标签只留表情、不写字了，一个表情怎么理解随你～',
   '2.7.0': '可以写玩后感啦：档案里的存档点开有「📝 玩后感」，角色卡也能写一篇；打星可以不打，心情小标签能多选也能自己加；卡的分可以自己打，也可以按存档平均（会有半颗星）。写过的都收进 陪伴 → 手账，一页一篇左右翻～',
@@ -5084,6 +5085,22 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     paint();
     return wrap;
   }
+  // 手账用：一张卡一页（卡的分和玩后感 + 它存档的评价，新写的在前）
+  function journalCards() {
+    const store = loadStore();
+    const R = rvOf(store);
+    const out = [];
+    for (const av of new Set([...Object.keys(R.c), ...Object.keys(R.s)])) {
+      const cr = R.c[av] && !isEmptyRv(R.c[av]) ? R.c[av] : null;
+      const saves = Object.entries(R.s[av] || {}).map(([id, r]) => ({ id, ...r, title: metaOf(store, av, id).n || r.t || id }))
+        .sort((a, b) => (b.up || b.at || 0) - (a.up || a.at || 0));
+      if (!cr && !saves.length) continue;
+      const sc = cardScore(store, av);
+      const last = Math.max(cr?.up || cr?.at || 0, ...saves.map((x) => x.up || x.at || 0));
+      out.push({ av, card: cr, saves, score: sc.v, auto: sc.auto, last });
+    }
+    return out.sort((a, b) => b.last - a.last);
+  }
   // 手账用：所有玩后感排成一列
   function journal() {
     const store = loadStore();
@@ -5486,7 +5503,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     paintList();
   }
 
-  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, reviewBody: (r, o) => reviewBody(r, o), recentSaves, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
+  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, reviewBody: (r, o) => reviewBody(r, o), recentSaves, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
 });
 
 // ==========================================================
@@ -11699,20 +11716,21 @@ const Comp = (() => {
     scroll.append(block(`一起点亮的成就 · ${mine.length}`, [box(mine.length ? [wall] : [note('还没有和他一起点亮的成就，多聊聊吧～', { padding: '10px 0' })])]));
   }
 
-  // ---------- 手账：所有玩后感，一页一篇左右翻，也能列表看 ----------
+  // ---------- 手账：一张卡一页——上面是卡的照片、评分和玩后感，下面是最近三条存档的评价 ----------
   const jr = { i: 0, mode: 'page', mood: '', five: false, q: '' };
   function viewJournal(body, rerender) {
-    const all = Cards.journal ? Cards.journal() : [];
+    const all = Cards.journalCards ? Cards.journalCards() : [];
     const charOf = (av) => (ctx().characters || []).find((x) => x && x.avatar === av);
-    const usedMoods = [...new Set(all.flatMap((r) => r.moods || []))];
+    const moodsOf = (e) => [...(e.card?.moods || []), ...e.saves.flatMap((x) => x.moods || [])];
+    const usedMoods = [...new Set(all.flatMap(moodsOf))];
     const q = jr.q.trim().toLowerCase();
-    const list = all.filter((r) => (!jr.five || r.stars >= 5) && (!jr.mood || (r.moods || []).includes(jr.mood))
-      && (!q || [charOf(r.av)?.name || '', r.title || '', r.text || ''].join('\n').toLowerCase().includes(q)));
+    const list = all.filter((e) => (!jr.five || e.score >= 5 || e.saves.some((x) => x.stars >= 5))
+      && (!jr.mood || moodsOf(e).includes(jr.mood))
+      && (!q || [charOf(e.av)?.name || '', e.card?.text || '', ...e.saves.map((x) => `${x.title}\n${x.text || ''}`)].join('\n').toLowerCase().includes(q)));
     if (!all.length) {
       body.append(box([bunSay('手账还是空的。去角色卡档案里，给卡或者存档写一篇玩后感吧～', { padding: '10px 2px', opacity: '0.75' })]));
       return;
     }
-    // 筛选
     const sm = { fontSize: '0.78em', padding: '2px 10px' };
     const pill = (t, on, fn) => chip(t, on, fn, sm);
     const search = el('input', { className: 'text_pole', type: 'search', placeholder: '搜卡名、存档名、写的字…', value: jr.q, style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
@@ -11731,59 +11749,87 @@ const Comp = (() => {
         ...usedMoods.map((k) => moodTag(k, jr.mood === k, () => { jr.mood = jr.mood === k ? '' : k; jr.i = 0; paintFilters(); paintList(); }, { fontSize: '0.78em' })),
       );
     };
-    const head = (r) => {
-      const c = charOf(r.av);
-      return el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center' } }, [
-        c ? img(Cards.thumbUrl('avatar', r.av), '36px') : el('div', { style: { width: '36px', height: '48px', borderRadius: '6px', background: 'rgba(127,127,127,0.15)' } }),
-        el('div', { style: { flex: '1', minWidth: '0' } }, [
-          el('b', { textContent: `${c?.name || '（卡不在了）'} · ${r.title}`, style: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
-          el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', fontSize: '0.8em' } }, [
-            r.stars ? starsEl(r.stars) : el('span', { textContent: '没打分', style: { opacity: '0.5' } }),
-            r.stars && r.kind === 'card' && r.auto ? el('span', { textContent: '存档平均', style: { opacity: '0.5', fontSize: '0.9em' } }) : null,
-          ].filter(Boolean)),
-        ]),
-        el('div', { style: { fontSize: '0.72em', opacity: '0.6', textAlign: 'right', lineHeight: '1.5', flexShrink: '0' } }, [
-          el('div', { textContent: fmtDayCn(r.at) }),
-          r.n ? el('div', { textContent: `${r.n} 楼` }) : null,
-        ].filter(Boolean)),
+    const back = () => openCompanion({ view: 'journal' });
+    const toCard = (av, t = '去档案 ›') => (charOf(av) ? linkText(t, () => jumpCard(av, back)) : null);
+    // 拍立得：卡的头像，歪一点，顶上贴一截纸胶带
+    const polaroid = (av) => {
+      const c = charOf(av);
+      const pic = el('img', { src: Cards.thumbUrl('avatar', av), alt: '', style: { width: '100%', aspectRatio: '3 / 4', objectFit: 'cover', display: 'block', background: 'rgba(127,127,127,0.15)' } });
+      return el('div', { className: 'xfw-polaroid', style: { position: 'relative', width: '96px', flexShrink: '0', padding: '5px 5px 0', background: '#fffdf8', border: '1px solid rgba(0,0,0,0.08)', boxShadow: '0 2px 6px rgba(0,0,0,0.12)', transform: 'rotate(-3deg)', marginTop: '6px', boxSizing: 'border-box' } }, [
+        el('div', { className: 'xfw-tape', style: { position: 'absolute', top: '-8px', left: '22px', width: '52px', height: '15px', background: 'rgba(244, 192, 209, 0.75)', transform: 'rotate(-6deg)' } }),
+        pic,
+        el('div', { textContent: c?.name || '（卡不在了）', style: { fontSize: '0.72em', color: '#5f5e5a', textAlign: 'center', padding: '4px 2px 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'serif' } }),
       ]);
     };
-    const toCard = (r) => (charOf(r.av) ? linkText('去档案 ›', () => jumpCard(r.av, () => openCompanion({ view: 'journal' }))) : null);
-    const page = (r) => {
-      const fixImg = (n) => { const i = n.querySelector('img'); if (i) Object.assign(i.style, { height: '48px', borderRadius: '6px' }); return n; };
-      return box([
-        fixImg(head(r)),
-        el('div', { className: 'xfw-journalpage', style: { borderTop: `1px dashed ${BD}`, paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px', minHeight: '120px' } },
-          Cards.reviewBody(r).length ? Cards.reviewBody(r) : [el('div', { textContent: '（只打了分，没写字）', style: { opacity: '0.5', fontSize: '0.85em' } })]),
-        el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.75em', opacity: '0.7' } }, [
-          el('span', { textContent: [r.model, r.preset].filter(Boolean).join(' · '), style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
-          toCard(r),
-        ].filter(Boolean)),
-      ], true, { padding: '14px' });
+    const stamp = (t) => el('span', { textContent: fmtDayCn(t), style: { fontSize: '0.72em', opacity: '0.6', whiteSpace: 'nowrap', flexShrink: '0' } });
+    const saveBox = (av, x) => el('div', { className: 'xfw-journalsave', style: { display: 'flex', flexDirection: 'column', gap: '5px', padding: '9px 11px', borderRadius: '10px', border: `1px solid ${BD}` } }, [
+      el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+        el('b', { textContent: x.title, style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.88em' } }),
+        x.stars ? starsEl(x.stars, { size: '0.85em' }) : null,
+        stamp(x.up || x.at),
+      ].filter(Boolean)),
+      ...Cards.reviewBody(x, { clamp: 3 }),
+      !String(x.text || '').trim() && !(x.moods || []).length ? el('div', { textContent: '（只打了分）', style: { fontSize: '0.78em', opacity: '0.5' } }) : null,
+    ].filter(Boolean));
+    const page = (e) => {
+      const cr = e.card;
+      const top = el('div', { style: { display: 'flex', gap: '14px', alignItems: 'flex-start' } }, [
+        polaroid(e.av),
+        el('div', { style: { flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '6px' } }, [
+          el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' } }, [
+            e.score ? starsEl(e.score, { size: '1.25em' }) : el('span', { textContent: '还没打分', style: { fontSize: '0.8em', opacity: '0.5' } }),
+            e.score ? el('span', { textContent: `${Number(e.score).toFixed(e.score % 1 ? 1 : 0)}${e.auto ? ' · 存档平均' : ''}`, style: { fontSize: '0.72em', opacity: '0.6' } }) : null,
+          ].filter(Boolean)),
+          el('div', { className: 'xfw-journalcard', style: { padding: '8px 10px', borderRadius: '8px', border: `1px dashed ${BD}`, minHeight: '84px', boxSizing: 'border-box', fontSize: '0.92em', lineHeight: '1.7', whiteSpace: 'pre-wrap', wordBreak: 'break-word' } },
+            String(cr?.text || '').trim() ? [cr.text] : [el('span', { style: { opacity: '0.55', fontSize: '0.88em' } }, ['还没给这张卡写玩后感 ', toCard(e.av, '写一篇 ›')].filter(Boolean))]),
+        ]),
+      ]);
+      // 虚线 + 卡的心情
+      const line = el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', margin: '2px 0' } }, [
+        el('div', { style: { flex: '1', borderTop: `2px dotted ${BD}` } }),
+        ...(cr?.moods || []).map((k) => moodTag(k, true, null, { fontSize: '0.8em', padding: '1px 6px' })),
+      ]);
+      const kids = [top, line];
+      const latest = e.saves.slice(0, 3);
+      if (latest.length) kids.push(...latest.map((x) => saveBox(e.av, x)));
+      else kids.push(el('div', { textContent: '存档还没有评价', style: { fontSize: '0.8em', opacity: '0.5', padding: '4px 2px' } }));
+      if (e.saves.length > 3) kids.push(el('div', { style: { textAlign: 'right', fontSize: '0.8em' } }, [toCard(e.av, `还有 ${e.saves.length - 3} 篇，去档案看 ›`)].filter(Boolean)));
+      else kids.push(el('div', { style: { textAlign: 'right', fontSize: '0.75em' } }, [toCard(e.av)].filter(Boolean)));
+      return el('div', { className: 'xfw-journalpage xfw-compbox', style: { display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 14px 12px', borderRadius: '14px', border: `1px solid ${BD}`, background: 'var(--xfw-soft, rgba(127,127,127,0.04))' } }, kids);
     };
     const paintList = () => {
       holder.innerHTML = '';
-      if (!list.length && !all.length) return;
-      const shown = list.length ? list : [];
-      if (!shown.length) {
+      if (!list.length) {
         holder.append(bunSay('小兔没找到…换个条件试试？', { opacity: '0.7', padding: '6px 2px' }));
         return;
       }
       if (jr.mode === 'list') {
-        for (const r of shown) {
+        list.forEach((e, idx) => {
+          const c = charOf(e.av);
+          const latest = e.card?.text || e.saves[0]?.text || '';
+          const pic = img(Cards.thumbUrl('avatar', e.av), '36px');
+          Object.assign(pic.style, { height: '48px', borderRadius: '6px' });
           const row = box([
-            (() => { const h = head(r); const i = h.querySelector('img'); if (i) Object.assign(i.style, { height: '40px', width: '30px', borderRadius: '5px' }); return h; })(),
-            ...(Cards.reviewBody(r, { clamp: 2 })),
-          ], true, { cursor: 'pointer', padding: '10px 12px' });
-          row.addEventListener('click', () => { jr.mode = 'page'; jr.i = shown.indexOf(r); paintFilters(); paintList(); });
+            el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center' } }, [
+              pic,
+              el('div', { style: { flex: '1', minWidth: '0' } }, [
+                el('b', { textContent: c?.name || '（卡不在了）', style: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+                el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', fontSize: '0.8em' } }, [
+                  e.score ? starsEl(e.score) : el('span', { textContent: '没打分', style: { opacity: '0.5' } }),
+                  el('span', { textContent: `${(e.card ? 1 : 0) + e.saves.length} 篇`, style: { opacity: '0.6' } }),
+                ]),
+              ]),
+              stamp(e.last),
+            ]),
+            latest ? el('div', { textContent: latest, style: { fontSize: '0.85em', lineHeight: '1.6', opacity: '0.8', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: '2', WebkitBoxOrient: 'vertical' } }) : null,
+          ].filter(Boolean), true, { cursor: 'pointer', padding: '10px 12px' });
+          row.addEventListener('click', () => { jr.mode = 'page'; jr.i = idx; paintFilters(); paintList(); });
           holder.append(row);
-        }
+        });
         return;
       }
-      jr.i = Math.max(0, Math.min(jr.i, shown.length - 1));
-      const r = shown[jr.i];
-      const pg = page(r);
-      // 左右滑翻页
+      jr.i = Math.max(0, Math.min(jr.i, list.length - 1));
+      const pg = page(list[jr.i]);
       let x0 = null;
       pg.addEventListener('touchstart', (ev) => { x0 = ev.touches[0].clientX; }, { passive: true });
       pg.addEventListener('touchend', (ev) => {
@@ -11793,14 +11839,15 @@ const Comp = (() => {
         if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1);
       });
       holder.append(pg);
-      holder.append(el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', fontSize: '0.85em' } }, [
-        chip('‹', false, () => turn(-1), { padding: '3px 14px' }),
-        el('span', { textContent: `${jr.i + 1} / ${shown.length} 篇`, style: { opacity: '0.7' } }),
-        chip('›', false, () => turn(1), { padding: '3px 14px' }),
+      holder.append(el('div', { className: 'xfw-journalnav', style: { display: 'flex', alignItems: 'center', gap: '10px' } }, [
+        btn('‹ 上一张', () => turn(-1), { flex: '1', textAlign: 'center', padding: '7px' }),
+        el('span', { textContent: `${jr.i + 1} / ${list.length}`, style: { opacity: '0.7', fontSize: '0.85em', whiteSpace: 'nowrap' } }),
+        btn('下一张 ›', () => turn(1), { flex: '1', textAlign: 'center', padding: '7px' }),
       ]));
       function turn(d) {
-        jr.i = (jr.i + d + shown.length) % shown.length;
+        jr.i = (jr.i + d + list.length) % list.length;
         paintList();
+        holder.scrollIntoView({ block: 'start', behavior: 'smooth' });
       }
     };
     paintFilters();
