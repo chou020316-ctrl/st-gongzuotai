@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.6.3': '世界书页不会每次打开酒馆都把几百张卡读一遍了：读过的卡小兔会记住，下次只读新卡和改过的卡～',
   '2.6.2': '小兔搬进了整个工作台：各页的提示都换成小兔说的，长说明也剪短了；外观里多了三套香菜大王做的简约皮肤：黑樱桃、松间雾、雾蓝～',
   '2.6.1': '「小兔理解成」改成了「小兔猜你」；「当前」页的提示也换成小兔说的了～',
   '2.6.0': '工作台住进了一只小兔！抽卡页先换上了小兔的口吻：「问小兔」帮你挑卡，话也变短了；简约的几套外观用手绘线条小兔，樱桃兔皮肤用自己的小兔图～',
@@ -889,14 +890,50 @@ async function allBookNames() {
   const wi = await stModule('scripts/world-info.js').catch(() => null);
   return [...(Array.isArray(wi?.world_names) ? wi.world_names : []), ...loreMade];
 }
-const loreName = (c) => String(c?.data?.character_book?.name || '').trim() || `${c?.name || ''}'s Lorebook`;
-const hasLore = (c) => Array.isArray(c?.data?.character_book?.entries) && c.data.character_book.entries.length > 0;
+// 卡的世界书信息记在本地：酒馆开了懒加载时，列表里的卡只有简要信息，不知道卡里带没带世界书、绑的是哪本；
+// 读过一次全卡就记下来（按卡的内容大小认），下次打开酒馆就不用再把几百张卡读一遍，只读新卡和改过的卡
+// 记法：{ 头像: [内容大小, 绑的世界书, 卡里自带世界书的名字, 自带世界书的条目数] }
+const CM_KEY = 'xf_card_meta';
+let cmTimer = null;
+function cmStore() {
+  const es = ctx().extensionSettings;
+  if (!es[CM_KEY] || typeof es[CM_KEY] !== 'object' || Array.isArray(es[CM_KEY])) es[CM_KEY] = {};
+  return es[CM_KEY];
+}
+function cmSave() {
+  clearTimeout(cmTimer);
+  cmTimer = setTimeout(() => ctx().saveSettingsDebounced?.(), 1500);
+}
+const cmSize = (c) => Number(c?.data_size) || 0;
+function cardMeta(c) {
+  if (!c?.avatar) return null;
+  const S = cmStore();
+  if (!c.shallow) {
+    const book = c.data?.character_book;
+    const n = Array.isArray(book?.entries) ? book.entries.length : 0;
+    const rec = [cmSize(c), String(c.data?.extensions?.world || ''), n ? String(book.name || '').trim() || `${c.name || ''}'s Lorebook` : '', n];
+    const old = S[c.avatar];
+    if (!Array.isArray(old) || old.join('\u0001') !== rec.join('\u0001')) {
+      S[c.avatar] = rec;
+      cmSave();
+    }
+    return { world: rec[1], lore: rec[2], loreN: n };
+  }
+  const r = S[c.avatar];
+  if (!Array.isArray(r) || r[0] !== cmSize(c)) return null; // 没读过，或者卡改过了
+  const ext = c.data?.extensions;
+  return { world: ext && 'world' in ext ? String(ext.world || '') : r[1], lore: r[2], loreN: r[3] };
+}
+// 卡上绑的主世界书（卡没读全时用记下来的）
+const cardWorld = (c) => c?.data?.extensions?.world || (c?.shallow ? cardMeta(c)?.world : '') || '';
+const loreName = (c) => (c?.shallow ? cardMeta(c)?.lore : '') || String(c?.data?.character_book?.name || '').trim() || `${c?.name || ''}'s Lorebook`;
+const hasLore = (c) => (c?.shallow ? !!cardMeta(c)?.loreN : Array.isArray(c?.data?.character_book?.entries) && c.data.character_book.entries.length > 0);
 // 这张卡的世界书是不是还没弄好：卡里带着世界书，可是卡上没绑着一本存在的世界书
 // （同名的世界书已经有了也算没弄好：导入时会看是不是同一本，是就绑上，不是就另起名字）
 const emptyBooks = new Set(); // 查过、确实一条条目都没有的世界书
 function loreMissing(c, names) {
   if (!hasLore(c)) return false;
-  const bound = c.data?.extensions?.world;
+  const bound = cardWorld(c);
   return !(bound && names.includes(bound) && !emptyBooks.has(bound));
 }
 // 和酒馆的 convertCharacterBook 一样（读不到酒馆模块时用）
@@ -3618,7 +3655,7 @@ const Cards = safeModule('角色卡', () => {
   // 一本世界书还有谁在用（删卡时决定要不要连世界书一起删）
   function bookUsers(name, exceptAvatar, wi, globals = []) {
     const out = [];
-    const others = chars().filter((x) => x && x.avatar !== exceptAvatar && x.data?.extensions?.world === name);
+    const others = chars().filter((x) => x && x.avatar !== exceptAvatar && cardWorld(x) === name);
     if (others.length) out.push(others.length > 2 ? `「${others[0].name}」等 ${others.length} 张卡` : others.map((x) => `「${x.name}」`).join('、'));
     const lore = (wi?.world_info?.charLore || []).filter((e) => e.name !== charaFile(exceptAvatar) && (e.extraBooks || []).includes(name));
     if (lore.length) out.push(`${lore.length} 张卡的附加世界书`);
@@ -6416,7 +6453,7 @@ const Books = safeModule('世界书', () => {
   async function usersOfBook(api, name) {
     const out = [];
     const list = ctx().characters || [];
-    const cards = list.filter((c) => c?.data?.extensions?.world === name).map((c) => c.name);
+    const cards = list.filter((c) => cardWorld(c) === name).map((c) => c.name);
     try {
       const wi = await stModule('scripts/world-info.js');
       const byFile = new Map(list.filter((c) => c && c.avatar).map((c) => [String(c.avatar).replace(/\.[^/.]+$/, ''), c]));
@@ -6479,9 +6516,10 @@ const Books = safeModule('世界书', () => {
       const byFile = new Map(list.filter((c) => c && c.avatar).map((c) => [String(c.avatar).replace(/\.[^/.]+$/, ''), c]));
       for (const c of list) {
         if (!c || !c.avatar) continue;
-        const w = c.data?.extensions?.world;
+        const known = cardMeta(c); // 顺便把读全的卡记下来
+        const w = c.data?.extensions?.world || known?.world;
         if (w) add(owners, w, c.name);
-        else if (c.shallow && names.includes(c.name)) add(owners, c.name, c.name); // 卡还没读全：同名的世界书多半是它自带的
+        else if (c.shallow && !known && names.includes(c.name)) add(owners, c.name, c.name); // 卡还没读过：同名的世界书多半是它自带的
       }
       try {
         const wi = await stModule('scripts/world-info.js');
@@ -6500,7 +6538,8 @@ const Books = safeModule('世界书', () => {
     let filling = null;
     async function fillShallow() {
       if (shallowFilled || typeof ctx().unshallowCharacter !== 'function') return;
-      const todo = (ctx().characters || []).filter((c) => c && c.shallow);
+      // 只读还没记下来的卡（第一次会多一些，以后只有新卡和改过的卡）
+      const todo = (ctx().characters || []).filter((c) => c && c.shallow && !cardMeta(c));
       shallowFilled = true;
       if (!todo.length) return;
       filling = { done: 0, total: todo.length };
@@ -6508,7 +6547,9 @@ const Books = safeModule('世界书', () => {
       for (const c of todo) {
         if (!card.isConnected) break;
         try {
-          await ctx().unshallowCharacter((ctx().characters || []).indexOf(c));
+          const i = (ctx().characters || []).indexOf(c);
+          await ctx().unshallowCharacter(i);
+          cardMeta((ctx().characters || [])[i]);
         } catch (e) { /* 这张读不到就算了 */ }
         filling.done++;
         if (filling.done % 15 === 0 && card.isConnected) {
@@ -6740,7 +6781,7 @@ const Books = safeModule('世界书', () => {
       info.textContent =
         `共 ${names.length} 本世界书 · ` +
         (charWb ? `当前角色：${charName || '（未命名）'}` : '当前没有打开角色卡，只能设置全局') +
-        (filling ? ` · 小兔在读角色卡 ${filling.done}/${filling.total}` : '');
+        (filling ? ` · 小兔在读新卡 ${filling.done}/${filling.total}${filling.total > 30 ? '（读过的会记住，下次不用再读）' : ''}` : '');
 
       const scroll = list.scrollTop;
       list.innerHTML = '';
