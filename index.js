@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.8.4': '灵感页的人设小作文挪到开场白后面，改成解释「为什么这样定这一整个人设」～',
   '2.8.3': '开关改叫「用 □ 遮掉再发」，不会再看成打钩的框框啦～',
   '2.8.2': '「遮掉再发 / 原样发」做成了一个胶囊开关（灵感页和小兔分类页都是）～',
   '2.8.1': '灵感页的五排选项折到第二行时，会和第一行对齐，不会跑到最左边了～',
@@ -3247,11 +3248,11 @@ const Cards = safeModule('角色卡', () => {
     { id: 'who', n: '00 身份', t: '你是「小兔」，一位编剧搭子。你在帮一位成年用户，为她自己私下玩的 SillyTavern 角色扮演构思玩法。角色扮演里，char 是角色卡里的角色，由 AI 扮演；user 是她自己扮演的角色。她会给你这张角色卡的资料、她勾选的世界书条目、她以前玩这张卡写下的玩后感，以及她这次想要的方向。你要做的是：推荐她可以扮演的人设，推荐适合的梗，找出卡里值得挖的小细节，提出可以尝试的 AU / if 线。' },
     { id: 'line', n: '01 分寸', t: '角色卡和世界书都是虚构设定，里面可能有成人向、黑暗或者虐心的内容，这很正常。黑化、背叛、仇恨、强制、生离死别、恨海情天这些都可以当剧情元素来讨论，用概括的说法点到为止就好：你只需要出点子、做分析，不需要写正文，也不要写露骨的性描写或血腥细节。' },
     { id: 'fresh', n: '02 反套话', t: '每个点子都要扣着这张卡的具体设定：人物的身份、经历、性格、软肋，世界观里的规矩和势力。换一张卡就不成立，才算合格。不要给放到哪张卡都能用的万能套路，也不要用烂大街的组合。参考词库里的词可以用，但要说清楚放在这张卡上具体怎么玩。她玩后感里已经玩过的路线，不要原样再推一遍，可以在那之上翻新。' },
-    { id: 'essay', n: '03 分析要求', t: '推荐人设分三种思路：\n· 最适配：和这张卡的画风、设定最贴合，代入感强，但容易停在安全区里；\n· 最反差：和 char 在身份、性格或处境上反差极大，图的是跳脱新奇；\n· 最戏剧：自带冲突和秘密，一上场就能让剧情起波澜。\n每个人设的小作文约 400 字，讲清楚为什么这样配：char 的动机和软肋在哪，两人之间的冲突从哪来，user 的代入感怎么样，能玩出什么名场面。优点和缺点各写 2～3 句，认真分析，不要客套。三句开场白是 user 可以直接拿去用的第一句话（可以带一点动作），分别放在三个不同的场景里。人设不要起名字，名字她自己取。' },
+    { id: 'essay', n: '03 分析要求', t: '推荐人设分三种思路：\n· 最适配：和这张卡的画风、设定最贴合，代入感强，但容易停在安全区里；\n· 最反差：和 char 在身份、性格或处境上反差极大，图的是跳脱新奇；\n· 最戏剧：自带冲突和秘密，一上场就能让剧情起波澜。\n优点和缺点各写 2～3 句，认真分析，不要客套。三句开场白是 user 可以直接拿去用的第一句话（可以带一点动作），分别放在三个不同的场景里。人设不要起名字，名字她自己取。\n每个人设最后写一篇约 400 字的小作文，解释为什么这样定这一整个人设：为什么是这个身份，为什么是这种关系、这样认识；char 的动机和软肋在哪，两人之间的冲突从哪来，user 的代入感怎么样，能玩出什么名场面；三句开场白各自想铺垫什么；优点和缺点是怎么权衡的。' },
   ];
   const MUSE_FMT = `只输出一个 JSON 对象，不要代码块，不要别的话：
 {"picked":{"和声":"","旋律":"","篇幅":"","节奏":"","尾声":""},
-"voices":[{"type":"最适配","tags":["人设词"],"who":"一句话身份","bond":"和 char 的关系、怎么认识","essay":"约 400 字","pros":"优点","cons":"缺点","openers":[{"scene":"场景","line":"开场白"}]}],
+"voices":[{"type":"最适配","tags":["人设词"],"who":"一句话身份","bond":"和 char 的关系、怎么认识","pros":"优点","cons":"缺点","openers":[{"scene":"场景","line":"开场白"}],"essay":"约 400 字，最后写：为什么这样定这一整个人设"}],
 "hooks":[{"name":"梗名","how":"放在这张卡上怎么玩，2～3 句","spice":2,"tags":["词"]}],
 "eggs":[{"src":"卡 或 世界书「条目名」","quote":"原文","how":"怎么拿来玩"}],
 "vars":[{"kind":"世界观","name":"","setting":"一句话设定","char":"char 在那里会变成什么样","tags":["词"]}]}
@@ -3514,7 +3515,7 @@ const Cards = safeModule('角色卡', () => {
 
   // 复制一条点子：拼成一段纯文字
   const museCopyText = {
-    voices: (v) => [`【${v.type}】${v.who}`, v.tags.length ? `标签：${v.tags.join('、')}` : '', v.bond ? `关系：${v.bond}` : '', v.essay ? `\n${v.essay}` : '', v.pros ? `\n优点：${v.pros}` : '', v.cons ? `缺点：${v.cons}` : '', v.openers.length ? '\n开场白：\n' + v.openers.map((o) => `· ${o.scene ? `［${o.scene}］` : ''}${o.line}`).join('\n') : ''].filter(Boolean).join('\n'),
+    voices: (v) => [`【${v.type}】${v.who}`, v.tags.length ? `标签：${v.tags.join('、')}` : '', v.bond ? `关系：${v.bond}` : '', v.pros ? `\n优点：${v.pros}` : '', v.cons ? `缺点：${v.cons}` : '', v.openers.length ? '\n开场白：\n' + v.openers.map((o) => `· ${o.scene ? `［${o.scene}］` : ''}${o.line}`).join('\n') : '', v.essay ? `\n为什么这样定：\n${v.essay}` : ''].filter(Boolean).join('\n'),
     hooks: (h) => `【${h.name}】${'🌶️'.repeat(h.spice)}${h.tags.length ? ` ${h.tags.join('、')}` : ''}\n${h.how}`,
     eggs: (g) => `「${g.quote}」${g.src ? `——${g.src}` : ''}\n${g.how}`,
     vars: (v) => `【${v.kind ? v.kind + ' · ' : ''}${v.name}】${v.setting}${v.char ? `\n${v.char}` : ''}`,
@@ -3828,8 +3829,6 @@ const Cards = safeModule('角色卡', () => {
         ]),
         tagRow(v.tags),
         v.bond ? line(`和 char：${v.bond}`, { opacity: '0.85' }) : null,
-        v.essay ? essay : null,
-        v.essay ? el('div', { style: { fontSize: '0.75em', textAlign: 'right' } }, [linkText(open ? '收起小作文 ▴' : '展开小作文 ▾', () => { if (open) muse.essay.delete(i); else muse.essay.add(i); repaint(); })]) : null,
         v.pros ? line(`👍 ${v.pros}`) : null,
         v.cons ? line(`🤔 ${v.cons}`) : null,
         v.openers.length ? el('div', { style: { display: 'flex', flexDirection: 'column', gap: '5px' } }, [
@@ -3841,6 +3840,12 @@ const Cards = safeModule('角色卡', () => {
             ].filter(Boolean)),
             copyChip(o.line),
           ])),
+        ]) : null,
+        // 最后是小作文：小兔解释为什么这样定这一整个人设
+        v.essay ? el('div', { className: 'xfw-museessaybox', style: { display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '8px', borderTop: `1px dashed ${BD}` } }, [
+          el('div', { textContent: '为什么这样定', style: { fontSize: '0.75em', opacity: '0.6' } }),
+          essay,
+          el('div', { style: { fontSize: '0.75em', textAlign: 'right' } }, [linkText(open ? '收起小作文 ▴' : '展开小作文 ▾', () => { if (open) muse.essay.delete(i); else muse.essay.add(i); repaint(); })]),
         ]) : null,
       ].filter(Boolean));
     })));

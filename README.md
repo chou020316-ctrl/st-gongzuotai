@@ -72,7 +72,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 | `.xfw-capsule` / `.xfw-musetame` | 胶囊开关（通用）/ 灵感页的遮掉再发开关 |
 | `.xfw-gsub` / `.xfw-gmuse` | 问小兔下面那排「小兔挑张卡 / 小兔给灵感」/ 抽卡页最下面那行小字 |
 | `.xfw-muse` / `.xfw-musecard` / `.xfw-musehooks` / `.xfw-muserows` / `.xfw-muserow` / `.xfw-musewb` / `.xfw-musewbpanel` / `.xfw-musewbrow` | 灵感页：整页 / 选的卡 / 指定一个梗 / 五排选项 / 一排 / 世界书那行 / 条目面板 / 一条 |
-| `.xfw-museres` / `.xfw-musenote` / `.xfw-musesec` / `.xfw-muse-voices` 等 / `.xfw-museitem` / `.xfw-museessay` / `.xfw-museopener` / `.xfw-musequote` / `.xfw-musearr` / `.xfw-musebeat` / `.xfw-musecopy` / `.xfw-museerr` | 灵感结果：整块 / 顶上那行 / 每一块（声部、副歌、装饰音、变奏各有自己的类）/ 一条 / 小作文 / 开场白 / 原文引用 / 编曲 / 大纲一段 / 复制 / 出错提示 |
+| `.xfw-museres` / `.xfw-musenote` / `.xfw-musesec` / `.xfw-muse-voices` 等 / `.xfw-museitem` / `.xfw-museessaybox` / `.xfw-museessay` / `.xfw-museopener` / `.xfw-musequote` / `.xfw-musearr` / `.xfw-musebeat` / `.xfw-musecopy` / `.xfw-museerr` | 灵感结果：整块 / 顶上那行 / 每一块（声部、副歌、装饰音、变奏各有自己的类）/ 一条 / 小作文 / 开场白 / 原文引用 / 编曲 / 大纲一段 / 复制 / 出错提示 |
 | `.xfw-musemod` | 小兔的设定里的一条 |
 | `.xfw-moon` | 抽卡的小月亮（默认是跟着字色的线条图，皮肤可以自己换 background） |
 | `.xfw-moodpick` / `.xfw-moodpanel` / `.xfw-journalsort` / `.xfw-sortdir` / `.xfw-journalrow` | 手账的心情按钮 / 展开的小兔 / 排序 / 正序倒序 / 列表一行 |
@@ -100,6 +100,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **2.8.4**：人设的小作文挪到开场白后面，标题「为什么这样定」；提示词里让小兔最后再写它，解释这一整个人设（身份、关系、三句开场白各铺垫什么、优缺点怎么权衡）。
 - **2.8.3**：开关文字改成「用 □ 遮掉再发」（灵感页、小兔分类页）。
 - **2.8.2**：「遮掉再发 / 原样发」改成胶囊开关（灵感页、小兔分类页）；问小兔下面那排也用同一个胶囊样式。
 - **2.8.1**：灵感页五排选项改成「标题一列、选项一列」，折到第二行的选项和第一行对齐。
