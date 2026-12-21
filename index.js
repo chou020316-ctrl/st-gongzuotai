@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.14.3': '未完的故事一张卡只放一条（贴了「进行中」的优先，其次最近的），不会三条都是同一张卡了；分支、存档点的名字带上编号，不再三条都叫「…· 未命名」；同一张卡 30 天内只来一封信～',
   '2.14.2': '信箱只放最新的三封，右上角「历史来信」里是全部（最多留 40 封）；每封信最下面写着它来自哪张卡的哪个存档～',
   '2.14.1': '实在写不了的卡不会一直浪费额度了：同一张试了两次都没写成，就放进「写不了的」，不再算在「没有简介 / 没有悬念」里；没写成的那块也能「这几张先跳过」。想再试就点「写不了的」单独开始，写成了自动放回去～',
   '2.14.0': '旧日来信开张啦：很久没回去的故事里，那个人会给你写信（满 20 楼、两周没碰的存档，贴了「完结」的不算）。信里只写这条存档真发生过的事，读的是最后 40 楼、剧情进度、你当时的人设和玩后感。默认 3 天来一封，来信时小兔会举着信封；信箱里能「去见他」回到那条存档，也能挡掉不想再收信的线。写信默认用小兔的副 API，「写信的设定」每条能关能改～',
@@ -6689,7 +6690,9 @@ const Cards = safeModule('角色卡', () => {
     const m = metaOf(store, s.av, s.id);
     if (m.n) return m.n;
     const d = s.id.match(/(\d{4})-(\d{1,2})-(\d{1,2})\s*@\s*(\d{1,2})h\s*(\d{1,2})m/);
-    if (d) return `${d[1]}-${d[2].padStart(2, '0')}-${d[3].padStart(2, '0')} ${d[4].padStart(2, '0')}:${d[5].padStart(2, '0')} · 未命名`;
+    const br = s.id.match(/(branch|checkpoint)\s*#\s*(\d+)/i);
+    const brText = br ? ` · ${/^b/i.test(br[1]) ? '分支' : '存档点'} #${br[2]}` : '';
+    if (d) return `${d[1]}-${d[2].padStart(2, '0')}-${d[3].padStart(2, '0')} ${d[4].padStart(2, '0')}:${d[5].padStart(2, '0')}${brText} · 未命名`;
     const nm = chars()[charIndex(s.av)]?.name || '';
     return nm && s.id.startsWith(nm + ' - ') ? s.id.slice(nm.length + 3) : s.id;
   }
@@ -6813,7 +6816,9 @@ const Cards = safeModule('角色卡', () => {
     const going = list.filter((s) => tagsOf(s).includes('进行中'));
     const rest = list.filter((s) => !tagsOf(s).includes('进行中') && s.n >= 30 && s.last && now - s.last > 7 * 864e5);
     const newest = (a, b) => b.last - a.last;
-    return [...going.sort(newest), ...rest.sort(newest)].slice(0, max).map((s) => ({
+    const seenCard = new Set();
+    const one = [...going.sort(newest), ...rest.sort(newest)].filter((s) => !seenCard.has(s.av) && seenCard.add(s.av));
+    return one.slice(0, max).map((s) => ({
       ...s, name: chars()[charIndex(s.av)]?.name || '', title: saveTitle(store, s), note: String(metaOf(store, s.av, s.id).note || '').trim(),
       snip: snipOf(s.mes), going: tagsOf(s).includes('进行中'),
     }));
@@ -6974,11 +6979,14 @@ const Cards = safeModule('角色卡', () => {
     const L = lettersOf(store);
     const now = Date.now();
     const wrote = new Map(L.list.map((x) => [x.av + '\n' + x.chat, x.at]));
+    const cardAt = new Map();
+    for (const x of L.list) cardAt.set(x.av, Math.max(cardAt.get(x.av) || 0, x.at));
     const R = rvOf(store);
     const cand = (await recentSaves(300, 60)).filter((s) => {
       const k = s.av + '\n' + s.id;
       if (L.off[k] || (metaOf(store, s.av, s.id).tags || []).includes('完结') || isCurSave(s)) return false;
       if (s.n < 20 || !s.last || now - s.last < 14 * DAY) return false;
+      if (now - (cardAt.get(s.av) || 0) < 30 * DAY) return false;
       const was = wrote.get(k);
       return !was || now - was > 60 * DAY;
     });
@@ -11177,7 +11185,13 @@ const BunnyNook = (() => {
     };
     const already = (s) => { const t = away(s); return /天|月|年/.test(t) && !/^今天|^昨天/.test(t) ? '已经' + (/^\d/.test(t) ? ' ' : '') + t : t; };
     // 从后往前截一段；截掉了开头的「就补回来，原文自带引号的就不再套一层
-    const balance = (x) => ((x.match(/」/g) || []).length > (x.match(/「/g) || []).length ? '「' + x : x);
+    // 截短后括号配对：对白引号缺了开头就补上；方括号、圆括号缺了开头，就把多出来的那个收尾去掉
+    const balance = (x) => {
+      let v = x;
+      for (const [a, b] of [['「', '」'], ['『', '』'], ['“', '”']]) if (v.split(b).length > v.split(a).length) v = a + v;
+      for (const [a, b] of [['[', ']'], ['【', '】'], ['（', '）'], ['(', ')']]) if (v.split(b).length > v.split(a).length) v = v.replace(b, '');
+      return v;
+    };
     const cut = (t, n) => balance(t.length > n ? '…' + t.slice(-n) : t);
     const quote = (t) => (/[「」]/.test(t) ? t : '「' + t + '」');
     const stopAt = (s, n) => {
