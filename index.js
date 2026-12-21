@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.7.0': '可以写玩后感啦：档案里的存档点开有「📝 玩后感」，角色卡也能写一篇；打星可以不打，心情小标签能多选也能自己加；卡的分可以自己打，也可以按存档平均（会有半颗星）。写过的都收进 陪伴 → 手账，一页一篇左右翻～',
   '2.6.7': '档案里的「小兔看看」改名「小兔来分类」，一看就知道是干嘛的～',
   '2.6.6': '存档的翻页键挪到最右边，和开场白的翻页键对齐了～',
   '2.6.5': '档案里的存档一页 3 条，像开场白一样左右翻；「小兔看看」点了只是带你去小兔分类、选好这张卡，要你点开始才会发请求；选中的那张分完（应用或跳过）就会自己消失，也可以点 × 拿掉～',
@@ -1137,6 +1138,90 @@ function bunSay(text, style = {}) {
   Object.assign(d.style, { fontSize: '0.85em', ...style });
   d.append(bunIcon(), doc.createTextNode(text));
   return d;
+}
+// ==========================================================
+//  玩后感用的小零件（角色卡页和陪伴页的手账都用）
+// ==========================================================
+// 心情：先用 emoji 占位，等兔头小表情画好放进 assets/moods/<id>.png 再把 img 打开
+const MOODS = [
+  { id: 'hooked', n: '上头', e: '😍' },
+  { id: 'flutter', n: '心动', e: '🥰' },
+  { id: 'ship', n: '磕到了', e: '🙏' },
+  { id: 'stab', n: '被刀了', e: '😭' },
+  { id: 'pity', n: '意难平', e: '🥺' },
+  { id: 'lol', n: '笑死', e: '🤣' },
+  { id: 'cool', n: '爽到了', e: '😎' },
+  { id: 'shock', n: '惊呆', e: '😲' },
+  { id: 'meh', n: '雷到了', e: '😑' },
+];
+const MOOD_IMG = new Set(); // 有图的心情 id
+const moodById = (id) => MOODS.find((m) => m.id === id) || null;
+function moodIcon(id) {
+  const m = moodById(id);
+  if (m && MOOD_IMG.has(id)) {
+    const i = doc.createElement('img');
+    i.src = new URL(`assets/moods/${id}.png`, EXT_URL).href;
+    i.alt = '';
+    Object.assign(i.style, { width: '1.35em', height: '1.35em', verticalAlign: '-0.32em', marginRight: '0.2em', objectFit: 'contain' });
+    return i;
+  }
+  const s = doc.createElement('span');
+  s.textContent = m ? m.e : '';
+  s.style.marginRight = m ? '0.2em' : '0';
+  return s;
+}
+// 心情小标签（自己加的心情是文字，没有表情）
+function moodTag(id, on, onClick, extra = {}) {
+  const m = moodById(id);
+  const s = doc.createElement('span');
+  s.className = 'xfw-mood' + (on ? ' on' : '');
+  Object.assign(s.style, {
+    display: 'inline-flex', alignItems: 'center', fontSize: '0.8em', padding: '2px 9px', borderRadius: '999px', whiteSpace: 'nowrap', flexShrink: '0',
+    border: `1px ${on ? 'solid' : 'dashed'} var(--SmartThemeBorderColor, #666)`, cursor: onClick ? 'pointer' : 'default', userSelect: 'none',
+    background: on && onClick ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'transparent', color: on && onClick ? 'var(--wbm-on-accent, #fff)' : 'inherit', ...extra,
+  });
+  s.append(moodIcon(id), doc.createTextNode(m ? m.n : String(id).replace(/^my:/, '')));
+  if (onClick) s.addEventListener('click', (ev) => { ev.stopPropagation(); onClick(); });
+  return s;
+}
+// 星星：可以是 3.5 这样的半颗；给了 pick 就能点（点同一颗 = 不打分）
+const STAR_ON = '#d9a21b';
+function starsEl(v, { size = '1em', pick = null, gap = '1px' } = {}) {
+  const w = doc.createElement('span');
+  w.className = 'xfw-stars';
+  Object.assign(w.style, { display: 'inline-flex', gap, fontSize: size, lineHeight: '1', whiteSpace: 'nowrap', flexShrink: '0', verticalAlign: 'middle' });
+  const val = Math.max(0, Math.min(5, Number(v) || 0));
+  for (let i = 1; i <= 5; i++) {
+    const s = doc.createElement('span');
+    s.textContent = '★';
+    if (val >= i) s.style.color = STAR_ON;
+    else if (val >= i - 0.5) Object.assign(s.style, { background: `linear-gradient(90deg, ${STAR_ON} 50%, rgba(127,127,127,0.32) 50%)`, webkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' });
+    else s.style.color = 'rgba(127,127,127,0.32)';
+    if (pick) {
+      s.style.cursor = 'pointer';
+      s.style.padding = '0 2px';
+      s.addEventListener('click', (ev) => { ev.stopPropagation(); pick(val === i ? 0 : i); });
+    }
+    w.append(s);
+  }
+  return w;
+}
+const starNum = (v) => (Number(v) || 0).toFixed(Number(v) % 1 ? 1 : 0);
+// 写的时候正在用的模型和预设（记在玩后感里，以后翻回来知道那次是怎么玩的）
+function nowModelPreset() {
+  const c = ctx();
+  let model = '';
+  let preset = '';
+  try {
+    if (!c.mainApi || c.mainApi === 'openai') {
+      model = String(c.getChatCompletionModel?.() || '');
+      preset = String(c.getPresetManager?.('openai')?.getSelectedPresetName?.() || c.chatCompletionSettings?.preset_settings_openai || '');
+    } else {
+      model = String(c.onlineStatus && c.onlineStatus !== 'no_connection' ? c.onlineStatus : '');
+      preset = String(c.getPresetManager?.()?.getSelectedPresetName?.() || '');
+    }
+  } catch (e) { /* 读不到就不记 */ }
+  return { model: model.slice(0, 60), preset: preset.slice(0, 60) };
 }
 function asEmpty(node) {
   node.classList.add('xfw-empty');
@@ -3532,6 +3617,7 @@ const Cards = safeModule('角色卡', () => {
     );
     box.append(muted('重命名、更新替换会先打开这张卡，再弹出酒馆自己的窗口。', { marginTop: '-6px' }));
     box.append(savesSection(card, avatar));
+    box.append(reviewSection(card, avatar));
 
     // 开场白：主开场白 + 所有备用开场白，左右翻
     const greets = [c.first_mes || c.data?.first_mes, ...(c.data?.alternate_greetings || c.alternate_greetings || [])].filter((s) => s && String(s).trim());
@@ -4781,6 +4867,229 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
   }
 
   // ==========================================================
+  //  玩后感：角色卡、每条存档各写一篇；星星可以不打，心情可以多选
+  //  store.rv = { c: { 头像: { stars, auto, text, moods, at, up } }, s: { 头像: { 存档名: { stars, text, moods, at, up, n, t, model, preset } } }, my: [自己加的心情] }
+  //  卡的分：自己打的（auto 关着时），或者按存档的平均分（可以有半颗星）
+  // ==========================================================
+  const rvOf = (store) => {
+    const r = store.rv && typeof store.rv === 'object' ? store.rv : (store.rv = {});
+    if (!r.c || typeof r.c !== 'object') r.c = {};
+    if (!r.s || typeof r.s !== 'object') r.s = {};
+    if (!Array.isArray(r.my)) r.my = [];
+    return r;
+  };
+  const cardRv = (store, av) => rvOf(store).c[av] || null;
+  const saveRv = (store, av, id) => rvOf(store).s[av]?.[id] || null;
+  const rvBus = new Set(); // 玩后感改了，档案里几块一起刷新
+  const rvChanged = () => { for (const f of [...rvBus]) if (f() === false) rvBus.delete(f); };
+  function saveAvg(store, av) {
+    const xs = Object.values(rvOf(store).s[av] || {}).map((r) => Number(r.stars) || 0).filter((x) => x > 0);
+    if (!xs.length) return { v: 0, n: 0 };
+    return { v: Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 2) / 2, n: xs.length };
+  }
+  // 卡现在显示的分
+  function cardScore(store, av) {
+    const r = cardRv(store, av);
+    const avg = saveAvg(store, av);
+    if (r && !r.auto && r.stars) return { v: r.stars, auto: false, avg };
+    return { v: avg.v, auto: true, avg };
+  }
+  const isEmptyRv = (r) => !r || (!r.stars && !String(r.text || '').trim() && !(r.moods || []).length && !r.auto);
+  function putRv(store, kind, av, id, data) {
+    const R = rvOf(store);
+    if (kind === 'card') {
+      if (isEmptyRv(data)) delete R.c[av];
+      else R.c[av] = data;
+    } else {
+      R.s[av] = R.s[av] || {};
+      if (isEmptyRv(data)) delete R.s[av][id];
+      else R.s[av][id] = data;
+      if (!Object.keys(R.s[av]).length) delete R.s[av];
+    }
+    saveStore(store);
+    rvChanged();
+  }
+
+  // 写玩后感：星星（再点一次 = 不打分）、心情、正文；卡还可以选「按存档平均」
+  function reviewEditor(store, { kind, av, id, title, s, done }) {
+    const old = kind === 'card' ? cardRv(store, av) : saveRv(store, av, id);
+    const d = { stars: 0, text: '', moods: [], ...(old || {}) };
+    d.moods = [...(d.moods || [])];
+    if (kind === 'card') d.auto = old ? !!old.auto : saveAvg(store, av).n > 0; // 新写的卡：存档打过分就默认按平均
+    const wrap = el('div', { className: 'xfw-rvedit', onclick: (ev) => ev.stopPropagation(), style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)', marginTop: '4px' } });
+    const paintAll = () => {
+      wrap.innerHTML = '';
+      wrap.append(el('div', { textContent: `写玩后感 · ${title}`, style: { fontSize: '0.8em', opacity: '0.7' } }));
+      // 星星
+      const avg = kind === 'card' ? saveAvg(store, av) : null;
+      const useAvg = kind === 'card' && !!d.auto;
+      if (kind === 'card') {
+        wrap.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+          chip('自己打分', !useAvg, () => { d.auto = false; paintAll(); }, { fontSize: '0.8em' }),
+          chip(avg.n ? `按存档平均 ${starNum(avg.v)}★（${avg.n} 条）` : '按存档平均（还没有）', useAvg, () => { d.auto = true; paintAll(); }, { fontSize: '0.8em' }),
+        ]));
+      }
+      if (useAvg) {
+        wrap.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [starsEl(avg.v, { size: '1.5em' }), muted(avg.n ? `${starNum(avg.v)} 星，跟着存档的分变` : '存档还没打分，先空着', { fontSize: '0.78em' })]));
+      } else {
+        wrap.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+          starsEl(d.stars, { size: '1.6em', pick: (v) => { d.stars = v; paintAll(); } }),
+          muted(d.stars ? `${d.stars} 星` : '不打分也能存', { fontSize: '0.78em' }),
+        ]));
+      }
+      // 心情
+      const R = rvOf(store);
+      const moodRow = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } });
+      const toggle = (k) => {
+        const i = d.moods.indexOf(k);
+        if (i >= 0) d.moods.splice(i, 1);
+        else d.moods.push(k);
+        paintAll();
+      };
+      for (const m of MOODS) moodRow.append(moodTag(m.id, d.moods.includes(m.id), () => toggle(m.id)));
+      for (const w of [...new Set([...R.my, ...d.moods.filter((k) => k.startsWith('my:')).map((k) => k.slice(3))])]) moodRow.append(moodTag('my:' + w, d.moods.includes('my:' + w), () => toggle('my:' + w)));
+      const addIn = el('input', { className: 'text_pole', placeholder: '+ 自己加', style: { width: '84px', margin: '0', padding: '2px 8px', fontSize: '0.8em', boxSizing: 'border-box' } });
+      const add = () => {
+        const w = addIn.value.trim().slice(0, 6);
+        addIn.value = '';
+        if (!w) return;
+        if (!R.my.includes(w)) R.my.push(w);
+        if (!d.moods.includes('my:' + w)) d.moods.push('my:' + w);
+        paintAll();
+      };
+      addIn.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); add(); } });
+      addIn.addEventListener('change', add);
+      moodRow.append(addIn);
+      wrap.append(el('div', { textContent: '心情', style: { fontSize: '0.78em', opacity: '0.65' } }), moodRow);
+      // 正文
+      const ta = el('textarea', { className: 'text_pole', rows: 4, value: d.text || '', placeholder: '想说什么都可以写，空着也能存…', style: { width: '100%', margin: '0', boxSizing: 'border-box', resize: 'vertical', lineHeight: '1.6' } });
+      ta.addEventListener('input', () => { d.text = ta.value; });
+      wrap.append(ta);
+      if (kind === 'save') {
+        const info = old ? [fmtDay(old.at), old.n ? `${old.n} 楼` : '', old.model, old.preset] : ['今天', s?.n ? `${s.n} 楼` : '', nowModelPreset().model, nowModelPreset().preset];
+        wrap.append(muted('小兔记下：' + info.filter(Boolean).join(' · '), { fontSize: '0.75em' }));
+      }
+      wrap.append(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, [
+        smallBtn('保存', () => {
+          if (addIn.value.trim()) add();
+          const now = Date.now();
+          const data = { stars: useAvg ? 0 : d.stars || 0, text: String(ta.value || '').trim().slice(0, 4000), moods: d.moods, at: old?.at || now, up: now };
+          if (kind === 'card') data.auto = !!useAvg;
+          else Object.assign(data, { t: title, n: old?.n || s?.n || 0, model: old ? old.model || '' : nowModelPreset().model, preset: old ? old.preset || '' : nowModelPreset().preset });
+          putRv(store, kind, av, id, data);
+          toast('success', '小兔帮你收进手账啦');
+          done();
+        }, { fontWeight: 'bold' }),
+        smallBtn('取消', () => done()),
+        old ? el('span', { style: { flex: '1' } }) : null,
+        old ? smallBtn('删掉这篇', async () => {
+          if (!(await askConfirm('删掉这篇玩后感？', ['星星、心情和写的字会一起删掉。', '<b>删了就找不回来了。</b>']))) return;
+          putRv(store, kind, av, id, null);
+          toast('success', '删掉了');
+          done();
+        }, { opacity: '0.7' }) : null,
+      ].filter(Boolean)));
+    };
+    paintAll();
+    return wrap;
+  }
+  const fmtDay = (t) => {
+    if (!t) return '';
+    const d = new Date(t);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  // 一篇玩后感的样子（档案里、手账里都用）
+  function reviewBody(r, { clamp = 0, moodsOn = true } = {}) {
+    const kids = [];
+    if (moodsOn && (r.moods || []).length) kids.push(el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap' } }, r.moods.map((k) => moodTag(k, true, null, { fontSize: '0.75em', padding: '1px 8px' }))));
+    if (String(r.text || '').trim()) {
+      kids.push(el('div', {
+        className: 'xfw-rvtext', textContent: r.text,
+        style: { whiteSpace: 'pre-wrap', lineHeight: '1.7', fontSize: '0.92em', wordBreak: 'break-word',
+          ...(clamp ? { overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: String(clamp), WebkitBoxOrient: 'vertical' } : {}) },
+      }));
+    }
+    return kids;
+  }
+
+  // 档案里的「玩后感」：上面是卡的分和玩后感，下面是每条存档的
+  function reviewSection(card, avatar) {
+    const wrap = el('div', { className: 'xfw-reviews', style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+    const c = chars()[charIndex(avatar)];
+    let editing = null; // 'card' 或存档名
+    let openId = null;
+    const paint = () => {
+      if (!wrap.isConnected && wrap.childNodes.length) return false;
+      const store = loadStore();
+      const sc = cardScore(store, avatar);
+      const cr = cardRv(store, avatar);
+      wrap.innerHTML = '';
+      wrap.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [
+        el('span', { textContent: '玩后感', style: { opacity: '0.75' } }),
+        sc.v ? starsEl(sc.v, { size: '1.05em' }) : null,
+        sc.v ? el('span', { textContent: `${starNum(sc.v)}${sc.auto ? ` · 存档平均` : ''}`, style: { opacity: '0.6', fontSize: '0.9em' } }) : null,
+        el('span', { style: { flex: '1' } }),
+        editing === 'card' ? null : chip(cr ? '✏️ 改' : '📝 给卡写一篇', false, () => { editing = 'card'; paint(); }),
+      ].filter(Boolean)));
+      if (editing === 'card') {
+        wrap.append(reviewEditor(store, { kind: 'card', av: avatar, title: c?.name || '这张卡', done: () => { editing = null; paint(); } }));
+      } else if (cr && (String(cr.text || '').trim() || (cr.moods || []).length)) {
+        wrap.append(el('div', { className: 'xfw-rvcard', style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px 12px', borderRadius: '10px', background: 'var(--xfw-soft, rgba(127,127,127,0.06))', border: '1px solid var(--SmartThemeBorderColor, #555)' } }, [
+          ...reviewBody(cr),
+          muted(`写于 ${fmtDay(cr.at)}${cr.up && fmtDay(cr.up) !== fmtDay(cr.at) ? ` · 改于 ${fmtDay(cr.up)}` : ''}`, { fontSize: '0.72em' }),
+        ]));
+      }
+      // 存档的评价
+      const list = Object.entries(rvOf(store).s[avatar] || {}).map(([id, r]) => ({ id, r })).sort((a, b) => (b.r.up || b.r.at || 0) - (a.r.up || a.r.at || 0));
+      if (list.length) {
+        wrap.append(el('div', { textContent: `存档的评价 · ${list.length}`, style: { fontSize: '0.78em', opacity: '0.6', marginTop: '2px' } }));
+        for (const { id, r } of list) {
+          const title = metaOf(store, avatar, id).n || r.t || id;
+          const isOpen = openId === id;
+          const row = el('div', {
+            className: 'xfw-rvsave',
+            onclick: () => { openId = isOpen ? null : id; editing = null; paint(); },
+            style: { display: 'flex', flexDirection: 'column', gap: '5px', padding: '8px 10px', borderRadius: '10px', cursor: 'pointer', border: '1px solid var(--SmartThemeBorderColor, #555)' },
+          }, [
+            el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+              el('b', { textContent: title, style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.9em' } }),
+              r.stars ? starsEl(r.stars, { size: '0.85em' }) : muted('没打分', { fontSize: '0.72em' }),
+            ]),
+            ...reviewBody(r, { clamp: isOpen ? 0 : 2 }),
+            isOpen ? muted([fmtDay(r.at), r.n ? `${r.n} 楼` : '', r.model, r.preset].filter(Boolean).join(' · '), { fontSize: '0.72em' }) : null,
+          ].filter(Boolean));
+          if (isOpen) {
+            if (editing === id) row.append(reviewEditor(store, { kind: 'save', av: avatar, id, title, done: () => { editing = null; paint(); } }));
+            else row.append(el('div', { style: { display: 'flex', gap: '6px' } }, [smallBtn('✏️ 改', () => { editing = id; paint(); })]));
+          }
+          wrap.append(row);
+        }
+      } else if (!cr) {
+        wrap.append(bunSay('还没写过玩后感。点开上面的存档，或者给整张卡写一篇吧～', { opacity: '0.7', fontSize: '0.8em' }));
+      }
+      return true;
+    };
+    rvBus.add(paint);
+    paint();
+    return wrap;
+  }
+  // 手账用：所有玩后感排成一列
+  function journal() {
+    const store = loadStore();
+    const R = rvOf(store);
+    const out = [];
+    for (const [av, r] of Object.entries(R.c)) {
+      if (!String(r.text || '').trim() && !(r.moods || []).length && !r.stars) continue;
+      const sc = cardScore(store, av);
+      out.push({ kind: 'card', av, id: '', title: '整张卡', stars: sc.v, auto: sc.auto, ...r, stars2: r.stars });
+    }
+    for (const [av, m] of Object.entries(R.s)) {
+      for (const [id, r] of Object.entries(m)) out.push({ kind: 'save', av, id, ...r, title: metaOf(store, av, id).n || r.t || id });
+    }
+    return out.sort((a, b) => (b.at || 0) - (a.at || 0)).map((x) => ({ ...x, stars: x.kind === 'card' ? cardScore(store, x.av).v : x.stars }));
+  }
+
+  // ==========================================================
   //  存档：每张卡在酒馆里的聊天文件。备注名、小标签、进度、置顶都存在扩展设置里，文件本身不改名
   //  store.saves = { 头像: { 存档名(不带 .jsonl): { n 备注名, tags, note 进度, pin 钉住的时间 } } }
   // ==========================================================
@@ -4951,6 +5260,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
   const keyOf = (s) => s.av + '\n' + s.id;
   function saveItem(store, s, { showCard = false, repaint }) {
     const m = metaOf(store, s.av, s.id);
+    const rv = saveRv(store, s.av, s.id);
     const cur = isCurSave(s);
     const open = saveOpen.key === keyOf(s);
     const c = chars()[charIndex(s.av)];
@@ -4973,7 +5283,10 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
           el('span', { textContent: (showCard && c ? c.name + ' · ' : '') + saveTitle(store, s), style: { fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: m.n ? '1' : '0.75' } }),
           cur ? badge('正在聊') : null,
         ]),
-        el('div', { textContent: sub, style: { fontSize: '0.78em', opacity: '0.65', marginTop: '1px' } }),
+        el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', fontSize: '0.78em', marginTop: '1px', minWidth: '0' } }, [
+          rv?.stars ? starsEl(rv.stars, { size: '0.95em' }) : null,
+          el('span', { textContent: sub, style: { opacity: '0.65', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+        ].filter(Boolean)),
       ]),
       pinChip,
     ];
@@ -4981,9 +5294,14 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     const headImg = head.querySelector('img');
     if (headImg) Object.assign(headImg.style, { height: '40px', borderRadius: '6px' });
     item.append(head);
-    const line = m.note ? `进度：${m.note}` : snip && !s.empty ? `停在：${quoteSnip(snip)}` : '';
+    const rvLine = String(rv?.text || '').trim().replace(/\s+/g, ' ');
+    const line = m.note ? `进度：${m.note}` : rvLine ? `“${rvLine.length > 46 ? rvLine.slice(0, 46) + '…' : rvLine}”` : snip && !s.empty ? `停在：${quoteSnip(snip)}` : '';
     if (line) item.append(el('div', { textContent: line, style: { fontSize: '0.8em', opacity: '0.72', lineHeight: '1.5', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: open ? '6' : '2', WebkitBoxOrient: 'vertical' } }));
     if (!open) return item;
+    if (saveOpen.edit === 'review') {
+      item.append(reviewEditor(store, { kind: 'save', av: s.av, id: s.id, title: saveTitle(store, s), s, done: () => { saveOpen.edit = false; repaint(); } }));
+      return item;
+    }
     if (!saveOpen.edit) {
       const act = (t, fn, ex) => smallBtn(t, async () => {
         try {
@@ -4995,6 +5313,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       item.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' } }, [
         act(cur ? '💬 回到聊天' : '💬 切进去', () => enterSave(s), { fontWeight: 'bold' }),
         act('✏️ 备注', () => { saveOpen.edit = true; repaint(); }),
+        act(rv ? '📝 改玩后感' : '📝 玩后感', () => { saveOpen.edit = 'review'; repaint(); }),
         act('⤓ 导出', () => exportSave(s)),
         cur ? null : act('🗑 删除', async () => {
           if (await deleteSave(store, s)) {
@@ -5084,6 +5403,11 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     };
     wrap.append(bunSay('小兔在翻存档…', { opacity: '0.6' }));
     paint();
+    rvBus.add(() => {
+      if (!wrap.isConnected) return false;
+      if (list) paint();
+      return true;
+    });
     return wrap;
   }
 
@@ -5151,7 +5475,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     paintList();
   }
 
-  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), recentSaves, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
+  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, reviewBody: (r, o) => reviewBody(r, o), recentSaves, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
 });
 
 // ==========================================================
@@ -11364,6 +11688,119 @@ const Comp = (() => {
     scroll.append(block(`一起点亮的成就 · ${mine.length}`, [box(mine.length ? [wall] : [note('还没有和他一起点亮的成就，多聊聊吧～', { padding: '10px 0' })])]));
   }
 
+  // ---------- 手账：所有玩后感，一页一篇左右翻，也能列表看 ----------
+  const jr = { i: 0, mode: 'page', mood: '', five: false, q: '' };
+  function viewJournal(body, rerender) {
+    const all = Cards.journal ? Cards.journal() : [];
+    const charOf = (av) => (ctx().characters || []).find((x) => x && x.avatar === av);
+    const usedMoods = [...new Set(all.flatMap((r) => r.moods || []))];
+    const q = jr.q.trim().toLowerCase();
+    const list = all.filter((r) => (!jr.five || r.stars >= 5) && (!jr.mood || (r.moods || []).includes(jr.mood))
+      && (!q || [charOf(r.av)?.name || '', r.title || '', r.text || ''].join('\n').toLowerCase().includes(q)));
+    if (!all.length) {
+      body.append(box([bunSay('手账还是空的。去角色卡档案里，给卡或者存档写一篇玩后感吧～', { padding: '10px 2px', opacity: '0.75' })]));
+      return;
+    }
+    // 筛选
+    const sm = { fontSize: '0.78em', padding: '2px 10px' };
+    const pill = (t, on, fn) => chip(t, on, fn, sm);
+    const search = el('input', { className: 'text_pole', type: 'search', placeholder: '搜卡名、存档名、写的字…', value: jr.q, style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
+    search.addEventListener('input', () => { jr.q = search.value; jr.i = 0; paintList(); });
+    const filters = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } });
+    const holder = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } });
+    body.append(el('div', { className: 'xfw-journaltop', style: { display: 'flex', flexDirection: 'column', gap: '8px' } }, [search, filters]), holder);
+    const paintFilters = () => {
+      filters.innerHTML = '';
+      filters.append(
+        pill('翻页', jr.mode === 'page', () => { jr.mode = 'page'; paintFilters(); paintList(); }),
+        pill('列表', jr.mode === 'list', () => { jr.mode = 'list'; paintFilters(); paintList(); }),
+        el('span', { textContent: '·', style: { opacity: '0.3' } }),
+        pill('全部', !jr.five && !jr.mood, () => { jr.five = false; jr.mood = ''; jr.i = 0; paintFilters(); paintList(); }),
+        pill('★ 五星', jr.five, () => { jr.five = !jr.five; jr.i = 0; paintFilters(); paintList(); }),
+        ...usedMoods.map((k) => moodTag(k, jr.mood === k, () => { jr.mood = jr.mood === k ? '' : k; jr.i = 0; paintFilters(); paintList(); }, { fontSize: '0.78em' })),
+      );
+    };
+    const head = (r) => {
+      const c = charOf(r.av);
+      return el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center' } }, [
+        c ? img(Cards.thumbUrl('avatar', r.av), '36px') : el('div', { style: { width: '36px', height: '48px', borderRadius: '6px', background: 'rgba(127,127,127,0.15)' } }),
+        el('div', { style: { flex: '1', minWidth: '0' } }, [
+          el('b', { textContent: `${c?.name || '（卡不在了）'} · ${r.title}`, style: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+          el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', fontSize: '0.8em' } }, [
+            r.stars ? starsEl(r.stars) : el('span', { textContent: '没打分', style: { opacity: '0.5' } }),
+            r.stars && r.kind === 'card' && r.auto ? el('span', { textContent: '存档平均', style: { opacity: '0.5', fontSize: '0.9em' } }) : null,
+          ].filter(Boolean)),
+        ]),
+        el('div', { style: { fontSize: '0.72em', opacity: '0.6', textAlign: 'right', lineHeight: '1.5', flexShrink: '0' } }, [
+          el('div', { textContent: fmtDayCn(r.at) }),
+          r.n ? el('div', { textContent: `${r.n} 楼` }) : null,
+        ].filter(Boolean)),
+      ]);
+    };
+    const toCard = (r) => (charOf(r.av) ? linkText('去档案 ›', () => jumpCard(r.av, () => openCompanion({ view: 'journal' }))) : null);
+    const page = (r) => {
+      const fixImg = (n) => { const i = n.querySelector('img'); if (i) Object.assign(i.style, { height: '48px', borderRadius: '6px' }); return n; };
+      return box([
+        fixImg(head(r)),
+        el('div', { className: 'xfw-journalpage', style: { borderTop: `1px dashed ${BD}`, paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px', minHeight: '120px' } },
+          Cards.reviewBody(r).length ? Cards.reviewBody(r) : [el('div', { textContent: '（只打了分，没写字）', style: { opacity: '0.5', fontSize: '0.85em' } })]),
+        el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.75em', opacity: '0.7' } }, [
+          el('span', { textContent: [r.model, r.preset].filter(Boolean).join(' · '), style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+          toCard(r),
+        ].filter(Boolean)),
+      ], true, { padding: '14px' });
+    };
+    const paintList = () => {
+      holder.innerHTML = '';
+      if (!list.length && !all.length) return;
+      const shown = list.length ? list : [];
+      if (!shown.length) {
+        holder.append(bunSay('小兔没找到…换个条件试试？', { opacity: '0.7', padding: '6px 2px' }));
+        return;
+      }
+      if (jr.mode === 'list') {
+        for (const r of shown) {
+          const row = box([
+            (() => { const h = head(r); const i = h.querySelector('img'); if (i) Object.assign(i.style, { height: '40px', width: '30px', borderRadius: '5px' }); return h; })(),
+            ...(Cards.reviewBody(r, { clamp: 2 })),
+          ], true, { cursor: 'pointer', padding: '10px 12px' });
+          row.addEventListener('click', () => { jr.mode = 'page'; jr.i = shown.indexOf(r); paintFilters(); paintList(); });
+          holder.append(row);
+        }
+        return;
+      }
+      jr.i = Math.max(0, Math.min(jr.i, shown.length - 1));
+      const r = shown[jr.i];
+      const pg = page(r);
+      // 左右滑翻页
+      let x0 = null;
+      pg.addEventListener('touchstart', (ev) => { x0 = ev.touches[0].clientX; }, { passive: true });
+      pg.addEventListener('touchend', (ev) => {
+        if (x0 == null) return;
+        const dx = ev.changedTouches[0].clientX - x0;
+        x0 = null;
+        if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1);
+      });
+      holder.append(pg);
+      holder.append(el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', fontSize: '0.85em' } }, [
+        chip('‹', false, () => turn(-1), { padding: '3px 14px' }),
+        el('span', { textContent: `${jr.i + 1} / ${shown.length} 篇`, style: { opacity: '0.7' } }),
+        chip('›', false, () => turn(1), { padding: '3px 14px' }),
+      ]));
+      function turn(d) {
+        jr.i = (jr.i + d + shown.length) % shown.length;
+        paintList();
+      }
+    };
+    paintFilters();
+    paintList();
+  }
+  const fmtDayCn = (t) => {
+    if (!t) return '';
+    const d = new Date(t);
+    return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+  };
+
   // ---------- 副 API 设置页 ----------
   const apiPageStyle = { display: 'flex', flexDirection: 'column', gap: '8px', flex: '1', minHeight: '0' };
   // 从成就页进：盖在成就页上面，返回时露出原来的成就页
@@ -11574,11 +12011,12 @@ const Comp = (() => {
       if (!page.isConnected) return;
       const y = body.scrollTop;
       top.innerHTML = '';
-      top.append(segCtl([['report', '报告'], ['roles', '角色'], ['ach', '成就']], ui.view, (k) => { ui.view = k; rerender(); }), bar);
+      top.append(segCtl([['report', '报告'], ['roles', '角色'], ['ach', '成就'], ['journal', '手账']], ui.view, (k) => { ui.view = k; rerender(); }), bar);
       paintBar();
       body.innerHTML = '';
       const A = Stats.get();
-      if (!A) body.append(box([note('读取中…', { padding: '10px 0' })]));
+      if (ui.view === 'journal') viewJournal(body, rerender);
+      else if (!A) body.append(box([note('读取中…', { padding: '10px 0' })]));
       else if (ui.view === 'roles') viewRoles(body, A, rerender);
       else if (ui.view === 'ach') viewAch(body, A, rerender);
       else viewReport(body, A, rerender);
