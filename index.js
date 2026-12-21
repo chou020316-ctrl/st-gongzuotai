@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.13.1': '简介能存更长了（最多 300 字，悬念 200 字），在小兔的设定里把字数改长也不会被截断；简介的默认字数也改成了 70～120 字～',
   '2.13.0': '私人书房开张啦：小兔念一句悬念，你点「看看是哪张卡」才翻开封面；四个书架——小兔猜你喜欢、书架最外围、落灰的书架、书架大扫除，换掉的书最近 20 回不再出现。点「去见他」挑走一本，下次进门它会飘在小兔两边，问你玩得怎么样～ 小兔的房间也会自己量高度，一屏装得下，不用再滑了。',
   '2.12.4': '「读什么」只分两种：只读人设（角色设定 + 第一条消息）/ 整张卡（再加全部开场白和世界书）。开场白、设定里整段的 HTML（播放器、小剧场）只发看得见的字，代码不发了；读出来「内容太少」的不当成简介存，算没写成，可以一键换整张卡再试～',
   '2.12.3': '简介悬念页的「读什么」和「世界书」合成一行：整张卡 + 世界书（默认）/ 只读卡 / 只看简介～',
@@ -5137,7 +5138,7 @@ const Cards = safeModule('角色卡', () => {
   const ORG_MODS = [
     { id: 'who', n: '00 身份', t: '你是「小兔」，在帮一位成年用户整理她自己收藏的 SillyTavern 角色卡（虚构的角色扮演设定）：贴分类标签、写一句话简介、写一句话悬念，方便她以后挑卡。角色扮演里，char 是卡里的角色，由 AI 扮演；user 是她自己扮演的角色。' },
     { id: 'line', n: '01 分寸', t: '角色卡是虚构设定，里面可能有成人向、黑暗或者虐心的内容，这很正常，都是她自己的收藏。你做的是归档和概括：不需要复述、续写或评价卡的内容，也不写露骨的性描写和血腥细节；碰到这类设定，用概括的说法带过就好，比如「关系逐渐失控」「有一段不堪的过去」。照常把每张卡整理完，不用另外加提醒或说明。' },
-    { id: 'sum', n: '02 简介的写法', t: '简介的写法：每张 40～70 字，主要角色是谁（身份、和 user 的关系）、在什么背景下、故事的看点或核心矛盾是什么。多人卡、大世界卡就说清楚是什么样的群像或世界。用平实的说法概括，不照抄原文。实在读不出内容的卡，简介写「内容太少，看不出来」。' },
+    { id: 'sum', n: '02 简介的写法', t: '简介的写法：每张 70～120 字，主要角色是谁（身份、和 user 的关系）、在什么背景下、故事的看点或核心矛盾是什么。多人卡、大世界卡就说清楚是什么样的群像或世界。用平实的说法概括，不照抄原文。实在读不出内容的卡，简介写「内容太少，看不出来」。' },
     { id: 'tease', n: '03 悬念的写法', t: '悬念的写法：悬念是她走进「私人书房」时，小兔讲给她听的第一句话，像说书人开场。一句话，20～45 字，只讲这张卡最勾人的那个钩子（身份、处境、核心矛盾），可以用「听说」「从前」「有人说」这类口吻开头。不出现任何人名、卡名、门派名、地名，不透露结局和反转，用「……」收尾留个口子。不要写成简介，不要写「这是一个……的故事」。例：听说有个男人，为了飞升，亲手杀了自己的妻子……' },
   ];
   const orgPre = (store) => {
@@ -5158,7 +5159,7 @@ const Cards = safeModule('角色卡', () => {
       if ((m.id === 'sum' && !need.sum) || (m.id === 'tease' && !need.tease)) continue;
       const x = modIn(pre, m);
       if (x.on && x.text.trim()) parts.push(x.text.trim());
-      else if (m.id === 'sum') parts.push('简介的写法：40～70 字，概括这张卡在讲什么。');
+      else if (m.id === 'sum') parts.push('简介的写法：70～120 字，概括这张卡在讲什么。');
       else if (m.id === 'tease') parts.push('悬念的写法：一句 20～45 字的说书开场，不出现名字，不剧透。');
     }
     const add = pre.add.trim();
@@ -5173,6 +5174,9 @@ const Cards = safeModule('角色卡', () => {
   const teases = (store) => (store.tease && typeof store.tease === 'object' && !Array.isArray(store.tease) ? store.tease : (store.tease = {}));
   // 字段里写的是道歉、拒绝，不算写成
   const THIN_RE = /内容太少|看不出来/;
+  // 存的时候最多留多少字：设定里的字数可以自己改（她把简介改成了 70～120 字），这里留足余量，免得被截断
+  const SUM_MAX = 300;
+  const TEASE_MAX = 200;
   const REFUSE_RE = /抱歉|无法(?:协助|提供|完成|生成|满足)|不能(?:协助|提供|生成)|I can(?:'|no)t|I'm sorry|as an AI/i;
   const maskNote = () => (cutOn ? '资料里露骨的句子已经去掉了，个别字词用 □ 代替，按上下文理解就好。' : tameOn ? '资料里部分露骨的字词已经用 □ 代替，按上下文理解就好。' : '');
   // 系统提示：按标签表的分组顺序一组一组判断（默认 性向 → 规模 → 题材 → 元素），拿不准的那组空着、写一句原因
@@ -5336,7 +5340,7 @@ const Cards = safeModule('角色卡', () => {
       const g = x && typeof x === 'object' ? sc.groups.find((gg) => sameName(gg.name, x.g || x.group || '')) : null;
       if (n) take(n, g);
     }
-    return { t: Date.now(), tags, neu: neu.slice(0, 3), unsure, why: String(r.why || '').slice(0, 100), off: [] };
+    return { t: Date.now(), tags, neu: neu.slice(0, 3), unsure, why: String(r.why || '').slice(0, SUM_MAX), off: [] };
   }
   // AI 写的一句话简介：{ 头像文件名: 简介 }，分类时顺手写，也可以在抽卡页、整理页单独补
   const sums = (store) => (store.sum && typeof store.sum === 'object' && !Array.isArray(store.sum) ? store.sum : (store.sum = {}));
@@ -5389,12 +5393,12 @@ const Cards = safeModule('角色卡', () => {
         let ok = true;
         if (need.sum) {
           const t = String(r.sum || r.why || '').trim();
-          if (t && !REFUSE_RE.test(t) && !THIN_RE.test(t)) sums(store)[av] = t.slice(0, 100);
+          if (t && !REFUSE_RE.test(t) && !THIN_RE.test(t)) sums(store)[av] = t.slice(0, SUM_MAX);
           else ok = false;
         }
         if (need.tease) {
           const t = String(r.tease || '').trim();
-          if (t && !REFUSE_RE.test(t)) teases(store)[av] = { t: t.slice(0, 90), by: src, at: Date.now() };
+          if (t && !REFUSE_RE.test(t)) teases(store)[av] = { t: t.slice(0, TEASE_MAX), by: src, at: Date.now() };
           else ok = false;
         }
         if (ok) got.add(av);
@@ -5450,8 +5454,8 @@ const Cards = safeModule('角色卡', () => {
       let got = 0;
       for (const r of cards || []) {
         const av = part[(Number(r.i) || 0) - 1];
-        if (av && need.sum && String(r.why || '').trim() && !REFUSE_RE.test(r.why)) sums(store)[av] = String(r.why).trim().slice(0, 100); // 简介留着给「问问 AI」用
-        if (av && need.tease && String(r.tease || '').trim() && !REFUSE_RE.test(r.tease)) teases(store)[av] = { t: String(r.tease).trim().slice(0, 90), by: 'card', at: Date.now() };
+        if (av && need.sum && String(r.why || '').trim() && !REFUSE_RE.test(r.why)) sums(store)[av] = String(r.why).trim().slice(0, SUM_MAX); // 简介留着给「问问 AI」用
+        if (av && need.tease && String(r.tease || '').trim() && !REFUSE_RE.test(r.tease)) teases(store)[av] = { t: String(r.tease).trim().slice(0, TEASE_MAX), by: 'card', at: Date.now() };
         if (av && !store.ai.sug[av]) {
           store.ai.sug[av] = normSug(store, r);
           got++;
