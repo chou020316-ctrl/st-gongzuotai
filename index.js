@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.13.3': '「停在哪」那一句会跳过预设在结尾加的东西了：<我的续写> 这类续写、分支、选项、小剧场整段去掉，「》故事未定《」这种底部标记也不算～',
   '2.13.2': '书房里小兔念书前会说：「小兔今天整理书架，翻到了些有意思的事……」～',
   '2.13.1': '简介能存更长了（最多 300 字，悬念 200 字），在小兔的设定里把字数改长也不会被截断；简介的默认字数也改成了 70～120 字～',
   '2.13.0': '私人书房开张啦：小兔念一句悬念，你点「看看是哪张卡」才翻开封面；四个书架——小兔猜你喜欢、书架最外围、落灰的书架、书架大扫除，换掉的书最近 20 回不再出现。点「去见他」挑走一本，下次进门它会飘在小兔两边，问你玩得怎么样～ 小兔的房间也会自己量高度，一屏装得下，不用再滑了。',
@@ -6694,14 +6695,17 @@ const Cards = safeModule('角色卡', () => {
   // 「停在」那一句：只取正文（<content> 里的）；状态栏、代码块、折叠块整段去掉，再一行行筛掉像状态栏的
   //（「时间：深夜」这种键值、带 | 的、表情开头的、【标题】、中文太少的），剩下的取最后一截。
   // 酒馆给的预览可能只有结尾一截，筛完什么都不剩就不显示
-  const STATUS_TAG = /<((?:details|style|script|summary|statusblock|status|state|panel|[a-z_-]*(?:status|state|panel|bar|info|board)[a-z_-]*|[^\s>\/]*(?:状态|面板|属性|信息栏)[^\s>\/]*))\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi;
+  // 整段去掉的标签：状态栏、面板，还有预设让 AI 在正文后面追加的「续写 / 分支 / 选项 / 小剧场」
+  const STATUS_TAG = /<((?:details|style|script|summary|statusblock|status|state|panel|branch\w*|options?|choices?|[a-z_-]*(?:status|state|panel|bar|info|board)[a-z_-]*|[^\s>\/]*(?:状态|面板|属性|信息栏|续写|分支|选项|小剧场)[^\s>\/]*))(?=[\s>\/])[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi;
   function statusLine(x) {
     const zh = (x.match(/[\u4e00-\u9fff]/g) || []).length;
-    if (!zh || zh / x.replace(/\s/g, '').length < 0.35) return true;
+    if (!zh || zh / (x.replace(/[\s\p{P}]/gu, '').length || 1) < 0.35) return true;
     if (/^[|｜#>*\-=_~·•]/.test(x) || (x.match(/[|｜]/g) || []).length >= 2) return true;
     if (/^\p{Extended_Pictographic}/u.test(x)) return true;
     if (/^[【\[〔［].{0,14}[】\]〕］]$/.test(x)) return true;
     if (x.length < 24 && /\d/.test(x) && !/[。！？…」”]/.test(x)) return true;
+    // 很短、又没有句末标点的一行：「》故事未定《」这种底部标记、小标题
+    if (x.length <= 12 && !/[。！？…」”』!?～~]/.test(x)) return true;
     if (/^[【\[〔［(（]?[^\s「」“”"『』，。！？]{1,10}[】\]〕］)）]?\s*[：:]/.test(x) && !/[：:]\s*[「“"『]/.test(x)) return true;
     return false;
   }
@@ -6724,7 +6728,7 @@ const Cards = safeModule('角色卡', () => {
     if (i >= 0) t = t.slice(i + 9);
     t = dropStatusEls(t.replace(/```[\s\S]*?(?:```|$)/g, '\n').replace(/<!--[\s\S]*?(?:-->|$)/g, '\n').replace(STATUS_TAG, '\n'));
     // 预览从状态栏中间开始截的：前面没有开头标签，只剩结尾标签
-    t = t.replace(/^[\s\S]*<\/(?:statusblock|status|state|[^\s>]*(?:状态|面板)[^\s>]*)\s*>/i, '\n');
+    t = t.replace(/^[\s\S]*<\/(?:statusblock|status|state|branch\w*|options?|choices?|[^\s>]*(?:状态|面板|续写|分支|选项|小剧场)[^\s>]*)\s*>/i, '\n');
     const lines = t.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '\n').split(/\n+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x && !statusLine(x));
     t = lines.join(' ').replace(/^[….。，,、\s]+/, '');
     if (!/[\u4e00-\u9fff]/.test(t)) return '';
