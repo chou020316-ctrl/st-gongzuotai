@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.6.7': '档案里的「小兔看看」改名「小兔来分类」，一看就知道是干嘛的～',
   '2.6.6': '存档的翻页键挪到最右边，和开场白的翻页键对齐了～',
   '2.6.5': '档案里的存档一页 3 条，像开场白一样左右翻；「小兔看看」点了只是带你去小兔分类、选好这张卡，要你点开始才会发请求；选中的那张分完（应用或跳过）就会自己消失，也可以点 × 拿掉～',
   '2.6.4': '副 API 设置搬到了右上角 ⚙ 设置里（最上面一行就是）；从小兔分类页点「副 API 设置」再返回，会回到小兔分类，不会跑到成就页了～',
@@ -3504,7 +3505,7 @@ const Cards = safeModule('角色卡', () => {
         !on.length && !old.length ? el('span', { textContent: '还没贴标签', style: { fontSize: '0.8em', opacity: '0.6' } }) : null,
         chip(tagOpen ? '收起' : '🏷 贴标签', tagOpen, () => { tagOpen = !tagOpen; paintTags(); }),
         (() => {
-          const t = chip('小兔看看', false, () => {
+          const t = chip('小兔来分类', false, () => {
             aiTarget = [avatar];
             aiRange = 'one';
             showSorter(card, 'ai');
