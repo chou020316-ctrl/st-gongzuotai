@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.9.1': '指定梗可以多选了：点一下选上、再点一下取消，面板不会自己关～',
   '2.9.0': '副 API 设置里多了「小兔的副 API」：可以给问小兔单独设一个更聪明的模型，勾选它用在挑卡、给灵感、分类还是写简介，剧情成就继续用原来那个～',
   '2.8.4': '灵感页的人设小作文挪到开场白后面，改成解释「为什么这样定这一整个人设」～',
   '2.8.3': '开关改叫「用 □ 遮掉再发」，不会再看成打钩的框框啦～',
@@ -3272,6 +3273,9 @@ const Cards = safeModule('角色卡', () => {
   const museSel = (store) => {
     const s = store.museSel && typeof store.museSel === 'object' ? store.museSel : (store.museSel = {});
     for (const k of ['harm', 'harm2', 'mel', 'len', 'pace', 'end', 'hook']) if (typeof s[k] !== 'string') s[k] = '';
+    // 指定的梗可以选好几个（以前只能选一个，记在 hook 里）
+    if (!Array.isArray(s.hooks)) s.hooks = s.hook ? [s.hook] : [];
+    s.hook = '';
     return s;
   };
   const musePre = (store) => {
@@ -3387,7 +3391,8 @@ const Cards = safeModule('角色卡', () => {
     if (!v) return `${r.name}：没选，你来定`;
     const it = r.items.find((x) => x.n === v);
     return `${r.name}：${v}${r.id === 'harm' && sel.harm2 ? `（${sel.harm2}）` : ''}${it?.hint ? `（${it.hint}）` : ''}`;
-  }).join('\n') + `\n指定的梗：${sel.hook || '没指定'}`;
+  }).join('\n') + `\n指定的梗：${hooksOf(sel).join('、') || '没指定'}`;
+  const hooksOf = (sel) => (Array.isArray(sel?.hooks) ? sel.hooks : sel?.hook ? [sel.hook] : []);
   const museLexText = () => Object.entries(MUSE_LEX).map(([k, v]) => `${k}：${v.split(' ').join('、')}`).join('\n');
   function museSys(store, fmt) {
     const mods = MUSE_MODS.map((m) => modOf(store, m)).filter((m) => m.on && m.text.trim()).map((m) => m.text.trim());
@@ -3457,6 +3462,7 @@ const Cards = safeModule('角色卡', () => {
       const lex = `【参考词库】（可以从里面挑，也可以自己想；tags 尽量用这里的词）\n${museLexText()}`;
       if (kind === 'all') {
         const sel = { ...museSel(store) };
+        sel.hooks = [...sel.hooks];
         const j = await museAsk(store, museSys(store, MUSE_FMT), `${ctxText}\n\n【她这次想要的方向】\n${museDirs(sel)}\n\n${lex}`);
         const res = { picked: {} };
         for (const r of MUSE_ROWS) res.picked[r.name] = sStr(j.picked?.[r.name], 30);
@@ -3487,7 +3493,7 @@ const Cards = safeModule('角色卡', () => {
       } else {
         const old = rec.res[kind] || [];
         const prev = kind === 'voices' ? old.map((v) => `${v.type}：${v.who}`) : kind === 'eggs' ? old.map((g) => g.quote) : old.map((x) => x.name);
-        const dirs = MUSE_ROWS.map((r) => `${r.name}：${rec.res.picked[r.name] || '你来定'}`).join('\n') + `\n指定的梗：${rec.sel.hook || '没指定'}`;
+        const dirs = MUSE_ROWS.map((r) => `${r.name}：${rec.res.picked[r.name] || '你来定'}`).join('\n') + `\n指定的梗：${hooksOf(rec.sel).join('、') || '没指定'}`;
         const fmt = MUSE_FMT.replace('只输出一个 JSON 对象', `这次只换「${MUSE_SEC[kind].split(' · ')[1]}」这一块，只输出 {"${kind}":[...]} 这一个字段（字段格式照下面），其他字段不要写。只输出一个 JSON 对象`);
         const j = await museAsk(store, museSys(store, fmt), `${ctxText}\n\n【已经定好的方向】\n${dirs}\n\n${lex}\n\n之前给过这些，这次换一批不一样的：${prev.join('；') || '无'}`);
         const got = MUSE_NORM[kind](j[kind]);
@@ -3582,42 +3588,60 @@ const Cards = safeModule('角色卡', () => {
     }
     if (!c) return;
 
-    // 指定一个梗
-    const hookHead = el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } }, [
-      chip(`指定一个梗 ${muse.hookOpen ? '▴' : '▾'}`, muse.hookOpen, () => { muse.hookOpen = !muse.hookOpen; muse.hookQ = ''; repaint(); }, { ...sm, borderStyle: sel.hook ? 'solid' : 'dashed' }),
-      sel.hook ? chip(`${sel.hook} ×`, true, () => { sel.hook = ''; saveStore(store); repaint(); }, sm) : muted('可以不指定，小兔自己想', { fontSize: '0.75em' }),
-    ]);
+    // 指定一个梗：可以选好几个，点一下选上、再点一下取消；面板不会自己关
+    const hooks = sel.hooks;
+    const hookHead = el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } });
+    let fillHooks = () => {};
+    const paintHookHead = () => {
+      hookHead.innerHTML = '';
+      hookHead.append(
+        chip(`指定梗${hooks.length ? ` · ${hooks.length}` : ''} ${muse.hookOpen ? '▴' : '▾'}`, muse.hookOpen, () => { muse.hookOpen = !muse.hookOpen; muse.hookQ = ''; repaint(); }, { ...sm, borderStyle: hooks.length ? 'solid' : 'dashed' }),
+        ...(hooks.length ? hooks.map((w) => chip(`${w} ×`, true, () => toggleHook(w), sm)) : [muted('可以不指定，小兔自己想', { fontSize: '0.75em' })]),
+      );
+    };
+    const toggleHook = (w) => {
+      const i = hooks.indexOf(w);
+      if (i >= 0) hooks.splice(i, 1);
+      else hooks.push(w);
+      saveStore(store);
+      paintHookHead();
+      fillHooks();
+    };
+    paintHookHead();
     wrap.append(hookHead);
     if (muse.hookOpen) {
       const q = el('input', { className: 'text_pole', type: 'search', placeholder: '搜梗，或者直接写一个…', value: muse.hookQ, style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
       const list = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
-      const take = (w) => { sel.hook = w; muse.hookOpen = false; saveStore(store); repaint(); };
-      const fillHooks = () => {
+      fillHooks = () => {
         list.innerHTML = '';
         const k = muse.hookQ.trim();
         if (k) {
           const hits = Object.values(MUSE_LEX).flatMap((v) => v.split(' ')).filter((w, i, a) => w.includes(k) && a.indexOf(w) === i).slice(0, 40);
+          const mine = k.slice(0, 16);
           list.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
-            ...hits.map((w) => chip(w, sel.hook === w, () => take(w), sm)),
-            hits.includes(k) ? null : chip(`就用「${k.slice(0, 16)}」`, false, () => take(k.slice(0, 16)), { ...sm, borderStyle: 'dashed' }),
+            ...hits.map((w) => chip(w, hooks.includes(w), () => toggleHook(w), sm)),
+            hits.includes(mine) ? null : chip(hooks.includes(mine) ? `「${mine}」✓` : `就用「${mine}」`, hooks.includes(mine), () => toggleHook(mine), { ...sm, borderStyle: 'dashed' }),
           ].filter(Boolean)));
           return;
         }
         for (const g of ['剧情', '金手指', '人设', '背景', '结构']) {
           const open = muse.hookFold.has(g);
+          const n = lexOf(g).filter((w) => hooks.includes(w)).length;
           list.append(el('div', { style: { display: 'flex', flexDirection: 'column', gap: '5px' } }, [
             el('div', {
-              textContent: `${open ? '▾' : '▸'} ${g}`,
+              textContent: `${open ? '▾' : '▸'} ${g}${n ? ` · 选了 ${n}` : ''}`,
               onclick: () => { if (open) muse.hookFold.delete(g); else muse.hookFold.add(g); fillHooks(); },
               style: { fontSize: '0.8em', fontWeight: 'bold', opacity: '0.75', cursor: 'pointer', userSelect: 'none' },
             }),
-            open ? el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', paddingLeft: '12px' } }, lexOf(g).map((w) => chip(w, sel.hook === w, () => take(w), { fontSize: '0.78em', padding: '2px 9px' }))) : null,
+            open ? el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', paddingLeft: '12px' } }, lexOf(g).map((w) => chip(w, hooks.includes(w), () => toggleHook(w), { fontSize: '0.78em', padding: '2px 9px' }))) : null,
           ].filter(Boolean)));
         }
       };
       q.addEventListener('input', () => { muse.hookQ = q.value; fillHooks(); });
       fillHooks();
-      wrap.append(el('div', { className: 'xfw-musehooks', style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', borderRadius: '12px', border: `1px dashed ${BD}` } }, [q, list]));
+      wrap.append(el('div', { className: 'xfw-musehooks', style: { display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', borderRadius: '12px', border: `1px dashed ${BD}` } }, [
+        q, list, muted('可以选好几个，再点一下就取消；选好了点上面的「指定梗 ▴」收起来', { fontSize: '0.72em' }),
+      ]));
     }
 
     // 五排：和声、旋律、篇幅、节奏、尾声（每排单选，不选交给小兔）
@@ -3796,7 +3820,7 @@ const Cards = safeModule('角色卡', () => {
     const mine = MUSE_ROWS.map((r) => rec.sel[r.id] ? `${rec.sel[r.id]}${r.id === 'harm' && rec.sel.harm2 ? `（${rec.sel.harm2}）` : ''}` : '').filter(Boolean);
     const auto = MUSE_ROWS.filter((r) => !rec.sel[r.id] && R.picked[r.name]).map((r) => `${r.name}是${R.picked[r.name]}`);
     out.append(el('div', { className: 'xfw-musenote', style: { fontSize: '0.8em', lineHeight: '1.6', padding: '8px 10px', borderRadius: '10px', background: 'rgba(127,127,127,0.08)' } }, [
-      bunSay(`${fmtDay(rec.at)} 谱的 · ${mine.length ? '照着「' + mine.join(' · ') + '」想的' : '方向全交给小兔'}${rec.sel.hook ? ` · 梗：${rec.sel.hook}` : ''}`, { fontSize: '1em' }),
+      bunSay(`${fmtDay(rec.at)} 谱的 · ${mine.length ? '照着「' + mine.join(' · ') + '」想的' : '方向全交给小兔'}${hooksOf(rec.sel).length ? ` · 梗：${hooksOf(rec.sel).join('、')}` : ''}`, { fontSize: '1em' }),
       auto.length ? el('div', { textContent: `没选的小兔替你定了：${auto.join('、')}`, style: { opacity: '0.75' } }) : null,
     ].filter(Boolean)));
     const tagRow = (tags) => (tags.length ? el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } }, tags.map((t) => colorTag(t, null))) : null);
