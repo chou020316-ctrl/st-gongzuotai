@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.9.5': '导入时比得更细了：设定一样、但世界书 / 备选开场白 / 作者备注 / 正则更新了的，不会再说「一模一样」，会写清楚哪里不同，可以直接更新原来的卡；新世界书可以另存一本、覆盖原来那本，或者不动～',
   '2.9.4': '「当前」页顶上刷新键旁边多了一只小兔头，点进去是小兔的空间（还在装修～）；樱桃兔皮肤的设置图标换成了蝴蝶结～',
   '2.9.3': '右边的滚动条贴到面板最右边了，不会再缩在里面～',
   '2.9.2': '指定梗打开时，五个分类默认都收着，想看哪类点哪类～',
@@ -2724,10 +2725,48 @@ const Cards = safeModule('角色卡', () => {
       if (n.endsWith('.json')) j = JSON.parse(await file.text());
       else if (n.endsWith('.png')) j = pngCardJson(await file.arrayBuffer());
       const d = j?.data && typeof j.data === 'object' ? j.data : j;
-      return d && d.name ? { name: String(d.name), sig: cardSig(d) } : null;
+      if (!d || !d.name) return null;
+      const parts = cardParts(d);
+      return { name: String(d.name), sig: parts.core, parts, full: partsKey(parts) };
     } catch (e) {
       return null;
     }
+  }
+  // 设定一样，不代表整张卡一样：作者更新时常常只改世界书、备选开场白、作者备注或者正则，这些也要分开比
+  const PART_NAMES = { alt: '备选开场白', book: '世界书', notes: '作者备注 / 系统提示', regex: '正则' };
+  const squash = (t) => String(t ?? '').replace(/\s+/g, '');
+  function cardParts(d) {
+    const ext = d?.extensions && typeof d.extensions === 'object' ? d.extensions : {};
+    const book = Array.isArray(d?.character_book?.entries) ? d.character_book.entries : [];
+    const rx = Array.isArray(ext.regex_scripts) ? ext.regex_scripts : [];
+    const alt = Array.isArray(d?.alternate_greetings) ? d.alternate_greetings : [];
+    return {
+      core: cardSig(d),
+      alt: textHash(alt.map(squash).join('|')),
+      altN: alt.length,
+      book: textHash(book.map((e) => [squash(e?.comment ?? e?.name), [].concat(e?.keys || e?.key || []).map(squash).sort().join(','), squash(e?.content)].join('~')).sort().join('|')),
+      bookN: book.length,
+      notes: textHash([d?.creator_notes ?? d?.creatorcomment, d?.system_prompt, d?.post_history_instructions].map(squash).join('|')),
+      regex: textHash(rx.map((x) => [squash(x?.scriptName), squash(x?.findRegex), squash(x?.replaceString)].join('~')).sort().join('|')),
+      rxN: rx.length,
+    };
+  }
+  const partsKey = (p) => [p.core, p.alt, p.book, p.notes, p.regex].join('#');
+  // 文件和酒馆里那张比，哪几块不一样（设定一样的前提下）
+  function partDiff(a, b) {
+    const out = [];
+    if (a.book !== b.book) out.push({ k: 'book', t: a.bookN !== b.bookN ? `世界书（新文件 ${a.bookN} 条 · 原来的卡 ${b.bookN} 条）` : '世界书' });
+    if (a.alt !== b.alt) out.push({ k: 'alt', t: a.altN !== b.altN ? `备选开场白（新文件 ${a.altN} 个 · 原来的卡 ${b.altN} 个）` : '备选开场白' });
+    if (a.notes !== b.notes) out.push({ k: 'notes', t: PART_NAMES.notes });
+    if (a.regex !== b.regex) out.push({ k: 'regex', t: a.rxN !== b.rxN ? `正则（新文件 ${a.rxN} 条 · 原来的卡 ${b.rxN} 条）` : '正则' });
+    return out;
+  }
+  async function fullParts(avatar) {
+    try {
+      await ctx().unshallowCharacter?.(charIndex(avatar));
+    } catch (e) { /* 读不到就用现有的 */ }
+    const c = chars()[charIndex(avatar)];
+    return c ? cardParts(c.data && typeof c.data === 'object' ? { ...c, ...c.data } : c) : null;
   }
   // 酒馆里某张卡的完整内容（列表里只有简要信息，要先读出来）
   async function fullSig(avatar) {
@@ -2742,12 +2781,17 @@ const Cards = safeModule('角色卡', () => {
     for (const f of files) {
       onStep?.();
       const meta = await fileCard(f);
-      const r = { file: f, meta, same: [], similar: [] };
+      const r = { file: f, meta, same: [], newer: [], similar: [] };
       if (meta) {
         for (const c of chars()) {
           if (!c?.avatar || normName(c.name) !== normName(meta.name)) continue;
-          if ((await fullSig(c.avatar)) === meta.sig) r.same.push(c.avatar);
-          else r.similar.push(c.avatar);
+          const p = await fullParts(c.avatar);
+          if (!p || p.core !== meta.sig) r.similar.push(c.avatar);
+          else {
+            const diff = partDiff(meta.parts, p);
+            if (diff.length) r.newer.push({ av: c.avatar, diff, world: cardWorld(chars()[charIndex(c.avatar)]) });
+            else r.same.push(c.avatar);
+          }
         }
       }
       out.push(r);
@@ -2756,7 +2800,7 @@ const Cards = safeModule('角色卡', () => {
     const seen = new Map();
     for (const r of out) {
       if (!r.meta) continue;
-      const k = normName(r.meta.name) + '|' + r.meta.sig;
+      const k = normName(r.meta.name) + '|' + r.meta.full;
       if (seen.has(k)) r.twin = seen.get(k);
       else seen.set(k, r);
     }
@@ -2824,12 +2868,12 @@ const Cards = safeModule('角色卡', () => {
           if (importState.done % 5 === 0 || importState.done === files.length) paintImportBar();
         });
       } catch (e) {
-        checked = files.map((f) => ({ file: f, meta: null, same: [], similar: [] })); // 检查出错就不查了，照常导
+        checked = files.map((f) => ({ file: f, meta: null, same: [], newer: [], similar: [] })); // 检查出错就不查了，照常导
       }
       importState = null;
-      if (checked.some((r) => r.same.length || r.similar.length || r.twin)) {
+      if (checked.some((r) => r.same.length || r.newer?.length || r.similar.length || r.twin)) {
         if (card.isConnected) showImportCheck(card, checked);
-        else runImport(card, checked.filter((r) => !(r.same.length || r.twin)).map((r) => r.file));
+        else runImport(card, checked.filter((r) => !(r.same.length || r.newer?.length || r.twin)).map((r) => r.file)); // 没人拿主意：一样的、更新版都先不动
       } else runImport(card, files);
     }, { once: true });
     doc.body.append(pick);
@@ -2843,9 +2887,13 @@ const Cards = safeModule('角色卡', () => {
     const box = scrollBox();
     box.style.gap = '10px';
     card.append(box);
-    const ask = checked.filter((r) => r.twin || r.same.length || r.similar.length);
+    const ask = checked.filter((r) => r.twin || r.same.length || r.newer?.length || r.similar.length);
     const plain = checked.filter((r) => !ask.includes(r));
-    const choice = new Map(ask.map((r) => [r, r.twin || r.same.length ? { mode: 'skip' } : { mode: 'new' }]));
+    // 默认：一模一样的不导；设定一样、只是世界书这些更新了的，更新原来那张（只有一张的时候）；内容不一样的当新卡
+    const choice = new Map(ask.map((r) => [r, r.twin || r.same.length ? { mode: 'skip' }
+      : r.newer?.length === 1 ? { mode: 'update', target: r.newer[0].av, lore: 'new' }
+        : r.newer?.length ? { mode: 'skip' } : { mode: 'new' }]));
+    const newerOf = (r, av) => (r.newer || []).find((x) => x.av === av);
     const go = el('div');
     const paintGo = () => {
       go.innerHTML = '';
@@ -2856,12 +2904,22 @@ const Cards = safeModule('角色卡', () => {
       go.append(btn(label, async () => {
         const items = [...plain.map((r) => r.file), ...ask.filter((r) => choice.get(r).mode !== 'skip').map((r) => {
           const v = choice.get(r);
-          return v.mode === 'update' ? { file: r.file, update: v.target } : r.file;
+          const nw = v.mode === 'update' ? newerOf(r, v.target) : null;
+        return v.mode === 'update' ? { file: r.file, update: v.target, lore: nw?.diff.some((d) => d.k === 'book') ? v.lore || 'new' : '', world: nw?.world || '' } : r.file;
         })];
         if (!items.length) return showHome(card);
         if (nUp) {
           const names = ask.filter((r) => choice.get(r).mode === 'update').map((r) => `「${escHtml(chars()[charIndex(choice.get(r).target)]?.name || '')}」`).slice(0, 8).join('、');
-          if (!(await askConfirm(`更新 ${nUp} 张卡？`, [`${names}${nUp > 8 ? ` 等 ${nUp} 张` : ''}会换成新文件里的内容（设定、开场白、头像）。`, '聊天记录、标签、在追都会留着。', '<b>旧的卡内容会被覆盖，找不回来。</b>']))) return;
+          const ups = ask.filter((r) => choice.get(r).mode === 'update');
+          const over = ups.filter((r) => choice.get(r).lore === 'over' && newerOf(r, choice.get(r).target)?.diff.some((d) => d.k === 'book')).length;
+          const neu = ups.filter((r) => (choice.get(r).lore || 'new') === 'new' && newerOf(r, choice.get(r).target)?.diff.some((d) => d.k === 'book')).length;
+          if (!(await askConfirm(`更新 ${nUp} 张卡？`, [
+            `${names}${nUp > 8 ? ` 等 ${nUp} 张` : ''}会换成新文件里的内容（设定、开场白、世界书、头像等）。`,
+            '聊天记录、标签、在追都会留着。',
+            neu ? `${neu} 张的新世界书会另存一本、绑上，原来那本留着不动。` : '',
+            over ? `<b>${over} 张会用新世界书覆盖原来那本，你在里面改过的也会被盖掉。</b>` : '',
+            '<b>旧的卡内容会被覆盖，找不回来。</b>',
+          ]))) return;
         }
         runImport(card, items);
       }, { width: '100%', boxSizing: 'border-box', textAlign: 'center' }));
@@ -2879,6 +2937,7 @@ const Cards = safeModule('角色卡', () => {
         let why;
         if (r.twin) why = '和这次选的另一个文件一模一样';
         else if (r.same.length) why = r.same.length > 1 ? `酒馆里已经有 ${r.same.length} 张一模一样的` : '酒馆里已经有一张一模一样的';
+        else if (r.newer?.length) why = `设定一样，但${r.newer[0].diff.map((d) => d.t).join('、')}不一样，可能是作者更新了`;
         else why = `酒馆里有同名的 ${r.similar.length} 张，但内容不一样（可能是新版本）`;
         const set = (next) => {
           choice.set(r, next);
@@ -2888,6 +2947,13 @@ const Cards = safeModule('角色卡', () => {
         const opts = [];
         if (r.twin || r.same.length) {
           opts.push(chip('不导', v.mode === 'skip', () => set({ mode: 'skip' }), sm), chip('仍然导入', v.mode === 'new', () => set({ mode: 'new' }), sm));
+        } else if (r.newer?.length) {
+          for (const nw of r.newer.slice(0, 3)) {
+            const c = chars()[charIndex(nw.av)];
+            const when = [addedAt(c) ? addedText(addedAt(c)) : '', Number(c?.date_last_chat) ? `上次聊天 ${ago(Number(c.date_last_chat))}` : '没聊过'].filter(Boolean).join(' · ');
+            opts.push(chip(r.newer.length > 1 ? `更新这张（${when}）` : '更新原来的卡', v.mode === 'update' && v.target === nw.av, () => set({ mode: 'update', target: nw.av, lore: v.lore || 'new' }), sm));
+          }
+          opts.push(chip('当新卡导入', v.mode === 'new', () => set({ mode: 'new' }), sm), chip('不导', v.mode === 'skip', () => set({ mode: 'skip' }), sm));
         } else {
           opts.push(chip('当新卡导入', v.mode === 'new', () => set({ mode: 'new' }), sm));
           for (const av of r.similar.slice(0, 3)) {
@@ -2900,7 +2966,7 @@ const Cards = safeModule('角色卡', () => {
         }
         row.append(
           el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center' } }, [
-            r.similar.length || r.same.length ? img(thumbUrl('avatar', (v.mode === 'update' && v.target) || r.similar[0] || r.same[0]), '36px') : null,
+            r.similar.length || r.same.length || r.newer?.length ? img(thumbUrl('avatar', (v.mode === 'update' && v.target) || r.newer?.[0]?.av || r.similar[0] || r.same[0]), '36px') : null,
             el('div', { style: { flex: '1', minWidth: '0' } }, [
               el('b', { textContent: r.meta?.name || r.file.name, style: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
               muted(why),
@@ -2910,6 +2976,22 @@ const Cards = safeModule('角色卡', () => {
           el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, opts),
         );
         if (v.mode === 'update') row.append(muted('会用新文件替换这张卡的内容，聊天记录、标签、在追都留着。', { fontSize: '0.75em' }));
+        // 世界书变了：酒馆实际用的是绑着的那本世界书文件，只更新卡不会动它，所以问一句新世界书怎么放
+        const nw = v.mode === 'update' ? newerOf(r, v.target) : null;
+        if (nw?.diff.some((d) => d.k === 'book')) {
+          const lore = v.lore || 'new';
+          row.append(el('div', { className: 'xfw-implore', style: { display: 'flex', flexDirection: 'column', gap: '5px', padding: '8px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)' } }, [
+            el('div', { textContent: `新世界书怎么放？${nw.world ? `（现在绑的是「${nw.world}」）` : ''}`, style: { fontSize: '0.8em', opacity: '0.8' } }),
+            el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
+              chip('另存一本新的', lore === 'new', () => set({ ...v, lore: 'new' }), { fontSize: '0.8em', padding: '3px 10px' }),
+              chip('覆盖原来那本', lore === 'over', () => set({ ...v, lore: 'over' }), { fontSize: '0.8em', padding: '3px 10px' }),
+              chip('世界书不动', lore === 'keep', () => set({ ...v, lore: 'keep' }), { fontSize: '0.8em', padding: '3px 10px' }),
+            ]),
+            muted(lore === 'new' ? '新世界书存成一本新的、绑到这张卡上，原来那本留着，你在里面改过的也都在。'
+              : lore === 'over' ? '用新世界书把原来那本整本换掉，你在里面改过、开关过的条目都会被盖掉。'
+                : '卡更新了，但继续用原来那本世界书，新世界书只存在卡里，不会生效。', { fontSize: '0.72em', lineHeight: '1.5' }),
+          ]));
+        }
       };
       paintRow();
       box.append(row);
@@ -2917,11 +2999,25 @@ const Cards = safeModule('角色卡', () => {
     paintGo();
     card.append(go);
   }
-  // items：文件，或者 { file, update: 要更新的那张卡 }（用同一个文件名覆盖它，聊天记录跟着文件名走，所以都留着）
+  // 把一本世界书绑成这张卡的主世界书
+  async function bindWorld(avatar, name) {
+    const r = await P.fetch(apiUrl('api/characters/merge-attributes'), {
+      method: 'POST', headers: stHeaders(), body: JSON.stringify({ avatar, data: { extensions: { world: name } } }),
+    });
+    if (!r.ok) throw new Error(`没绑上卡（酒馆返回 ${r.status}）`);
+    const c = chars()[charIndex(avatar)];
+    if (c) {
+      c.data = c.data || {};
+      c.data.extensions = c.data.extensions || {};
+      c.data.extensions.world = name;
+    }
+  }
+  // items：文件，或者 { file, update: 要更新的那张卡, lore: 世界书变了的话 new / over / keep, world: 更新前绑的世界书 }（用同一个文件名覆盖它，聊天记录跟着文件名走，所以都留着）
   async function runImport(card, items) {
     importCard = card;
     const before = new Set(chars().map((c) => c && c.avatar));
     const updated = [];
+    const loreUps = []; // 更新的卡里，世界书变了的（按她选的另存 / 覆盖 / 不动）
     importState = { stage: 'import', total: items.length, done: 0, ok: 0, fails: [], stop: false };
     if (card.isConnected && Hub.active === 'cards') showHome(card);
     for (const it of items) {
@@ -2951,6 +3047,7 @@ const Cards = safeModule('角色卡', () => {
         importState.ok++;
         if (it.update) {
           updated.push(it.update);
+          if (it.lore) loreUps.push(it);
           bust[it.update] = Date.now(); // 头像换了，缩略图别用旧的
           const st = loadStore();
           if (st.sum?.[it.update]) {
@@ -2971,6 +3068,36 @@ const Cards = safeModule('角色卡', () => {
       else await ctx().getCharacters?.();
     } catch (e) { /* 刷新失败就等酒馆自己刷 */ }
     const added = chars().filter((c) => c && c.avatar && !before.has(c.avatar));
+    // 更新的卡世界书变了：另存一本新的绑上 / 覆盖原来那本 / 继续用原来那本
+    let loreNew = 0;
+    for (const it of loreUps) {
+      const c = chars()[charIndex(it.update)];
+      if (!c) continue;
+      try {
+        try {
+          await ctx().unshallowCharacter?.(charIndex(it.update));
+        } catch (e) { /* 读不全就用现有的 */ }
+        const cc = chars()[charIndex(it.update)];
+        const names = await allBookNames();
+        let target = it.world;
+        if (it.lore === 'new' || (it.lore === 'over' && !target)) {
+          const d = new Date();
+          const base = `${it.world || loreName(cc)}（${d.getMonth() + 1}.${d.getDate()} 新版）`;
+          target = base;
+          let k = 1;
+          while (names.includes(target)) target = `${base}${++k}`;
+          await writeLore(cc, target);
+          loreNew++;
+        } else if (it.lore === 'over') {
+          await writeLore(cc, target);
+          wbCache.delete(target);
+          loreNew++;
+        }
+        if (target && cardWorld(cc) !== target) await bindWorld(it.update, target);
+      } catch (e) {
+        importState.fails.push({ name: c.name, why: '新世界书没放好：' + errText(e) });
+      }
+    }
     // 新卡（和更新的卡）自带的世界书：顺手导进来、绑上，不用再一张张打开卡去点「导入」
     const loreTargets = [...added.map((c) => c.avatar), ...updated];
     let loreOk = 0;
@@ -3001,8 +3128,8 @@ const Cards = safeModule('角色卡', () => {
       ui.query = '';
       ui.scroll = 0;
     }
-    if (loreOk && loreNeedsReload) toast('info', '卡里的世界书存好啦。重进一次酒馆，世界书里才看得到内容');
-    toast(fails || stopped ? 'warning' : 'success', `搬好啦：${added.length} 张新卡${updated.length ? `，更新了 ${updated.length} 张` : ''}${loreOk ? `，${loreOk} 本卡里的世界书` : ''}${fails ? `，${fails} 个没搬进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没搬（停下了）` : ''}`);
+    if ((loreOk || loreNew) && loreNeedsReload) toast('info', '卡里的世界书存好啦。重进一次酒馆，世界书里才看得到内容');
+    toast(fails || stopped ? 'warning' : 'success', `搬好啦：${added.length} 张新卡${updated.length ? `，更新了 ${updated.length} 张` : ''}${loreOk + loreNew ? `，${loreOk + loreNew} 本卡里的世界书` : ''}${fails ? `，${fails} 个没搬进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没搬（停下了）` : ''}`);
     if (!fails && !stopped) importState = null; // 全部成功就不留这一条了，上面会出现「要小兔帮忙贴标签吗」
     if (card.isConnected && Hub.active === 'cards' && (card.querySelector('.pm-filter') || card.querySelector('.pm-importbar'))) showHome(card);
   }
