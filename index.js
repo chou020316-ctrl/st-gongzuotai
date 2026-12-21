@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.6.1': '「小兔理解成」改成了「小兔猜你」；「当前」页的提示也换成小兔说的了～',
   '2.6.0': '工作台住进了一只小兔！抽卡页先换上了小兔的口吻：「问小兔」帮你挑卡，话也变短了；简约的几套外观用手绘线条小兔，樱桃兔皮肤用自己的小兔图～',
   '2.5.3': '抽卡页顶上分成「🎴 抽卡」「🤖 问 AI」两页，抽到的卡、AI 挑的卡都紧跟在按钮下面；简介里的 {{user}} 会换成你的名字～',
   '2.5.2': '还没开始聊的存档（只有开场白，导入时酒馆自动建的）不再出现在「最近存档」「最近玩过」里了；档案里会写「还没开始聊」，排在后面；「停在」只显示正文的最后一句～',
@@ -3232,7 +3233,7 @@ const Cards = safeModule('角色卡', () => {
         const N = gacha.aiNote;
         if (N) {
           stage.append(el('div', { className: 'xfw-gnote', style: { fontSize: '0.82em', lineHeight: '1.6', padding: '8px 10px', borderRadius: '10px', background: 'rgba(127,127,127,0.08)' } }, [
-            bunSay(`小兔理解成：${N.want.length ? '想要 ' + N.want.join('、') : '没有特别想要的标签'}${N.avoid.length ? ' · 避开 ' + N.avoid.join('、') : ''}`, { fontSize: '1em' }),
+            bunSay(`小兔猜你：${N.want.length ? '想要 ' + N.want.join('、') : '没什么特别想要的'}${N.avoid.length ? ' · 避开 ' + N.avoid.join('、') : ''}`, { fontSize: '1em' }),
             N.loose.length ? el('div', { textContent: `「${N.loose.join('、')}」的卡太少，小兔先放宽了`, style: { opacity: '0.75' } }) : null,
             el('div', { textContent: `${N.again ? '按你改过的标签' : '筛到'} ${N.n} 张${N.n <= PICK_RICH_MAX ? '，每张都细细看过' : ''}。不对的话改改上面的标签，再挑一次～`, style: { opacity: '0.75' } }),
           ].filter(Boolean)));
@@ -8516,7 +8517,7 @@ async function showNow(pane) {
           go: '档案 ›',
           onClick: () => jumpCard(cur.avatar, back),
         })
-        : muted('还没打开角色卡，下面「最近聊过」点「打开」就能开始', { padding: '4px 2px' }),
+        : bunSay('还没打开角色卡，从下面「最近聊过」挑一张吧', { padding: '4px 2px' }),
   ], null, 'chat'));
 
   // 正在用的人设
@@ -8536,11 +8537,11 @@ async function showNow(pane) {
         go: '详情 ›',
         onClick: () => jumpPersona(p.avatar, back),
       })
-      : muted('还没有选择人设', { padding: '4px 2px' }),
+      : bunSay('还没选人设呢', { padding: '4px 2px' }),
   ], linkText(cur && mine ? `本卡可用 ${mine} 个 · 换一个 ›` : '换一个 ›', () => showTab('personas', { fresh: true })), 'persona'));
 
   // 生效中的世界书
-  const wbBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [muted('读取中…', { padding: '4px 2px' })]);
+  const wbBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [bunSay('小兔在找…', { padding: '4px 2px', opacity: '0.6' })]);
   box.append(block('生效中的世界书', [wbBox], linkText('全部世界书 ›', () => showTab('books', { fresh: true })), 'books'));
 
   // 正在用的美化
@@ -8548,7 +8549,7 @@ async function showNow(pane) {
   box.append(block('正在用的美化', [lookBox], linkText('换一个 ›', () => showTab('looks', { fresh: true })), 'look'));
   // 最近的存档：点一条直接切进去，「全部存档」里能搜、能按小标签筛、看置顶
   const toSaves = () => jumpTo('cards', (p, b) => Cards.saves(p, b), back);
-  const saveBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [muted('读取中…', { padding: '4px 2px' })]);
+  const saveBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [bunSay('小兔在翻存档…', { padding: '4px 2px', opacity: '0.6' })]);
   box.append(block('最近存档', [saveBox], linkText('全部存档 ›', toSaves), 'saves'));
   (async () => {
     let list = [];
@@ -8557,7 +8558,7 @@ async function showNow(pane) {
     } catch (e) { /* 读不到就显示空 */ }
     if (!pane.isConnected) return;
     saveBox.innerHTML = '';
-    if (!list.length) saveBox.append(asEmpty(muted('还没有存档', { padding: '4px 2px' })));
+    if (!list.length) saveBox.append(asEmpty(bunSay('这里还空空的，去聊几句就有啦', { padding: '4px 2px', opacity: '0.7' })));
     for (const s of list.slice(0, 3)) {
       const ch = cards.find((x) => x.avatar === s.av);
       saveBox.append(boxRow({
@@ -8602,7 +8603,7 @@ async function showNow(pane) {
   const books = await activeBooks();
   if (!pane.isConnected) return;
   wbBox.innerHTML = '';
-  if (!books.length) wbBox.append(asEmpty(muted('现在没有生效的世界书', { padding: '4px 2px' })));
+  if (!books.length) wbBox.append(asEmpty(bunSay('现在没有生效的世界书', { padding: '4px 2px', opacity: '0.7' })));
   for (const b of books) {
     wbBox.append(boxRow({
       kind: 'book',
