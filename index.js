@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.12.2': '小兔分类和写简介、悬念一直读全文：一次带再多张，每张卡的设定、开场白、世界书也都整段发，不再截短～',
   '2.12.1': '小兔分类和简介悬念多了「每张读：全文 / 按张数缩短」，默认全文：一次带再多张，每张卡的设定、开场白、世界书也都整段发，不再截短～',
   '2.12.0': '整理里多了「简介悬念」：小兔读整张卡，给每张写一句简介和一句「听说有个男人……」那样的悬念（之后私人书房要用）；没写成的可以一张张再试，或者改用简介来写。小兔分类也能顺手写。分类、简介、悬念有了自己的「小兔的设定」，每条能关能改。露骨的词多了「整句去掉」：🔞 条目不用整条扔掉了，只去掉露骨的那几句，人设留着～',
   '2.11.1': '「未完的故事」没有就直说没有，不再拿小兔编的故事充数；「停在哪」会先把状态栏、代码块、折叠块去掉，只留正文那一句～',
@@ -5059,15 +5060,9 @@ const Cards = safeModule('角色卡', () => {
     return lines.join('\n');
   }
   const clipsFor = (n) => CLIPS.find(([max]) => n <= max)[1];
-  // 每张读多少：full（默认）= 卡的设定、开场白、读到的世界书都整段发，不因为一次带得多就截短（按次收费的接口这样更划算）；
-  // short = 按带的张数截短（按字数收费、或者模型一次读不了太长时用）
+  // 每张卡都读全文：作者备注、设定、开场白、读到的世界书都整段发，不因为一次带得多就截短（她用的是按次收费的接口）
   const FULL = { notes: Infinity, desc: Infinity, pers: Infinity, scen: Infinity, first: Infinity, book: Infinity };
-  const fullOn = (store) => store.ai.full !== false;
-  const clipsOf = (store, n) => (fullOn(store) ? FULL : clipsFor(n));
-  const fullRow = (store, again) => el('div', { className: 'xfw-aifull', style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
-    el('span', { textContent: '每张读：', style: { fontSize: '0.85em', opacity: '0.75' } }),
-    capsule([['full', '全文'], ['short', '按张数缩短']], fullOn(store) ? 'full' : 'short', (k) => { store.ai.full = k === 'full'; saveStore(store); again(); }, { size: '0.8em', pad: '3px 10px' }),
-  ]);
+  const clipsOf = () => FULL;
   const HINTS = {
     BG: '男女向', BL: '男男向', 限左: '卡里的角色只当左位（攻）', 限右: '卡里的角色只当右位（受）', 全性向: '不限 user 的性别和性向',
     多人卡: '卡里有好几个主要角色', 大世界: '以世界观为主、角色很多的开放世界',
@@ -5540,7 +5535,6 @@ const Cards = safeModule('角色卡', () => {
       const size = Math.min(batchOf(store) || SUM_BATCH, SUM_BATCH);
       box.append(row('每次带：', ...[4, 10, 20, 50].map((n) => chip(`${n} 张`, size === n, () => { store.ai.batch = n; saveStore(store); again(); }, sm))));
       if (src === 'card') {
-        box.append(fullRow(store, again));
         box.append(row('世界书：', ...BOOK_OPTS.map(([k, label]) => chip(label, bookMode(store) === k, () => { store.ai.book = k; saveStore(store); again(); }, sm))));
       }
       box.append(row('露骨的词：', capsule(TAME_OPTS, tameMode(store), (k) => { pickTame(store, k); saveStore(store); again(); }, { size: '0.8em', pad: '3px 10px' })));
@@ -5657,7 +5651,6 @@ const Cards = safeModule('角色卡', () => {
         el('span', { textContent: '每次带：', style: { fontSize: '0.85em', opacity: '0.75' } }),
         ...BATCH_OPTS.map((n) => chip(n ? `${n} 张` : '全部', batchOf(store) === n, () => { store.ai.batch = n; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' })),
       ]));
-      box.append(fullRow(store, again));
       box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
         el('span', { textContent: '世界书：', style: { fontSize: '0.85em', opacity: '0.75' } }),
         ...BOOK_OPTS.map(([k, label]) => chip(label, bookMode(store) === k, () => { store.ai.book = k; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' })),
@@ -5675,7 +5668,7 @@ const Cards = safeModule('角色卡', () => {
         linkText('⚙ 小兔的设定 ›', () => showOrgPreset(card, () => showSorter(card, 'ai'))),
       ]));
       box.append(muted([
-        fullOn(store) ? '每张都读全文，带得多也不截短' : batchOf(store) === 4 ? '带得少看得细' : '带得多省次数，每张会看得短一点',
+        '每张都读全文',
         bookMode(store) === 'thin' ? '设定太短的卡会顺便翻世界书' : bookMode(store) === 'all' ? '每张都翻世界书，更准但更长' : '',
         tameMode(store) === 'tame' ? '露骨的词换成 □ 再发，少被拦' : tameMode(store) === 'cut' ? '含露骨字词的句子、NSFW 小标题下的那段去掉再发' : '',
       ].filter(Boolean).join(' · '), { marginTop: '-6px', lineHeight: '1.5' }));
