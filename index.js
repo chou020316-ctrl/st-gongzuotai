@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.6.4': '副 API 设置搬到了右上角 ⚙ 设置里（最上面一行就是）；从小兔分类页点「副 API 设置」再返回，会回到小兔分类，不会跑到成就页了～',
   '2.6.3': '世界书页不会每次打开酒馆都把几百张卡读一遍了：读过的卡小兔会记住，下次只读新卡和改过的卡～',
   '2.6.2': '小兔搬进了整个工作台：各页的提示都换成小兔说的，长说明也剪短了；外观里多了三套香菜大王做的简约皮肤：黑樱桃、松间雾、雾蓝～',
   '2.6.1': '「小兔理解成」改成了「小兔猜你」；「当前」页的提示也换成小兔说的了～',
@@ -1255,7 +1256,7 @@ function themeButton() {
   const b = btn('', () => openSettings(), { padding: '4px 8px', minWidth: '34px', boxSizing: 'border-box', textAlign: 'center' });
   b.classList.add('xfw-theme');
   b.append(el('i', { className: 'fa-solid fa-gear' }));
-  b.title = '外观设置';
+  b.title = '设置';
   return b;
 }
 async function openSettings() {
@@ -3082,7 +3083,7 @@ const Cards = safeModule('角色卡', () => {
         kids.push(bunSay(`还有 ${miss.length} 张卡没有简介，小兔不知道它们讲什么。先让小兔读一遍？`, { fontSize: '0.8em', opacity: '0.85' }));
         kids.push(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
           btn(`📝 写简介`, async () => {
-            if (!Judge.configured()) return toast('warning', '先在「小兔分类」里填好副 API，小兔才能帮忙');
+            if (!Judge.configured()) return toast('warning', '先在右上角 ⚙ 设置里填好副 API，小兔才能帮忙');
             await runSum(store, miss);
             if (sumRun.err) toast('error', '简介没写完：' + sumRun.err);
             else toast('success', `简介写好啦${sumRun.fails ? `（${sumRun.fails} 张没写上，再点一次就好）` : ''}`);
@@ -3105,7 +3106,7 @@ const Cards = safeModule('角色卡', () => {
     // 问问 AI：精准模式先让 AI 定标签（写进「想要 / 避开」），卡太少就从最后一组开始放宽，再从剩下的卡里挑
     const askAi = async (withTags) => {
       if (gacha.aiBusy) return;
-      if (!Judge.configured()) return toast('warning', '先在「小兔分类」里填好副 API，小兔才能帮忙');
+      if (!Judge.configured()) return toast('warning', '先在右上角 ⚙ 设置里填好副 API，小兔才能帮忙');
       const ask = gacha.ask.trim();
       if (!ask) return toast('info', '先跟小兔说说想玩什么呀');
       gacha.aiBusy = withTags ? '小兔在想标签…' : '小兔在翻卡…';
@@ -4213,7 +4214,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     const ok = Judge.configured();
     box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [
       el('span', { textContent: ok ? `✓ 用副 API：${String(Ach.cfg().api?.model || '').trim()}` : '⚠ 还没设置副 API', style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
-      linkText(ok ? '副 API 设置 ›' : '去设置 ›', () => openCompanion({ view: 'ach', api: true })),
+      linkText(ok ? '副 API 设置 ›' : '去设置 ›', () => Comp.apiSettings(card, () => showSorter(card, 'ai'))),
     ]));
     box.append(bunSay('小兔只看卡本身的内容，从你的标签方案里挑词；方案里没有的，会放进「新词建议」问你。', { marginTop: '-6px', fontSize: '0.8em', opacity: '0.8' }));
     // 以前贴的旧标签（不在方案里的）：在这里也能一口气撕掉
@@ -8229,9 +8230,20 @@ const Looks = safeModule('美化', () => {
   function settingsHome(pane, back) {
     if (back) settingsBack = back;
     pane.innerHTML = '';
-    wbHeader(pane, '外观', () => (settingsBack ? settingsBack() : showTab('now')));
+    wbHeader(pane, '设置', () => (settingsBack ? settingsBack() : showTab('now')));
     const box = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '2px 0 10px' } });
     pane.append(box);
+    // 副 API：小兔分类、写简介、问小兔、剧情成就都用它
+    const api = Ach.cfg().api || {};
+    const apiOk = Judge.configured();
+    box.append(el('div', { className: 'xfw-label', textContent: '小兔的副 API' }));
+    box.append(boxRow({
+      kind: 'api',
+      face: el('span', { className: 'xfw-bun', style: { width: '28px', height: '28px', margin: '0 4px', verticalAlign: 'middle' } }),
+      title: apiOk ? String(api.model || '').trim() : '还没设置',
+      sub: apiOk ? (api.test ? (api.test.ok ? '连接正常' : '上次测试没连上') : '还没测试过') + ' · 小兔分类、写简介、问小兔、剧情成就都用它' : '填好以后，小兔才能帮你分类、写简介、挑卡',
+      onClick: () => Comp.apiSettings(pane, () => settingsHome(pane)),
+    }));
     const mode = loadTheme();
     box.append(el('div', { className: 'xfw-label', textContent: '工作台外观（点一张就换上）' }));
     box.append(el('div', { className: 'xfw-skingrid' }, allModes().map((m) => {
@@ -11333,14 +11345,34 @@ const Comp = (() => {
   }
 
   // ---------- 副 API 设置页 ----------
+  const apiPageStyle = { display: 'flex', flexDirection: 'column', gap: '8px', flex: '1', minHeight: '0' };
+  // 从成就页进：盖在成就页上面，返回时露出原来的成就页
   function openApiPage() {
     if (!cur?.page?.isConnected) return;
     const { pane, page, body } = cur;
     const y = body.scrollTop;
     page.style.display = 'none';
     pane.querySelector('.xfw-achdetail')?.remove();
-    const dp = el('div', { className: 'xfw-apipage', style: { display: 'flex', flexDirection: 'column', gap: '8px', flex: '1', minHeight: '0' } });
+    const dp = el('div', { className: 'xfw-apipage', style: apiPageStyle });
     pane.append(dp);
+    renderApi(dp, () => {
+      dp.remove();
+      page.style.display = 'flex';
+      cur.rerender?.(true);
+      body.scrollTop = y;
+    });
+  }
+  // 从设置页、小兔分类页进：占满那一页，返回时回到来的地方
+  async function apiSettings(pane, back) {
+    try {
+      await Ach.load();
+    } catch (e) { /* 读不到成就设置也能填连接 */ }
+    pane.innerHTML = '';
+    const dp = el('div', { className: 'xfw-apipage', style: apiPageStyle });
+    pane.append(dp);
+    renderApi(dp, back);
+  }
+  function renderApi(dp, done) {
     let tmr = 0;
     const a = { ...(Ach.cfg().api || {}) };
     const save = (patch) => {
@@ -11349,10 +11381,7 @@ const Comp = (() => {
     };
     const back = () => {
       flush();
-      dp.remove();
-      page.style.display = 'flex';
-      cur.rerender?.(true);
-      body.scrollTop = y;
+      done();
     };
     wbHeader(dp, '副 API 设置', back);
     const scroll = el('div', { style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '4px 2px 10px' } });
@@ -11474,10 +11503,7 @@ const Comp = (() => {
       paintLog();
     });
     scroll.append(
-      block('开关', [box([
-        el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时自动判定剧情成就', style: { flex: '1' } }), onBox]),
-        hint('角色每回复完一次（或每几轮），用下面这个连接读一次最近几楼的正文，看有没有达成剧情成就。以前的聊天不补判。'),
-      ])]),
+      bunSay('小兔分类、写简介、问小兔、剧情成就，都用这一个连接', { opacity: '0.8', padding: '0 2px' }),
       block('连接', [box([
         label('接口地址'), urlIn, urlHint,
         label('密钥'), el('div', { style: { display: 'flex', alignItems: 'center', gap: '4px' } }, [keyIn, eye]),
@@ -11485,6 +11511,10 @@ const Comp = (() => {
         el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [el('span', { textContent: '模型名', style: { fontSize: '0.82em', opacity: '0.75', flex: '1' } }), linkText('读取模型列表', showModels)]),
         modelIn, modelList,
         el('div', { style: { borderTop: `1px dashed ${BD}`, paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' } }, [testBtn, status]),
+      ])]),
+      block('剧情成就', [box([
+        el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时自动判定剧情成就', style: { flex: '1' } }), onBox]),
+        hint('角色每回复完一次（或每几轮），读一次最近几楼的正文，看有没有达成剧情成就。以前的聊天不补判。'),
       ])]),
       block('多久判一次', [box([
         everyBox,
@@ -11611,7 +11641,7 @@ const Comp = (() => {
     return block('陪伴小结', [card], linkText('陪伴报告 ›', () => openCompanion({ view: 'report' })), 'stats');
   }
 
-  return { mount, nowCard, openAchDetail, openApiPage };
+  return { mount, nowCard, openAchDetail, openApiPage, apiSettings };
 })();
 
 // ==========================================================
