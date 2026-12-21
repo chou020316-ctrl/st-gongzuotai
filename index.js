@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.14.1': '实在写不了的卡不会一直浪费额度了：同一张试了两次都没写成，就放进「写不了的」，不再算在「没有简介 / 没有悬念」里；没写成的那块也能「这几张先跳过」。想再试就点「写不了的」单独开始，写成了自动放回去～',
   '2.14.0': '旧日来信开张啦：很久没回去的故事里，那个人会给你写信（满 20 楼、两周没碰的存档，贴了「完结」的不算）。信里只写这条存档真发生过的事，读的是最后 40 楼、剧情进度、你当时的人设和玩后感。默认 3 天来一封，来信时小兔会举着信封；信箱里能「去见他」回到那条存档，也能挡掉不想再收信的线。写信默认用小兔的副 API，「写信的设定」每条能关能改～',
   '2.13.3': '「停在哪」那一句会跳过预设在结尾加的东西了：<我的续写> 这类续写、分支、选项、小剧场整段去掉，「》故事未定《」这种底部标记也不算～',
   '2.13.2': '书房里小兔念书前会说：「小兔今天整理书架，翻到了些有意思的事……」～',
@@ -4199,7 +4200,7 @@ const Cards = safeModule('角色卡', () => {
       const S = sums(store);
       const live = new Set(all.map((c) => c.avatar));
       for (const av of Object.keys(S)) if (!live.has(av)) delete S[av];
-      const miss = all.filter((c) => !S[c.avatar]).map((c) => c.avatar);
+      const miss = all.filter((c) => !S[c.avatar] && !isSkipped(store, c.avatar)).map((c) => c.avatar);
       const size = Math.min(batchOf(store) || SUM_BATCH, SUM_BATCH);
       const kids = [];
       if (sumRun.on) {
@@ -5177,6 +5178,12 @@ const Cards = safeModule('角色卡', () => {
   const teases = (store) => (store.tease && typeof store.tease === 'object' && !Array.isArray(store.tease) ? store.tease : (store.tease = {}));
   // 字段里写的是道歉、拒绝，不算写成
   const THIN_RE = /内容太少|看不出来/;
+  // 写不了的卡：同一张「确定是它」的失败攒到两次（同一批别的卡写成了就它没写成，或者单独一张发过去的），
+  // 放进「写不了的」，不再算进「没有简介 / 没有悬念」。一整批都被拦的分不清是谁，不记到任何一张头上。写成了自动放回去
+  //  store.writeFail = { 头像: 次数 }；store.writeSkip = { 头像: { at } }
+  const writeFails = (store) => (store.writeFail && typeof store.writeFail === 'object' ? store.writeFail : (store.writeFail = {}));
+  const writeSkips = (store) => (store.writeSkip && typeof store.writeSkip === 'object' ? store.writeSkip : (store.writeSkip = {}));
+  const isSkipped = (store, av) => !!writeSkips(store)[av];
   // 存的时候最多留多少字：设定里的字数可以自己改（她把简介改成了 70～120 字），这里留足余量，免得被截断
   const SUM_MAX = 300;
   const TEASE_MAX = 200;
@@ -5407,6 +5414,18 @@ const Cards = safeModule('角色卡', () => {
         if (ok) got.add(av);
       }
       const miss = part.filter((av) => !got.has(av));
+      const WF = writeFails(store);
+      const WK = writeSkips(store);
+      for (const av of got) {
+        delete WF[av];
+        delete WK[av];
+      }
+      if (got.size || part.length === 1) {
+        for (const av of miss) {
+          WF[av] = (WF[av] || 0) + 1;
+          if (WF[av] >= 2) WK[av] = { at: Date.now() };
+        }
+      }
       if (miss.length) {
         sumRun.fails += miss.length;
         sumRun.failed.push(...miss);
@@ -5540,15 +5559,34 @@ const Cards = safeModule('角色卡', () => {
     // 给哪些卡写
     const base = src === 'sum' ? all.filter((c) => S[c.avatar]) : all;
     const pools = {};
-    if (what !== 'sum') pools.noTease = ['没有悬念的', base.filter((c) => !T[c.avatar]).map((c) => c.avatar)];
-    if (src === 'card') pools.noSum = ['没有简介的', all.filter((c) => !S[c.avatar]).map((c) => c.avatar)];
+    const WK = writeSkips(store);
+    for (const av of Object.keys(WK)) if (!live.has(av)) delete WK[av];
+    const skipped = all.filter((c) => WK[c.avatar]).map((c) => c.avatar);
+    if (what !== 'sum') pools.noTease = ['没有悬念的', base.filter((c) => !T[c.avatar] && !WK[c.avatar]).map((c) => c.avatar)];
+    if (src === 'card') pools.noSum = ['没有简介的', all.filter((c) => !S[c.avatar] && !WK[c.avatar]).map((c) => c.avatar)];
     pools.all = ['全部', base.map((c) => c.avatar)];
+    if (skipped.length) pools.skip = ['写不了的', skipped];
     const lastFail = (sumRun.failed || []).filter((av) => live.has(av) && (src === 'card' || S[av]));
     if (lastFail.length && !sumRun.on) pools.fail = ['上一轮没写成的', lastFail];
     if (!pools[writeRange]) writeRange = Object.keys(pools)[0];
     const todo = pools[writeRange][1];
     box.append(row('给哪些卡：', ...Object.entries(pools).map(([k, [label, list]]) => chip(`${label} ${list.length}`, writeRange === k, () => { writeRange = k; again(); }, sm))));
     if (src === 'sum' && nSum < all.length) box.append(muted(`只看简介时，没有简介的 ${all.length - nSum} 张写不了，先给它们写简介。`, { fontSize: '0.75em', marginTop: '-4px' }));
+    if (skipped.length && writeRange !== 'skip') box.append(muted(`${skipped.length} 张试了两次都没写成，放在「写不了的」里，不会再自动带上。`, { fontSize: '0.75em', marginTop: '-4px' }));
+    if (writeRange === 'skip') {
+      box.append(el('div', { className: 'xfw-writeskip', style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeBorderColor, #666)', fontSize: '0.85em' } }, [
+        muted('这几张小兔试过都没写成。想再试就点下面的开始（写成了会自动放回去），或者一张张放回去。', { fontSize: '0.92em', lineHeight: '1.5' }),
+        ...skipped.map((av) => el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+          el('span', { textContent: chars()[charIndex(av)]?.name || av, style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+          sumRun.on ? null : linkText('放回去', () => {
+            delete WK[av];
+            delete writeFails(store)[av];
+            saveStore(store);
+            again();
+          }),
+        ].filter(Boolean))),
+      ]));
+    }
     if (sumRun.on) {
       const pct = sumRun.total ? Math.round((sumRun.done / sumRun.total) * 100) : 0;
       box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
@@ -5581,6 +5619,12 @@ const Cards = safeModule('角色卡', () => {
         const acts = [];
         if (F.length > 1 && sumRun.total > 1) acts.push(btn('一张张再试', () => runSum(store, F, { what: sumRun.what, src: sumRun.src, size: 1, book: sumRun.book, greet: sumRun.greet }), { padding: '5px 10px', fontSize: '0.85em' }));
         if (viaSum.length) acts.push(btn(`改用简介写悬念（${viaSum.length} 张）`, () => runSum(store, viaSum, { what: 'tease', src: 'sum' }), { padding: '5px 10px', fontSize: '0.85em' }));
+        const notYet = F.filter((av) => !WK[av]);
+        if (notYet.length) acts.push(btn(`这几张先跳过（${notYet.length} 张）`, () => {
+          for (const av of notYet) WK[av] = { at: Date.now() };
+          saveStore(store);
+          again();
+        }, { padding: '5px 10px', fontSize: '0.85em' }));
         if (sumRun.src === 'card' && sumRun.book === 'off') acts.push(btn('换整张卡再试', () => { store.ai.wRead = 'full'; saveStore(store); runSum(store, F, { what: sumRun.what, src: 'card', book: 'all', greet: true }); }, { padding: '5px 10px', fontSize: '0.85em' }));
         if (tameMode(store) !== 'cut' && sumRun.src === 'card') acts.push(btn('整句去掉再试', () => { store.ai.tame = 'cut'; saveStore(store); runSum(store, F, { what: sumRun.what, src: 'card', book: sumRun.book, greet: sumRun.greet }); }, { padding: '5px 10px', fontSize: '0.85em' }));
         box.append(el('div', { className: 'xfw-writefail', style: { display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.85em', padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
