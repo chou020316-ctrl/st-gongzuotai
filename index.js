@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.14.5': '「停在」那一句不会再读到思维链了：<thinking> 这类整段去掉，正文认准最后一个 </content> 前面的那段（思维链里提到「<content>」几个字也不会认错）；来信最下面是一张存档小卡（名字、楼数、上次聊、停在哪），点一下就回到那条存档～',
   '2.14.4': '进小兔的房间不会「缩一下」了：小纸条固定两行高，存档读完换成真的那句时，整页不再重新排～',
   '2.14.3': '未完的故事一张卡只放一条（贴了「进行中」的优先，其次最近的），不会三条都是同一张卡了；分支、存档点的名字带上编号，不再三条都叫「…· 未命名」；同一张卡 30 天内只来一封信～',
   '2.14.2': '信箱只放最新的三封，右上角「历史来信」里是全部（最多留 40 封）；每封信最下面写着它来自哪张卡的哪个存档～',
@@ -6776,11 +6777,24 @@ const Cards = safeModule('角色卡', () => {
     if (!/[\u4e00-\u9fff]/.test(t)) return '';
     return t.length > 46 ? '…' + t.slice(-46) : t;
   }
+  // 思维链：<think> / <thinking> / <reasoning> / <cot> / <思考> / <思维链> 整段去掉；只剩结尾标签的（预览从中间截的），前面都去掉；
+  // 只有开头没有结尾的（被截断了），从开头往后都去掉
+  const THINK = '(?:think|thinking|reasoning|cot|思考|思维链|思维)';
+  const THINK_BLOCK = new RegExp(`<(${THINK})(?=[\\s>])[^>]*>[\\s\\S]*?<\\/\\1\\s*>`, 'gi');
+  const THINK_TAIL = new RegExp(`^[\\s\\S]*<\\/${THINK}\\s*>`, 'i');
+  const THINK_HEAD = new RegExp(`<${THINK}(?=[\\s>])[^>]*>[\\s\\S]*$`, 'i');
   function bodyOf(mes) {
-    let t = String(mes || '');
-    if (/<\/content>/i.test(t)) t = t.split(/<\/content>/i)[0];
-    const i = t.search(/<content>/i);
-    if (i >= 0) t = t.slice(i + 9);
+    let t = String(mes || '').replace(THINK_BLOCK, '\n').replace(THINK_TAIL, '\n').replace(THINK_HEAD, '\n');
+    // 正文在 <content> 里：取最后一个 </content> 和它前面最近的 <content> 之间（思维链里提到「<content>」这几个字也不会认错）
+    const low = t.toLowerCase();
+    const end = low.lastIndexOf('</content>');
+    if (end >= 0) {
+      const start = low.lastIndexOf('<content>', end);
+      t = t.slice(start >= 0 ? start + 9 : 0, end);
+    } else {
+      const start = low.lastIndexOf('<content>');
+      if (start >= 0) t = t.slice(start + 9);
+    }
     t = dropStatusEls(t.replace(/```[\s\S]*?(?:```|$)/g, '\n').replace(/<!--[\s\S]*?(?:-->|$)/g, '\n').replace(STATUS_TAG, '\n'));
     // 预览从状态栏中间开始截的：前面没有开头标签，只剩结尾标签
     t = t.replace(/^[\s\S]*<\/(?:statusblock|status|state|branch\w*|options?|choices?|[^\s>]*(?:状态|面板|续写|分支|选项|小剧场)[^\s>]*)\s*>/i, '\n');
@@ -7063,7 +7077,7 @@ const Cards = safeModule('角色卡', () => {
       const c = chars()[charIndex(s.av)];
       L.list.unshift({
         id: 'L' + Date.now().toString(36), av: s.av, chat: s.id, name: c?.name || '', save: saveTitle(store, s),
-        title: String(j.title || '').trim().slice(0, 40), body: body.slice(0, 2000), sign: String(j.sign || '').trim().slice(0, 40), ps: String(j.ps || '').trim().slice(0, 200),
+        n: s.n, last: s.last, title: String(j.title || '').trim().slice(0, 40), body: body.slice(0, 2000), sign: String(j.sign || '').trim().slice(0, 40), ps: String(j.ps || '').trim().slice(0, 200),
         at: Date.now(), read: false,
       });
       L.list = L.list.slice(0, 40);
@@ -7108,6 +7122,11 @@ const Cards = safeModule('角色卡', () => {
       }
     },
     enter: (x) => enterSave({ av: x.av, id: x.chat }),
+    saveOf: async (x) => {
+      const store = loadStore();
+      const s = (await chatsOf(x.av)).find((y) => y.id === x.chat);
+      return s ? { title: saveTitle(store, s), n: s.n, last: s.last, snip: snipOf(s.mes), cur: isCurSave(s) } : null;
+    },
     mute: (x) => {
       const store = loadStore();
       lettersOf(store).off[x.av + '\n' + x.chat] = 1;
@@ -10942,6 +10961,12 @@ const BunnyNook = (() => {
 #xfw-root .xfw-bunroom .br-shelves {width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
 #xfw-root .xfw-bunroom .br-shelf {border:1px solid var(--line); border-radius:20px; font-size:13px; min-height:38px; padding:0 8px; letter-spacing:.03em}
 #xfw-root .xfw-bunroom .br-from {font-size:12px; opacity:.58; letter-spacing:.03em; text-align:left; border-top:1px dashed var(--line); padding-top:9px; margin-top:2px}
+#xfw-root .xfw-bunroom .br-from[data-card="yes"] {opacity:1; border:1px solid var(--line); border-radius:12px; padding:9px 12px 10px; background:var(--base); margin-top:4px; display:flex; flex-direction:column; gap:2px; cursor:pointer; position:relative}
+#xfw-root .xfw-bunroom .br-fromkick {font-size:11.5px; opacity:.55; letter-spacing:.06em}
+#xfw-root .xfw-bunroom .br-fromtitle {font-size:14.5px; font-weight:500; letter-spacing:.02em; padding-right:16px; overflow-wrap:anywhere}
+#xfw-root .xfw-bunroom .br-fromsub {font-size:12px; opacity:.6}
+#xfw-root .xfw-bunroom .br-fromsnip {font-size:12.5px; opacity:.75; line-height:1.6; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
+#xfw-root .xfw-bunroom .br-from[data-card="yes"]::after {content:"›"; position:absolute; right:12px; top:50%; transform:translateY(-50%); opacity:.45; font-size:18px}
 #xfw-root .xfw-bunroom .br-listhead {width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:-4px}
 #xfw-root .xfw-bunroom .br-listcap {font-size:12px; opacity:.6; letter-spacing:.06em; padding-left:4px}
 #xfw-root .xfw-bunroom .br-more {min-height:30px; font-size:12.5px; opacity:.75; padding:0 4px; gap:3px}
@@ -11246,7 +11271,7 @@ const BunnyNook = (() => {
         showButton('more',state.head[1]);
       }
       show('from',!!state.from);
-      put('from',state.from || '');
+      paintFrom(state.from);
       show('shelves',!!state.chips);
       if (state.chips) paintChips(state.chips);
       show('cover',!!state.cover);
@@ -11456,15 +11481,42 @@ const BunnyNook = (() => {
         head:['全部 ' + (list.length + 1) + ' 封，最多留 40 封',null],
         next:['回信箱',mail]});
     }
+    // 信尾：这封信来自哪个存档，样子和卡片档案里的存档一样，点一下回到那条存档
+    const lastText = (t) => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? '今天' : d === 1 ? '昨天' : d + ' 天前'; };
+    function paintFrom(f) {
+      const box2 = get('from');
+      if (!f || typeof f === 'string') {
+        box2.dataset.card = 'no';
+        box2.onclick = null;
+        box2.textContent = f || '';
+        return;
+      }
+      box2.dataset.card = 'yes';
+      box2.onclick = f.go;
+      const line = (cls, text) => {
+        const d = doc.createElement('div');
+        d.className = cls;
+        d.textContent = text;
+        return d;
+      };
+      box2.replaceChildren(...[line('br-fromkick','这封信来自'),line('br-fromtitle',f.title),f.sub ? line('br-fromsub',f.sub) : null,f.snip ? line('br-fromsnip','停在：' + f.snip) : null].filter(Boolean));
+    }
+    let reading = null;
     function letter(x, back = mail) {
       const first = !x.read;
       LT.read(x.id);
+      reading = x;
+      const go = () => Promise.resolve(LT.enter(x)).catch((e) => say('pout','哎呀，门没推开。',String(e?.message || e || '')));
+      const from = { title:'《' + x.name + '》　' + x.save, sub:x.n ? x.n + ' 楼 · ' + lastText(x.last) : '', snip:'', go };
+      LT.saveOf?.(x).then((info) => {
+        if (reading !== x || page?.id !== 'letter') return;
+        paintFrom(info ? { title:'《' + x.name + '》　' + info.title, sub:info.n + ' 楼 · ' + lastText(info.last) + (info.cur ? ' · 正在聊' : ''), snip:info.snip, go } : { title:from.title, sub:'这个存档找不到了', snip:'', go:null });
+        fit();
+      }, () => {});
       panel({id:'letter',say:first ? ['giggle','你慢慢看。','我先往旁边挪一挪。'] : ['pat','又在看这封呀。','那边也一定很想你。'],
         paper:['《' + x.name + '》寄来　' + dateText(x.at),x.body + (x.ps ? '\n\n附：' + x.ps : ''),x.sign ? '—— ' + x.sign : ''],
-        from:'这封信来自《' + x.name + '》的存档「' + x.save + '」',
-        action:['去见他',() => {
-          Promise.resolve(LT.enter(x)).catch((e) => say('pout','哎呀，门没推开。',String(e?.message || e || '')));
-        }],
+        from,
+        action:['去见他',go],
         next:[back === mailHistory ? '回历史来信' : '回信箱',back],
         mute:['不想再收到这条线的信',() => {
           LT.mute(x);
