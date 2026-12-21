@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.14.0': '旧日来信开张啦：很久没回去的故事里，那个人会给你写信（满 20 楼、两周没碰的存档，贴了「完结」的不算）。信里只写这条存档真发生过的事，读的是最后 40 楼、剧情进度、你当时的人设和玩后感。默认 3 天来一封，来信时小兔会举着信封；信箱里能「去见他」回到那条存档，也能挡掉不想再收信的线。写信默认用小兔的副 API，「写信的设定」每条能关能改～',
   '2.13.3': '「停在哪」那一句会跳过预设在结尾加的东西了：<我的续写> 这类续写、分支、选项、小剧场整段去掉，「》故事未定《」这种底部标记也不算～',
   '2.13.2': '书房里小兔念书前会说：「小兔今天整理书架，翻到了些有意思的事……」～',
   '2.13.1': '简介能存更长了（最多 300 字，悬念 200 字），在小兔的设定里把字数改长也不会被截断；简介的默认字数也改成了 70～120 字～',
@@ -6722,6 +6723,11 @@ const Cards = safeModule('角色卡', () => {
     }
   }
   function snipOf(mes) {
+    const t = bodyOf(mes).replace(/\n/g, ' ').replace(/^[….。，,、\s]+/, '');
+    if (!/[\u4e00-\u9fff]/.test(t)) return '';
+    return t.length > 46 ? '…' + t.slice(-46) : t;
+  }
+  function bodyOf(mes) {
     let t = String(mes || '');
     if (/<\/content>/i.test(t)) t = t.split(/<\/content>/i)[0];
     const i = t.search(/<content>/i);
@@ -6730,9 +6736,7 @@ const Cards = safeModule('角色卡', () => {
     // 预览从状态栏中间开始截的：前面没有开头标签，只剩结尾标签
     t = t.replace(/^[\s\S]*<\/(?:statusblock|status|state|branch\w*|options?|choices?|[^\s>]*(?:状态|面板|续写|分支|选项|小剧场)[^\s>]*)\s*>/i, '\n');
     const lines = t.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '\n').split(/\n+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x && !statusLine(x));
-    t = lines.join(' ').replace(/^[….。，,、\s]+/, '');
-    if (!/[\u4e00-\u9fff]/.test(t)) return '';
-    return t.length > 46 ? '…' + t.slice(-46) : t;
+    return lines.join('\n');
   }
 
   // 切进某个存档：先打开这张卡，再换到那个聊天文件
@@ -6885,6 +6889,184 @@ const Cards = safeModule('角色卡', () => {
     saveStore(store);
     return t.rank || 'front';
   }
+  // ==========================================================
+  //  小兔的空间 · 旧日来信：很久没回去的存档里的角色，给她写一封信（副 API 写；只提这条存档里真发生过的事）
+  //  store.letters = { list: [{ id, av, chat, name, save, title, body, sign, ps, at, read }], every 几天一封, last, failAt, off: { '头像\n存档': 1 } }
+  //  store.letterPre = 写信用的小兔设定（和整理、灵感一样能关能改）
+  // ==========================================================
+  const LETTER_EVERY = [[1, '1 天'], [3, '3 天'], [7, '7 天'], [0, '不要来信']];
+  const lettersOf = (store) => {
+    const L = store.letters && typeof store.letters === 'object' ? store.letters : (store.letters = {});
+    if (!Array.isArray(L.list)) L.list = [];
+    if (!L.off || typeof L.off !== 'object') L.off = {};
+    if (!LETTER_EVERY.some(([d]) => d === L.every)) L.every = 3;
+    return L;
+  };
+  const LETTER_MODS = [
+    { id: 'who', n: '00 身份', t: '你在帮一位成年用户延续她自己私下玩的 SillyTavern 角色扮演。char 是角色卡里的角色，由 AI 扮演；user 是她自己扮演的角色。她和 char 的这段故事已经很久没继续了。现在请你以 char 的身份、用 char 的口吻，给 user 写一封信，就像故事里的 char 隔了这么久，提笔给 user 写信。' },
+    { id: 'line', n: '01 分寸', t: '这是虚构故事的延续：角色可以有爱恨、遗憾和执念，也可以带着故事原本黑暗或虐心的底色，用含蓄的说法写出来就好。不写露骨的性描写和血腥细节。只写信本身，不用另外加提醒或说明。' },
+    { id: 'truth', n: '02 只写真发生过的', t: '信里提到的共同回忆、发生过的事、两人之间的称呼，只能来自给你的资料（最近的聊天、剧情进度、她写的玩后感）。没发生过的事不要编，不要替故事推进新的大情节，也不要提别的存档、别的故事线里的事。' },
+    { id: 'voice', n: '03 口吻和样子', t: '语气、用词、自称和称呼都要像 char 本人；时代和世界观要对得上：古代就写成书信、信笺的样子，现代可以像留言或短笺，奇幻世界用那个世界里的说法。可以写想念、近况、当时没说出口的话，或者对那件没了结的事的惦记；结尾留一点让她想回去看看的余味。正文 250～450 字，可以分段。' },
+  ];
+  const LETTER_FMT = '只输出一个 JSON 对象，不要代码块，不要别的话：\n{"title":"信封上的一句话，10～20 字，不出现名字","body":"信的正文，分段用 \\n","sign":"落款，char 会怎么署名","ps":"附言，一句，没有就留空"}';
+  const letterPre = (store) => {
+    const p = store.letterPre && typeof store.letterPre === 'object' ? store.letterPre : (store.letterPre = {});
+    if (!p.mods || typeof p.mods !== 'object') p.mods = {};
+    if (typeof p.add !== 'string') p.add = '';
+    return p;
+  };
+  function letterSys(store) {
+    const pre = letterPre(store);
+    const mods = LETTER_MODS.map((m) => modIn(pre, m)).filter((m) => m.on && m.text.trim()).map((m) => m.text.trim());
+    return [...mods, pre.add.trim() ? `她的补充：\n${pre.add.trim()}` : '', maskNote(), `输出格式（必须遵守，工作台要按它排版）：\n${LETTER_FMT}`].filter(Boolean).join('\n\n');
+  }
+  const letterRun = { on: false, err: '' };
+  let letterPaint = null;
+  const DAY = 864e5;
+  // 挑一条：满 20 楼、14 天以上没碰；贴了「完结」的、她挡掉的、正在聊的不算；60 天内写过信的先不写。
+  // 楼层多、打分高、分开得久的更容易被挑中
+  async function letterPick(store) {
+    const L = lettersOf(store);
+    const now = Date.now();
+    const wrote = new Map(L.list.map((x) => [x.av + '\n' + x.chat, x.at]));
+    const R = rvOf(store);
+    const cand = (await recentSaves(300, 60)).filter((s) => {
+      const k = s.av + '\n' + s.id;
+      if (L.off[k] || (metaOf(store, s.av, s.id).tags || []).includes('完结') || isCurSave(s)) return false;
+      if (s.n < 20 || !s.last || now - s.last < 14 * DAY) return false;
+      const was = wrote.get(k);
+      return !was || now - was > 60 * DAY;
+    });
+    if (!cand.length) return null;
+    const ws = cand.map((s) => {
+      const stars = R.s[s.av]?.[s.id]?.stars || cardScore(store, s.av).v || 3;
+      return Math.log(s.n) * (1 + stars / 5) * Math.pow(Math.min(365, (now - s.last) / DAY), 0.3);
+    });
+    let r = Math.random() * ws.reduce((a, x) => a + x, 0);
+    for (let i = 0; i < cand.length; i++) if ((r -= ws[i]) <= 0) return cand[i];
+    return cand[cand.length - 1];
+  }
+  // 写信要的资料：卡的设定、这条存档（名字、进度、标签）、她当时扮演的人设、最后 40 楼、玩后感
+  async function letterContext(store, s) {
+    const c = chars()[charIndex(s.av)];
+    const meta = metaOf(store, s.av, s.id);
+    const parts = [`【角色卡】\n${await cardText(s.av, { notes: 600, desc: 3000, pers: 1000, scen: 1000, first: 800, book: 0 }, 'off')}`];
+    parts.push(`【这条存档】\n名字：${saveTitle(store, s)}${meta.note ? `\n剧情进度：${tame(meta.note)}` : ''}${(meta.tags || []).length ? `\n她贴的标签：${meta.tags.join('、')}` : ''}\n一共 ${s.n} 楼，上次聊是 ${Math.floor((Date.now() - s.last) / DAY)} 天前`);
+    let msgs = [];
+    try {
+      const r = await P.fetch(stUrl('api/chats/get'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ ch_name: c?.name || '', file_name: s.id, avatar_url: s.av }) });
+      const j = r.ok ? await r.json() : [];
+      msgs = (Array.isArray(j) ? j : Object.values(j || {})).filter((m) => m && typeof m.mes === 'string' && !m.is_system);
+    } catch (e) { /* 读不到聊天，就只靠进度和玩后感 */ }
+    const userMsg = [...msgs].reverse().find((m) => m.is_user);
+    if (userMsg) {
+      const pu = ctx().powerUserSettings || {};
+      const desc = String(pu.persona_descriptions?.[userMsg.force_avatar]?.description || '').trim();
+      parts.push(`【她在这条存档里扮演的 user】\n名字：${userMsg.name || ctx().name1 || '你'}${desc ? `\n人设：${tame(clip(plainText(desc), 800))}` : ''}`);
+    }
+    const tail = msgs.slice(-40).map((m) => {
+      const t = bodyOf(m.mes).trim();
+      return t ? `${m.is_user ? (m.name || 'user') : (m.name || c?.name || 'char')}：${clip(t, 500)}` : '';
+    }).filter(Boolean);
+    if (tail.length) parts.push(`【最近的聊天（最后 ${tail.length} 段）】\n${tame(tail.join('\n'))}`);
+    const R = rvOf(store);
+    const rv = [];
+    const cr = R.c[s.av];
+    if (cr && String(cr.text || '').trim()) rv.push(`整张卡：${tame(clip(cr.text, 400))}`);
+    const sr = R.s[s.av]?.[s.id];
+    if (sr && String(sr.text || '').trim()) rv.push(`这条存档：${tame(clip(sr.text, 400))}`);
+    if (rv.length) parts.push(`【她写的玩后感】\n${rv.join('\n')}`);
+    parts.push('请写这封信。');
+    return parts.join('\n\n');
+  }
+  async function letterWrite() {
+    if (letterRun.on) return;
+    const store = loadStore();
+    const L = lettersOf(store);
+    Object.assign(letterRun, { on: true, err: '' });
+    letterPaint?.();
+    try {
+      setTame(store);
+      const s = await letterPick(store);
+      if (!s) {
+        letterRun.err = 'none';
+        L.last = Date.now(); // 没有久别的故事：等下一个间隔再看
+        saveStore(store);
+        return;
+      }
+      const user = await letterContext(store, s);
+      const reply = await Judge.chat([{ role: 'system', content: letterSys(store) }, { role: 'user', content: user }], Judge.apiFor('letter'), 240000, { temperature: 0.85 });
+      const j = museParse(reply.text);
+      const body = String(j?.body || '').replace(/\\n/g, '\n').trim();
+      if (!body || REFUSE_RE.test(body.slice(0, 40))) {
+        const why = badAnswer(reply.text, reply.finish);
+        letterRun.err = /审核|什么都没回/.test(why) || REFUSE_RE.test(body.slice(0, 40)) ? '信被拦下了，可以在「写信的设定」里换个说法，再催一封。'
+          : /截断/.test(why) ? '信写到一半被截断了，再催一封试试。' : '写回来的不是一封信，再催一封试试。';
+        L.failAt = Date.now();
+        saveStore(store);
+        return;
+      }
+      const c = chars()[charIndex(s.av)];
+      L.list.unshift({
+        id: 'L' + Date.now().toString(36), av: s.av, chat: s.id, name: c?.name || '', save: saveTitle(store, s),
+        title: String(j.title || '').trim().slice(0, 40), body: body.slice(0, 2000), sign: String(j.sign || '').trim().slice(0, 40), ps: String(j.ps || '').trim().slice(0, 200),
+        at: Date.now(), read: false,
+      });
+      L.list = L.list.slice(0, 40);
+      L.last = Date.now();
+      delete L.failAt;
+      saveStore(store);
+    } catch (e) {
+      letterRun.err = errText(e);
+      L.failAt = Date.now();
+      saveStore(store);
+    } finally {
+      letterRun.on = false;
+      letterPaint?.();
+    }
+  }
+  const lettersApi = {
+    every: LETTER_EVERY,
+    ready: () => Judge.configuredFor('letter'),
+    busy: () => letterRun.on,
+    err: () => letterRun.err,
+    // 到时间了：按间隔来；上次没写成的，过 6 小时再试
+    due: () => {
+      const L = lettersOf(loadStore());
+      const now = Date.now();
+      return !letterRun.on && L.every > 0 && Judge.configuredFor('letter') && now - (L.last || 0) >= L.every * DAY && now - (L.failAt || 0) >= 6 * 3600e3;
+    },
+    list: () => lettersOf(loadStore()).list.filter((x) => charIndex(x.av) >= 0).map((x) => ({ ...x, name: chars()[charIndex(x.av)]?.name || x.name, thumb: thumbUrl('avatar', x.av) })),
+    unread: () => lettersOf(loadStore()).list.filter((x) => !x.read && charIndex(x.av) >= 0).length,
+    getEvery: () => lettersOf(loadStore()).every,
+    setEvery: (d) => {
+      const store = loadStore();
+      lettersOf(store).every = d;
+      saveStore(store);
+    },
+    write: letterWrite,
+    read: (id) => {
+      const store = loadStore();
+      const x = lettersOf(store).list.find((y) => y.id === id);
+      if (x && !x.read) {
+        x.read = true;
+        saveStore(store);
+      }
+    },
+    enter: (x) => enterSave({ av: x.av, id: x.chat }),
+    mute: (x) => {
+      const store = loadStore();
+      lettersOf(store).off[x.av + '\n' + x.chat] = 1;
+      saveStore(store);
+    },
+    onChange: (fn) => { letterPaint = fn; },
+    preset: (pane, back) => showPresetPage(pane, back, {
+      title: '写信用的小兔设定', pre: letterPre, mods: LETTER_MODS, fmt: LETTER_FMT, fmtTitle: '04 输出格式',
+      intro: '旧日来信里，角色给你写信时用的「设定」。每条都能关、能改；总写不出来（被拦）的话，可以在这里换个说法，改坏了点「恢复默认」。',
+      fmtNote: '工作台要按它把信排成信纸的样子，所以锁着。',
+      addPh: '想让来信多注意点什么，写在这里…（比如：信写短一点，像随手写的便条）',
+    }),
+  };
   const bookApi = {
     modes: BOOK_MODES, mode: () => bookOf(loadStore()).mode, count: () => bookPool(loadStore()).length,
     next: bookNext, take: bookTake, taken: bookTaken, answer: bookAnswer,
@@ -7170,7 +7352,7 @@ const Cards = safeModule('角色卡', () => {
     paintList();
   }
 
-  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, book: bookApi, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
+  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, book: bookApi, letters: lettersApi, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
 });
 
 // ==========================================================
@@ -10590,7 +10772,7 @@ function bunnyButton(pane) {
   return b;
 }
 // 小兔的空间（合作版：香菜大王 & g老师，小克接进工作台）
-// 房间有自己固定的纸张配色，不跟皮肤变；未完的故事读真的存档、书房读卡的一句话悬念（都是没有就说没有），信还是本地示例
+// 房间有自己固定的纸张配色，不跟皮肤变；未完的故事读真的存档、书房读卡的一句话悬念、信箱里是久别的角色写来的信（都是没有就说没有）
 // 小兔的空间 · B。只在用户进门时装载表情。房间不依赖聊天、角色卡或模型。
 const BunnyNook = (() => {
   const key = 'xf_workbench_bunny_room_v1';
@@ -10704,6 +10886,8 @@ const BunnyNook = (() => {
 @keyframes br-float {0%,100% {transform:translateY(0)} 50% {transform:translateY(-4px)}}
 #xfw-root .xfw-bunroom .br-shelves {width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
 #xfw-root .xfw-bunroom .br-shelf {border:1px solid var(--line); border-radius:20px; font-size:13px; min-height:38px; padding:0 8px; letter-spacing:.03em}
+#xfw-root .xfw-bunroom .br-chipcap {grid-column:1 / -1; font-size:12px; opacity:.6; text-align:left; letter-spacing:.06em; padding-left:4px}
+#xfw-root .xfw-bunroom .br-mute {font-size:12.5px; opacity:.6; min-height:32px; padding:0 10px}
 #xfw-root .xfw-bunroom .br-shelf[data-on="yes"] {background:var(--ink); color:var(--base); border-color:var(--ink)}
 #xfw-root .xfw-bunroom .br-cover {display:flex; align-items:center; gap:13px; text-align:left}
 #xfw-root .xfw-bunroom .br-coverimg {width:62px; height:62px; border-radius:14px; object-fit:cover; flex:none; border:1px solid var(--line); background:var(--line)}
@@ -10852,6 +11036,7 @@ const BunnyNook = (() => {
       <button type="button" class="br-cta" hidden>继续</button>
       <button type="button" class="br-next" hidden>换一本</button>
     </div>
+    <button type="button" class="br-mute" hidden></button>
     <button type="button" class="br-close">回到房间</button>
   </div>
 </div>
@@ -10931,6 +11116,7 @@ const BunnyNook = (() => {
       ro.observe(box);
     }
     const B = live?.book || null;
+    const LT = live?.letters || null;
     let cur = null; // 书房里正在念的那本
     let real = null, loading = !!live?.stories;
     const mine = () => (real && real.length ? real : null);
@@ -10986,8 +11172,9 @@ const BunnyNook = (() => {
       show('detail',!home);
       show('paper',!!state.paper);
       show('patterns',state.id === 'choose');
-      show('list',state.id === 'stories');
-      show('shelves',state.id === 'book');
+      show('list',state.id === 'stories' || state.id === 'mailbox');
+      show('shelves',!!state.chips);
+      if (state.chips) paintChips(state.chips);
       show('cover',!!state.cover);
       if (state.cover) {
         get('coverimg').src = state.cover.thumb;
@@ -11003,6 +11190,7 @@ const BunnyNook = (() => {
       }
       showButton('cta',state.action);
       showButton('next',state.next);
+      showButton('mute',state.mute);
       put('close',quiet ? '开灯' : '回到房间');
       paintAsk();
       say(...state.say);
@@ -11038,13 +11226,13 @@ const BunnyNook = (() => {
       const night = hour >= 21 || hour < 6;
       homeBits();
       put('giftlabel',m.mark ? '上次的书签呢？' : '送她一枚书签');
-      put('unread',m.letter ? '小兔的信' : '1 封新来信');
-      get('mail').dataset.dot = m.letter ? 'no' : 'yes';
+      mailBits();
       put('memory',m.mark ? '那枚' + marks.get(m.mark) + '书签' : m.letter ? '并排坐的那天' : m.story ? '一起翻过书' : '小兔还记得');
       const n = B ? B.count() : 0;
       put('bookn',n ? n + ' 本书' : '书架还空着');
       const asked = B?.taken();
-      const welcome = asked ? ['curious','玩得怎么样呀？','你上回从书房挑走的《' + asked.name + '》。'] : night ? ['smile','这么晚还没睡呀？','那就分你一半毯子吧。'] :
+      const welcome = asked ? ['curious','玩得怎么样呀？','你上回从书房挑走的《' + asked.name + '》。'] :
+        LT?.unread() ? ['mail','有你的信！','是很久没见的人寄来的。'] : night ? ['smile','这么晚还没睡呀？','那就分你一半毯子吧。'] :
         !m.mark ? ['hello',hour < 11 ? '早呀，你来啦。' : '你来啦。','等我一下，耳朵还夹在书里。'] :
         giftHere ? ['hello','坐我旁边吧。','我有一页想念给你听。'] : ['hello','你又来啦。','等我把耳朵从书里抽出来。'];
       panel({id:'home',say:welcome});
@@ -11071,17 +11259,24 @@ const BunnyNook = (() => {
     }
     // ---------- 私人书房：念一句悬念，翻开封面才知道是哪张卡 ----------
     const shelfName = (k) => '私人书房　' + ((B?.modes || []).find(([x]) => x === k)?.[1] || '');
-    function shelves() {
-      const box2 = get('shelves');
-      box2.replaceChildren(...(B?.modes || []).map(([k, label]) => {
+    // 一组小按钮（书架、来信间隔）：{ label, items: [[k, 字]], on, pick }
+    function paintChips(c) {
+      const kids = c.items.map(([k, label]) => {
         const b = doc.createElement('button');
         b.type = 'button';
         b.className = 'br-shelf';
-        b.dataset.on = cur?.mode === k ? 'yes' : 'no';
+        b.dataset.on = c.on === k ? 'yes' : 'no';
         b.textContent = label;
-        b.onclick = () => nextBook(k);
+        b.onclick = () => c.pick(k);
         return b;
-      }));
+      });
+      if (c.label) {
+        const cap = doc.createElement('div');
+        cap.className = 'br-chipcap';
+        cap.textContent = c.label;
+        kids.unshift(cap);
+      }
+      get('shelves').replaceChildren(...kids);
     }
     function nextBook(mode) {
       cur = B.next(mode);
@@ -11100,8 +11295,7 @@ const BunnyNook = (() => {
       nextBook();
     }
     function readBook() {
-      shelves();
-      panel({id:'book',say:['think','小兔今天整理书架，','翻到了些有意思的事……'],
+      panel({id:'book',chips:{ items: B.modes, on: cur.mode, pick: nextBook },say:['think','小兔今天整理书架，','翻到了些有意思的事……'],
         paper:[shelfName(cur.mode),cur.tease],
         action:['看看是哪张卡',openCover],
         next:['换一个故事',() => nextBook()]});
@@ -11147,13 +11341,55 @@ const BunnyNook = (() => {
       fit();
     }
     for (const bt of box.querySelectorAll('.br-answers button')) bt.onclick = () => answer(bt.dataset.a);
+    // ---------- 信箱：久别的角色写来的信（还有小兔自己写的那封） ----------
+    const dateText = (t) => { const d = new Date(t); return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'; };
+    function mailBits() {
+      const n = LT ? LT.unread() : 0;
+      const all = LT ? LT.list().length : 0;
+      put('unread',LT?.busy() ? '信差在路上…' : n ? n + ' 封新来信' : all ? '收着 ' + (all + 1) + ' 封信' : m.letter ? '小兔的信' : '1 封新来信');
+      get('mail').dataset.dot = n || !m.letter ? 'yes' : 'no';
+    }
     function mail() {
+      const list = LT ? LT.list() : [];
+      const rows = list.map((x, i) => row(i,(x.read ? '' : '● ') + '《' + x.name + '》寄来的信',[x.title,dateText(x.at)].filter(Boolean).join(' · '),() => letter(x)));
+      rows.push(row(rows.length,(m.letter ? '' : '● ') + '小兔的信','寄信人是我',bunnyMail));
+      get('list').replaceChildren(...rows);
+      const n = list.filter((x) => !x.read).length;
+      const err = LT?.err();
+      const say2 = LT?.busy() ? ['mail','信差在路上……','写好了我马上拿给你。'] :
+        n ? ['mail','有你的信！','我替你收着呢。'] :
+        !LT?.ready() ? ['think','还没有人来信。','先在 ⚙ 设置里填好副 API，他们才寄得出信。'] :
+        err === 'none' ? ['think','最近还没有人来信。','满 20 楼、两周没回去的故事，那边的人才会写信来。'] :
+        err ? ['pout','信差路上出了点岔子。',String(err).slice(0, 60)] :
+        list.length ? ['pat','信都替你收着呢。','想再看哪一封？'] : ['think','还没有人来信。','很久没见的人，过几天也许会写信来。'];
+      panel({id:'mailbox',say:say2,
+        chips:LT ? { label:'多久来一封信', items:LT.every, on:LT.getEvery(), pick:(d) => { LT.setEvery(d); mail(); } } : null,
+        action:LT?.ready() && !LT.busy() ? ['催一封信',() => { LT.write(); mail(); }] : null,
+        next:LT && live.letterPreset ? ['写信的设定',live.letterPreset] : null});
+    }
+    function letter(x) {
+      const first = !x.read;
+      LT.read(x.id);
+      panel({id:'letter',say:first ? ['giggle','你慢慢看。','我先往旁边挪一挪。'] : ['pat','又在看这封呀。','那边也一定很想你。'],
+        paper:['《' + x.name + '》　' + x.save + '　' + dateText(x.at),x.body + (x.ps ? '\n\n附：' + x.ps : ''),x.sign ? '—— ' + x.sign : ''],
+        action:['去见他',() => {
+          Promise.resolve(LT.enter(x)).catch((e) => say('pout','哎呀，门没推开。',String(e?.message || e || '')));
+        }],
+        next:['回信箱',mail],
+        mute:['不想再收到这条线的信',() => {
+          LT.mute(x);
+          show('mute',false);
+          say('pat','好，','这条线的信我替你挡下来。');
+        }]});
+    }
+    function bunnyMail() {
       panel({id:'mail',say:['mail',m.letter ? '给你的那封信。' : '有一封信。','寄信人是我。'],
         action:[m.letter ? '再读一遍' : '拆开看看',() => {
           remember({letter:true});
-          panel({id:'letter',say:['giggle','你慢慢看。','我先往旁边挪一挪。'],
-            paper:['给你','今天去买凳子，店家问我要几张。\n我量了量咱俩的宽度，要了张长的。','小兔'],action:['收好',home]});
-        }]});
+          panel({id:'letter0',say:['giggle','你慢慢看。','我先往旁边挪一挪。'],
+            paper:['给你','今天去买凳子，店家问我要几张。\n我量了量咱俩的宽度，要了张长的。','小兔'],action:['收好',mail]});
+        }],
+        next:['回信箱',mail]});
     }
     // 故事夹的一行：标题 + 一行小字
     function row(i, title, sub, action) {
@@ -11221,8 +11457,19 @@ const BunnyNook = (() => {
     on('lamp',() => { beforeRest = page; hush(0); });
     on('close',back); on('gift',reveal);
     for (const id of marks.keys()) on(id,() => give(id));
-    on('book',book); on('mail',mail); on('stories',stories); on('about',about);
+    on('book',book); on('mail',mail);
+    if (LT) {
+      LT.onChange(() => {
+        if (!box.isConnected || !page) return;
+        if (page.id === 'home') {
+          mailBits();
+          if (!LT.busy() && LT.unread() && !B?.taken()) say('mail','信送到啦！','是很久没见的人寄来的。');
+          fit();
+        } else if (page.id === 'mailbox') mail();
+      });
+    } on('stories',stories); on('about',about);
     home();
+    if (LT?.due()) LT.write();
     return back;
   }
   return { mount };
@@ -11234,7 +11481,10 @@ function showBunnyRoom(pane) {
   wbHeader(pane, '小兔的空间', () => { if (!back?.()) showNow(pane); });
   const box = el('div', { className:'xfw-bunroom' });
   pane.append(box);
-  back = BunnyNook.mount(box, null, { stories: Cards.unfinishedSaves?.(3), enter: (s) => Cards.enterSave(s), book: Cards.book || null });
+  back = BunnyNook.mount(box, null, {
+    stories: Cards.unfinishedSaves?.(3), enter: (s) => Cards.enterSave(s), book: Cards.book || null, letters: Cards.letters || null,
+    letterPreset: Cards.letters ? () => Cards.letters.preset(pane, () => showBunnyRoom(pane)) : null,
+  });
 }
 
 async function showNow(pane) {
@@ -12736,8 +12986,8 @@ const Judge = (() => {
   const api = () => Ach.cfg().api || {};
   const configured = (a = api()) => !!(String(a.url || '').trim() && String(a.key || '').trim() && String(a.model || '').trim());
   // 小兔的副 API：单独设了、而且这个功能勾上了，就用它；不然用成就判定那个
-  const SMART_FEATS = [['pick', '挑张卡'], ['muse', '给灵感'], ['sort', '小兔分类'], ['sum', '写简介']];
-  const SMART_DEF = { pick: true, muse: true, sort: false, sum: false };
+  const SMART_FEATS = [['pick', '挑张卡'], ['muse', '给灵感'], ['letter', '写来信'], ['sort', '小兔分类'], ['sum', '写简介']];
+  const SMART_DEF = { pick: true, muse: true, letter: true, sort: false, sum: false };
   const smartUse = () => ({ ...SMART_DEF, ...((Ach.cfg().api2 || {}).use || {}) });
   const useSmart = (f) => (Ach.cfg().api2 || {}).same === false && !!smartUse()[f];
   const apiFor = (f) => (useSmart(f) ? Ach.cfg().api2 || {} : api());
