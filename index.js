@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.7.6': '抽卡前面的 🎴 换成了简笔画的空心小月亮 ☽～',
   '2.7.5': '手账：心情筛选收进「全部心情 ▾」；列表能按最近游玩 / 评分排、换正序倒序；从列表点进去再回来，停在刚刚那张；还多了「✎ 批量写」，一口气给好多卡或存档打分写感想～',
   '2.7.4': '心情多了一只生气的小兔（玩生气了也能记下来）～',
   '2.7.3': '手账改成一张卡一页：上面是卡的照片、评分和玩后感，下面是最近三条存档的评价，底下「上一张 / 下一张」翻～',
@@ -380,6 +381,9 @@ ${sel('.menu_button')}, ${sel('.text_pole')} { border-radius: var(--xfw-radius, 
   background-color: currentColor; -webkit-mask: url("${new URL('assets/bunny-line.png', EXT_URL).href}") center / contain no-repeat;
   mask: url("${new URL('assets/bunny-line.png', EXT_URL).href}") center / contain no-repeat; }
 #xfw-root[data-skin-imgs~="mascot"] .xfw-bun { background: var(--xfw-img-mascot) center / contain no-repeat; -webkit-mask: none; mask: none; }
+.wbm-root .xfw-moon { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 0.3em; flex-shrink: 0;
+  background-color: currentColor; -webkit-mask: url("${new URL('assets/moon-line.png', EXT_URL).href}") center / contain no-repeat;
+  mask: url("${new URL('assets/moon-line.png', EXT_URL).href}") center / contain no-repeat; }
 .wbm-root .xfw-say { line-height: 1.55; }
 .wbm-root .xfw-banner { display: none; }
 #xfw-root[data-skin-imgs~="banner"] .xfw-banner { display: block; width: 100%; aspect-ratio: 5 / 2; max-height: 150px; flex-shrink: 0;
@@ -1137,6 +1141,13 @@ function bunIcon() {
   s.setAttribute('aria-hidden', 'true');
   return s;
 }
+// 抽卡的小月亮（简笔画、空心，跟着字的颜色）
+function moonIcon() {
+  const s = doc.createElement('span');
+  s.className = 'xfw-moon';
+  s.setAttribute('aria-hidden', 'true');
+  return s;
+}
 function bunSay(text, style = {}) {
   const d = doc.createElement('div');
   d.className = 'xfw-say';
@@ -1378,9 +1389,8 @@ function wbHeader(container, titleText, backFn, extra) {
       backFn ? btn('‹ 返回', backFn, { padding: '4px 10px' }) : null,
       el('span', { className: 'xfw-titleimg' }),
       el('b', {
-        textContent: titleText,
         style: { fontSize: '1.1em', flex: '1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-      }),
+      }, [].concat(titleText)),
       extra || null,
       updateButton(),
       themeButton(),
@@ -3163,7 +3173,7 @@ const Cards = safeModule('角色卡', () => {
 
   function showGacha(card) {
     card.innerHTML = '';
-    header(card, '🎴 抽卡', () => showHome(card));
+    header(card, [moonIcon(), '抽卡'], () => showHome(card));
     const store = loadStore();
     const gs = gstate(store);
     const all = cardList();
@@ -3278,7 +3288,9 @@ const Cards = safeModule('角色卡', () => {
         { flex: '1', textAlign: 'center', padding: '7px', fontSize: '0.95em', fontWeight: gacha.mode === k ? 'bold' : 'normal' });
       const askTab = seg('ai', '问小兔');
       askTab.prepend(bunIcon());
-      box.append(el('div', { className: 'xfw-gmode', style: { display: 'flex', gap: '6px', flexShrink: '0' } }, [seg('draw', '🎴 抽卡'), askTab]));
+      const drawTab = seg('draw', '抽卡');
+      drawTab.prepend(moonIcon());
+      box.append(el('div', { className: 'xfw-gmode', style: { display: 'flex', gap: '6px', flexShrink: '0' } }, [drawTab, askTab]));
       box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
         el('span', { textContent: '卡池：', style: { fontSize: '0.85em', opacity: '0.75' } }),
         chip('全部', !gacha.dust, () => { gacha.dust = false; paint(); }, sm),
