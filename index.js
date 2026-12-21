@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.7.1': '心情小标签只留表情、不写字了，一个表情怎么理解随你～',
   '2.7.0': '可以写玩后感啦：档案里的存档点开有「📝 玩后感」，角色卡也能写一篇；打星可以不打，心情小标签能多选也能自己加；卡的分可以自己打，也可以按存档平均（会有半颗星）。写过的都收进 陪伴 → 手账，一页一篇左右翻～',
   '2.6.7': '档案里的「小兔看看」改名「小兔来分类」，一看就知道是干嘛的～',
   '2.6.6': '存档的翻页键挪到最右边，和开场白的翻页键对齐了～',
@@ -1143,16 +1144,17 @@ function bunSay(text, style = {}) {
 //  玩后感用的小零件（角色卡页和陪伴页的手账都用）
 // ==========================================================
 // 心情：先用 emoji 占位，等兔头小表情画好放进 assets/moods/<id>.png 再把 img 打开
+// 只显示表情、不写字：一个表情能表达好几种意思，看用的人怎么理解（n 只是给读屏和自己认的名字，按表情的样子起）
 const MOODS = [
-  { id: 'hooked', n: '上头', e: '😍' },
-  { id: 'flutter', n: '心动', e: '🥰' },
-  { id: 'ship', n: '磕到了', e: '🙏' },
-  { id: 'stab', n: '被刀了', e: '😭' },
-  { id: 'pity', n: '意难平', e: '🥺' },
-  { id: 'lol', n: '笑死', e: '🤣' },
-  { id: 'cool', n: '爽到了', e: '😎' },
-  { id: 'shock', n: '惊呆', e: '😲' },
-  { id: 'meh', n: '雷到了', e: '😑' },
+  { id: 'hooked', n: '冒爱心', e: '😍' },
+  { id: 'flutter', n: '捧脸', e: '🥰' },
+  { id: 'ship', n: '流鼻血', e: '🤤' },
+  { id: 'stab', n: '面条泪', e: '😭' },
+  { id: 'pity', n: '咬手帕', e: '🥺' },
+  { id: 'lol', n: '笑出泪', e: '🤣' },
+  { id: 'cool', n: '叉腰', e: '😎' },
+  { id: 'shock', n: '瞪大眼', e: '😲' },
+  { id: 'meh', n: '黑线', e: '😑' },
 ];
 const MOOD_IMG = new Set(); // 有图的心情 id
 const moodById = (id) => MOODS.find((m) => m.id === id) || null;
@@ -1180,7 +1182,15 @@ function moodTag(id, on, onClick, extra = {}) {
     border: `1px ${on ? 'solid' : 'dashed'} var(--SmartThemeBorderColor, #666)`, cursor: onClick ? 'pointer' : 'default', userSelect: 'none',
     background: on && onClick ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'transparent', color: on && onClick ? 'var(--wbm-on-accent, #fff)' : 'inherit', ...extra,
   });
-  s.append(moodIcon(id), doc.createTextNode(m ? m.n : String(id).replace(/^my:/, '')));
+  // 表情心情只放表情；自己加的心情是文字
+  if (m) {
+    const ic = moodIcon(id);
+    ic.style.marginRight = '0';
+    s.append(ic);
+    s.title = m.n;
+    s.setAttribute('aria-label', m.n);
+    Object.assign(s.style, { fontSize: `calc(${extra.fontSize || '0.8em'} * 1.35)`, padding: extra.padding || '1px 7px', lineHeight: '1.3' });
+  } else s.append(doc.createTextNode(String(id).replace(/^my:/, '')));
   if (onClick) s.addEventListener('click', (ev) => { ev.stopPropagation(); onClick(); });
   return s;
 }
