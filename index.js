@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.6.6': '存档的翻页键挪到最右边，和开场白的翻页键对齐了～',
   '2.6.5': '档案里的存档一页 3 条，像开场白一样左右翻；「小兔看看」点了只是带你去小兔分类、选好这张卡，要你点开始才会发请求；选中的那张分完（应用或跳过）就会自己消失，也可以点 × 拿掉～',
   '2.6.4': '副 API 设置搬到了右上角 ⚙ 设置里（最上面一行就是）；从小兔分类页点「副 API 设置」再返回，会回到小兔分类，不会跑到成就页了～',
   '2.6.3': '世界书页不会每次打开酒馆都把几百张卡读一遍了：读过的卡小兔会记住，下次只读新卡和改过的卡～',
@@ -5071,10 +5072,10 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       wrap.innerHTML = '';
       wrap.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85em' } }, [
         el('span', { textContent: `存档 · ${list.length}`, style: { flex: '1', opacity: '0.75' } }),
+        chip('＋ 新开', false, () => newSave(avatar).catch((e) => toast('error', errText(e))), pages > 1 ? { marginRight: '6px' } : {}),
         pages > 1 ? chip('‹', false, () => turn(-1)) : null,
-        pages > 1 ? el('span', { textContent: `${pg + 1} / ${pages}`, style: { margin: '0 2px' } }) : null,
+        pages > 1 ? el('span', { textContent: `${pg + 1} / ${pages}`, style: { margin: '0 6px' } }) : null,
         pages > 1 ? chip('›', false, () => turn(1)) : null,
-        chip('＋ 新开', false, () => newSave(avatar).catch((e) => toast('error', errText(e)))),
       ].filter(Boolean)));
       if (err) wrap.append(muted('存档读不出来：' + err));
       else if (!list.length) wrap.append(asEmpty(bunSay('还没有存档，点「打开聊天」就有第一条啦', { padding: '4px 2px', opacity: '0.7' })));
