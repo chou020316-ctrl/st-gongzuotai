@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.14.6': '「最后一句读不出来」少多啦：存档列表给的预览只是一小截，截在思维链、状态栏里就空了；现在空了会去读这条存档本身，从最后一条往前找读得出来的正文～',
   '2.14.5': '「停在」那一句不会再读到思维链了：<thinking> 这类整段去掉，正文认准最后一个 </content> 前面的那段（思维链里提到「<content>」几个字也不会认错）；来信最下面是一张存档小卡（名字、楼数、上次聊、停在哪），点一下就回到那条存档～',
   '2.14.4': '进小兔的房间不会「缩一下」了：小纸条固定两行高，存档读完换成真的那句时，整页不再重新排～',
   '2.14.3': '未完的故事一张卡只放一条（贴了「进行中」的优先，其次最近的），不会三条都是同一张卡了；分支、存档点的名字带上编号，不再三条都叫「…· 未命名」；同一张卡 30 天内只来一封信～',
@@ -6833,10 +6834,29 @@ const Cards = safeModule('角色卡', () => {
     const newest = (a, b) => b.last - a.last;
     const seenCard = new Set();
     const one = [...going.sort(newest), ...rest.sort(newest)].filter((s) => !seenCard.has(s.av) && seenCard.add(s.av));
-    return one.slice(0, max).map((s) => ({
-      ...s, name: chars()[charIndex(s.av)]?.name || '', title: saveTitle(store, s), note: String(metaOf(store, s.av, s.id).note || '').trim(),
-      snip: snipOf(s.mes), going: tagsOf(s).includes('进行中'),
-    }));
+    const out = [];
+    for (const s of one.slice(0, max)) {
+      out.push({
+        ...s, name: chars()[charIndex(s.av)]?.name || '', title: saveTitle(store, s), note: String(metaOf(store, s.av, s.id).note || '').trim(),
+        snip: snipOf(s.mes) || (await lastLineOf(s)), going: tagsOf(s).includes('进行中'),
+      });
+    }
+    return out;
+  }
+  // 存档列表给的「最后一句」只是酒馆的预览，可能截在思维链、状态栏或 HTML 中间，清完就空了。
+  // 这时去读这条存档本身，从最后一条往前找，找到第一句读得出来的正文
+  async function lastLineOf(s) {
+    try {
+      const r = await P.fetch(stUrl('api/chats/get'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ ch_name: chars()[charIndex(s.av)]?.name || '', file_name: s.id, avatar_url: s.av }) });
+      const j = r.ok ? await r.json() : [];
+      const msgs = (Array.isArray(j) ? j : Object.values(j || {})).filter((m) => m && typeof m.mes === 'string' && !m.is_system);
+      const tail = msgs.slice(-6).reverse();
+      for (const m of [...tail.filter((x) => !x.is_user), ...tail.filter((x) => x.is_user)]) {
+        const t = snipOf(m.mes);
+        if (t) return t;
+      }
+    } catch (e) { /* 读不到就算了 */ }
+    return '';
   }
   // ==========================================================
   //  小兔的空间 · 私人书房：写好一句话悬念的卡就是书架上的书。挑法四种；口味不调 API，按她玩过的卡算
@@ -7125,7 +7145,7 @@ const Cards = safeModule('角色卡', () => {
     saveOf: async (x) => {
       const store = loadStore();
       const s = (await chatsOf(x.av)).find((y) => y.id === x.chat);
-      return s ? { title: saveTitle(store, s), n: s.n, last: s.last, snip: snipOf(s.mes), cur: isCurSave(s) } : null;
+      return s ? { title: saveTitle(store, s), n: s.n, last: s.last, snip: snipOf(s.mes) || (await lastLineOf(s)), cur: isCurSave(s) } : null;
     },
     mute: (x) => {
       const store = loadStore();
