@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.13.0': '私人书房开张啦：小兔念一句悬念，你点「看看是哪张卡」才翻开封面；四个书架——小兔猜你喜欢、书架最外围、落灰的书架、书架大扫除，换掉的书最近 20 回不再出现。点「去见他」挑走一本，下次进门它会飘在小兔两边，问你玩得怎么样～ 小兔的房间也会自己量高度，一屏装得下，不用再滑了。',
   '2.12.4': '「读什么」只分两种：只读人设（角色设定 + 第一条消息）/ 整张卡（再加全部开场白和世界书）。开场白、设定里整段的 HTML（播放器、小剧场）只发看得见的字，代码不发了；读出来「内容太少」的不当成简介存，算没写成，可以一键换整张卡再试～',
   '2.12.3': '简介悬念页的「读什么」和「世界书」合成一行：整张卡 + 世界书（默认）/ 只读卡 / 只看简介～',
   '2.12.2': '小兔分类和写简介、悬念一直读全文：一次带再多张，每张卡的设定、开场白、世界书也都整段发，不再截短～',
@@ -6759,6 +6760,126 @@ const Cards = safeModule('角色卡', () => {
       snip: snipOf(s.mes), going: tagsOf(s).includes('进行中'),
     }));
   }
+  // ==========================================================
+  //  小兔的空间 · 私人书房：写好一句话悬念的卡就是书架上的书。挑法四种；口味不调 API，按她玩过的卡算
+  //  store.book = { mode, recent: [最近 20 本], fb: { tags: { 标签: 分 }, cards: { 头像: 分 } }, taken: { av, name, rank, at } }
+  // ==========================================================
+  const BOOK_MODES = [['taste', '小兔猜你喜欢'], ['new', '书架最外围'], ['dust', '落灰的书架'], ['all', '书架大扫除']];
+  const bookOf = (store) => {
+    const b = store.book && typeof store.book === 'object' ? store.book : (store.book = {});
+    if (!BOOK_MODES.some(([k]) => k === b.mode)) b.mode = 'taste';
+    if (!Array.isArray(b.recent)) b.recent = [];
+    if (!b.fb || typeof b.fb !== 'object') b.fb = {};
+    for (const k of ['tags', 'cards']) if (!b.fb[k] || typeof b.fb[k] !== 'object') b.fb[k] = {};
+    return b;
+  };
+  const tagNamesOf = (store, av) => shownTagsOf(store, av).map((e) => e.it.n);
+  const bookPool = (store) => {
+    const T = teases(store);
+    return cardList().filter((c) => T[c.avatar]?.t);
+  };
+  // 口味：玩过的卡里，聊得越多（酒馆记的聊天大小）、星星越高，它身上的标签越加分（三星不加不减，没打分只看聊了多少）；
+  // 每本书的分 = 它的标签的平均分 + 她回答「好玩 / 不好玩」攒下来的分
+  function tasteScores(store, avs) {
+    const b = bookOf(store);
+    const sum = {};
+    const cnt = {};
+    for (const c of cardList()) {
+      const size = Number(chars()[c.idx]?.chat_size) || 0;
+      const sc = cardScore(store, c.avatar);
+      if (!size && !sc.v) continue;
+      let w = Math.min(1.5, Math.log10(1 + size / 1000) / 2.5);
+      if (sc.v) w += (sc.v - 3) * (sc.auto ? 0.4 : 0.8);
+      for (const t of tagNamesOf(store, c.avatar)) {
+        sum[t] = (sum[t] || 0) + w;
+        cnt[t] = (cnt[t] || 0) + 1;
+      }
+    }
+    const aff = (t) => (sum[t] || 0) / ((cnt[t] || 0) + 2) + (b.fb.tags[t] || 0);
+    const out = new Map();
+    for (const av of avs) {
+      const ts = tagNamesOf(store, av);
+      out.set(av, (ts.length ? ts.reduce((n, t) => n + aff(t), 0) / ts.length : 0) + (b.fb.cards[av] || 0));
+    }
+    return out;
+  }
+  // 挑下一本：最近 20 本不再出现（全看过了就从头来）；rank = 这本在小兔的口味排名里排前一半还是后一半
+  function bookNext(mode) {
+    const store = loadStore();
+    const b = bookOf(store);
+    if (BOOK_MODES.some(([k]) => k === mode)) b.mode = mode;
+    const pool = bookPool(store);
+    if (!pool.length) {
+      saveStore(store);
+      return null;
+    }
+    const seen = new Set(b.recent);
+    let cand = pool.filter((c) => !seen.has(c.avatar));
+    if (!cand.length) {
+      b.recent = b.recent.slice(0, 1);
+      cand = pool.filter((c) => c.avatar !== b.recent[0]);
+      if (!cand.length) cand = pool;
+    }
+    const now = Date.now();
+    const day = 864e5;
+    const taste = tasteScores(store, pool.map((c) => c.avatar));
+    const weight = (c) => {
+      if (b.mode === 'taste') return Math.exp(1.6 * Math.max(-4, Math.min(4, taste.get(c.avatar) || 0)));
+      if (b.mode === 'new') return Math.exp(-(c.added ? (now - c.added) / day : 365) / 45) + 0.03; // 新加进来的更容易出现
+      if (b.mode === 'dust') return c.last ? Math.min(400, (now - c.last) / day) + 1 : 200; // 很久没聊、没聊过的
+      return 1;
+    };
+    const ws = cand.map(weight);
+    let r = Math.random() * ws.reduce((a, x) => a + x, 0);
+    let pick = cand[cand.length - 1];
+    for (let i = 0; i < cand.length; i++) {
+      r -= ws[i];
+      if (r <= 0) {
+        pick = cand[i];
+        break;
+      }
+    }
+    const me = taste.get(pick.avatar) || 0;
+    const higher = [...taste.values()].filter((v) => v > me).length;
+    b.recent = [pick.avatar, ...b.recent.filter((x) => x !== pick.avatar)].slice(0, 20);
+    saveStore(store);
+    const c = chars()[charIndex(pick.avatar)];
+    const sc = cardScore(store, pick.avatar);
+    return {
+      av: pick.avatar, name: c?.name || '', mode: b.mode, rank: higher <= (pool.length - 1) / 2 ? 'front' : 'back',
+      tease: fill(teases(store)[pick.avatar].t, c?.name || ''), sum: fill(sums(store)[pick.avatar] || '', c?.name || ''),
+      stars: sc.v || 0, thumb: thumbUrl('avatar', pick.avatar),
+    };
+  }
+  // 「去见他」：记下挑走了哪本（下次进门问玩得怎么样），再打开这张卡
+  async function bookTake(info) {
+    const store = loadStore();
+    bookOf(store).taken = { av: info.av, name: info.name, rank: info.rank, at: Date.now() };
+    saveStore(store);
+    await openCard(info.av);
+  }
+  function bookTaken() {
+    const t = bookOf(loadStore()).taken;
+    if (!t || charIndex(t.av) < 0) return null;
+    return { ...t, name: chars()[charIndex(t.av)]?.name || t.name, thumb: thumbUrl('avatar', t.av) };
+  }
+  // 好玩 / 不赖嘛：这本和它的标签都加分；不好玩：只把这一本往里放（可能只是这本没写好）；一般般不动；还没玩呢：直接消掉
+  function bookAnswer(ans) {
+    const store = loadStore();
+    const b = bookOf(store);
+    const t = b.taken;
+    if (!t) return null;
+    const [card, tag] = { good: [1.5, 0.3], ok: [0.8, 0.15], bad: [-3, 0] }[ans] || [0, 0];
+    if (card) b.fb.cards[t.av] = Math.max(-6, Math.min(6, (b.fb.cards[t.av] || 0) + card));
+    if (tag) for (const g of tagNamesOf(store, t.av)) b.fb.tags[g] = Math.max(-3, Math.min(3, (b.fb.tags[g] || 0) + tag));
+    delete b.taken;
+    saveStore(store);
+    return t.rank || 'front';
+  }
+  const bookApi = {
+    modes: BOOK_MODES, mode: () => bookOf(loadStore()).mode, count: () => bookPool(loadStore()).length,
+    next: bookNext, take: bookTake, taken: bookTaken, answer: bookAnswer,
+  };
   // 给这张卡新开一个存档
   async function newSave(av) {
     await openCard(av);
@@ -7040,7 +7161,7 @@ const Cards = safeModule('角色卡', () => {
     paintList();
   }
 
-  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
+  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, book: bookApi, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
 });
 
 // ==========================================================
@@ -10460,7 +10581,7 @@ function bunnyButton(pane) {
   return b;
 }
 // 小兔的空间（合作版：香菜大王 & g老师，小克接进工作台）
-// 房间有自己固定的纸张配色，不跟皮肤变；未完的故事读真的存档（没有就说没有），书房和信还是本地示例
+// 房间有自己固定的纸张配色，不跟皮肤变；未完的故事读真的存档、书房读卡的一句话悬念（都是没有就说没有），信还是本地示例
 // 小兔的空间 · B。只在用户进门时装载表情。房间不依赖聊天、角色卡或模型。
 const BunnyNook = (() => {
   const key = 'xf_workbench_bunny_room_v1';
@@ -10562,6 +10683,24 @@ const BunnyNook = (() => {
 #xfw-root .xfw-bunroom .br-option, #xfw-root .xfw-bunroom .br-next {border:1px solid var(--line); gap:6px; padding:0 14px; border-radius:26px; font-size:14px}
 #xfw-root .xfw-bunroom .br-list {width:100%; display:grid; gap:10px}
 #xfw-root .xfw-bunroom .br-row {padding:17px; justify-content:space-between; gap:8px; font-size:15px}
+#xfw-root .xfw-bunroom .br-askimg {position:absolute; left:-72px; top:16%; width:54px; height:54px; border-radius:50%; object-fit:cover; border:3px solid var(--surface); box-shadow:0 3px 10px #3a2a1e22; background:var(--line); animation:br-float 3.4s ease-in-out infinite; pointer-events:none; z-index:2}
+#xfw-root .xfw-bunroom .br-askname {position:absolute; left:calc(100% + 10px); top:28%; width:max-content; max-width:96px; padding:5px 10px; border-radius:12px; background:var(--surface); border:1px solid var(--line); font-size:12.5px; line-height:1.45; text-align:left; overflow-wrap:anywhere; animation:br-float 3.8s ease-in-out .5s infinite; pointer-events:none; z-index:2}
+#xfw-root .xfw-bunroom .br-answers {display:flex; flex-wrap:wrap; justify-content:center; gap:8px 9px; max-width:330px; margin:8px 0 2px}
+#xfw-root .xfw-bunroom .br-answers button {min-height:34px; padding:0 13px; border:1px solid var(--line); background:var(--surface); border-radius:18px; font-size:13px; letter-spacing:.03em; box-shadow:0 2px 6px #49372408; animation:br-float 3s ease-in-out infinite}
+#xfw-root .xfw-bunroom .br-answers button:nth-child(2) {animation-delay:.45s}
+#xfw-root .xfw-bunroom .br-answers button:nth-child(3) {animation-delay:.9s}
+#xfw-root .xfw-bunroom .br-answers button:nth-child(4) {animation-delay:.25s}
+#xfw-root .xfw-bunroom .br-answers button:nth-child(5) {animation-delay:.7s; opacity:.7}
+#xfw-root .xfw-bunroom .br-answers .br-good {border-color:color-mix(in srgb,var(--ruby) 45%,var(--line)); color:var(--ruby)}
+@keyframes br-float {0%,100% {transform:translateY(0)} 50% {transform:translateY(-4px)}}
+#xfw-root .xfw-bunroom .br-shelves {width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+#xfw-root .xfw-bunroom .br-shelf {border:1px solid var(--line); border-radius:20px; font-size:13px; min-height:38px; padding:0 8px; letter-spacing:.03em}
+#xfw-root .xfw-bunroom .br-shelf[data-on="yes"] {background:var(--ink); color:var(--base); border-color:var(--ink)}
+#xfw-root .xfw-bunroom .br-cover {display:flex; align-items:center; gap:13px; text-align:left}
+#xfw-root .xfw-bunroom .br-coverimg {width:62px; height:62px; border-radius:14px; object-fit:cover; flex:none; border:1px solid var(--line); background:var(--line)}
+#xfw-root .xfw-bunroom .br-covermeta {display:flex; flex-direction:column; gap:3px; min-width:0}
+#xfw-root .xfw-bunroom .br-covername {font:600 17px/1.4 var(--serif); letter-spacing:.04em; overflow-wrap:anywhere}
+#xfw-root .xfw-bunroom .br-coverstars {font-size:13px; letter-spacing:.12em; color:var(--ruby)}
 #xfw-root .xfw-bunroom .br-rowtext {flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; text-align:left}
 #xfw-root .xfw-bunroom .br-rowtitle {overflow-wrap:anywhere}
 #xfw-root .xfw-bunroom .br-rowsub {font-size:12px; letter-spacing:.02em; opacity:.64; line-height:1.6; overflow-wrap:anywhere}
@@ -10586,6 +10725,8 @@ const BunnyNook = (() => {
   #xfw-root .xfw-bunroom .br-label {margin-bottom:6px}
 }
 @media (max-width:365px) {
+  #xfw-root .xfw-bunroom .br-askimg {left:-62px; width:48px; height:48px}
+  #xfw-root .xfw-bunroom .br-askname {max-width:82px; font-size:12px}
   #xfw-root .xfw-bunroom .br-option {gap:4px; padding:0 9px}
   #xfw-root .xfw-bunroom .br-card {padding-left:11px; padding-right:9px}
   #xfw-root .xfw-bunroom .br-speech {padding-left:13px; padding-right:13px}
@@ -10594,6 +10735,32 @@ const BunnyNook = (() => {
   #xfw-root .xfw-bunroom, #xfw-root .xfw-bunroom * {animation:none!important; transition:none!important; transform:none!important}
   #xfw-root .xfw-bunroom .br-speech::after {transform:rotate(45deg)}
 }
+/* 一屏装下：放不下时 mount 里一级一级加 data-fit（1 收小，2 房间卡改横排，3 再收掉小标题） */
+#xfw-root .xfw-bunroom[data-fit="1"], #xfw-root .xfw-bunroom[data-fit="2"], #xfw-root .xfw-bunroom[data-fit="3"] {--hero:104px; --tiny:36px; --space:12px; --gap:9px}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-inner {padding-top:2px; padding-bottom:8px}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-speech {min-height:52px; padding:6px 16px; margin-bottom:10px}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-rail button {min-height:36px}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-label {margin-bottom:6px}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-note {padding:9px 12px 9px 14px; line-height:1.6}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-noteText {display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-card {padding:9px 12px}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-icon {margin-bottom:3px}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-detail {gap:11px; margin-top:6px}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-paper {padding:14px 17px; gap:9px}
+#xfw-root .xfw-bunroom:is([data-fit="2"],[data-fit="3"]) {--hero:92px; --tiny:34px}
+#xfw-root .xfw-bunroom:is([data-fit="2"],[data-fit="3"]) .br-card {display:grid; grid-template-columns:var(--tiny) minmax(0,1fr); grid-template-rows:auto auto; column-gap:9px; align-items:center; padding:8px 10px}
+#xfw-root .xfw-bunroom:is([data-fit="2"],[data-fit="3"]) .br-card .br-icon {grid-row:1 / span 2; margin:0}
+#xfw-root .xfw-bunroom:is([data-fit="2"],[data-fit="3"]) .br-card .br-name {align-self:end; font-size:15px; line-height:1.35}
+#xfw-root .xfw-bunroom:is([data-fit="2"],[data-fit="3"]) .br-card .br-small {align-self:start; margin-top:1px}
+#xfw-root .xfw-bunroom:is([data-fit="2"],[data-fit="3"]) .br-mail[data-dot="yes"]::after {top:10px; right:10px}
+#xfw-root .xfw-bunroom:is([data-fit="2"],[data-fit="3"]) .br-copy {line-height:1.8}
+#xfw-root .xfw-bunroom[data-fit="3"] {--hero:80px; --space:8px; --gap:8px}
+#xfw-root .xfw-bunroom[data-fit="3"] .br-label {display:none}
+#xfw-root .xfw-bunroom[data-fit="3"] .br-home {display:flex; flex-direction:column; gap:var(--gap); margin-top:6px}
+#xfw-root .xfw-bunroom[data-fit="3"] .br-home[hidden] {display:none}
+#xfw-root .xfw-bunroom[data-fit="3"] .br-speech {min-height:44px; font-size:13.5px; line-height:1.55; margin-bottom:8px}
+#xfw-root .xfw-bunroom[data-fit="3"] .br-answers {margin-top:5px; gap:6px 7px}
+#xfw-root .xfw-bunroom[data-fit="3"] .br-answers button {min-height:30px; font-size:12.5px; padding:0 11px}
 @media (max-height:650px) {
   #xfw-root .xfw-bunroom {--gap:8px; --space:11px}
   #xfw-root .xfw-bunroom .br-card {padding-top:7px; padding-bottom:7px}
@@ -10609,9 +10776,18 @@ const BunnyNook = (() => {
       <span class="br-line">等我一下，耳朵还夹在书里。</span>
     </div>
     <div class="br-face" role="group" aria-label="小兔">
+      <img class="br-askimg" alt="" hidden>
+      <span class="br-askname" hidden></span>
       <span class="br-art br-sticker" aria-hidden="true"></span>
       <button type="button" class="br-ear" aria-label="碰一碰耳朵"></button>
       <button type="button" class="br-pat" aria-label="摸摸小兔的头"></button>
+    </div>
+    <div class="br-answers" hidden>
+      <button type="button" class="br-good" data-a="good">好玩！</button>
+      <button type="button" data-a="ok">不赖嘛</button>
+      <button type="button" data-a="meh">一般般</button>
+      <button type="button" data-a="bad">不好玩</button>
+      <button type="button" data-a="not">还没玩呢</button>
     </div>
     <div class="br-rail">
       <button type="button" class="br-gift"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4Z'/></svg><span class="br-giftlabel">送她一枚书签</span></button>
@@ -10630,7 +10806,7 @@ const BunnyNook = (() => {
     <div class="br-grid">
       <button type="button" class="br-card br-book">
         <i class="br-sticker br-icon br-think" aria-hidden="true"></i>
-        <span class="br-name">私人书房</span><span class="br-small">3 段试读</span>
+        <span class="br-name">私人书房</span><span class="br-small br-bookn">小兔在整理书架…</span>
       </button>
       <button type="button" class="br-card br-mail" data-dot="yes">
         <i class="br-sticker br-icon br-envelope" aria-hidden="true"></i>
@@ -10648,6 +10824,10 @@ const BunnyNook = (() => {
   </div>
   <div class="br-detail" hidden>
     <div class="br-paper" hidden>
+      <div class="br-cover" hidden>
+        <img class="br-coverimg" alt="">
+        <div class="br-covermeta"><span class="br-covername"></span><span class="br-coverstars"></span></div>
+      </div>
       <div class="br-kicker"></div>
       <div class="br-copy"></div>
       <div class="br-byline" hidden></div>
@@ -10658,6 +10838,7 @@ const BunnyNook = (() => {
       <button type="button" class="br-option br-leaf"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M6.4 17.7C-2 8.6 9.1 5.1 20.8 3.3c-1.1 10.5-3.9 19.9-14.4 14.4ZM3 21 14.7 9.3'/></svg>叶子</button>
     </div>
     <div class="br-list" hidden></div>
+    <div class="br-shelves" hidden></div>
     <div class="br-controls">
       <button type="button" class="br-cta" hidden>继续</button>
       <button type="button" class="br-next" hidden>换一本</button>
@@ -10666,14 +10847,6 @@ const BunnyNook = (() => {
   </div>
 </div>
 `;
-  const tales = [
-    ['旧书店', '他把借走的诗集还了回来。\n夹在里面的情书，错字都叫他圈了出来。',
-      '翻到背面，红笔又写了一行。\n「明天当面念给我听，算你订正过了。」'],
-    ['当铺', '「客官，您昨夜典在这儿的半个梦，\n今早有人拿着另外半截来赎了。」',
-      '「他还留了句话。」\n「今晚别醒那么早，桥很长，我跑不过去。」'],
-    ['夜航', '灯塔守了整整一夜。\n天快亮时，海面上漂来一只小纸船。',
-      '拆开一看，是他昨天写坏的信。\n末尾多了两个字，海水也没洇开。\n「我去。」']
-  ];
   const replies = {
     ear: [
       [['curious','嗯？','你想说悄悄话吗？'], ['surprise','哎呀。','耳朵怕痒，摸头顶吧。']],
@@ -10730,7 +10903,26 @@ const BunnyNook = (() => {
     }
     box.brTick = tick;
     tick();
-    let page, beforeRest, lastLine = '', giftHere = false, reading = 0, returnFocus;
+    let page, beforeRest, lastLine = '', giftHere = false, returnFocus;
+    // 一屏装下：先按最宽松的排，放不下就一级一级收（最多三级），还放不下才让它滚动
+    function fit() {
+      if (!box.isConnected || !box.clientHeight) return;
+      box.dataset.fit = '0';
+      for (let lv = 1; lv <= 3 && box.scrollHeight > box.clientHeight + 2; lv++) box.dataset.fit = String(lv);
+    }
+    if (P.ResizeObserver) {
+      let lastH = 0;
+      const ro = new P.ResizeObserver(() => {
+        if (!box.isConnected) return ro.disconnect();
+        if (box.clientHeight !== lastH) {
+          lastH = box.clientHeight;
+          fit();
+        }
+      });
+      ro.observe(box);
+    }
+    const B = live?.book || null;
+    let cur = null; // 书房里正在念的那本
     let real = null, loading = !!live?.stories;
     const mine = () => (real && real.length ? real : null);
     const away = (s) => {
@@ -10752,8 +10944,10 @@ const BunnyNook = (() => {
       Promise.resolve(live.stories).then((list) => { real = Array.isArray(list) ? list : []; }, () => { real = []; }).then(() => {
         loading = false;
         if (!box.isConnected || !page) return;
-        if (page.id === 'home') homeBits();
-        else if (page.id === 'stories') stories();
+        if (page.id === 'home') {
+          homeBits();
+          fit();
+        } else if (page.id === 'stories') stories();
       });
     }
     function say(face, heading, line) {
@@ -10784,6 +10978,14 @@ const BunnyNook = (() => {
       show('paper',!!state.paper);
       show('patterns',state.id === 'choose');
       show('list',state.id === 'stories');
+      show('shelves',state.id === 'book');
+      show('cover',!!state.cover);
+      if (state.cover) {
+        get('coverimg').src = state.cover.thumb;
+        put('covername',state.cover.name);
+        const st = Math.round(state.cover.stars || 0);
+        put('coverstars',st ? '★'.repeat(st) + '☆'.repeat(Math.max(0, 5 - st)) : '还没打过星');
+      }
       show('controls',!!state.action || !!state.next);
       if (state.paper) {
         const [title, text, signature] = state.paper;
@@ -10793,8 +10995,10 @@ const BunnyNook = (() => {
       showButton('cta',state.action);
       showButton('next',state.next);
       put('close',quiet ? '开灯' : '回到房间');
+      paintAsk();
       say(...state.say);
       box.scrollTop = 0;
+      fit();
       if (was && doc.activeElement?.matches?.(':focus-visible')) {
         const target = home ? returnFocus : (state.id === 'choose' ? get('cherry') : state.id === 'stories' ? get('one') : get(state.action ? 'cta' : 'close'));
         if (target && !target.hidden) target.focus({preventScroll:true});
@@ -10818,7 +11022,7 @@ const BunnyNook = (() => {
       }
       put('count','还没有');
       put('noteText','书签先留在这里。换我给你念个开头，你猜猜，今天我挑了哪本书？');
-      on('note',() => book(0,false));
+      on('note',book);
     }
     function home() {
       const hour = new Date().getHours();
@@ -10827,8 +11031,11 @@ const BunnyNook = (() => {
       put('giftlabel',m.mark ? '上次的书签呢？' : '送她一枚书签');
       put('unread',m.letter ? '小兔的信' : '1 封新来信');
       get('mail').dataset.dot = m.letter ? 'no' : 'yes';
-      put('memory',m.mark ? '那枚' + marks.get(m.mark) + '书签' : m.letter ? '并排坐的那天' : m.story ? '一起读过故事' : '小兔还记得');
-      const welcome = night ? ['smile','这么晚还没睡呀？','那就分你一半毯子吧。'] :
+      put('memory',m.mark ? '那枚' + marks.get(m.mark) + '书签' : m.letter ? '并排坐的那天' : m.story ? '一起翻过书' : '小兔还记得');
+      const n = B ? B.count() : 0;
+      put('bookn',n ? n + ' 本书' : '书架还空着');
+      const asked = B?.taken();
+      const welcome = asked ? ['curious','玩得怎么样呀？','你上回从书房挑走的《' + asked.name + '》。'] : night ? ['smile','这么晚还没睡呀？','那就分你一半毯子吧。'] :
         !m.mark ? ['hello',hour < 11 ? '早呀，你来啦。' : '你来啦。','等我一下，耳朵还夹在书里。'] :
         giftHere ? ['hello','坐我旁边吧。','我有一页想念给你听。'] : ['hello','你又来啦。','等我把耳朵从书里抽出来。'];
       panel({id:'home',say:welcome});
@@ -10839,30 +11046,98 @@ const BunnyNook = (() => {
     function give(id) {
       remember({mark:id}); giftHere = true;
       panel({id:'gift',say:['pat','那我收下啦。','这枚' + marks.get(id) + '书签，我可舍不得再分出去了。'],
-        action:['一起读一会儿',() => book(0,false)]});
+        action:['一起读一会儿',book]});
     }
     function reveal() {
       if (!m.mark) { choose(); return; }
       panel({id:'memory',say:['giggle','你看，' + marks.get(m.mark) + '还在。','我一直把它留在第一页。'],
         paper:['扉页上有一行小字','「这是你头一回来看我的那天。」','小兔'],
-        action:['怎么不用它夹书？',() => panel({id:'secret',say:['pat','拿来夹页，天天都得换地方。','我想让它留在第一页。'],action:['一起读一会儿',() => book(0,false)]})]});
+        action:['怎么不用它夹书？',() => panel({id:'secret',say:['pat','拿来夹页，天天都得换地方。','我想让它留在第一页。'],action:['一起读一会儿',book]})]});
     }
     function about() {
-      const notes = [m.mark && '你送了我一枚' + marks.get(m.mark) + '书签。',m.letter && '你拆开了我写的第一封信。',m.story && '我们并排坐着，读完了一个故事。'].filter(Boolean);
+      const notes = [m.mark && '你送了我一枚' + marks.get(m.mark) + '书签。',m.letter && '你拆开了我写的第一封信。',m.story && '我们并排坐着，一起翻开过一本书。'].filter(Boolean);
       panel({id:'about',say:['pat','关于你，','我记得这些小事。'],
         paper:['小兔的手记',notes.length ? notes.join('\n') : '今天，有人特地来找我。\n明天去买坐垫，挑两个一样软的。'],
         action:m.mark ? ['看看那枚书签',reveal] : ['送她一枚书签',choose]});
     }
-    function book(n, end) {
-      reading = n;
-      const [title,first,last] = tales[n];
-      if (end) remember({story:true});
-      panel({id:'book',say:end ? [['giggle','哎呀。','他这是在约人家见面呢。'],['surprise','原来是他呀。','今晚他们能在桥上碰面吗？'],['curious','这两个字，','你猜是谁写的？']][n] :
-        ['think','我把书名捂住了。','你先听听这一段。'],
-        paper:[end ? '《' + title + '》' : '私人书房　' + (n+1) + ' / ' + tales.length,end ? last : first],
-        action:end ? ['再读一遍',() => book(n,false)] : ['听下一句',() => book(n,true)],
-        next:['换一本',() => book((n+1)%tales.length,false)]});
+    // ---------- 私人书房：念一句悬念，翻开封面才知道是哪张卡 ----------
+    const shelfName = (k) => '私人书房　' + ((B?.modes || []).find(([x]) => x === k)?.[1] || '');
+    function shelves() {
+      const box2 = get('shelves');
+      box2.replaceChildren(...(B?.modes || []).map(([k, label]) => {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.className = 'br-shelf';
+        b.dataset.on = cur?.mode === k ? 'yes' : 'no';
+        b.textContent = label;
+        b.onclick = () => nextBook(k);
+        return b;
+      }));
     }
+    function nextBook(mode) {
+      cur = B.next(mode);
+      if (cur) readBook();
+      else book();
+    }
+    function book() {
+      if (!B) {
+        panel({id:'bookempty',say:['think','书架还没搬过来。','等我收拾好再请你来。']});
+        return;
+      }
+      if (!B.count()) {
+        panel({id:'bookempty',say:['think','书架还空着呢。','先去「整理 → 简介悬念」让我给卡写几句悬念吧。']});
+        return;
+      }
+      nextBook();
+    }
+    function readBook() {
+      shelves();
+      panel({id:'book',say:['think','我把书名捂住了。','你先听听这一段。'],
+        paper:[shelfName(cur.mode),cur.tease],
+        action:['看看是哪张卡',openCover],
+        next:['换一个故事',() => nextBook()]});
+    }
+    function openCover() {
+      remember({story:true});
+      panel({id:'cover',say:cur.rank === 'back' ? ['surprise','是这本呀。','它在书架最里面，我差点忘了它。'] : ['giggle','是这本！','我就猜你会想听。'],
+        paper:[shelfName(cur.mode),cur.sum || cur.tease],cover:cur,
+        action:['去见他',() => {
+          Promise.resolve(B.take(cur)).catch((e) => say('pout','哎呀，门没推开。',String(e?.message || e || '')));
+        }],
+        next:['换一个故事',() => nextBook()]});
+    }
+    // ---------- 下次进门：挑走的那本飘在小兔两边，问玩得怎么样 ----------
+    const ANSWERS = {
+      good: { front: [['giggle','我就知道你喜欢！','这一类，我以后多往外摆。'],['giggle','嘿嘿，猜中啦！','你的口味我可熟了。']],
+        back: [['surprise','早知道你喜欢这本，','我就把它靠外放啦～'],['surprise','原来你喜欢这种！','我这就把它挪到最外面。']] },
+      ok: { front: [['pat','嘿嘿，没挑错吧～','下次还给你找这样的。'],['giggle','我就说嘛，','这一类不会出错。']],
+        back: [['curious','看来得把它','往外挪一挪了。'],['surprise','咦，还不错呀？','那我把它往前放放。']] },
+      meh: { front: [['think','咦？','按理说这类你会喜欢的……'],['think','奇怪，','明明是你常看的那一类。']],
+        back: [['think','嗯，','我也觉得它不太合你胃口。'],['curious','那就先放着，','哪天想起来再翻。']] },
+      bad: { front: [['pout','怎么会！','你明明最爱这一类……那就是这本没写好，我记住它了。'],['pout','哼，','这本辜负了这一类，我把它挪开。']],
+        back: [['comfort','我就说嘛……','那我把它放回最里面。'],['comfort','辛苦你啦，','这本我收回最里面去。']] },
+      not: { any: [['hello','那等你玩了','再告诉我～'],['pat','不急不急，','玩完了再来找我。']] },
+    };
+    function paintAsk() {
+      const t = page?.id === 'home' && B ? B.taken() : null;
+      show('askimg',!!t);
+      show('askname',!!t);
+      show('answers',!!t);
+      if (t) {
+        get('askimg').src = t.thumb;
+        put('askname','《' + t.name + '》');
+      }
+    }
+    function answer(a) {
+      const rank = B?.answer(a);
+      if (!rank) return paintAsk();
+      const pool = ANSWERS[a][a === 'not' ? 'any' : rank];
+      const row = pool[Math.floor(Math.random() * pool.length)];
+      paintAsk();
+      say(...row);
+      fit();
+    }
+    for (const bt of box.querySelectorAll('.br-answers button')) bt.onclick = () => answer(bt.dataset.a);
     function mail() {
       panel({id:'mail',say:['mail',m.letter ? '给你的那封信。' : '有一封信。','寄信人是我。'],
         action:[m.letter ? '再读一遍' : '拆开看看',() => {
@@ -10937,7 +11212,7 @@ const BunnyNook = (() => {
     on('lamp',() => { beforeRest = page; hush(0); });
     on('close',back); on('gift',reveal);
     for (const id of marks.keys()) on(id,() => give(id));
-    on('book',() => book(reading,false)); on('mail',mail); on('stories',stories); on('about',about);
+    on('book',book); on('mail',mail); on('stories',stories); on('about',about);
     home();
     return back;
   }
@@ -10950,7 +11225,7 @@ function showBunnyRoom(pane) {
   wbHeader(pane, '小兔的空间', () => { if (!back?.()) showNow(pane); });
   const box = el('div', { className:'xfw-bunroom' });
   pane.append(box);
-  back = BunnyNook.mount(box, null, { stories: Cards.unfinishedSaves?.(3), enter: (s) => Cards.enterSave(s) });
+  back = BunnyNook.mount(box, null, { stories: Cards.unfinishedSaves?.(3), enter: (s) => Cards.enterSave(s), book: Cards.book || null });
 }
 
 async function showNow(pane) {
