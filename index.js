@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.5.1': '「最近存档」挪到了「最近聊过」上面，正在用的几样都排在最上面；置顶换了图标：📌 是没钉，📍 是钉住了～',
   '2.5.0': '有存档管理啦：角色卡档案里能看到这张卡的所有存档，起备注名、贴小标签（糖 / 刀 / 完结…也能自己写）、写剧情进度、置顶，一点就切进去；「当前」页有最近存档，点「全部存档」还能跨卡搜。外观里还多了一套简约的「素笺」皮肤，排在第一个～',
   '2.4.1': '角色卡搜索能搜到 AI 简介了（空格隔开几个词，比如「师尊 失忆」，都要搜到才算），只在简介里搜到的卡会露出那句简介；卡多的时候列表先排 60 张，往下滑再接着排，打开更快～',
   '2.4.0': '「问问 AI」有精准模式了：AI 先把你说的话换成标签、缩小卡池，再细看剩下每张卡的设定来挑（2 次请求）；也可以选「直接挑」只用 1 次请求～',
@@ -4853,7 +4854,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '9px 10px', borderRadius: '10px', minWidth: '0',
         border: `1px solid ${cur || m.pin ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'var(--SmartThemeBorderColor, #555)'}`, background: 'var(--xfw-soft, transparent)' },
     });
-    const pinChip = chip(m.pin ? '📌' : '📍', !!m.pin, () => {
+    const pinChip = chip(m.pin ? '📍' : '📌', !!m.pin, () => {
       setMeta(store, s.av, s.id, { pin: m.pin ? 0 : Date.now() });
       toast('success', m.pin ? '取消置顶' : '置顶了');
       repaint();
@@ -4997,7 +4998,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
         flex: '1', textAlign: 'center', padding: '6px', fontWeight: sv.tab === k ? 'bold' : 'normal',
         ...(sv.tab === k ? { borderColor: 'var(--SmartThemeQuoteColor, #c8885a)', color: 'var(--SmartThemeQuoteColor, #c8885a)' } : { opacity: '0.7' }),
       });
-      top.append(el('div', { className: 'xfw-savetabs', style: { display: 'flex', gap: '6px' } }, [seg('recent', '最近玩过'), seg('pin', '📌 置顶')]), search);
+      top.append(el('div', { className: 'xfw-savetabs', style: { display: 'flex', gap: '6px' } }, [seg('recent', '最近玩过'), seg('pin', '📍 置顶')]), search);
       const words = [...new Set([...SAVE_TAGS, ...(store.saveTags || [])])];
       top.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
         chip('全部', !sv.tag, () => { sv.tag = ''; paintTop(); paintList(); }),
@@ -5031,7 +5032,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
       box.innerHTML = '';
       for (const s of shown) box.append(saveItem(store, s, { showCard: true, repaint: (r) => paintList(r) }));
       if (!shown.length) {
-        box.append(asEmpty(muted(tab === 'pin' && !list.length ? '还没有置顶的存档，点存档右上角的 📍 就能钉住' : q || sv.tag ? '没有找到' : '还没有存档', { padding: '8px 2px' })));
+        box.append(asEmpty(muted(tab === 'pin' && !list.length ? '还没有置顶的存档，点存档右上角的 📌 就能钉住' : q || sv.tag ? '没有找到' : '还没有存档', { padding: '8px 2px' })));
       } else if (tab === 'recent') box.append(muted(`最近玩过的 ${list.length} 条存档`, { textAlign: 'center', padding: '6px 0' }));
       box.scrollTop = y;
     };
@@ -8469,31 +8470,6 @@ async function showNow(pane) {
         : muted('还没打开角色卡，下面「最近聊过」点「打开」就能开始', { padding: '4px 2px' }),
   ], null, 'chat'));
 
-  // 最近的存档：点一条直接切进去，「全部存档」里能搜、能按小标签筛、看置顶
-  const toSaves = () => jumpTo('cards', (p, b) => Cards.saves(p, b), back);
-  const saveBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [muted('读取中…', { padding: '4px 2px' })]);
-  box.append(block('最近存档', [saveBox], linkText('全部存档 ›', toSaves), 'saves'));
-  (async () => {
-    let list = [];
-    try {
-      list = (await Cards.recentSaves?.(3)) || [];
-    } catch (e) { /* 读不到就显示空 */ }
-    if (!pane.isConnected) return;
-    saveBox.innerHTML = '';
-    if (!list.length) saveBox.append(asEmpty(muted('还没有存档', { padding: '4px 2px' })));
-    for (const s of list.slice(0, 3)) {
-      const ch = cards.find((x) => x.avatar === s.av);
-      saveBox.append(boxRow({
-        kind: 'save',
-        face: img(Cards.thumbUrl('avatar', s.av), '38px'),
-        title: `${ch?.name || ''} · ${Cards.saveTitle(s)}`,
-        sub: `${s.n} 楼 · ${Cards.ago(s.last)}`,
-        onClick: toSaves,
-        right: chip(s.av === curAv && s.id === String(c.getCurrentChatId?.() || '') ? '正在聊' : '切入', false, () => Cards.enterSave(s).catch((e) => toast('error', errText(e)))),
-      }));
-    }
-  })();
-
   // 正在用的人设
   let pAv = null;
   try {
@@ -8521,6 +8497,31 @@ async function showNow(pane) {
   // 正在用的美化
   const lookBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
   box.append(block('正在用的美化', [lookBox], linkText('换一个 ›', () => showTab('looks', { fresh: true })), 'look'));
+  // 最近的存档：点一条直接切进去，「全部存档」里能搜、能按小标签筛、看置顶
+  const toSaves = () => jumpTo('cards', (p, b) => Cards.saves(p, b), back);
+  const saveBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [muted('读取中…', { padding: '4px 2px' })]);
+  box.append(block('最近存档', [saveBox], linkText('全部存档 ›', toSaves), 'saves'));
+  (async () => {
+    let list = [];
+    try {
+      list = (await Cards.recentSaves?.(3)) || [];
+    } catch (e) { /* 读不到就显示空 */ }
+    if (!pane.isConnected) return;
+    saveBox.innerHTML = '';
+    if (!list.length) saveBox.append(asEmpty(muted('还没有存档', { padding: '4px 2px' })));
+    for (const s of list.slice(0, 3)) {
+      const ch = cards.find((x) => x.avatar === s.av);
+      saveBox.append(boxRow({
+        kind: 'save',
+        face: img(Cards.thumbUrl('avatar', s.av), '38px'),
+        title: `${ch?.name || ''} · ${Cards.saveTitle(s)}`,
+        sub: `${s.n} 楼 · ${Cards.ago(s.last)}`,
+        onClick: toSaves,
+        right: chip(s.av === curAv && s.id === String(c.getCurrentChatId?.() || '') ? '正在聊' : '切入', false, () => Cards.enterSave(s).catch((e) => toast('error', errText(e)))),
+      }));
+    }
+  })();
+
   // 最近聊过
   const recent = cards.filter((x) => x.avatar !== curAv && x.last).sort((a, b) => b.last - a.last).slice(0, 4);
   if (recent.length) {
