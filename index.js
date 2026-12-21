@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.9.4': '「当前」页顶上刷新键旁边多了一只小兔头，点进去是小兔的空间（还在装修～）；樱桃兔皮肤的设置图标换成了蝴蝶结～',
   '2.9.3': '右边的滚动条贴到面板最右边了，不会再缩在里面～',
   '2.9.2': '指定梗打开时，五个分类默认都收着，想看哪类点哪类～',
   '2.9.1': '指定梗可以多选了：点一下选上、再点一下取消，面板不会自己关～',
@@ -395,6 +396,9 @@ ${sel('.menu_button')}, ${sel('.text_pole')} { border-radius: var(--xfw-radius, 
   background-color: currentColor; -webkit-mask: url("${new URL('assets/moon-line.png', EXT_URL).href}") center / contain no-repeat;
   mask: url("${new URL('assets/moon-line.png', EXT_URL).href}") center / contain no-repeat; }
 .wbm-root .xfw-say { line-height: 1.55; }
+.wbm-root .xfw-bunhead { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: middle; flex-shrink: 0;
+  background-color: currentColor; -webkit-mask: url("${new URL('assets/bunny-head-line.png', EXT_URL).href}") center / contain no-repeat;
+  mask: url("${new URL('assets/bunny-head-line.png', EXT_URL).href}") center / contain no-repeat; }
 .wbm-root .xfw-banner { display: none; }
 #xfw-root[data-skin-imgs~="banner"] .xfw-banner { display: block; width: 100%; aspect-ratio: 5 / 2; max-height: 150px; flex-shrink: 0;
   background: var(--xfw-img-banner) center / contain no-repeat; }
@@ -9980,9 +9984,30 @@ const linkText = (text, onClick) =>
     style: { fontSize: '0.8em', color: 'var(--SmartThemeQuoteColor, #d6282f)', cursor: 'pointer', whiteSpace: 'nowrap' },
   });
 
+// 找小兔：「当前」页顶上、刷新键左边的小兔头（默认是跟着字色的线条小兔，樱桃兔皮肤换成卡通小兔）
+function bunnyButton(pane) {
+  const b = btn('', () => showBunnyRoom(pane), { padding: '4px 8px', minWidth: '34px', boxSizing: 'border-box', textAlign: 'center' });
+  b.classList.add('xfw-bunbtn');
+  b.title = '找小兔';
+  b.setAttribute('aria-label', '找小兔');
+  b.append(el('span', { className: 'xfw-bunhead' }));
+  return b;
+}
+// 小兔的空间：先占个位，里面放什么还在商量
+function showBunnyRoom(pane) {
+  pane.innerHTML = '';
+  wbHeader(pane, '小兔的空间', () => showNow(pane));
+  const box = el('div', { className: 'xfw-bunroom xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', padding: '20px 0 40px', textAlign: 'center' } });
+  pane.append(box);
+  const face = el('span', { className: 'xfw-bunhead xfw-bunroomface', style: { width: '72px', height: '72px', opacity: '0.45' } });
+  box.append(face,
+    el('div', { textContent: '小兔的空间还在装修中…', style: { fontSize: '0.95em', fontWeight: 'bold', opacity: '0.7' } }),
+    el('div', { textContent: '这里以后放什么，小凡和小克还在商量～', style: { fontSize: '0.8em', opacity: '0.5' } }));
+}
+
 async function showNow(pane) {
   pane.innerHTML = '';
-  wbHeader(pane, '工作台');
+  wbHeader(pane, '工作台', null, bunnyButton(pane));
   const box = el('div', { className: 'xfw-now xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '18px', padding: '4px 0 8px' } });
   pane.append(box);
   const back = () => showTab('now');
