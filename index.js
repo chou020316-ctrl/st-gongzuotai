@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.7.2': '心情换上了兔头小表情～',
   '2.7.1': '心情小标签只留表情、不写字了，一个表情怎么理解随你～',
   '2.7.0': '可以写玩后感啦：档案里的存档点开有「📝 玩后感」，角色卡也能写一篇；打星可以不打，心情小标签能多选也能自己加；卡的分可以自己打，也可以按存档平均（会有半颗星）。写过的都收进 陪伴 → 手账，一页一篇左右翻～',
   '2.6.7': '档案里的「小兔看看」改名「小兔来分类」，一看就知道是干嘛的～',
@@ -1156,7 +1157,7 @@ const MOODS = [
   { id: 'shock', n: '瞪大眼', e: '😲' },
   { id: 'meh', n: '黑线', e: '😑' },
 ];
-const MOOD_IMG = new Set(); // 有图的心情 id
+const MOOD_IMG = new Set(MOODS.map((m) => m.id)); // 有图的心情 id（兔头小表情：香菜大王 & g老师）
 const moodById = (id) => MOODS.find((m) => m.id === id) || null;
 function moodIcon(id) {
   const m = moodById(id);
@@ -1164,7 +1165,7 @@ function moodIcon(id) {
     const i = doc.createElement('img');
     i.src = new URL(`assets/moods/${id}.png`, EXT_URL).href;
     i.alt = '';
-    Object.assign(i.style, { width: '1.35em', height: '1.35em', verticalAlign: '-0.32em', marginRight: '0.2em', objectFit: 'contain' });
+    Object.assign(i.style, { width: '1.5em', height: '1.5em', verticalAlign: '-0.38em', marginRight: '0.2em', objectFit: 'contain', display: 'inline-block' });
     return i;
   }
   const s = doc.createElement('span');
