@@ -76,7 +76,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 | `.xfw-capsule` / `.xfw-musetame` | 胶囊开关（通用）/ 灵感页的遮掉再发开关 |
 | `.xfw-gsub` / `.xfw-gmuse` | 问小兔下面那排「小兔挑张卡 / 小兔给灵感」/ 抽卡页最下面那行小字 |
 | `.xfw-muse` / `.xfw-musecard` / `.xfw-musehooks` / `.xfw-muserows` / `.xfw-muserow` / `.xfw-musewb` / `.xfw-musewbpanel` / `.xfw-musewbrow` | 灵感页：整页 / 选的卡 / 指定一个梗 / 五排选项 / 一排 / 世界书那行 / 条目面板 / 一条 |
-| `.xfw-museres` / `.xfw-musenote` / `.xfw-musesec` / `.xfw-muse-voices` 等 / `.xfw-museitem` / `.xfw-museessaybox` / `.xfw-museessay` / `.xfw-museopener` / `.xfw-musequote` / `.xfw-musearr` / `.xfw-musebeat` / `.xfw-musecopy` / `.xfw-museerr` | 灵感结果：整块 / 顶上那行 / 每一块（声部、副歌、装饰音、变奏各有自己的类）/ 一条 / 小作文 / 开场白 / 原文引用 / 编曲 / 大纲一段 / 复制 / 出错提示 |
+| `.xfw-museres` / `.xfw-musenote` / `.xfw-museauto` / `.xfw-musesec` / `.xfw-muse-voices` 等 / `.xfw-museitem` / `.xfw-museessaybox` / `.xfw-museessay` / `.xfw-museopener` / `.xfw-musequote` / `.xfw-musearr` / `.xfw-musebeat` / `.xfw-musecopy` / `.xfw-museerr` | 灵感结果：整块 / 顶上那行 / 小兔替你定的那几行 / 每一块（声部、副歌、装饰音、变奏各有自己的类）/ 一条 / 小作文 / 开场白 / 原文引用 / 编曲 / 大纲一段 / 复制 / 出错提示 |
 | `.xfw-musemod` | 小兔的设定里的一条 |
 | `.xfw-moon` | 抽卡的小月亮（默认是跟着字色的线条图，皮肤可以自己换 background） |
 | `.xfw-moodpick` / `.xfw-moodpanel` / `.xfw-journalsort` / `.xfw-sortdir` / `.xfw-journalrow` | 手账的心情按钮 / 展开的小兔 / 排序 / 正序倒序 / 列表一行 |
@@ -104,6 +104,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **2.10.1**：小兔给灵感结果顶部「没选的小兔替你定了」改成一项一行（`.xfw-museauto`，项名加粗，换行时悬挂缩进）。
 - **2.10.0**：小兔的空间（合作版，香菜大王 & g老师设计）：九宫格小兔贴纸（assets/bunny-room/faces.webp）和盖毯子双帧（blanket.webp）；首页有对话气泡、摸头 / 碰耳朵换表情、送书签、关灯（挪近 → 掖被角 → 睡着，开灯回到刚才的内容），小纸条 + 四间房：私人书房（三段短篇试读）、信箱（小兔写的信，拆开红点消失）、未完的故事、关于你（记得书签、拆信、一起读完故事）。晚上 21 点到早上 6 点进门是盖毯子的微笑。房间用固定的纸张配色，不跟皮肤变。书房、故事、信目前都是本地示例，还没读真的卡和存档，也不调用副 API。进度存在本机 `xf_workbench_bunny_room_v1`。
 - **2.9.5**：导入查重分开比「设定」（描述、开场白、性格、场景、对话示例）和世界书、备选开场白、作者备注 / 系统提示、正则。设定一样但后面几样不同的，写「设定一样，但世界书（新文件 32 条 · 原来的卡 28 条）不一样，可能是作者更新了」，默认「更新原来的卡」（同名只有一张时），也能当新卡导入或不导。世界书变了的话再选：另存一本新的并绑上（默认，原来那本留着）/ 覆盖原来那本 / 世界书不动；确认框会写清楚。
 - **2.9.4**：「当前」页顶上、刷新键左边加了「找小兔」按钮（线条小兔头，跟着字色；樱桃兔三个皮肤是卡通小兔），点进去是「小兔的空间」占位页。樱桃兔三个皮肤右上角的设置图标换成蓝格子蝴蝶结。

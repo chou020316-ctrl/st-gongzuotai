@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.10.1': '灵感结果最上面「没选的小兔替你定了」改成一项一行，不再糊成一团啦～',
   '2.10.0': '小兔的空间装修好啦（香菜大王和 g老师一起设计的）：小纸条、私人书房、信箱、未完的故事、关于你，摸摸头、碰碰耳朵、送书签，还能关灯陪小兔睡觉～',
   '2.9.5': '导入时比得更细了：设定一样、但世界书 / 备选开场白 / 作者备注 / 正则更新了的，不会再说「一模一样」，会写清楚哪里不同，可以直接更新原来的卡；新世界书可以另存一本、覆盖原来那本，或者不动～',
   '2.9.4': '「当前」页顶上刷新键旁边多了一只小兔头，点进去是小兔的空间（还在装修～）；樱桃兔皮肤的设置图标换成了蝴蝶结～',
@@ -3961,10 +3962,13 @@ const Cards = safeModule('角色卡', () => {
     const ACC = 'var(--SmartThemeQuoteColor, #c8885a)';
     const out = el('div', { className: 'xfw-museres', style: { display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '4px' } });
     const mine = MUSE_ROWS.map((r) => rec.sel[r.id] ? `${rec.sel[r.id]}${r.id === 'harm' && rec.sel.harm2 ? `（${rec.sel.harm2}）` : ''}` : '').filter(Boolean);
-    const auto = MUSE_ROWS.filter((r) => !rec.sel[r.id] && R.picked[r.name]).map((r) => `${r.name}是${R.picked[r.name]}`);
+    const auto = MUSE_ROWS.filter((r) => !rec.sel[r.id] && R.picked[r.name]).map((r) => [r.name, R.picked[r.name]]);
     out.append(el('div', { className: 'xfw-musenote', style: { fontSize: '0.8em', lineHeight: '1.6', padding: '8px 10px', borderRadius: '10px', background: 'rgba(127,127,127,0.08)' } }, [
       bunSay(`${fmtDay(rec.at)} 谱的 · ${mine.length ? '照着「' + mine.join(' · ') + '」想的' : '方向全交给小兔'}${hooksOf(rec.sel).length ? ` · 梗：${hooksOf(rec.sel).join('、')}` : ''}`, { fontSize: '1em' }),
-      auto.length ? el('div', { textContent: `没选的小兔替你定了：${auto.join('、')}`, style: { opacity: '0.75' } }) : null,
+      auto.length ? el('div', { className: 'xfw-museauto', style: { opacity: '0.75', display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '2px' } }, [
+        el('div', { textContent: '没选的小兔替你定了：' }),
+        ...auto.map(([n, v]) => el('div', { style: { display: 'flex', gap: '0.4em' } }, [el('b', { textContent: `${n} ·`, style: { fontWeight: '600', flexShrink: '0' } }), el('span', { textContent: v })])),
+      ]) : null,
     ].filter(Boolean)));
     const tagRow = (tags) => (tags.length ? el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } }, tags.map((t) => colorTag(t, null))) : null);
     const section = (key, body) => {
