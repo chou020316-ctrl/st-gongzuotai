@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.5.2': '还没开始聊的存档（只有开场白，导入时酒馆自动建的）不再出现在「最近存档」「最近玩过」里了；档案里会写「还没开始聊」，排在后面；「停在」只显示正文的最后一句～',
   '2.5.1': '「最近存档」挪到了「最近聊过」上面，正在用的几样都排在最上面；置顶换了图标：📌 是没钉，📍 是钉住了～',
   '2.5.0': '有存档管理啦：角色卡档案里能看到这张卡的所有存档，起备注名、贴小标签（糖 / 刀 / 完结…也能自己写）、写剧情进度、置顶，一点就切进去；「当前」页有最近存档，点「全部存档」还能跨卡搜。外观里还多了一套简约的「素笺」皮肤，排在第一个～',
   '2.4.1': '角色卡搜索能搜到 AI 简介了（空格隔开几个词，比如「师尊 失忆」，都要搜到才算），只在简介里搜到的卡会露出那句简介；卡多的时候列表先排 60 张，往下滑再接着排，打开更快～',
@@ -4737,12 +4738,13 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
   // 最近玩过的存档（跨卡）：新版酒馆有现成的接口；没有的话按最近聊过的卡一张张读
   async function recentSaves(max = 40) {
     try {
-      const r = await P.fetch(stUrl('api/chats/recent'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ max }) });
+      // 多要一些：只有开场白的存档（导入时酒馆自动建的）要筛掉
+      const r = await P.fetch(stUrl('api/chats/recent'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ max: max * 3 + 30 }) });
       if (r.ok) {
         const j = await r.json();
         if (Array.isArray(j)) {
           return j.filter((x) => x && x.file_name && x.avatar && !x.group && charIndex(x.avatar) >= 0).map((x) => toSave(x.avatar, x))
-            .sort((a, b) => b.last - a.last).slice(0, max);
+            .filter(started).sort((a, b) => b.last - a.last).slice(0, max);
         }
       }
     } catch (e) { /* 下面换个办法 */ }
@@ -4753,7 +4755,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
         out.push(...(await chatsOf(c.avatar)));
       } catch (e) { /* 这张读不到就跳过 */ }
     }
-    return out.sort((a, b) => b.last - a.last).slice(0, max);
+    return out.filter(started).sort((a, b) => b.last - a.last).slice(0, max);
   }
   // 置顶的存档（跨卡）
   async function pinnedSaves(store) {
@@ -4767,7 +4769,20 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     }
     return out.sort((a, b) => b.last - a.last);
   }
-  const sortSaves = (store, list) => [...list].sort((a, b) => (metaOf(store, b.av, b.id).pin ? 1 : 0) - (metaOf(store, a.av, a.id).pin ? 1 : 0) || b.last - a.last);
+  // 只有开场白（或者什么都没有）的存档：导入、点开卡时酒馆自动建的，还没真正聊过
+  const started = (s) => s.n >= 2;
+  const sortSaves = (store, list) => [...list].sort((a, b) => (metaOf(store, b.av, b.id).pin ? 1 : 0) - (metaOf(store, a.av, a.id).pin ? 1 : 0)
+    || Number(started(b)) - Number(started(a)) || b.last - a.last);
+  // 「停在」那一句：只取正文（<content> 里的），去掉标签；酒馆给的预览可能只有结尾一截，没有中文（比如生图提示词）就不显示
+  function snipOf(mes) {
+    let t = String(mes || '');
+    if (/<\/content>/i.test(t)) t = t.split(/<\/content>/i)[0];
+    const i = t.search(/<content>/i);
+    if (i >= 0) t = t.slice(i + 9);
+    t = t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[….。，,、\s]+/, '');
+    if (!/[\u4e00-\u9fff]/.test(t)) return '';
+    return t.length > 46 ? '…' + t.slice(-46) : t;
+  }
 
   // 切进某个存档：先打开这张卡，再换到那个聊天文件
   async function enterSave(s) {
@@ -4839,7 +4854,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
   }
 
   // 一条存档：标题（置顶 / 正在聊）、楼数 · 时间 · 小标签、进度或者停在哪句；点开是操作和编辑
-  const quoteSnip = (t) => (/^[「『“"]/.test(t) ? t : `「${t}」`);
+  const quoteSnip = (t) => (/^…?[「『“"]/.test(t) ? t : `「${t}」`);
   const saveOpen = { key: '', edit: false };
   const keyOf = (s) => s.av + '\n' + s.id;
   function saveItem(store, s, { showCard = false, repaint }) {
@@ -4847,8 +4862,8 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     const cur = isCurSave(s);
     const open = saveOpen.key === keyOf(s);
     const c = chars()[charIndex(s.av)];
-    const snip = String(s.mes || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    const sub = [`${s.n} 楼`, s.last ? ago(s.last) : '', ...(m.tags || [])].filter(Boolean).join(' · ');
+    const snip = started(s) ? snipOf(s.mes) : '';
+    const sub = [started(s) ? `${s.n} 楼` : '还没开始聊', started(s) && s.last ? ago(s.last) : '', ...(m.tags || [])].filter(Boolean).join(' · ');
     const item = el('div', {
       className: 'xfw-save' + (m.pin ? ' pinned' : '') + (cur ? ' cur' : ''),
       style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '9px 10px', borderRadius: '10px', minWidth: '0',
@@ -4874,7 +4889,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     const headImg = head.querySelector('img');
     if (headImg) Object.assign(headImg.style, { height: '40px', borderRadius: '6px' });
     item.append(head);
-    const line = m.note ? `进度：${m.note}` : snip && !s.empty ? `停在：${quoteSnip(snip.length > 46 ? snip.slice(0, 46) + '…' : snip)}` : '';
+    const line = m.note ? `进度：${m.note}` : snip && !s.empty ? `停在：${quoteSnip(snip)}` : '';
     if (line) item.append(el('div', { textContent: line, style: { fontSize: '0.8em', opacity: '0.72', lineHeight: '1.5', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: open ? '6' : '2', WebkitBoxOrient: 'vertical' } }));
     if (!open) return item;
     if (!saveOpen.edit) {
