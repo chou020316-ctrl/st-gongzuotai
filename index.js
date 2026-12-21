@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.8.1': '灵感页的五排选项折到第二行时，会和第一行对齐，不会跑到最左边了～',
   '2.8.0': '问小兔下面多了「小兔给灵感」：挑一张卡，选和声、旋律、篇幅、节奏、尾声，让小兔谱一曲——推荐人设（带小作文和开场白）、梗、卡里的小彩蛋、AU，还能挑一个人设编曲写故事大纲。世界书条目可以自己勾，小兔的设定也能改～',
   '2.7.6': '抽卡前面的 🎴 换成了简笔画的空心小月亮 ☽～',
   '2.7.5': '手账：心情筛选收进「全部心情 ▾」；列表能按最近游玩 / 评分排、换正序倒序；从列表点进去再回来，停在刚刚那张；还多了「✎ 批量写」，一口气给好多卡或存档打分写感想～',
@@ -3608,22 +3609,26 @@ const Cards = safeModule('角色卡', () => {
     for (const r of MUSE_ROWS) {
       const cur = sel[r.id];
       const it = r.items.find((x) => x.n === cur);
-      rows.append(el('div', { className: 'xfw-muserow', style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
-        el('span', { textContent: r.name, style: { fontSize: '0.8em', fontWeight: 'bold', color: r.color, width: '2.3em', flexShrink: '0' } }),
-        ...r.items.map((x) => sChip(x.n, cur === x.n, r.color, () => {
+      // 标题一列，选项一列：选项折到第二行也对齐在标题右边，不会跑到最左边
+      const right = el('div', { style: { flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '6px' } }, [
+        el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, r.items.map((x) => sChip(x.n, cur === x.n, r.color, () => {
           sel[r.id] = cur === x.n ? '' : x.n;
           if (r.id === 'harm') sel.harm2 = '';
           saveStore(store);
           repaint();
-        }, sm)),
-      ]));
+        }, sm))),
+      ]);
       if (it?.kids) {
-        rows.append(el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center', paddingLeft: '2.75em' } }, [
+        right.append(el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center' } }, [
           el('span', { textContent: '›', style: { opacity: '0.4' } }),
           ...it.kids.map((k) => sChip(k, sel.harm2 === k, r.color, () => { sel.harm2 = sel.harm2 === k ? '' : k; saveStore(store); repaint(); }, { fontSize: '0.78em', padding: '2px 9px' })),
         ]));
       }
-      if (it?.hint) rows.append(muted(it.hint, { fontSize: '0.72em', paddingLeft: '3.4em', marginTop: '-4px' }));
+      if (it?.hint) right.append(muted(it.hint, { fontSize: '0.72em', marginTop: '-2px', paddingLeft: '4px' }));
+      rows.append(el('div', { className: 'xfw-muserow', style: { display: 'flex', gap: '8px', alignItems: 'flex-start' } }, [
+        el('span', { textContent: r.name, style: { fontSize: '0.8em', fontWeight: 'bold', color: r.color, width: '2.3em', flexShrink: '0', paddingTop: '0.45em', lineHeight: '1.3' } }),
+        right,
+      ]));
     }
     wrap.append(rows);
 
