@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.12.4': '「读什么」只分两种：只读人设（角色设定 + 第一条消息）/ 整张卡（再加全部开场白和世界书）。开场白、设定里整段的 HTML（播放器、小剧场）只发看得见的字，代码不发了；读出来「内容太少」的不当成简介存，算没写成，可以一键换整张卡再试～',
   '2.12.3': '简介悬念页的「读什么」和「世界书」合成一行：整张卡 + 世界书（默认）/ 只读卡 / 只看简介～',
   '2.12.2': '小兔分类和写简介、悬念一直读全文：一次带再多张，每张卡的设定、开场白、世界书也都整段发，不再截短～',
   '2.12.1': '小兔分类和简介悬念多了「每张读：全文 / 按张数缩短」，默认全文：一次带再多张，每张卡的设定、开场白、世界书也都整段发，不再截短～',
@@ -5170,6 +5171,7 @@ const Cards = safeModule('角色卡', () => {
   // 一句话悬念（私人书房里小兔讲的第一句）：{ 头像: { t, by: 'card' 读整张卡 | 'sum' 只看简介, at } }
   const teases = (store) => (store.tease && typeof store.tease === 'object' && !Array.isArray(store.tease) ? store.tease : (store.tease = {}));
   // 字段里写的是道歉、拒绝，不算写成
+  const THIN_RE = /内容太少|看不出来/;
   const REFUSE_RE = /抱歉|无法(?:协助|提供|完成|生成|满足)|不能(?:协助|提供|生成)|I can(?:'|no)t|I'm sorry|as an AI/i;
   const maskNote = () => (cutOn ? '资料里露骨的句子已经去掉了，个别字词用 □ 代替，按上下文理解就好。' : tameOn ? '资料里部分露骨的字词已经用 □ 代替，按上下文理解就好。' : '');
   // 系统提示：按标签表的分组顺序一组一组判断（默认 性向 → 规模 → 题材 → 元素），拿不准的那组空着、写一句原因
@@ -5203,7 +5205,17 @@ const Cards = safeModule('角色卡', () => {
       return `${head}：${g.items.map(word).join('、')}`;
     }).join('\n');
   }
-  async function cardText(av, L = CLIPS[0][1], mode = 'thin') {
+  // 开场白、设定里整段 HTML（美化过的开场、小剧场、播放器）：去掉样式、脚本和标签，只留看得见的字
+  function plainText(t) {
+    const v = String(t || '');
+    if (!/<\/?[a-z][^>]*>|```/i.test(v)) return v;
+    return v.replace(/```[a-z]*\n?/gi, '').replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(?:p|div|li|h\d|tr|section|article)>/gi, '\n').replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+      .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+  }
+  // mode：世界书 off 不读 / thin 卡太短时读 / all 都读；greet：带上全部备选开场白
+  async function cardText(av, L = CLIPS[0][1], mode = 'thin', { greet = false } = {}) {
     try {
       await ctx().unshallowCharacter?.(charIndex(av));
     } catch (e) { /* 读不全就用现有的 */ }
@@ -5223,18 +5235,19 @@ const Cards = safeModule('角色卡', () => {
         if (!entries.length && Array.isArray(d.character_book?.entries)) {
           entries = d.character_book.entries.map((e) => ({ title: e.comment || e.name, content: e.content, on: e.enabled !== false, constant: !!e.constant }));
         }
-        book = bookExcerpt(entries, L.book);
+        book = bookExcerpt(entries.map((e) => ({ ...e, content: plainText(e.content) })), L.book);
       } catch (e) { /* 读不到世界书就只看卡 */ }
     }
     return tame([
       `名字：${c.name}`,
       own.length ? `作者写的标签（参考）：${own.join('、')}` : '',
-      notes ? `作者备注：${clip(notes, L.notes)}` : '',
-      d.description ? `设定：${clip(d.description, L.desc)}` : '',
-      d.personality ? `性格：${clip(d.personality, L.pers)}` : '',
-      d.scenario ? `场景：${clip(d.scenario, L.scen)}` : '',
-      d.first_mes ? `开场白：${clip(d.first_mes, L.first)}` : '',
-      book ? `世界书摘录：\n${book}` : '',
+      notes ? `作者备注：${clip(plainText(notes), L.notes)}` : '',
+      d.description ? `设定：${clip(plainText(d.description), L.desc)}` : '',
+      d.personality ? `性格：${clip(plainText(d.personality), L.pers)}` : '',
+      d.scenario ? `场景：${clip(plainText(d.scenario), L.scen)}` : '',
+      d.first_mes ? `开场白：${clip(plainText(d.first_mes), L.first)}` : '',
+      ...(greet ? (Array.isArray(d.alternate_greetings) ? d.alternate_greetings : []).map((g, k) => (String(g || '').trim() ? `备选开场白 ${k + 1}：${clip(plainText(g), L.first)}` : '')) : []),
+      book ? `世界书${L.book === Infinity ? '' : '摘录'}：\n${book}` : '',
     ].filter(Boolean).join('\n'));
   }
   // 从 start 那个「{」开始，找到和它配对的「}」（跳过字符串里的括号）
@@ -5340,13 +5353,13 @@ const Cards = safeModule('角色卡', () => {
     return orgSys(store, need, '【写简介和悬念的规则】\n' + rules.map((r, k) => `${k + 1}. ${r}`).join('\n'));
   }
   // what：both 简介 + 悬念 / tease 只写悬念 / sum 只写简介；src：card 读整张卡 / sum 只看简介（写悬念用，便宜、不容易被拦）
-  async function runSum(store, avs, { what = 'both', src = 'card', size: one = 0, book = bookMode(store) } = {}) {
+  async function runSum(store, avs, { what = 'both', src = 'card', size: one = 0, book = bookMode(store), greet = false } = {}) {
     if (sumRun.on || !avs.length) return;
     if (what === 'sum') src = 'card';
     const need = { sum: what !== 'tease' && src === 'card', tease: what !== 'sum' };
     if (src === 'sum') avs = avs.filter((av) => sums(store)[av]);
     if (!avs.length) return;
-    Object.assign(sumRun, { on: true, stop: false, done: 0, total: avs.length, err: '', fails: 0, failed: [], what, src, book });
+    Object.assign(sumRun, { on: true, stop: false, done: 0, total: avs.length, err: '', fails: 0, failed: [], what, src, book, greet });
     setTame(store);
     sumPaint?.();
     const size = one || Math.min(batchOf(store) || SUM_BATCH, SUM_BATCH);
@@ -5360,7 +5373,7 @@ const Cards = safeModule('角色卡', () => {
           user = '【简介】' + part.map((av, k) => `\n#${k + 1} ${tame(fill(sums(store)[av], chars()[charIndex(av)]?.name || ''))}`).join('');
         } else {
           const texts = [];
-          for (const av of part) texts.push(await cardText(av, L, book));
+          for (const av of part) texts.push(await cardText(av, L, book, { greet }));
           user = '【角色卡】' + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
         }
         reply = await Judge.chat([{ role: 'system', content: writeSys(store, need, src) }, { role: 'user', content: user }], Judge.apiFor('sum'), part.length > 10 ? 420000 : 180000);
@@ -5375,7 +5388,7 @@ const Cards = safeModule('角色卡', () => {
         let ok = true;
         if (need.sum) {
           const t = String(r.sum || r.why || '').trim();
-          if (t && !REFUSE_RE.test(t)) sums(store)[av] = t.slice(0, 100);
+          if (t && !REFUSE_RE.test(t) && !THIN_RE.test(t)) sums(store)[av] = t.slice(0, 100);
           else ok = false;
         }
         if (need.tease) {
@@ -5390,7 +5403,7 @@ const Cards = safeModule('角色卡', () => {
         sumRun.fails += miss.length;
         sumRun.failed.push(...miss);
         // 这一页没有「世界书」那行，提示换成「读什么」的说法
-        if (!got.size) sumRun.err = badAnswer(reply.text, reply.finish).replace(/把「世界书」改成「内容少时读」(?:或「不读」)?/, '把「读什么」换成「只读卡」或「只看简介」');
+        if (!got.size) sumRun.err = badAnswer(reply.text, reply.finish).replace(/把「世界书」改成「内容少时读」(?:或「不读」)?/, '把「读什么」换成「只读人设」，或者用下面的「改用简介写悬念」');
       }
       saveStore(store);
       sumRun.done = i + part.length;
@@ -5499,29 +5512,23 @@ const Cards = safeModule('角色卡', () => {
     const T = teases(store);
     for (const av of Object.keys(T)) if (!live.has(av)) delete T[av];
     const what = ['both', 'tease', 'sum'].includes(store.ai.wWhat) ? store.ai.wWhat : 'both';
-    const src = what !== 'sum' && store.ai.wSrc === 'sum' ? 'sum' : 'card';
-    // 读整张卡时世界书也一起读（卡绑的那本）；「只读卡」是设定太短的卡才翻世界书
-    const wbook = store.ai.wBook === 'thin' ? 'thin' : 'all';
-    const readKey = src === 'sum' ? 'sum' : wbook === 'thin' ? 'card' : 'cardbook';
+    const src = 'card';
+    // 读什么：persona 只读人设（作者备注、设定、性格、场景、第一条消息）/ full 整张卡（再加全部备选开场白和卡绑的世界书）
+    const read = store.ai.wRead === 'persona' ? 'persona' : 'full';
+    const rd = read === 'full' ? { book: 'all', greet: true } : { book: 'off', greet: false };
     const ok = Judge.configuredFor('sum');
     box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [
       el('span', { textContent: ok ? `✓ 用副 API：${String(Judge.apiFor('sum').model || '').trim()}` : Judge.useSmart('sum') ? '⚠ 小兔的副 API 还没填好' : '⚠ 还没设置副 API', style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
       linkText(ok ? '副 API 设置 ›' : '去设置 ›', () => Comp.apiSettings(card, () => showSorter(card, 'write'))),
     ]));
-    box.append(bunSay('简介是一句话讲清这张卡在讲什么；悬念是小兔在「私人书房」讲给你听的第一句，不带名字、不剧透。读整张卡写得准；总被拦的卡，可以改成只看简介来写悬念。', { marginTop: '-6px', fontSize: '0.8em', opacity: '0.8', lineHeight: '1.6' }));
+    box.append(bunSay('简介是一句话讲清这张卡在讲什么；悬念是小兔在「私人书房」讲给你听的第一句，不带名字、不剧透。读整张卡写得准；总被拦的卡，没写成时可以改用简介来写悬念。', { marginTop: '-6px', fontSize: '0.8em', opacity: '0.8', lineHeight: '1.6' }));
     const nSum = all.filter((c) => S[c.avatar]).length;
     const nTease = all.filter((c) => T[c.avatar]).length;
     box.append(muted(`${all.length} 张卡：${nSum} 张有简介 · ${nTease} 张有悬念`, { fontSize: '0.8em' }));
     // 写什么、读什么
     box.append(row('写什么：', capsule([['both', '简介 + 悬念'], ['tease', '只写悬念'], ['sum', '只写简介']], what, (k) => { store.ai.wWhat = k; saveStore(store); again(); }, { cls: 'xfw-writewhat', size: '0.8em', pad: '3px 10px' })));
-    const reads = [['cardbook', '整张卡 + 世界书'], ['card', '只读卡'], ['sum', '只看简介']].filter(([k]) => what !== 'sum' || k !== 'sum');
-    box.append(row('读什么：', capsule(reads, readKey, (k) => {
-      store.ai.wSrc = k === 'sum' ? 'sum' : 'card';
-      if (k !== 'sum') store.ai.wBook = k === 'card' ? 'thin' : 'all';
-      saveStore(store);
-      again();
-    }, { cls: 'xfw-writesrc', size: '0.8em', pad: '3px 10px' })));
-    box.append(muted(readKey === 'sum' ? '只发简介：便宜、不容易被拦，但没那么准' : readKey === 'card' ? '只读卡本身，设定太短的卡才顺便翻它绑的世界书' : '卡和它绑的世界书都读，写得最准；世界书很大的卡会比较长', { fontSize: '0.75em', marginTop: '-4px' }));
+    box.append(row('读什么：', capsule([['persona', '只读人设'], ['full', '整张卡']], read, (k) => { store.ai.wRead = k; saveStore(store); again(); }, { cls: 'xfw-writesrc', size: '0.8em', pad: '3px 10px' })));
+    box.append(muted(read === 'persona' ? '只读角色设定和第一条消息（作者备注、标签也带上）' : '角色设定、全部开场白、卡绑的世界书都读，写得最准，也最长', { fontSize: '0.75em', marginTop: '-4px' }));
     // 给哪些卡写
     const base = src === 'sum' ? all.filter((c) => S[c.avatar]) : all;
     const pools = {};
@@ -5552,7 +5559,7 @@ const Cards = safeModule('角色卡', () => {
       const go = btn(todo.length ? `✨ 让小兔${label}（${todo.length} 张 · ${Math.ceil(todo.length / size)} 次请求）` : '这些卡都写好啦', () => {
         if (!ok) return toast('warning', Judge.missFor('sum'));
         if (!todo.length) return;
-        runSum(store, todo, { what, src, book: wbook }).then(() => {
+        runSum(store, todo, { what, src, ...rd }).then(() => {
           if (sumRun.fails) toast('warning', `有 ${sumRun.fails} 张没写成，下面可以再试`);
           else toast('success', '写好啦');
         });
@@ -5564,9 +5571,10 @@ const Cards = safeModule('角色卡', () => {
         const F = sumRun.failed.filter((av) => live.has(av));
         const viaSum = sumRun.what !== 'sum' && sumRun.src === 'card' ? F.filter((av) => S[av]) : [];
         const acts = [];
-        if (F.length > 1 && sumRun.total > 1) acts.push(btn('一张张再试', () => runSum(store, F, { what: sumRun.what, src: sumRun.src, size: 1, book: sumRun.book }), { padding: '5px 10px', fontSize: '0.85em' }));
+        if (F.length > 1 && sumRun.total > 1) acts.push(btn('一张张再试', () => runSum(store, F, { what: sumRun.what, src: sumRun.src, size: 1, book: sumRun.book, greet: sumRun.greet }), { padding: '5px 10px', fontSize: '0.85em' }));
         if (viaSum.length) acts.push(btn(`改用简介写悬念（${viaSum.length} 张）`, () => runSum(store, viaSum, { what: 'tease', src: 'sum' }), { padding: '5px 10px', fontSize: '0.85em' }));
-        if (tameMode(store) !== 'cut' && sumRun.src === 'card') acts.push(btn('整句去掉再试', () => { store.ai.tame = 'cut'; saveStore(store); runSum(store, F, { what: sumRun.what, src: 'card', book: sumRun.book }); }, { padding: '5px 10px', fontSize: '0.85em' }));
+        if (sumRun.src === 'card' && sumRun.book === 'off') acts.push(btn('换整张卡再试', () => { store.ai.wRead = 'full'; saveStore(store); runSum(store, F, { what: sumRun.what, src: 'card', book: 'all', greet: true }); }, { padding: '5px 10px', fontSize: '0.85em' }));
+        if (tameMode(store) !== 'cut' && sumRun.src === 'card') acts.push(btn('整句去掉再试', () => { store.ai.tame = 'cut'; saveStore(store); runSum(store, F, { what: sumRun.what, src: 'card', book: sumRun.book, greet: sumRun.greet }); }, { padding: '5px 10px', fontSize: '0.85em' }));
         box.append(el('div', { className: 'xfw-writefail', style: { display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.85em', padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
           el('b', { textContent: `上一轮有 ${F.length} 张没写成`, style: { color: 'var(--SmartThemeQuoteColor, #c8885a)' } }),
           sumRun.err ? el('div', { textContent: '· ' + sumRun.err, style: { opacity: '0.85', lineHeight: '1.5' } }) : null,
@@ -5588,7 +5596,7 @@ const Cards = safeModule('角色卡', () => {
         el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
           el('b', { textContent: c.name, style: { flex: '1', minWidth: '0', fontSize: '0.88em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
           t.by === 'sum' ? el('span', { textContent: '看简介写的', style: { fontSize: '0.72em', opacity: '0.6', flexShrink: '0' } }) : null,
-          sumRun.on ? null : linkText('重写', () => runSum(store, [c.avatar], { what: 'tease', src: t.by === 'sum' ? 'sum' : 'card', book: wbook })),
+          sumRun.on ? null : linkText('重写', () => runSum(store, [c.avatar], { what: 'tease', src: t.by === 'sum' ? 'sum' : 'card', ...rd })),
         ].filter(Boolean)),
         el('div', { className: 'xfw-teasetext', textContent: fill(t.t, c.name), style: { fontSize: '0.92em', lineHeight: '1.7' } }),
         S[c.avatar] ? muted(fill(S[c.avatar], c.name), { fontSize: '0.75em', lineHeight: '1.5' }) : null,
