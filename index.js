@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.9.0': '副 API 设置里多了「小兔的副 API」：可以给问小兔单独设一个更聪明的模型，勾选它用在挑卡、给灵感、分类还是写简介，剧情成就继续用原来那个～',
   '2.8.4': '灵感页的人设小作文挪到开场白后面，改成解释「为什么这样定这一整个人设」～',
   '2.8.3': '开关改叫「用 □ 遮掉再发」，不会再看成打钩的框框啦～',
   '2.8.2': '「遮掉再发 / 原样发」做成了一个胶囊开关（灵感页和小兔分类页都是）～',
@@ -3150,7 +3151,7 @@ const Cards = safeModule('角色卡', () => {
 4. avoid：她明确说不想要的；没说就空着。
 5. 只输出 JSON，不要别的话：{"want":["古风","虐恋"],"avoid":["甜文"]}`;
     const user = `【标签表】\n${schemeTable(store.scheme)}\n\n她想玩：${tame(ask)}`;
-    const { text, finish } = await Judge.chat([{ role: 'system', content: sys }, { role: 'user', content: user }], undefined, 120000);
+    const { text, finish } = await Judge.chat([{ role: 'system', content: sys }, { role: 'user', content: user }], Judge.apiFor('pick'), 120000);
     const t = String(text || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/```(?:json)?/gi, '');
     const a = t.indexOf('{');
     const b = t.lastIndexOf('}');
@@ -3194,7 +3195,7 @@ const Cards = safeModule('角色卡', () => {
 3. 只能挑清单里的卡，用编号 i 指代。
 4. 只输出 JSON，不要别的话：{"picks":[{"i":12,"why":"……"}]}`;
     const user = `她想玩：${tame(ask)}\n\n【卡清单】\n${lines.join('\n')}`;
-    const { text, finish } = await Judge.chat([{ role: 'system', content: sys }, { role: 'user', content: user }], undefined, 180000);
+    const { text, finish } = await Judge.chat([{ role: 'system', content: sys }, { role: 'user', content: user }], Judge.apiFor('pick'), 180000);
     const t = String(text || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/```(?:json)?/gi, '');
     const a = t.indexOf('{');
     const b = t.lastIndexOf('}');
@@ -3430,7 +3431,7 @@ const Cards = safeModule('角色卡', () => {
     return { kind: 'odd', raw };
   }
   async function museAsk(store, sys, user) {
-    const { text, finish } = await Judge.chat([{ role: 'system', content: sys }, { role: 'user', content: user }], undefined, 300000, { temperature: 0.9 });
+    const { text, finish } = await Judge.chat([{ role: 'system', content: sys }, { role: 'user', content: user }], Judge.apiFor('muse'), 300000, { temperature: 0.9 });
     const j = museParse(text);
     if (!j) {
       const e = new Error('museFail');
@@ -3443,7 +3444,7 @@ const Cards = safeModule('角色卡', () => {
   async function museRun(store, kind, repaint) {
     const av = muse.av;
     if (!av || muse.busy || muse.sec || muse.outBusy) return;
-    if (!Judge.configured()) return toast('warning', '先在右上角 ⚙ 设置里填好副 API，小兔才能帮忙');
+    if (!Judge.configuredFor('muse')) return toast('warning', Judge.missFor('muse'));
     const rec = museRec(store, av);
     if (kind !== 'all' && !rec?.res) return;
     if (kind === 'all') muse.busy = '小兔在谱曲…';
@@ -3465,7 +3466,7 @@ const Cards = safeModule('角色卡', () => {
           e.muse = { kind: 'odd', raw: JSON.stringify(j).slice(0, 300) };
           throw e;
         }
-        store.muse[av] = { at: Date.now(), sel, res, out: null, model: String(Ach.cfg().api?.model || '') };
+        store.muse[av] = { at: Date.now(), sel, res, out: null, model: String(Judge.apiFor('muse').model || '') };
         muse.essay = new Set();
         muse.arr = { v: 0, h: -1 };
       } else if (kind === 'out') {
@@ -4005,7 +4006,7 @@ const Cards = safeModule('角色卡', () => {
         kids.push(bunSay(`还有 ${miss.length} 张卡没有简介，小兔不知道它们讲什么。先让小兔读一遍？`, { fontSize: '0.8em', opacity: '0.85' }));
         kids.push(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
           btn(`📝 写简介`, async () => {
-            if (!Judge.configured()) return toast('warning', '先在右上角 ⚙ 设置里填好副 API，小兔才能帮忙');
+            if (!Judge.configuredFor('sum')) return toast('warning', Judge.missFor('sum'));
             await runSum(store, miss);
             if (sumRun.err) toast('error', '简介没写完：' + sumRun.err);
             else toast('success', `简介写好啦${sumRun.fails ? `（${sumRun.fails} 张没写上，再点一次就好）` : ''}`);
@@ -4028,7 +4029,7 @@ const Cards = safeModule('角色卡', () => {
     // 问问 AI：精准模式先让 AI 定标签（写进「想要 / 避开」），卡太少就从最后一组开始放宽，再从剩下的卡里挑
     const askAi = async (withTags) => {
       if (gacha.aiBusy) return;
-      if (!Judge.configured()) return toast('warning', '先在右上角 ⚙ 设置里填好副 API，小兔才能帮忙');
+      if (!Judge.configuredFor('pick')) return toast('warning', Judge.missFor('pick'));
       const ask = gacha.ask.trim();
       if (!ask) return toast('info', '先跟小兔说说想玩什么呀');
       gacha.aiBusy = withTags ? '小兔在想标签…' : '小兔在翻卡…';
@@ -5054,7 +5055,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
         const texts = [];
         for (const av of part) texts.push(await cardText(av, L, bookMode(store)));
         const user = '【角色卡】' + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
-        reply = await Judge.chat([{ role: 'system', content: sumSys() }, { role: 'user', content: user }], undefined, part.length > 10 ? 420000 : 180000);
+        reply = await Judge.chat([{ role: 'system', content: sumSys() }, { role: 'user', content: user }], Judge.apiFor('sum'), part.length > 10 ? 420000 : 180000);
       } catch (e) {
         sumRun.err = errText(e);
         break;
@@ -5104,7 +5105,7 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
         const texts = [];
         for (const av of part) texts.push(await cardText(av, L, bookMode(store)));
         const user = `【标签表】\n${schemeTable(store.scheme)}\n\n【角色卡】` + part.map((av, k) => `\n#${k + 1}\n${texts[k] || '（读不到内容）'}`).join('\n');
-        reply = await Judge.chat([{ role: 'system', content: aiSys(store.scheme) }, { role: 'user', content: user }], undefined, part.length > 10 ? 420000 : 180000);
+        reply = await Judge.chat([{ role: 'system', content: aiSys(store.scheme) }, { role: 'user', content: user }], Judge.apiFor('sort'), part.length > 10 ? 420000 : 180000);
       } catch (e) {
         // 连不上、密钥不对、没余额这类：后面的也不会成功，停下
         aiRun.err = errText(e) + (size > 10 ? '（一次带的卡多，也可能是超出了模型一次能读的长度，可以把「每次带」调小一点再试）' : '');
@@ -5172,9 +5173,9 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
     const sug = store.ai.sug;
     for (const av of Object.keys(sug)) if (charIndex(av) < 0) delete sug[av];
     // 副 API
-    const ok = Judge.configured();
+    const ok = Judge.configuredFor('sort');
     box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [
-      el('span', { textContent: ok ? `✓ 用副 API：${String(Ach.cfg().api?.model || '').trim()}` : '⚠ 还没设置副 API', style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+      el('span', { textContent: ok ? `✓ 用副 API：${String(Judge.apiFor('sort').model || '').trim()}` : Judge.useSmart('sort') ? '⚠ 小兔的副 API 还没填好' : '⚠ 还没设置副 API', style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
       linkText(ok ? '副 API 设置 ›' : '去设置 ›', () => Comp.apiSettings(card, () => showSorter(card, 'ai'))),
     ]));
     box.append(bunSay('小兔只看卡本身的内容，从你的标签方案里挑词；方案里没有的，会放进「新词建议」问你。', { marginTop: '-6px', fontSize: '0.8em', opacity: '0.8' }));
@@ -9643,8 +9644,8 @@ const Looks = safeModule('美化', () => {
     box.append(boxRow({
       kind: 'api',
       face: el('span', { className: 'xfw-bun', style: { width: '28px', height: '28px', margin: '0 4px', verticalAlign: 'middle' } }),
-      title: apiOk ? String(api.model || '').trim() : '还没设置',
-      sub: apiOk ? (api.test ? (api.test.ok ? '连接正常' : '上次测试没连上') : '还没测试过') + ' · 小兔分类、写简介、问小兔、剧情成就都用它' : '填好以后，小兔才能帮你分类、写简介、挑卡',
+      title: apiOk ? String(api.model || '').trim() + ((Ach.cfg().api2 || {}).same === false && Ach.cfg().api2?.model ? ` · 小兔用 ${String(Ach.cfg().api2.model).trim()}` : '') : '还没设置',
+      sub: apiOk ? (api.test ? (api.test.ok ? '连接正常' : '上次测试没连上') : '还没测试过') + ((Ach.cfg().api2 || {}).same === false ? ' · 问小兔单独设了一个' : ' · 小兔分类、写简介、问小兔、剧情成就都用它') : '填好以后，小兔才能帮你分类、写简介、挑卡',
       onClick: () => Comp.apiSettings(pane, () => settingsHome(pane)),
     }));
     const mode = loadTheme();
@@ -11442,6 +11443,14 @@ const Judge = (() => {
   let timer = 0;
   const api = () => Ach.cfg().api || {};
   const configured = (a = api()) => !!(String(a.url || '').trim() && String(a.key || '').trim() && String(a.model || '').trim());
+  // 小兔的副 API：单独设了、而且这个功能勾上了，就用它；不然用成就判定那个
+  const SMART_FEATS = [['pick', '挑张卡'], ['muse', '给灵感'], ['sort', '小兔分类'], ['sum', '写简介']];
+  const SMART_DEF = { pick: true, muse: true, sort: false, sum: false };
+  const smartUse = () => ({ ...SMART_DEF, ...((Ach.cfg().api2 || {}).use || {}) });
+  const useSmart = (f) => (Ach.cfg().api2 || {}).same === false && !!smartUse()[f];
+  const apiFor = (f) => (useSmart(f) ? Ach.cfg().api2 || {} : api());
+  const configuredFor = (f) => configured(apiFor(f));
+  const missFor = (f) => (useSmart(f) ? '「小兔的副 API」还没填好：在右上角 ⚙ 设置 → 副 API 里填一下' : '先在右上角 ⚙ 设置里填好副 API，小兔才能帮忙');
   const enabled = () => configured() && api().on !== false;
   const every = () => Math.max(1, parseInt(api().every, 10) || 1);
   function endpoint(u) {
@@ -11863,7 +11872,7 @@ const Judge = (() => {
     }
     return out;
   }
-  return { kick, go, test, models, endpoint, configured, enabled, every, chat, log: () => log, busy: () => !!busy, bodyOf, notesFor };
+  return { kick, go, test, models, endpoint, configured, enabled, every, chat, log: () => log, busy: () => !!busy, bodyOf, notesFor, SMART_FEATS, smartUse, useSmart, apiFor, configuredFor, missFor };
 })();
 
 // ---------- 解锁提示音：直接借柏宝箱自带的那几段（文件在它自己的文件夹里），也能选自己的音频 ----------
@@ -13024,14 +13033,9 @@ const Comp = (() => {
     renderApi(dp, back);
   }
   function renderApi(dp, done) {
-    let tmr = 0;
-    const a = { ...(Ach.cfg().api || {}) };
-    const save = (patch) => {
-      Object.assign(a, patch);
-      Ach.saveCfg((x) => { x.api = { ...(x.api || {}), ...patch }; });
-    };
+    const conns = [];
     const back = () => {
-      flush();
+      for (const c of conns) c.flush();
       done();
     };
     wbHeader(dp, '副 API 设置', back);
@@ -13041,78 +13045,132 @@ const Comp = (() => {
     const hint = (t) => el('div', { textContent: t, style: { fontSize: '0.72em', opacity: '0.6', lineHeight: '1.45', wordBreak: 'break-all' } });
     const label = (t) => el('div', { textContent: t, style: { fontSize: '0.82em', opacity: '0.75' } });
     const dot = (ok) => el('span', { style: { width: '9px', height: '9px', borderRadius: '50%', background: ok ? '#4caf6a' : '#d9534f', flexShrink: '0', marginTop: '6px' } });
-    const urlIn = input(a.url, '比如 https://api.deepseek.com/v1');
-    const keyIn = input(a.key, 'sk-……', 'password');
-    const modelIn = input(a.model, '比如 deepseek-chat');
-    const urlHint = hint('');
-    const paintUrl = () => {
-      const ep = Judge.endpoint(urlIn.value);
-      urlHint.textContent = ep ? `实际请求：${ep}` : '填 OpenAI 格式的接口地址（中转站一般以 /v1 结尾）';
-    };
-    paintUrl();
-    function flush() {
-      clearTimeout(tmr);
-      if (!dp.isConnected && !tmr) return;
-      save({ url: urlIn.value.trim(), key: keyIn.value.trim(), model: modelIn.value.trim() });
-    }
-    const later = () => {
-      clearTimeout(tmr);
-      tmr = setTimeout(flush, 500);
-    };
-    urlIn.oninput = () => {
+    // 一套连接（地址、密钥、模型、测试）：api 是成就判定那个，api2 是小兔单独的那个
+    function connBox(key) {
+      let tmr = 0;
+      const a = { ...(Ach.cfg()[key] || {}) };
+      const save = (patch) => {
+        Object.assign(a, patch);
+        Ach.saveCfg((x) => { x[key] = { ...(x[key] || {}), ...patch }; });
+      };
+      const urlIn = input(a.url, '比如 https://api.deepseek.com/v1');
+      const keyIn = input(a.key, 'sk-……', 'password');
+      const modelIn = input(a.model, '比如 deepseek-chat');
+      const urlHint = hint('');
+      const paintUrl = () => {
+        const ep = Judge.endpoint(urlIn.value);
+        urlHint.textContent = ep ? `实际请求：${ep}` : '填 OpenAI 格式的接口地址（中转站一般以 /v1 结尾）';
+      };
       paintUrl();
-      later();
-    };
-    keyIn.oninput = later;
-    modelIn.oninput = later;
-    const eye = el('span', { textContent: '👁', title: '显示 / 隐藏', onclick: () => { keyIn.type = keyIn.type === 'password' ? 'text' : 'password'; }, style: { cursor: 'pointer', padding: '0 4px', flexShrink: '0', opacity: '0.7' } });
-    const modelList = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap' } });
-    const showModels = async () => {
-      flush();
-      modelList.innerHTML = '';
-      modelList.append(muted('读取中…'));
-      try {
-        const list = await Judge.models(a);
-        modelList.innerHTML = '';
-        if (!list.length) modelList.append(muted('这个接口没给模型列表，手动填就好'));
-        for (const m of list.slice(0, 80)) {
-          modelList.append(chip(m, m === modelIn.value.trim(), () => {
-            modelIn.value = m;
-            flush();
-            for (const x of modelList.children) {
-              const on = x.textContent === m;
-              x.style.background = on ? ACC : 'transparent';
-              x.style.color = on ? ON_ACC : 'inherit';
-            }
-          }));
-        }
-      } catch (e) {
-        modelList.innerHTML = '';
-        modelList.append(muted(errText(e), { color: '#d9534f', opacity: '0.9' }));
+      function flush() {
+        clearTimeout(tmr);
+        if (!dp.isConnected && !tmr) return;
+        save({ url: urlIn.value.trim(), key: keyIn.value.trim(), model: modelIn.value.trim() });
       }
+      const later = () => {
+        clearTimeout(tmr);
+        tmr = setTimeout(flush, 500);
+      };
+      urlIn.oninput = () => {
+        paintUrl();
+        later();
+      };
+      keyIn.oninput = later;
+      modelIn.oninput = later;
+      const eye = el('span', { textContent: '👁', title: '显示 / 隐藏', onclick: () => { keyIn.type = keyIn.type === 'password' ? 'text' : 'password'; }, style: { cursor: 'pointer', padding: '0 4px', flexShrink: '0', opacity: '0.7' } });
+      const modelList = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap' } });
+      const showModels = async () => {
+        flush();
+        modelList.innerHTML = '';
+        modelList.append(muted('读取中…'));
+        try {
+          const list = await Judge.models(a);
+          modelList.innerHTML = '';
+          if (!list.length) modelList.append(muted('这个接口没给模型列表，手动填就好'));
+          for (const m of list.slice(0, 80)) {
+            modelList.append(chip(m, m === modelIn.value.trim(), () => {
+              modelIn.value = m;
+              flush();
+              for (const x of modelList.children) {
+                const on = x.textContent === m;
+                x.style.background = on ? ACC : 'transparent';
+                x.style.color = on ? ON_ACC : 'inherit';
+              }
+            }));
+          }
+        } catch (e) {
+          modelList.innerHTML = '';
+          modelList.append(muted(errText(e), { color: '#d9534f', opacity: '0.9' }));
+        }
+      };
+      const status = el('div', { style: { display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '0.85em', lineHeight: '1.5' } });
+      const paintStatus = (r) => {
+        status.innerHTML = '';
+        if (!r) return status.append(muted('还没测试过'));
+        status.append(dot(r.ok), el('div', { style: { flex: '1', minWidth: '0' } }, [
+          el('div', { textContent: r.msg, style: { fontWeight: r.ok ? 'bold' : 'normal', color: r.ok ? '' : '#d9534f', wordBreak: 'break-word' } }),
+          muted(`测试于 ${fmtStamp(r.at)}`),
+        ]));
+      };
+      paintStatus(a.test);
+      const testBtn = btn('测试连接', async () => {
+        flush();
+        if (!Judge.configured(a)) return paintStatus({ ok: false, msg: '接口地址、密钥、模型名都要填好', at: Date.now() });
+        testBtn.textContent = '测试中…';
+        testBtn.style.pointerEvents = 'none';
+        const r = await Judge.test(a);
+        save({ test: r });
+        if (!dp.isConnected) return;
+        paintStatus(r);
+        testBtn.textContent = '测试连接';
+        testBtn.style.pointerEvents = '';
+      }, { alignSelf: 'flex-start' });
+      const node = box([
+        label('接口地址'), urlIn, urlHint,
+        label('密钥'), el('div', { style: { display: 'flex', alignItems: 'center', gap: '4px' } }, [keyIn, eye]),
+        hint('只存在这台设备的酒馆设置里，不会放进扩展，也不会发给别人。'),
+        el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [el('span', { textContent: '模型名', style: { fontSize: '0.82em', opacity: '0.75', flex: '1' } }), linkText('读取模型列表', showModels)]),
+        modelIn, modelList,
+        el('div', { style: { borderTop: `1px dashed ${BD}`, paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' } }, [testBtn, status]),
+      ]);
+      const c = { node, flush, a, save };
+      conns.push(c);
+      return c;
+    }
+    const main = connBox('api');
+    const a = main.a;
+    const save = main.save;
+    const flush = main.flush;
+    // 小兔的副 API：跟上面用同一个，或者单独设一个更聪明的；勾上的功能才用它
+    const smart = connBox('api2');
+    const smartWrap = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+    const paintSmart = () => {
+      const b = Ach.cfg().api2 || {};
+      const own = b.same === false;
+      const use = Judge.smartUse();
+      smartWrap.innerHTML = '';
+      smartWrap.append(capsule([['same', '跟上面用同一个'], ['own', '单独设一个']], own ? 'own' : 'same', (k) => {
+        smart.flush();
+        smart.save({ same: k !== 'own' });
+        paintSmart();
+      }, { cls: 'xfw-apismart', fill: true, pad: '5px 0' }));
+      if (!own) {
+        smartWrap.append(hint('问小兔、小兔分类、写简介都用上面那个连接。想给问小兔换个更聪明的模型，点「单独设一个」。'));
+        return;
+      }
+      smartWrap.append(
+        el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [
+          label('用在哪（没勾的继续用上面那个）'),
+          el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, Judge.SMART_FEATS.map(([k, t]) => chip(t, !!use[k], () => {
+            smart.save({ use: { ...use, [k]: !use[k] } });
+            paintSmart();
+          }, { fontSize: '0.85em', padding: '4px 11px' }))),
+          hint('给灵感最吃脑子，挑卡也会好一些；分类和写简介一次要过很多张卡，聪明模型会慢、也更贵。顶尖模型有的审核更严，换了以后先试一次。'),
+        ]),
+        smart.node,
+      );
     };
-    const status = el('div', { style: { display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '0.85em', lineHeight: '1.5' } });
-    const paintStatus = (r) => {
-      status.innerHTML = '';
-      if (!r) return status.append(muted('还没测试过'));
-      status.append(dot(r.ok), el('div', { style: { flex: '1', minWidth: '0' } }, [
-        el('div', { textContent: r.msg, style: { fontWeight: r.ok ? 'bold' : 'normal', color: r.ok ? '' : '#d9534f', wordBreak: 'break-word' } }),
-        muted(`测试于 ${fmtStamp(r.at)}`),
-      ]));
-    };
-    paintStatus(a.test);
-    const testBtn = btn('测试连接', async () => {
-      flush();
-      if (!Judge.configured(a)) return paintStatus({ ok: false, msg: '接口地址、密钥、模型名都要填好', at: Date.now() });
-      testBtn.textContent = '测试中…';
-      testBtn.style.pointerEvents = 'none';
-      const r = await Judge.test(a);
-      save({ test: r });
-      if (!dp.isConnected) return;
-      paintStatus(r);
-      testBtn.textContent = '测试连接';
-      testBtn.style.pointerEvents = '';
-    }, { alignSelf: 'flex-start' });
+    paintSmart();
     const onBox = el('input', { type: 'checkbox', checked: a.on !== false, style: { margin: '0' }, onchange: (e) => save({ on: e.target.checked }) });
     const everyBox = el('div');
     const paintEvery = () => {
@@ -13154,15 +13212,9 @@ const Comp = (() => {
       paintLog();
     });
     scroll.append(
-      bunSay('小兔分类、写简介、问小兔、剧情成就，都用这一个连接', { opacity: '0.8', padding: '0 2px' }),
-      block('连接', [box([
-        label('接口地址'), urlIn, urlHint,
-        label('密钥'), el('div', { style: { display: 'flex', alignItems: 'center', gap: '4px' } }, [keyIn, eye]),
-        hint('只存在这台设备的酒馆设置里，不会放进扩展，也不会发给别人。'),
-        el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [el('span', { textContent: '模型名', style: { fontSize: '0.82em', opacity: '0.75', flex: '1' } }), linkText('读取模型列表', showModels)]),
-        modelIn, modelList,
-        el('div', { style: { borderTop: `1px dashed ${BD}`, paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' } }, [testBtn, status]),
-      ])]),
+      bunSay('剧情成就用这个连接；问小兔想用更聪明的模型，可以在「小兔的副 API」里单独设一个', { opacity: '0.8', padding: '0 2px' }),
+      block('连接', [main.node]),
+      block('小兔的副 API', [box([smartWrap])]),
       block('剧情成就', [box([
         el('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9em', cursor: 'pointer' } }, [el('span', { textContent: '聊天时自动判定剧情成就', style: { flex: '1' } }), onBox]),
         hint('角色每回复完一次（或每几轮），读一次最近几楼的正文，看有没有达成剧情成就。以前的聊天不补判。'),
