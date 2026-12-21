@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.11.1': '「未完的故事」没有就直说没有，不再拿小兔编的故事充数；「停在哪」会先把状态栏、代码块、折叠块去掉，只留正文那一句～',
   '2.11.0': '小兔房间里的「未完的故事」换成你真的存档啦：贴了「进行中」的排前面，没贴标签的满 30 楼、超过 7 天没碰才算，贴了「完结」的不算。能看到停在哪、多久没回去，点「去见他」直接切进那个存档～',
   '2.10.1': '灵感结果最上面「没选的小兔替你定了」改成一项一行，不再糊成一团啦～',
   '2.10.0': '小兔的空间装修好啦（香菜大王和 g老师一起设计的）：小纸条、私人书房、信箱、未完的故事、关于你，摸摸头、碰碰耳朵、送书签，还能关灯陪小兔睡觉～',
@@ -6406,13 +6407,42 @@ why 是这张卡的一句话简介（40～70 字）：主要角色是谁、和 u
   const started = (s) => s.n >= 2;
   const sortSaves = (store, list) => [...list].sort((a, b) => (metaOf(store, b.av, b.id).pin ? 1 : 0) - (metaOf(store, a.av, a.id).pin ? 1 : 0)
     || Number(started(b)) - Number(started(a)) || b.last - a.last);
-  // 「停在」那一句：只取正文（<content> 里的），去掉标签；酒馆给的预览可能只有结尾一截，没有中文（比如生图提示词）就不显示
+  // 「停在」那一句：只取正文（<content> 里的）；状态栏、代码块、折叠块整段去掉，再一行行筛掉像状态栏的
+  //（「时间：深夜」这种键值、带 | 的、表情开头的、【标题】、中文太少的），剩下的取最后一截。
+  // 酒馆给的预览可能只有结尾一截，筛完什么都不剩就不显示
+  const STATUS_TAG = /<((?:details|style|script|summary|statusblock|status|state|panel|[a-z_-]*(?:status|state|panel|bar|info|board)[a-z_-]*|[^\s>\/]*(?:状态|面板|属性|信息栏)[^\s>\/]*))\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi;
+  function statusLine(x) {
+    const zh = (x.match(/[\u4e00-\u9fff]/g) || []).length;
+    if (!zh || zh / x.replace(/\s/g, '').length < 0.35) return true;
+    if (/^[|｜#>*\-=_~·•]/.test(x) || (x.match(/[|｜]/g) || []).length >= 2) return true;
+    if (/^\p{Extended_Pictographic}/u.test(x)) return true;
+    if (/^[【\[〔［].{0,14}[】\]〕］]$/.test(x)) return true;
+    if (x.length < 24 && /\d/.test(x) && !/[。！？…」”]/.test(x)) return true;
+    if (/^[【\[〔［(（]?[^\s「」“”"『』，。！？]{1,10}[】\]〕］)）]?\s*[：:]/.test(x) && !/[：:]\s*[「“"『]/.test(x)) return true;
+    return false;
+  }
+  // class / id 里带 status、state、panel、状态 的块（美化过的状态栏常这样写），按元素整个去掉
+  function dropStatusEls(t) {
+    if (!/<[a-z][^>]*\b(?:class|id)\s*=/i.test(t)) return t;
+    try {
+      const tp = doc.createElement('template');
+      tp.innerHTML = t;
+      tp.content.querySelectorAll('details,style,script,[class*="status" i],[id*="status" i],[class*="state" i],[class*="panel" i],[class*="状态"],[id*="状态"]').forEach((n) => n.remove());
+      return tp.innerHTML;
+    } catch (e) {
+      return t;
+    }
+  }
   function snipOf(mes) {
     let t = String(mes || '');
     if (/<\/content>/i.test(t)) t = t.split(/<\/content>/i)[0];
     const i = t.search(/<content>/i);
     if (i >= 0) t = t.slice(i + 9);
-    t = t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[….。，,、\s]+/, '');
+    t = dropStatusEls(t.replace(/```[\s\S]*?(?:```|$)/g, '\n').replace(/<!--[\s\S]*?(?:-->|$)/g, '\n').replace(STATUS_TAG, '\n'));
+    // 预览从状态栏中间开始截的：前面没有开头标签，只剩结尾标签
+    t = t.replace(/^[\s\S]*<\/(?:statusblock|status|state|[^\s>]*(?:状态|面板)[^\s>]*)\s*>/i, '\n');
+    const lines = t.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '\n').split(/\n+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x && !statusLine(x));
+    t = lines.join(' ').replace(/^[….。，,、\s]+/, '');
     if (!/[\u4e00-\u9fff]/.test(t)) return '';
     return t.length > 46 ? '…' + t.slice(-46) : t;
   }
@@ -10152,7 +10182,7 @@ function bunnyButton(pane) {
   return b;
 }
 // 小兔的空间（合作版：香菜大王 & g老师，小克接进工作台）
-// 房间有自己固定的纸张配色，不跟皮肤变；未完的故事读真的存档（没有的话才用小兔编的两个），书房和信还是本地示例
+// 房间有自己固定的纸张配色，不跟皮肤变；未完的故事读真的存档（没有就说没有），书房和信还是本地示例
 // 小兔的空间 · B。只在用户进门时装载表情。房间不依赖聊天、角色卡或模型。
 const BunnyNook = (() => {
   const key = 'xf_workbench_bunny_room_v1';
@@ -10386,8 +10416,7 @@ const BunnyNook = (() => {
       memory = {
         mark: marks.has(saved?.mark) ? saved.mark : '',
         letter: saved?.letter === true,
-        story: saved?.story === true,
-        finished: Array.from({length:2}, (_,i) => saved?.finished?.[i] === true)
+        story: saved?.story === true
       };
     }
     return memory;
@@ -10396,21 +10425,6 @@ const BunnyNook = (() => {
     Object.assign(read(), update);
     lsSet(key, memory);
   }
-  // 房间自带的短篇：只在还没有停在半路的真存档时出现，并且写明是小兔编的。
-  const chapters = [
-    {
-      name:'宫墙柳', place:'冷宫那一夜',
-      note:'小兔编的《宫墙柳》停在冷宫那一夜。想听听是谁在敲门吗？',
-      start:'门响了三下。你依着旧日的暗号，回敲了两下。\n门外静了许久，才有人小声埋怨。\n「姐姐，怎的还少一下？」',
-      end:'你幼时偷溜出府，总要弟弟替你望风。少敲一下，是告诉他，今日不出去了。\n门闩底下递进来一把钥匙。\n「那这回，换我进来。」'
-    },
-    {
-      name:'末班车', place:'终点站',
-      note:'小兔编的《末班车》到站了。后排有一把写着你名字的伞。',
-      start:'窗外的雨停了。司机叫住你，说后排有把伞，伞柄上刻的是你的名字。\n你认出了那个歪歪扭扭的字。六岁那年，你把它丢在了这趟车上。',
-      end:'你撑开伞，一张小纸条飘了下来。\n「长大以后的我，你好。大人还要写暑假作业吗？」\n司机递给你一支铅笔。\n「快写吧，返程的车就要开了。」'
-    }
-  ];
   // live：扩展里传进来的真数据，{ stories: 找未完的故事的 Promise, enter: 切进存档 }；预览里不传，就只有示例
   function mount(box, previewClock, live) {
     const m = read();
@@ -10450,7 +10464,12 @@ const BunnyNook = (() => {
     const balance = (x) => ((x.match(/」/g) || []).length > (x.match(/「/g) || []).length ? '「' + x : x);
     const cut = (t, n) => balance(t.length > n ? '…' + t.slice(-n) : t);
     const quote = (t) => (/[「」]/.test(t) ? t : '「' + t + '」');
-    const stopAt = (s, n) => (s.note ? '停在「' + cut(s.note, n) + '」' : s.snip ? '停在' + quote(cut(s.snip.replace(/^…/, ''), n)) : '讲到一半');
+    const stopAt = (s, n) => {
+      if (s.note) return '停在「' + cut(s.note, n) + '」';
+      if (!s.snip) return '讲到一半';
+      const q = cut(s.snip.replace(/^…/, ''), n);
+      return /^「[^「」]*」$/.test(q) || !/[「」]/.test(q) ? '停在' + quote(q) : '停在：' + q;
+    };
     if (live?.stories) {
       Promise.resolve(live.stories).then((list) => { real = Array.isArray(list) ? list : []; }, () => { real = []; }).then(() => {
         loading = false;
@@ -10503,7 +10522,7 @@ const BunnyNook = (() => {
         if (target && !target.hidden) target.focus({preventScroll:true});
       }
     }
-    // 小纸条和「未完的故事」那格：有真存档就用真的，还在翻就先等等，都没有才用小兔编的
+    // 小纸条和「未完的故事」那格：有停在半路的存档就写它，还在翻就先等等；一个都没有就直说，小纸条换成书房
     function homeBits() {
       const R = mine();
       if (R) {
@@ -10519,11 +10538,9 @@ const BunnyNook = (() => {
         on('note',stories);
         return;
       }
-      const first = m.finished.findIndex(done => !done);
-      const count = m.finished.filter(done => !done).length;
-      put('count',count ? count + ' 个小兔编的故事' : '重温小兔编的故事');
-      put('noteText',first >= 0 ? chapters[first].note : '书签先留在这里。换我给你念个开头，你猜猜，今天我挑了哪本书？');
-      on('note',first >= 0 ? () => chapter(first,false) : () => book(0,false));
+      put('count','还没有');
+      put('noteText','书签先留在这里。换我给你念个开头，你猜猜，今天我挑了哪本书？');
+      on('note',() => book(0,false));
     }
     function home() {
       const hour = new Date().getHours();
@@ -10598,8 +10615,8 @@ const BunnyNook = (() => {
         list.replaceChildren();
         panel({id:'stories',say:['think','等等，','我在翻你的存档。']});
       } else {
-        list.replaceChildren(...chapters.map((item,i) => row(i,'《' + item.name + '》　' + (m.finished[i] ? '再读一遍' : item.place),'小兔编的',() => chapter(i,false))));
-        panel({id:'stories',say:['think','还没有停在半路的故事呢。','这两个是我自己编的，先读着玩？']});
+        list.replaceChildren();
+        panel({id:'stories',say:['think','还没有停在半路的故事。','贴了「进行中」的，或者满 30 楼又放了一周的，会自己来这里。']});
       }
     }
     // 一个真的未完的故事：停在哪、多久没回去，点「去见他」切进那个存档
@@ -10613,14 +10630,6 @@ const BunnyNook = (() => {
           Promise.resolve(live?.enter?.(s)).catch((e) => say('pout','哎呀，门没推开。',String(e?.message || e || '')));
         }],
         next:['换个故事',stories]});
-    }
-    function chapter(i, end) {
-      const c = chapters[i];
-      if (end) remember({finished:m.finished.map((done,j) => i === j || done)});
-      panel({id:'chapter',say:end ? ['pat','读到这里，','我才舍得把书合上。'] : ['curious','上回就停在这里。','要再往下看一页吗？'],
-        paper:['《' + c.name + '》　' + c.place,end ? c.end : c.start],
-        action:end ? ['回到故事夹',stories] : ['再读一页',() => chapter(i,true)],
-        next:end ? ['重读',() => chapter(i,false)] : ['换个故事',stories]});
     }
     function hush(step) {
       const lines = [
