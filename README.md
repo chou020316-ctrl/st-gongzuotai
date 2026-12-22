@@ -123,6 +123,13 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **3.6.0**：小兔布局第二批 + 手感。
+  - `Feel`：弹簧曲线（CSS `linear()`）、按下缩一点、胶囊滑块、高度过渡、轻震（`xfw_buzz`）；系统开了「减弱动态效果」就全部不动。
+  - 开 / 关一律 `.xfw-switch` 胶囊；多选、挑选仍是勾选框。样式要带 `#xfw-root / #xfs-sheet`，不然压不过统一的勾选框样式。
+  - 改正文 `watchEdit()`：框高 `--xfs-edit` 按键盘和按钮实时算；`ruler()` 照着输入框排一份字来量第几行；点铅笔、连点三下都先记住眼前的字，`goBack()` 改完按字找回原位。3.5.0 把酒馆自带的 `max-height` 去掉了，框变成一整条，这版改回来。
+  - 小兔面板：人设按卡分组（`Stats.whoPlayed()` 给出哪段存档用过）、原地展开修改；预设 `Presets.entryPeek()` 直接开关；面板可以往下拖走。
+  - 悬浮小兔拖动后吸边，位置在 `xfw_shell_fab`。
+  - TT 的放大输入框在窄屏上 `margin: 0` 会贴左上角，布局里改成居中。
 - **3.5.2**：小兔布局第一批调整。
   - 新选项 `moreText / actText / helper / fab / tap3`；`data-xfs-read` 表示正在往下读（悬浮小兔用），`data-xfs-hide` 才是收栏。
   - 扩展菜单：`#xfs-native` 折叠条 + `NATIVE_MENU` 里的固定编号，用 `order` 排，不挪节点；点击在 `window` 捕获阶段拦下，不然酒馆会先把菜单收掉。TT 的请求查看器留在外面。
