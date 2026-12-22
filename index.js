@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.4.4': '美化页和挑卡页的 ＋ 换成手指直接点系统的选文件控件；美化页点了 ＋ 下面还会多一块，选文件的窗口没弹出来也能把内容粘贴进去导入～',
   '3.4.3': '卡片档案的「本卡的人设」能直接挂啦：点开那一格，正在用的人设排在最前面，点一下就挂上；想挂别的，在下面打字找；挂着的也能直接拿掉，不用再跑去人设页～',
   '3.4.2': '手账里只打了 1～2 星的卡，抽卡时也会少出现：1 星当不好玩，2 星当一般般，跟在小兔那儿答的一样，过阵子慢慢回来。批量写完玩后感，不用再跟小兔说一遍。两边说得不一样的，听你最近一次说的。修好两处：美化页的 ＋ 点了没反应（现在还能一次选好几个）；小兔房间里的小纸条换了一张，再点小兔又变回第一张～',
   '3.4.1': '你说过一般般或不好玩的卡，抽卡时也会少出现（一般般 4 折、不好玩 1.5 折），之后每过两个月补回差的一半，不会彻底积灰；书房「落灰的书架」和「书架大扫除」也一样。真抽到了，小兔会问要不要再给它一次机会～',
@@ -670,7 +671,7 @@ function pickFiles(accept, multiple = false) {
     input.type = 'file';
     input.multiple = multiple;
     if (!ON_IOS || /image|video/.test(accept)) input.accept = accept;
-    input.style.display = 'none';
+    input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;pointer-events:none';
     input.addEventListener('change', () => {
       const fs = [...(input.files || [])];
       input.remove();
@@ -1428,6 +1429,26 @@ function icoBtn(name, label, onClick, { on = false, n = 0 } = {}) {
   const b = el('div', { className: 'xfw-icobtn' + (on ? ' on' : ''), title: label, onclick: (ev) => { ev.stopPropagation(); onClick(); } }, [ico(name), n ? el('b', { textContent: String(n) }) : null]);
   b.setAttribute('role', 'button');
   b.setAttribute('aria-label', label);
+  return b;
+}
+// 选文件用的小圆图标：系统的选文件控件透明地盖在图标上，手指直接点到它，不靠代码替你点（有的手机上替点没反应）
+// onTap：点到了；onFiles：选好了
+function fileBtn(name, label, accept, onFiles, onTap) {
+  const b = el('div', { className: 'xfw-icobtn xfw-filebtn', title: label }, [ico(name)]);
+  const input = doc.createElement('input');
+  input.type = 'file';
+  input.multiple = true;
+  if (accept && (!ON_IOS || /image|video|\.png/.test(accept))) input.accept = accept;
+  input.setAttribute('aria-label', label);
+  // 有的美化会把选文件控件藏起来，这里都写死
+  for (const [k, v] of Object.entries({ display: 'block', position: 'absolute', inset: '0', width: '100%', height: '100%', 'max-width': 'none', margin: '0', padding: '0', border: '0', opacity: '0.01', 'font-size': '16px', cursor: 'pointer', 'z-index': '2', visibility: 'visible', 'pointer-events': 'auto', 'border-radius': '50%', overflow: 'hidden' })) input.style.setProperty(k, v, 'important');
+  input.addEventListener('click', (ev) => { ev.stopPropagation(); onTap?.(); });
+  input.addEventListener('change', () => {
+    const fs = [...(input.files || [])];
+    input.value = '';
+    if (fs.length) onFiles(fs);
+  });
+  b.append(input);
   return b;
 }
 // 小标题：字 · 数 · 右边的东西
@@ -2884,7 +2905,7 @@ const Cards = safeModule('角色卡', () => {
       bar.append(
         icoBtn('filter', '按标签筛', () => { ui.panel = !ui.panel; ui.tools = false; renderChips(); toBar(); }, { on: ui.panel, n: ui.sel.size }),
         icoBtn('sort', '排序和样子', () => { ui.tools = !ui.tools; ui.panel = false; renderChips(); toBar(); }, { on: ui.tools }),
-        icoBtn('plus', '导入角色卡', () => importCards(card)),
+        fileBtn('plus', '导入角色卡', cardAccept(), (fs) => importCards(card, fs)),
       );
     };
     bar.append(el('div', { className: 'xfw-find' }, [ico('search'), search]));
@@ -3352,38 +3373,27 @@ const Cards = safeModule('角色卡', () => {
     else if (nb && Hub.active === 'cards' && card.querySelector('.pm-filter')) showHome(card); // 在列表页但还没有这一条：重画一下
   }
   // 导入角色卡：先选文件、看看酒馆里有没有一样的，再一个个交给酒馆的导入接口（一次选几百个也行，有进度、有失败原因）
-  function importCards(card) {
+  const cardAccept = () => doc.getElementById('character_import_file')?.accept || '.png,.json,.charx,.byaf,.yaml,.yml';
+  async function importCards(card, files) {
     if (importState && importState.stage !== 'done') return toast('info', '上一批还没搬完，等小兔搬完再选～');
-    const st = doc.getElementById('character_import_file');
-    const pick = doc.createElement('input');
-    pick.type = 'file';
-    pick.multiple = true;
-    pick.accept = st?.accept || '.png,.json,.charx,.byaf,.yaml,.yml';
-    pick.style.display = 'none';
-    pick.addEventListener('change', async () => {
-      const files = [...(pick.files || [])];
-      pick.remove();
-      if (!files.length) return;
-      importCard = card;
-      importState = { stage: 'check', total: files.length, done: 0, ok: 0, fails: [] };
-      if (card.isConnected && Hub.active === 'cards') showHome(card);
-      let checked;
-      try {
-        checked = await checkFiles(files, () => {
-          importState.done++;
-          if (importState.done % 5 === 0 || importState.done === files.length) paintImportBar();
-        });
-      } catch (e) {
-        checked = files.map((f) => ({ file: f, meta: null, same: [], newer: [], similar: [] })); // 检查出错就不查了，照常导
-      }
-      importState = null;
-      if (checked.some((r) => r.same.length || r.newer?.length || r.similar.length || r.twin)) {
-        if (card.isConnected) showImportCheck(card, checked);
-        else runImport(card, checked.filter((r) => !(r.same.length || r.newer?.length || r.twin)).map((r) => r.file)); // 没人拿主意：一样的、更新版都先不动
-      } else runImport(card, files);
-    }, { once: true });
-    doc.body.append(pick);
-    pick.click();
+    if (!files.length) return;
+    importCard = card;
+    importState = { stage: 'check', total: files.length, done: 0, ok: 0, fails: [] };
+    if (card.isConnected && Hub.active === 'cards') showHome(card);
+    let checked;
+    try {
+      checked = await checkFiles(files, () => {
+        importState.done++;
+        if (importState.done % 5 === 0 || importState.done === files.length) paintImportBar();
+      });
+    } catch (e) {
+      checked = files.map((f) => ({ file: f, meta: null, same: [], newer: [], similar: [] })); // 检查出错就不查了，照常导
+    }
+    importState = null;
+    if (checked.some((r) => r.same.length || r.newer?.length || r.similar.length || r.twin)) {
+      if (card.isConnected) showImportCheck(card, checked);
+      else runImport(card, checked.filter((r) => !(r.same.length || r.newer?.length || r.twin)).map((r) => r.file)); // 没人拿主意：一样的、更新版都先不动
+    } else runImport(card, files);
   }
   // 有重复：列出来，一模一样的默认不导，同名但内容不同的默认照常导
   // 有同名的：只列要拿主意的那几个。一模一样的默认不导；同名但内容不一样的可以当新卡导入，也可以「更新」原来那张（聊天记录、标签都留着）
@@ -11398,11 +11408,10 @@ const Looks = safeModule('美化', () => {
   }
 
   // 导入：用酒馆自己的导入入口（同样会检查重名、@import）
-  // 自己弹选文件（酒馆那个藏在设置抽屉里，iPhone 上替它点没反应），检查过再交给酒馆自己的导入，一次能选好几个
-  async function importLook(onDone) {
+  // 选好的美化文件：检查过再交给酒馆自己的导入，一次能好几个
+  async function importLook(files, onDone) {
     const input = doc.getElementById('ui_preset_import_file');
     if (!input) return toast('warning', '找不到酒馆的美化导入入口，请在「用户设置 → UI 主题」里导入');
-    const files = await pickFiles('.json,application/json', true);
     let ok = 0;
     for (const f of files) {
       let t = null;
@@ -11513,10 +11522,30 @@ const Looks = safeModule('美化', () => {
     const box = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column' } });
     const curBox = el('div', { style: { flexShrink: '0' } });
     const search = el('input', { className: 'text_pole', type: 'search', placeholder: '找一套美化', value: ui.query });
+    const take = (files) => importLook(files, () => { if (pane.isConnected) showHome(pane, true); }).catch((e) => toast('error', '导入失败：' + errText(e)));
+    // 点了 ＋ 就在下面备一条别的路：选文件的窗口没弹出来，也能把文件内容粘贴进来
+    const pasteBox = el('div', { className: 'xfw-lookpaste', style: { display: 'none', flexDirection: 'column', gap: '8px', flexShrink: '0', padding: '10px 12px', marginBottom: '8px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #ccc)' } });
+    const showPaste = () => {
+      pasteBox.style.display = 'flex';
+      if (pasteBox.childElementCount) return;
+      const area = el('textarea', { className: 'text_pole', rows: 3, placeholder: '把美化文件（.json）里的内容整个粘贴到这里', style: { width: '100%', boxSizing: 'border-box', margin: '0', fontSize: '16px' } });
+      pasteBox.append(
+        bunSay('选好文件就会自动导进来，一次能选好几个。选文件的窗口没弹出来的话，粘贴内容也行：', { fontSize: '0.8em', opacity: '0.85' }),
+        area,
+        el('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: '8px' } }, [
+          btn('收起', () => { pasteBox.style.display = 'none'; }, { padding: '5px 12px' }),
+          btn('导入粘贴的', () => {
+            const t = area.value.trim();
+            if (!t) return toast('info', '还没粘贴内容呢');
+            take([new P.File([t], '粘贴的内容', { type: 'application/json' })]);
+          }, { padding: '5px 12px', fontWeight: 'bold' }),
+        ]),
+      );
+    };
     pane.append(curBox, toolBar(search, [
       icoBtn('trash', ui.manage ? '不删了' : '删美化', () => { ui.manage = !ui.manage; showHome(pane); }, { on: ui.manage }),
-      icoBtn('plus', '导入美化文件（.json）', () => importLook(() => { if (pane.isConnected) showHome(pane, true); }).catch((e) => toast('error', '导入失败：' + errText(e)))),
-    ]), box);
+      fileBtn('plus', '导入美化文件（.json）', '.json,application/json', take, showPaste),
+    ]), pasteBox, box);
     box.append(bunSay('小兔在找…', { padding: '6px 2px', opacity: '0.6' }));
     const list = await loadLooks(force);
     if (!pane.isConnected) return;
