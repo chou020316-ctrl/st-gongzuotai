@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.10.1': '修好了偶尔滑着滑着整页一上一下跳个不停的毛病：是屏幕外的楼层先按估的高度占位置，跟真的对不上。现在都照真的来～',
   '3.10.0': '正文能调颜色啦：旁白、双引号里的、单星号里的、双星号里的，四种字各挑各的，浅色和深色皮肤分开记。字体也多了二十二款，宋体、楷体、仿宋、黑体都有，滑着看，点一下就换。都在 设置 → 聊天布局 → 正文～',
   '3.9.1': '跟这张卡记下的预设不一样时，会直接列出是哪几条，记下时开着还是关着，也能单独拨回去。还有，预设和世界书展开的时候，标题行不会再先掉下去、再弹回来啦～',
   '3.9.0': '预设有自己的页面啦：条目直接拨，温度那几个数值点一下就在原地调。点预设名字能换，按模型分好了组，同一个预设的几个版本也收成一行。还有，柏宝绘二创盲盒背后那圈光晕，在 iPhone 上应该不会再一直闪了～',
@@ -18278,6 +18279,8 @@ html[data-xfs-fabside="l"] #xfs-fab { right: auto; left: 14px; } #xfs-fab.drag {
 
 /* ---------- 楼层 ---------- */
 html[data-xfs] #chat .mes { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 auto !important; padding: 0 0 8px !important; width: 100%; max-width: 720px; box-sizing: border-box; display: block; color: var(--xfs-text); }
+/* 楼层一律照真的高度排：TT 和柏宝箱会给屏幕外的楼层先占个估出来的高度，跟真的对不上时，停在交界的地方会一帧一跳 */
+html[data-xfs] #chat > .mes { content-visibility: visible !important; contain-intrinsic-size: none !important; }
 html[data-xfs] #chat .mes.selected { background: color-mix(in srgb, #d8453e 14%, transparent) !important; border-radius: 12px !important; }
 html[data-xfs] #chat .mes_block { width: 100%; padding: 0 !important; margin: 0; overflow: visible; display: flex; flex-direction: column; align-items: stretch; box-sizing: border-box; }
 html[data-xfs] #chat .mes_text { font-family: var(--xfs-font) !important; font-size: var(--xfs-size) !important; line-height: var(--xfs-lh) !important; color: var(--xfs-ink) !important; --SmartThemeQuoteColor: var(--xfs-inkq) !important; --SmartThemeEmColor: var(--xfs-inke) !important; padding: 0 !important; margin: 0; max-width: 100%; min-height: 0; letter-spacing: .01em; }
@@ -19391,14 +19394,30 @@ const Shell = (() => {
         else if (m.getAnimations?.({ subtree: true }).length) m.classList.add('xfs-away'); // 只管真有动画的（状态栏、小剧场之类）
       }
     }, { root: chat, rootMargin: '60% 0px' });
+    // 万一还有别的东西让哪一楼的高度来回变：半秒里在两个高度之间换了六次以上，就先按高的撑住，别把正在看的地方推来推去
+    const seen = new WeakMap();
+    const ro = new P.ResizeObserver((list) => {
+      const now = performance.now();
+      for (const { target: m, borderBoxSize: b } of list) {
+        const h = Math.round(b?.[0]?.blockSize ?? m.offsetHeight);
+        const l = (seen.get(m) || []).filter((x) => now - x.t < 500).concat({ t: now, h }).slice(-7);
+        seen.set(m, l);
+        if (l.length < 7 || Math.abs(h - l[5].h) < 8 || !l.every((x, i) => x.h === l[5 + ((i + 1) % 2)].h)) continue;
+        m.style.setProperty('min-height', Math.max(h, l[5].h) + 'px', 'important');
+        seen.delete(m);
+        console.warn('[工作台] 这一楼的高度在来回变，先撑住', m.getAttribute('mesid'), h, l[5].h);
+        setTimeout(() => m.style.removeProperty('min-height'), 20000);
+      }
+    });
+    const eye2 = (m) => { io.observe(m); ro.observe(m); };
     const mo = new P.MutationObserver((list) => {
-      for (const r of list) for (const n of r.addedNodes) if (n.classList?.contains('mes')) io.observe(n);
+      for (const r of list) for (const n of r.addedNodes) if (n.classList?.contains('mes')) eye2(n);
       soon();
     });
     mo.observe(chat, { childList: true });
-    for (const m of chat.querySelectorAll(':scope > .mes')) io.observe(m);
+    for (const m of chat.querySelectorAll(':scope > .mes')) eye2(m);
     place();
-    live.off.push(() => { mo.disconnect(); io.disconnect(); b.remove(); chat.querySelectorAll('.xfs-away').forEach((x) => x.classList.remove('xfs-away')); });
+    live.off.push(() => { mo.disconnect(); io.disconnect(); ro.disconnect(); b.remove(); chat.querySelectorAll('.xfs-away').forEach((x) => x.classList.remove('xfs-away')); });
   }
 
   // ---------- 点一下小兔 ----------
