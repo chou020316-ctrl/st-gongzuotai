@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.8.1': '输入框写到第二行就会自己升到上面、占满整宽，加号和发送在下面一排；放大键也挪下来了，不再压着字。想一直这样或者不要，在 设置 → 聊天布局 → 输入框～',
   '3.8.0': '世界书页也换成小兔的啦（「···」→ 世界书）：全局的单独放最上面，这张卡的写清楚是主还是附加，点一下条目就在原地摊开，不用再跳一页。小兔面板里动过预设条目，会提醒你更新绑定还是换回去；人设的第一组也能折起来了～',
   '3.7.1': '聊天页左上角的「‹」现在回到角色卡的封面墙啦，像从聊天退回列表一样。想去工作台挑卡，点小兔 → 打开工作台～',
   '3.7.0': '角色卡页换成错开的封面墙啦：「···」→ 角色卡。点一下封面，标签从下面浮上来；再点一下进详情；长按直接开聊。排序、收藏、标签和导入都收在右上角。还有，点一下正文就能进出全屏，在 设置 → 聊天布局 → 全屏模式 里开关～',
@@ -17978,6 +17979,12 @@ html[data-xfs-wall] #xfs-fab { opacity: 0 !important; pointer-events: none !impo
 #xfs-wall .xfs-ptags small { color: inherit; }
 
 #xfs-sheet .xfw-bindbar { font-size: 13px; padding: 8px 12px; margin: 0 0 8px; border-radius: 14px; background: var(--xfs-t05); } #xfs-sheet .xfw-bindbar > span + span { font-weight: 600; padding: 3px 5px; }
+
+/* 输入框升到上面：占满整宽，按钮在下面一排 */
+html[data-xfs-tall] #nonQRFormItems { flex-wrap: wrap; align-items: center; padding: 6px 6px 3px; } html[data-xfs-tall] #nonQRFormItems::after { content: ''; order: 4; flex: 1 1 0; min-width: 0; height: 1px; }
+html[data-xfs-tall] #send_textarea { order: -1; flex: 1 0 100%; width: 100%; padding: 7px 12px 5px !important; max-height: 40dvh; }
+html[data-xfs-tall] #send_form :is(#leftSendForm, #rightSendForm) { flex: none; animation: xfs-rise .34s var(--xfs-smooth); } @keyframes xfs-rise { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden]) { position: relative; inset: auto; order: 8; flex: none; width: 38px; height: 40px; justify-content: center; }
 `;
 const Shell = (() => {
   const KEY = 'xfw_shell';
@@ -17986,7 +17993,7 @@ const Shell = (() => {
   const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
   // 酒馆和 TT 自带的菜单项（固定的编号），别的都算自己装的
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
-  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, size: 16, lh: 1.9, font: 'skin', indent: false };
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, bar: 'auto', size: 16, lh: 1.9, font: 'skin', indent: false };
   const root = doc.documentElement;
   const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
   const $id = (x) => doc.getElementById(x);
@@ -18242,6 +18249,37 @@ const Shell = (() => {
     ro.observe(form);
     live.off.push(() => ro.disconnect());
     fit();
+    // 输入框：一行字时跟按钮并排；写到第二行就升到上面占满整宽，按钮在下面一排
+    const ta = $id('send_textarea');
+    const host = $id('nonQRFormItems');
+    if (!ta || !host) return;
+    const pen = doc.createElement('canvas').getContext('2d');
+    const oneLine = () => { // 并排的时候一行放不放得下（留点余量，免得来回跳）
+      if (!ta.value) return true;
+      if (ta.value.includes('\n')) return false;
+      const cs = P.getComputedStyle(ta);
+      pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const side = [$id('leftSendForm'), $id('rightSendForm')].reduce((n, x) => n + (x?.offsetWidth || 0), 0);
+      return pen.measureText(ta.value).width < host.clientWidth - side - 40;
+    };
+    const lift = () => {
+      const how = cfg().bar;
+      const tall = how === 'tall' || (how !== 'line' && !oneLine());
+      if (tall === root.hasAttribute('data-xfs-tall')) return;
+      const y = ta.scrollTop;
+      root.toggleAttribute('data-xfs-tall', tall);
+      if (!P.CSS?.supports?.('field-sizing', 'content')) { // 宽度变了，高度照新的宽度重算一次
+        ta.style.height = '1px';
+        ta.style.height = ta.scrollHeight + 'px';
+      }
+      ta.scrollTop = y;
+    };
+    live.lift = lift;
+    const wo = new P.ResizeObserver(lift); // 别的扩展直接往里填字、不吱声的，靠高度变化认出来
+    wo.observe(ta);
+    on(ta, 'input', lift);
+    live.off.push(() => wo.disconnect());
+    lift();
   }
   function buildPlus() {
     const left = $id('leftSendForm');
@@ -19264,6 +19302,7 @@ const Shell = (() => {
       closeMore();
       flags();
       paintColors();
+      live.lift?.();
     }
   }
   function init() {
@@ -19958,6 +19997,7 @@ const Shell = (() => {
       row('全屏模式', [[true, '开'], [false, '关']], 'hide'),
       row('悬浮小兔', [['scroll', '全屏时'], ['always', '常驻'], ['none', '不用']], 'fab'),
       row('输入框左边', [[true, '合成一个＋'], [false, '原来两个']], 'plus'),
+      row('输入框', [['auto', '字多时升上去'], ['tall', '一直在上面'], ['line', '并排']], 'bar'),
       row('快捷键那行', [['slide', '左右滑'], ['wrap', '居中换行']], 'helper'),
       menuItems().length ? role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => boxPage(pane, again) }, [el('span', { textContent: '扩展收纳箱' }), el('span', { className: 'xfw-linego', textContent: `收着 ${menuItems().filter(inBox).length} 个 ›` })]), '选哪些扩展放进收纳箱') : null,
     ]);
