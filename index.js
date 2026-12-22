@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '2.15.0': '小纸条丰富多啦：聊得最久的卡、几月几日住进来却还没翻开的、上个月的今天在和谁聊、你写过的玩后感、贴过的生气小兔……十几种轮着来，整句都看得见，右上角能「换一张」，点开是那张卡的封面。批量写存档时，每条都写着标签、进度、停在哪一句，还能「翻一翻」看开头和最后几段，不会想不起来是哪条啦～',
   '2.14.6': '「最后一句读不出来」少多啦：存档列表给的预览只是一小截，截在思维链、状态栏里就空了；现在空了会去读这条存档本身，从最后一条往前找读得出来的正文～',
   '2.14.5': '「停在」那一句不会再读到思维链了：<thinking> 这类整段去掉，正文认准最后一个 </content> 前面的那段（思维链里提到「<content>」几个字也不会认错）；来信最下面是一张存档小卡（名字、楼数、上次聊、停在哪），点一下就回到那条存档～',
   '2.14.4': '进小兔的房间不会「缩一下」了：小纸条固定两行高，存档读完换成真的那句时，整页不再重新排～',
@@ -1478,6 +1479,7 @@ const TABS = [
   ['looks', '美化', 'fa-palette'],
 ];
 const Hub = { panes: {}, mounted: {}, tabs: {}, active: null };
+const bookMark = (n) => (/^《.*》$/.test(String(n || '').trim()) ? String(n).trim() : `《${n}》`); // 卡名自己带书名号的不再套一层
 const MODS = {}; // 各页签的 mount(pane)，在下面各自的模块里登记
 
 async function renderSafe(key, pane, fn) {
@@ -6461,8 +6463,23 @@ const Cards = safeModule('角色卡', () => {
   }
   // ---------- 批量写玩后感：一列卡（或最近玩过的存档），每行星星 + 心情 + 一句话，写完一起存 ----------
   const bt = { kind: 'card', q: '', todo: true, show: 20 };
+  // 翻一翻：一条存档的开头和最后几段（只留正文），写玩后感时想得起来是哪一段
+  async function savePeek(s) {
+    const r = await P.fetch(stUrl('api/chats/get'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ ch_name: chars()[charIndex(s.av)]?.name || '', file_name: s.id, avatar_url: s.av }) });
+    if (!r.ok) throw new Error('这条存档打不开');
+    const j = await r.json();
+    const msgs = (Array.isArray(j) ? j : Object.values(j || {})).filter((m) => m && typeof m.mes === 'string' && !m.is_system);
+    const seg = (m) => ({ me: !!m.is_user, who: String(m.name || '').trim(), t: bodyOf(m.mes).trim() });
+    const said = msgs.map(seg).filter((x) => x.t);
+    const mine = said.filter((x) => x.me);
+    const from = parseTs(msgs.find((m) => parseTs(m.send_date))?.send_date);
+    return { me: mine[mine.length - 1]?.who || '', from, head: said.slice(0, 2), tail: said.slice(Math.max(2, said.length - 4)), n: said.length };
+  }
   function batchReview(host, done) {
     const store = loadStore();
+    const peeks = new Map(); // 翻过的存档，收起再打开不用重读
+    const peekOpen = new Set();
+    const snips = new Map(); // 列表预览读不出来、去存档里读到的那一句
     const R = rvOf(store);
     const drafts = new Map();
     const ACC = 'var(--SmartThemeQuoteColor, #c8885a)';
@@ -6542,7 +6559,63 @@ const Cards = safeModule('角色卡', () => {
       ctl.append(seg, q);
     };
 
-    // 一行：头像、名字、星星、心情、一句话
+    // 这是哪一段：小标签、剧情进度、停在哪一句；「翻一翻」看开头和最后几段
+    const whichSave = (it, repaint) => {
+      const k = keyOf('save', it.av, it.id);
+      const m = metaOf(store, it.av, it.id);
+      const open = peekOpen.has(k);
+      const line = (label, text, clamp) => el('div', { style: { fontSize: '0.8em', lineHeight: '1.6', opacity: '0.85', ...(clamp ? { display: '-webkit-box', WebkitLineClamp: String(clamp), WebkitBoxOrient: 'vertical', overflow: 'hidden' } : {}) } }, [el('span', { textContent: label, style: { opacity: '0.6' } }), text]);
+      const kids = [];
+      if ((m.tags || []).length) kids.push(line('标签：', m.tags.join('、')));
+      if (m.note) kids.push(line('进度：', m.note, open ? 0 : 3));
+      const stop = line('停在：', it.snip === undefined ? '…' : it.snip ? quoteSnip(it.snip) : '这一句读不出来，点「翻一翻」看看', open ? 0 : 3);
+      if (it.snip === undefined) {
+        // 列表预览读不出来的，去读存档本身；一条一条排队读，不一口气全读
+        peekQueue = peekQueue.then(async () => {
+          if (!host.isConnected) return;
+          if (!snips.has(k)) snips.set(k, await lastLineOf({ av: it.av, id: it.id }));
+          it.snip = snips.get(k);
+          if (stop.isConnected) stop.lastChild.textContent = it.snip ? quoteSnip(it.snip) : '这一句读不出来，点「翻一翻」看看';
+        });
+      }
+      if (!open) kids.push(stop);
+      const link = linkText(open ? '收起 ▴' : '翻一翻，想起来是哪段 ▾', () => {
+        if (open) peekOpen.delete(k);
+        else peekOpen.add(k);
+        repaint();
+      });
+      if (open) {
+        const box = el('div', { className: 'xfw-batchpeek', style: { display: 'flex', flexDirection: 'column', gap: '7px', maxHeight: '46vh', overflowY: 'auto', overscrollBehavior: 'contain' } });
+        const fillPeek = (x) => {
+          box.innerHTML = '';
+          if (x.err) return box.append(muted(x.err, { fontSize: '0.8em' }));
+          const say = (g) => el('div', { style: { fontSize: '0.82em', lineHeight: '1.65', paddingLeft: '8px', borderLeft: `2px solid ${g.me ? ACC : BD}` } }, [
+            el('b', { textContent: g.who || (g.me ? '你' : it.name), style: { display: 'block', fontSize: '0.9em', opacity: '0.7' } }),
+            el('div', { textContent: g.t.length > 220 ? (g.tail ? '…' + g.t.slice(-220) : g.t.slice(0, 220) + '…') : g.t, style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } }),
+          ]);
+          const cap = (t) => el('div', { textContent: t, style: { fontSize: '0.75em', opacity: '0.6', letterSpacing: '.05em' } });
+          const facts = [x.me ? `你当时是「${x.me}」` : '', x.from ? `${mdText(x.from)}开始聊的` : ''].filter(Boolean).join(' · ');
+          if (facts) box.append(cap(facts));
+          if (!x.n) box.append(muted('这条里没有读得出来的正文。', { fontSize: '0.8em' }));
+          if (x.head.length) box.append(cap('开头'), ...x.head.map(say));
+          if (x.tail.length) box.append(cap('最后'), ...x.tail.map((g) => say({ ...g, tail: true })));
+        };
+        if (peeks.has(k)) fillPeek(peeks.get(k));
+        else {
+          box.append(bunSay('小兔在翻这条存档…', { fontSize: '0.8em', opacity: '0.7' }));
+          savePeek(it).then((x) => peeks.set(k, x), (e) => peeks.set(k, { err: '没翻开：' + errText(e) })).then(() => {
+            if (box.isConnected) fillPeek(peeks.get(k));
+            const bad = peeks.get(k);
+            if (bad?.err) peeks.delete(k); // 没翻开的不记，下次再试
+          });
+        }
+        kids.push(box);
+      }
+      kids.push(el('div', {}, [link]));
+      return el('div', { className: 'xfw-batchwhich', style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '8px 10px', borderRadius: '10px', background: 'var(--xfw-soft, rgba(127, 127, 127, 0.08))' } }, kids);
+    };
+    let peekQueue = Promise.resolve();
+    // 一行：头像、名字、这是哪一段、星星、心情、一句话
     const rowOf = (it) => {
       const d = draftOf(it);
       const had = !!oldOf(it.kind, it.av, it.id);
@@ -6568,6 +6641,7 @@ const Cards = safeModule('角色卡', () => {
           d.dirty ? el('span', { textContent: '改过', style: { fontSize: '0.7em', padding: '1px 7px', borderRadius: '999px', background: ACC, color: 'var(--wbm-on-accent, #fff)', flexShrink: '0' } })
             : had ? el('span', { textContent: '写过', style: { fontSize: '0.7em', opacity: '0.55', flexShrink: '0' } }) : null,
         ].filter(Boolean)));
+        if (it.kind === 'save') wrap.append(whichSave(it, paint));
         // 星星：卡如果按存档平均，先显示平均分，点一下就改成自己打
         const avg = it.kind === 'card' ? saveAvg(store, it.av) : null;
         const useAvg = it.kind === 'card' && d.auto;
@@ -6622,7 +6696,7 @@ const Cards = safeModule('角色卡', () => {
           if (bt.kind !== 'save' || !list.isConnected) return;
           list.innerHTML = '';
         }
-        items = saves.map((x) => ({ kind: 'save', av: x.av, id: x.id, name: nameOf(x.av), title: saveTitle(store, x), n: x.n, last: x.last }));
+        items = saves.map((x) => ({ kind: 'save', av: x.av, id: x.id, name: nameOf(x.av), title: saveTitle(store, x), n: x.n, last: x.last, snip: snipOf(x.mes) || snips.get(keyOf('save', x.av, x.id)) }));
       }
       if (q) items = items.filter((it) => `${it.name}\n${it.title || ''}`.toLowerCase().includes(q));
       if (bt.todo) items = items.filter((it) => drafts.get(keyOf(it.kind, it.av, it.id))?.dirty || !oldOf(it.kind, it.av, it.id));
@@ -7160,6 +7234,168 @@ const Cards = safeModule('角色卡', () => {
       addPh: '想让来信多注意点什么，写在这里…（比如：信写短一点，像随手写的便条）',
     }),
   };
+  // ==========================================================
+  //  小兔的空间 · 小纸条：从真数据里找一件小事写成一句话（卡、玩后感、标签、聊天统计；不调 API）
+  //  每条 { k 唯一, kind 种类, t 整句（三行以内）, go 点了去哪: { card } / { book: 挑法 } / { ach } / { report } }
+  //  store.notes = { keys: 最近看过的 60 条, kinds: 最近 5 种 }，轮着来，不老说同一件事
+  // ==========================================================
+  const noteName = (n) => bookMark(n.length > 18 ? n.slice(0, 17) + '…' : n);
+  const mdText = (t) => {
+    const d = new Date(t);
+    return `${d.getFullYear() === new Date().getFullYear() ? '' : `${d.getFullYear()} 年 `}${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+  };
+  const oneOf = (a) => a[Math.floor(Math.random() * a.length)];
+  function noteList() {
+    const store = loadStore();
+    const R = rvOf(store);
+    const now = Date.now();
+    const day = 864e5;
+    const cards = cardList();
+    const byAv = new Map(cards.map((c) => [c.avatar, c]));
+    let A = null;
+    try {
+      A = Stats.peek() || Stats.get();
+    } catch (e) { /* 统计还没读好，就少几种 */ }
+    const talked = (av) => A?.chars.get(av) || null;
+    const out = [];
+    const add = (kind, key, t, go) => out.push({ k: `${kind}:${key}`, kind, t, go });
+    // 每种最多放几张进来（随机），免得卡多的种类占满
+    const some = (list, n = 6) => list.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
+    const ago2 = (t) => Math.floor((now - t) / day);
+    const untouched = cards.filter((c) => !c.last && !talked(c.avatar));
+
+    for (const c of some(untouched.filter((x) => x.added && ago2(x.added) >= 3))) {
+      const n = noteName(c.name);
+      add('never', c.avatar, oneOf([
+        `${n}是 ${mdText(c.added)}住进酒馆的，到今天还没被翻开过。是不是忘记它啦？`,
+        `${n} ${mdText(c.added)}就搬来了，行李还原封不动。要不要去打个招呼？`,
+        `小兔擦书架的时候碰到了${n}，${mdText(c.added)}放上来的，书脊都还是新的。`,
+      ]), { card: c.avatar });
+    }
+    for (const c of some(untouched.filter((x) => x.added && ago2(x.added) < 3), 3)) {
+      const d = ago2(c.added);
+      add('new', c.avatar, `${noteName(c.name)}${d < 1 ? '今天' : d === 1 ? '昨天' : '前两天'}刚搬进来，正坐在书架上东张西望呢。`, { card: c.avatar });
+    }
+    if (A) {
+      const list = [...A.chars.values()].filter((x) => byAv.has(x.av));
+      for (const x of [...list].filter((y) => y.floor >= 100).sort((a, b) => b.floor - a.floor).slice(0, 8)) {
+        const n = noteName(byAv.get(x.av).name);
+        add('floor', x.av, oneOf([
+          `你和${n}曾经一口气聊到 ${x.floor} 楼，一定很中意吧？`,
+          `${n}里最长的一段有 ${x.floor} 楼。小兔爬楼梯爬到腿软，你是怎么聊上去的呀？`,
+        ]), { card: x.av });
+      }
+      for (const x of [...list].filter((y) => y.ms >= 5 * 36e5).sort((a, b) => b.ms - a.ms).slice(0, 8)) {
+        add('time', x.av, oneOf([
+          `算了算，你陪${noteName(byAv.get(x.av).name)}待了 ${Math.round(x.ms / 36e5)} 个小时。小兔数到一半就睡着了。`,
+          `${noteName(byAv.get(x.av).name)}占走了你 ${Math.round(x.ms / 36e5)} 个小时，分在 ${x.days.size} 天里。小兔有一点点羡慕。`,
+        ]), { card: x.av });
+      }
+      for (const x of some(list.filter((y) => y.first && y.days.size >= 3 && now - y.first > 14 * day))) {
+        add('meet', x.av, `你和${noteName(byAv.get(x.av).name)}是 ${mdText(x.first)}第一次说上话的，到今天是第 ${dayNo(now) - dayNo(x.first) + 1} 天。`, { card: x.av });
+      }
+      // 往年今日、上个月的今天、一百天前
+      const today = new Date();
+      const past = [['一年前的今天', dayOf(today.getFullYear() - 1, today.getMonth(), today.getDate())], ['一百天前', dayNo(now) - 100], ['半年前的今天', dayOf(today.getFullYear(), today.getMonth() - 6, today.getDate())], ['上个月的今天', dayOf(today.getFullYear(), today.getMonth() - 1, today.getDate())]];
+      for (const [label, d] of past) {
+        const D = A.days.get(d);
+        const top = D && [...D.ch.entries()].filter(([av]) => byAv.has(av)).sort((a, b) => b[1].n - a[1].n)[0];
+        if (top && top[1].n >= 4) add('past', d, `${label}，你在和${noteName(byAv.get(top[0]).name)}聊天，来来回回 ${top[1].n} 条。还记得聊到哪儿了吗？`, { card: top[0] });
+      }
+      const runs = A.runs.filter((r) => r.e - r.s >= 2 * 36e5 && byAv.has(r.av)).sort((a, b) => (b.e - b.s) - (a.e - a.s)).slice(0, 5);
+      for (const r of runs) {
+        const h = Math.floor((r.e - r.s) / 36e5);
+        const mi = Math.round((r.e - r.s) / 6e4) % 60;
+        const late = hourOf(r.e) < 6;
+        add('long', r.av + r.s, `${mdText(r.s)}，你和${noteName(byAv.get(r.av).name)}连着聊了 ${h} 小时${mi ? ` ${mi} 分` : ''}${late ? `，一直到凌晨 ${hourOf(r.e)} 点。困不困呀？` : '。那天一定聊得很开心。'}`, { card: r.av });
+      }
+      const sk = streakNow(A);
+      if (sk >= 3) add('streak', dayNo(now), `你已经连着 ${sk} 天来酒馆啦。小兔每天都在门口数着呢，记得喝水哦。`, { report: 1 });
+    }
+    for (const c of some(cards.filter((x) => x.last && ago2(x.last) >= 21 && cardScore(store, x.avatar).v >= 4.5))) {
+      add('star', c.avatar, `你给${noteName(c.name)}打过 ${starNum(cardScore(store, c.avatar).v)} 颗星，却有 ${ago2(c.last)} 天没去看过了。`, { card: c.avatar });
+    }
+    for (const c of some(cards.filter((x) => x.fav && x.last && ago2(x.last) >= 5), 4)) {
+      add('fav', c.avatar, `${noteName(c.name)}贴着「在追」，可是已经 ${ago2(c.last)} 天没更新了。小兔也在等下文。`, { card: c.avatar });
+    }
+    // 自己写过的玩后感
+    const said = [];
+    for (const [av, r] of Object.entries(R.c)) if (byAv.has(av) && String(r?.text || '').trim().length >= 4) said.push([av, r]);
+    for (const [av, ids] of Object.entries(R.s)) if (byAv.has(av)) for (const r of Object.values(ids || {})) if (String(r?.text || '').trim().length >= 4) said.push([av, r]);
+    for (const [av, r] of some(said)) {
+      const t = String(r.text).trim().replace(/\s+/g, ' ');
+      add('said', av + (r.at || ''), `翻到你写给${noteName(byAv.get(av).name)}的一句：“${t.length > 24 ? t.slice(0, 24) + '…' : t}”现在还这么想吗？`, { card: av });
+    }
+    const MOOD_LINE = {
+      mad: (n) => `上回玩${n}，你贴了只生气的小兔。现在气消了没有？`,
+      stab: (n) => `你给${n}贴过面条泪的小兔。那次是不是又被虐到了？`,
+      hooked: (n) => `你给${n}贴过冒爱心的小兔，小兔看着都脸红了。`,
+      lol: (n) => `${n}上贴着笑出泪的小兔。是什么那么好笑，也讲给我听听？`,
+    };
+    const felt = [];
+    for (const [av, r] of [...Object.entries(R.c), ...Object.entries(R.s).flatMap(([a, ids]) => Object.values(ids || {}).map((r) => [a, r]))]) {
+      if (byAv.has(av)) for (const k of r?.moods || []) if (MOOD_LINE[k]) felt.push([av, k]);
+    }
+    for (const [av, k] of some(felt, 4)) add('mood', av + k, MOOD_LINE[k](noteName(byAv.get(av).name)), { card: av });
+    // 整个书架的
+    if (untouched.length >= 5) {
+      add('shelf', 'n', `酒馆里住着 ${cards.length} 张卡，有 ${untouched.length} 张你还没翻开过。不着急，它们哪儿也不去。`, { book: 'dust' });
+    }
+    const cnt = new Map();
+    for (const c of cards) for (const e of shownTagsOf(store, c.avatar)) cnt.set(e.it.n, (cnt.get(e.it.n) || 0) + 1);
+    const elem = new Set((store.scheme?.groups || []).filter((g) => /元素|题材/.test(g.name)).flatMap((g) => (g.items || []).flatMap((it) => [it.n, ...(it.kids || []).map((k) => k.n)])));
+    const tops = [...cnt.entries()].filter(([n, v]) => elem.has(n) && v >= 5).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    tops.forEach(([n, v], i) => add('tag', n, i ? `小兔数了数，带「${n}」的卡有 ${v} 张。你是不是对这一口特别没有抵抗力？` : `你的酒馆里，带「${n}」的卡有 ${v} 张，比哪一类都多。小兔悄悄记下来了。`, { book: 'taste' }));
+    const byDay = new Map();
+    for (const c of cards) if (c.added) byDay.set(dayNo(c.added), (byDay.get(dayNo(c.added)) || 0) + 1);
+    for (const [d, n] of [...byDay.entries()].filter((x) => x[1] >= 20).sort((a, b) => b[1] - a[1]).slice(0, 2)) {
+      add('haul', d, `${mdText(dayStart(d) + 432e5)}那天，你一口气搬回来 ${n} 张卡。小兔收拾书架收拾到半夜。`, { book: 'new' });
+    }
+    try {
+      for (const [id, v] of Object.entries(Ach.unlocked()).sort((a, b) => b[1][0] - a[1][0]).slice(0, 3)) {
+        const it = Ach.item(id);
+        if (it) add('ach', id, `${mdText(v[0])}，你点亮了「${it.name}」。小兔把那枚徽章擦得亮亮的，要看看吗？`, { ach: id });
+      }
+    } catch (e) { /* 成就还没读好 */ }
+    return out;
+  }
+  // 挑一条：先避开最近几种和看过的，再随机一种、随机一条；extra 是房间自己写的（未完的故事）
+  function notePick(extra = []) {
+    let all = [...extra];
+    try {
+      all = [...noteList(), ...extra];
+    } catch (e) {
+      console.warn('[工作台] 小纸条', e);
+    }
+    if (!all.length) return null;
+    const store = loadStore();
+    const N = store.notes && typeof store.notes === 'object' ? store.notes : (store.notes = {});
+    if (!Array.isArray(N.keys)) N.keys = [];
+    if (!Array.isArray(N.kinds)) N.kinds = [];
+    const fresh = all.filter((x) => !N.keys.includes(x.k));
+    const from = fresh.length ? fresh : all.filter((x) => x.k !== N.keys[0]).length ? all.filter((x) => x.k !== N.keys[0]) : all;
+    const kindsAll = [...new Set(from.map((x) => x.kind))];
+    const kinds = kindsAll.filter((k) => !N.kinds.includes(k));
+    const kind = oneOf(kinds.length ? kinds : kindsAll);
+    const it = oneOf(from.filter((x) => x.kind === kind));
+    N.keys = [it.k, ...N.keys.filter((k) => k !== it.k)].slice(0, 60);
+    N.kinds = [it.kind, ...N.kinds.filter((k) => k !== it.kind)].slice(0, 5);
+    saveStore(store);
+    return it;
+  }
+  // 小纸条点开以后那张封面
+  function noteCard(av) {
+    const store = loadStore();
+    const c = cardList().find((x) => x.avatar === av);
+    if (!c) return null;
+    const x = (() => { try { return (Stats.peek() || Stats.get())?.chars.get(av) || null; } catch (e) { return null; } })();
+    return {
+      av, name: c.name, thumb: thumbUrl('avatar', av), stars: cardScore(store, av).v || 0,
+      sum: fill(sums(store)[av] || teases(store)[av]?.t || '', c.name),
+      meta: [c.added ? `${mdText(c.added)}住进来` : '', x ? `聊过 ${x.days.size} 天` : '还没聊过', x ? `最高 ${x.floor} 楼` : ''].filter(Boolean).join(' · '),
+    };
+  }
+  const notesApi = { pick: notePick, card: noteCard, open: (av) => openCard(av) };
   const bookApi = {
     modes: BOOK_MODES, mode: () => bookOf(loadStore()).mode, count: () => bookPool(loadStore()).length,
     next: bookNext, take: bookTake, taken: bookTaken, answer: bookAnswer,
@@ -7225,7 +7461,7 @@ const Cards = safeModule('角色卡', () => {
   }
 
   // 一条存档：标题（置顶 / 正在聊）、楼数 · 时间 · 小标签、进度或者停在哪句；点开是操作和编辑
-  const quoteSnip = (t) => (/^…?[「『“"]/.test(t) ? t : `「${t}」`);
+  const quoteSnip = (t) => (/[「」『』“”"]/.test(t) ? t : `「${t}」`); // 里面已经有对白引号的不再套一层
   const saveOpen = { key: '', edit: false };
   const keyOf = (s) => s.av + '\n' + s.id;
   function saveItem(store, s, { showCard = false, repaint }) {
@@ -7445,7 +7681,7 @@ const Cards = safeModule('角色卡', () => {
     paintList();
   }
 
-  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, book: bookApi, letters: lettersApi, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
+  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, book: bookApi, letters: lettersApi, notes: notesApi, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
 });
 
 // ==========================================================
@@ -10942,9 +11178,12 @@ const BunnyNook = (() => {
   width:100%; background:var(--surface); border:1px solid var(--line); border-radius:16px; text-align:left; position:relative;
 }
 #xfw-root .xfw-bunroom .br-note {gap:10px; padding:13px 12px 13px 16px; justify-content:flex-start; font-size:clamp(14px,.9em,16px); letter-spacing:.018em; line-height:1.75}
-/* 小纸条固定两行高：存档读完、换成真的那句时高度不变，整页不会「缩一下」 */
-#xfw-root .xfw-bunroom .br-noteText {flex:1; min-width:0; line-break:strict; overflow-wrap:anywhere; text-wrap:pretty; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-height:3.5em}
-#xfw-root .xfw-bunroom .br-pin {color:var(--ruby); align-self:flex-start; margin-top:4px}
+/* 小纸条整句都显示，不截断；最少留三行的高度，换一张时整页不会跳 */
+#xfw-root .xfw-bunroom .br-note {min-height:calc(5.25em + 26px)}
+#xfw-root .xfw-bunroom .br-noteText {flex:1; min-width:0; line-break:strict; overflow-wrap:anywhere; text-wrap:pretty}
+#xfw-root .xfw-bunroom .br-pin {color:var(--ruby); align-self:center}
+#xfw-root .xfw-bunroom .br-swap {font:inherit; letter-spacing:.06em; min-height:30px; margin:-6px -4px -6px 0; padding:0 4px 0 10px; border-left:1px solid color-mix(in srgb,var(--ink) 22%,transparent); border-radius:0; height:12px; min-height:12px; position:relative}
+#xfw-root .xfw-bunroom .br-swap::after {content:""; position:absolute; inset:-14px -8px -12px -4px}
 #xfw-root .xfw-bunroom .br-pin svg {height:17px; width:14px; fill:currentColor; stroke:none}
 #xfw-root .xfw-bunroom .br-note>svg, #xfw-root .xfw-bunroom .br-row>svg {opacity:.45; width:15px; height:15px}
 #xfw-root .xfw-bunroom .br-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap)}
@@ -11039,7 +11278,7 @@ const BunnyNook = (() => {
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-rail button {min-height:36px}
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-label {margin-bottom:6px}
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-note {padding:9px 12px 9px 14px; line-height:1.6}
-#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-noteText {min-height:3.2em}
+#xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-note {min-height:calc(4.8em + 18px)}
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-card {padding:9px 12px}
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-icon {margin-bottom:3px}
 #xfw-root .xfw-bunroom:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-detail {gap:11px; margin-top:6px}
@@ -11052,6 +11291,7 @@ const BunnyNook = (() => {
 #xfw-root .xfw-bunroom:is([data-fit="2"],[data-fit="3"]) .br-mail[data-dot="yes"]::after {top:10px; right:10px}
 #xfw-root .xfw-bunroom:is([data-fit="2"],[data-fit="3"]) .br-copy {line-height:1.8}
 #xfw-root .xfw-bunroom[data-fit="3"] {--hero:80px; --space:8px; --gap:8px}
+#xfw-root .xfw-bunroom[data-fit="3"] .br-note {min-height:0}
 #xfw-root .xfw-bunroom[data-fit="3"] .br-label {display:none}
 #xfw-root .xfw-bunroom[data-fit="3"] .br-home {display:flex; flex-direction:column; gap:var(--gap); margin-top:6px}
 #xfw-root .xfw-bunroom[data-fit="3"] .br-home[hidden] {display:none}
@@ -11093,7 +11333,7 @@ const BunnyNook = (() => {
     </div>
   </div>
   <div class="br-home">
-    <div class="br-label"><span lang="en">TODAY</span><i></i>小纸条<time class="br-time"></time></div>
+    <div class="br-label"><span lang="en">TODAY</span><i></i>小纸条<time class="br-time"></time><button type="button" class="br-swap" hidden>换一张</button></div>
     <button type="button" class="br-note">
       <i class="br-pin" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M5 2h14v20l-7-5-7 5Z' fill='currentColor' stroke='none'/></svg></i>
       <span class="br-noteText">等一下，小兔在翻你的存档…</span>
@@ -11208,7 +11448,21 @@ const BunnyNook = (() => {
     function fit() {
       if (!box.isConnected || !box.clientHeight) return;
       box.dataset.fit = '0';
-      for (let lv = 1; lv <= 3 && box.scrollHeight > box.clientHeight + 2; lv++) box.dataset.fit = String(lv);
+      box.style.removeProperty('--hero');
+      box.style.removeProperty('--space');
+      let lv = 0;
+      while (lv < 3 && box.scrollHeight > box.clientHeight + 2) box.dataset.fit = String(++lv);
+      // 收紧以后下面还空着的，把空出来的地方还给小兔和行距，整页往下铺开
+      const slack = box.clientHeight - box.querySelector('.br-inner').offsetHeight;
+      if (!lv || page?.id !== 'home' || slack < 24) return;
+      const hero = [0, 104, 92, 80][lv];
+      const space = [0, 12, 12, 8][lv];
+      box.style.setProperty('--hero', Math.round(hero + Math.min(34, slack * 0.4)) + 'px');
+      box.style.setProperty('--space', Math.round(space + Math.min(12, slack * 0.14)) + 'px');
+      if (box.scrollHeight > box.clientHeight + 2) {
+        box.style.removeProperty('--hero');
+        box.style.removeProperty('--space');
+      }
     }
     if (P.ResizeObserver) {
       let lastH = 0;
@@ -11320,25 +11574,39 @@ const BunnyNook = (() => {
         if (target && !target.hidden) target.focus({preventScroll:true});
       }
     }
-    // 小纸条和「未完的故事」那格：有停在半路的存档就写它，还在翻就先等等；一个都没有就直说，小纸条换成书房
+    // ---------- 小纸条：每次进门、点「换一张」换一件小事；看完回来还是原来那张 ----------
+    const NT = live?.notes || null;
+    let note = null;
+    const storyNotes = () => (mine() || []).map((x, i) => ({ k:'story:' + x.av + '/' + x.id, kind:'story', go:{story:i},
+      t:bookMark(x.name) + stopAt(x, 22) + '，' + (x.going ? '你说过还没完。' : already(x) + '。') + '要回去看看吗？' }));
+    function paintNote(again) {
+      if (again || !note) note = NT?.pick(storyNotes()) || storyNotes()[0] || null;
+      show('swap',!!NT && !!note);
+      put('noteText',note ? note.t : loading ? '等一下，小兔在翻你的存档…' : '书签先留在这里。换我给你念个开头，你猜猜，今天我挑了哪本书？');
+      on('note',() => openNote());
+    }
+    function openNote() {
+      const go = note?.go;
+      if (!go) return loading ? stories() : book();
+      if (go.story != null) return story(go.story);
+      if (go.book) return B?.count() ? nextBook(go.book) : book();
+      if (go.ach) return live?.companion?.({ view:'ach', ach:go.ach });
+      if (go.report) return live?.companion?.({ view:'report' });
+      const c = NT.card(go.card);
+      if (!c) return paintNote(true);
+      const lines = { never:['surprise','就是这本！','书脊都还是新的。'], new:['hello','新来的！','它还有点怕生。'], said:['pat','是你写的呀。','我一直收着呢。'], mood:['giggle','我记得的！','那只小兔还贴在上面。'] };
+      panel({id:'notecard',say:lines[note.kind] || ['curious','想起来了吗？','我把它抽出来给你看看。'],
+        paper:[c.meta,c.sum || '这张卡还没有简介。'],cover:c,
+        action:['去见他',() => {
+          Promise.resolve(NT.open(c.av)).catch((e) => say('pout','哎呀，门没推开。',String(e?.message || e || '')));
+        }],
+        next:live?.profile ? ['看看档案',() => live.profile(c.av)] : null});
+    }
+    // 「未完的故事」那格的小字
     function homeBits() {
       const R = mine();
-      if (R) {
-        const s = R[0];
-        put('count',R.length + ' 个故事待续');
-        put('noteText','《' + s.name + '》' + stopAt(s, 22) + '，' + (s.going ? '你说过还没完。' : already(s) + '。') + '要回去看看吗？');
-        on('note',() => story(0));
-        return;
-      }
-      if (loading) {
-        put('count','小兔在翻存档…');
-        put('noteText','等一下，小兔在翻你的存档…');
-        on('note',stories);
-        return;
-      }
-      put('count','还没有');
-      put('noteText','书签先留在这里。换我给你念个开头，你猜猜，今天我挑了哪本书？');
-      on('note',book);
+      put('count',R ? R.length + ' 个故事待续' : loading ? '小兔在翻存档…' : '还没有');
+      paintNote(false);
     }
     function home() {
       const hour = new Date().getHours();
@@ -11447,7 +11715,7 @@ const BunnyNook = (() => {
       show('answers',!!t);
       if (t) {
         get('askimg').src = t.thumb;
-        put('askname','《' + t.name + '》');
+        put('askname',bookMark(t.name) + '');
       }
     }
     function answer(a) {
@@ -11468,7 +11736,7 @@ const BunnyNook = (() => {
       put('unread',LT?.busy() ? '信差在路上…' : n ? n + ' 封新来信' : all ? '收着 ' + (all + 1) + ' 封信' : m.letter ? '小兔的信' : '1 封新来信');
       get('mail').dataset.dot = n || !m.letter ? 'yes' : 'no';
     }
-    const letterRow = (x, i, back) => row(i,(x.read ? '' : '● ') + '《' + x.name + '》寄来的信',[x.title,dateText(x.at)].filter(Boolean).join(' · '),() => letter(x, back));
+    const letterRow = (x, i, back) => row(i,(x.read ? '' : '● ') + bookMark(x.name) + '寄来的信',[x.title,dateText(x.at)].filter(Boolean).join(' · '),() => letter(x, back));
     // 信箱：只放最新的三封（小兔那封没拆的话也在），其余的都在「历史来信」里
     function mail() {
       const list = LT ? LT.list() : [];
@@ -11527,14 +11795,14 @@ const BunnyNook = (() => {
       LT.read(x.id);
       reading = x;
       const go = () => Promise.resolve(LT.enter(x)).catch((e) => say('pout','哎呀，门没推开。',String(e?.message || e || '')));
-      const from = { title:'《' + x.name + '》　' + x.save, sub:x.n ? x.n + ' 楼 · ' + lastText(x.last) : '', snip:'', go };
+      const from = { title:bookMark(x.name) + '　' + x.save, sub:x.n ? x.n + ' 楼 · ' + lastText(x.last) : '', snip:'', go };
       LT.saveOf?.(x).then((info) => {
         if (reading !== x || page?.id !== 'letter') return;
-        paintFrom(info ? { title:'《' + x.name + '》　' + info.title, sub:info.n + ' 楼 · ' + lastText(info.last) + (info.cur ? ' · 正在聊' : ''), snip:info.snip, go } : { title:from.title, sub:'这个存档找不到了', snip:'', go:null });
+        paintFrom(info ? { title:bookMark(x.name) + '　' + info.title, sub:info.n + ' 楼 · ' + lastText(info.last) + (info.cur ? ' · 正在聊' : ''), snip:info.snip, go } : { title:from.title, sub:'这个存档找不到了', snip:'', go:null });
         fit();
       }, () => {});
       panel({id:'letter',say:first ? ['giggle','你慢慢看。','我先往旁边挪一挪。'] : ['pat','又在看这封呀。','那边也一定很想你。'],
-        paper:['《' + x.name + '》寄来　' + dateText(x.at),x.body + (x.ps ? '\n\n附：' + x.ps : ''),x.sign ? '—— ' + x.sign : ''],
+        paper:[bookMark(x.name) + '寄来　' + dateText(x.at),x.body + (x.ps ? '\n\n附：' + x.ps : ''),x.sign ? '—— ' + x.sign : ''],
         from,
         action:['去见他',go],
         next:[back === mailHistory ? '回历史来信' : '回信箱',back],
@@ -11569,7 +11837,7 @@ const BunnyNook = (() => {
       const list = get('list');
       const R = mine();
       if (R) {
-        list.replaceChildren(...R.map((s,i) => row(i,'《' + s.name + '》　' + s.title,stopAt(s, 30) + ' · ' + (s.going ? '进行中 · ' : '') + away(s),() => story(i))));
+        list.replaceChildren(...R.map((s,i) => row(i,bookMark(s.name) + '　' + s.title,stopAt(s, 30) + ' · ' + (s.going ? '进行中 · ' : '') + away(s),() => story(i))));
         panel({id:'stories',say:['curious','想回到哪一页？',(R.length > 1 ? '这 ' + R.length + ' 个都' : '这个') + '停在半路，我替你夹好了。']});
       } else if (loading) {
         list.replaceChildren();
@@ -11585,7 +11853,7 @@ const BunnyNook = (() => {
       if (!s) { stories(); return; }
       const text = [s.note, s.snip && quote(balance(s.snip))].filter(Boolean).join('\n\n') || '这一段还没写进度，\n最后一句也读不出来。';
       panel({id:'story',say:['curious',s.going ? '这个你说过还没完。' : '上回就停在这里。',s.going ? away(s) + '。' : already(s) + '。'],
-        paper:['《' + s.name + '》　' + s.title,text,s.n + ' 楼'],
+        paper:[bookMark(s.name) + '　' + s.title,text,s.n + ' 楼'],
         action:['去见他',() => {
           Promise.resolve(live?.enter?.(s)).catch((e) => say('pout','哎呀，门没推开。',String(e?.message || e || '')));
         }],
@@ -11619,6 +11887,7 @@ const BunnyNook = (() => {
     on('lamp',() => { beforeRest = page; hush(0); });
     on('close',back); on('gift',reveal);
     for (const id of marks.keys()) on(id,() => give(id));
+    on('swap',() => { paintNote(true); fit(); });
     on('book',book); on('mail',mail);
     if (LT) {
       LT.onChange(() => {
@@ -11647,6 +11916,8 @@ function showBunnyRoom(pane) {
   back = BunnyNook.mount(box, null, {
     stories: Cards.unfinishedSaves?.(3), enter: (s) => Cards.enterSave(s), book: Cards.book || null, letters: Cards.letters || null,
     letterPreset: Cards.letters ? () => Cards.letters.preset(pane, () => showBunnyRoom(pane)) : null,
+    notes: Cards.notes || null, companion: (o) => Comp.open?.({ ...o, back: () => { selectTab('now'); showBunnyRoom(pane); } }),
+    profile: (av) => jumpCard(av, () => { selectTab('now'); showBunnyRoom(pane); }),
   });
 }
 
@@ -13727,7 +13998,7 @@ async function openCompanion(opts = {}) {
   if (!overlay) return;
   selectTab('now');
   Hub.mounted.now = true;
-  await renderSafe('now', Hub.panes.now, (pane) => Comp.mount(pane, () => showTab('now'), opts));
+  await renderSafe('now', Hub.panes.now, (pane) => Comp.mount(pane, opts.back || (() => showTab('now')), opts));
 }
 
 // ==========================================================
@@ -15050,7 +15321,7 @@ const Comp = (() => {
     return block('陪伴小结', [card], linkText('陪伴报告 ›', () => openCompanion({ view: 'report' })), 'stats');
   }
 
-  return { mount, nowCard, openAchDetail, openApiPage, apiSettings };
+  return { mount, nowCard, open: openCompanion, openAchDetail, openApiPage, apiSettings };
 })();
 
 // ==========================================================
