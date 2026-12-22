@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.4.6': '卡片档案里点「主世界书」直接就是这本书的条目啦，想换书点一下书名。条目点标题原地展开内容，前面的勾是开关，要改设置点最右边的小图标。附加世界书和人设世界书也一样～',
   '3.4.5': 'iPhone 上选文件的地方都换成手指直接点系统控件：角色卡和人设的换头像、导入皮肤、皮肤图片、自己的音频。美化页那块备用的粘贴框收走啦～',
   '3.4.4': '美化页和挑卡页的 ＋ 换成手指直接点系统的选文件控件；美化页点了 ＋ 下面还会多一块，选文件的窗口没弹出来也能把内容粘贴进去导入～',
   '3.4.3': '卡片档案的「本卡的人设」能直接挂啦：点开那一格，正在用的人设排在最前面，点一下就挂上；想挂别的，在下面打字找；挂着的也能直接拿掉，不用再跑去人设页～',
@@ -573,6 +574,37 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-quadpanel { margin-top: 10px; padding: 4px 13px 10px; border-radius: calc(var(--xfw-radius, 8px) + 4px); background: var(--xfw-soft, transparent); border: 1px solid var(--SmartThemeBorderColor); }
 #xfw-root .wbm-card .xfw-quadpanel input[type="search"].text_pole { background: var(--SmartThemeBlurTintColor) !important; margin: 8px 0 2px !important; width: 100%; box-sizing: border-box; }
 .wbm-root .xfw-picklist { max-height: 236px; overflow-y: auto; }
+.wbm-root .xfw-peekhead { display: flex; align-items: center; min-height: 46px; }
+.wbm-root * + .xfw-peekhead { border-top: 1px solid var(--SmartThemeBorderColor); }
+.wbm-root .xfw-peekname { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 10px 0; cursor: pointer; font-weight: 600; font-size: 0.94em; }
+.wbm-root .xfw-peekname > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbm-root .xfw-peekname > .xfw-ico { width: 1em; height: 1em; flex-shrink: 0; opacity: 0.5; }
+.wbm-root .xfw-peekhead.on .xfw-peekname > .xfw-ico { transform: rotate(180deg); }
+.wbm-root .xfw-peekinfo { display: flex; justify-content: space-between; align-items: center; font-size: 0.8em; opacity: 0.6; }
+.wbm-root .xfw-peekinfo > u { text-decoration: none; cursor: pointer; padding: 4px 2px 10px 16px; }
+.wbm-root .xfw-peekinfo > span { padding: 0 0 6px; }
+.wbm-root .xfw-peekinfo:empty { display: none; }
+.wbm-root .xfw-peeklist { max-height: 56vh; overflow-y: auto; }
+.wbm-root .xfw-peekgroup { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; border-top: 1px solid var(--SmartThemeBorderColor); font-size: 0.92em; font-weight: 600; }
+.wbm-root .xfw-peekgroup > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wbm-root .xfw-peekgroup > small { opacity: 0.55; font-weight: 400; }
+.wbm-root .xfw-peekgroup > .xfw-ico { width: 1em; height: 1em; opacity: 0.45; }
+.wbm-root .xfw-peekgroup.on > .xfw-ico { transform: rotate(180deg); }
+.wbm-root .xfw-entry { flex-shrink: 0; border-top: 1px solid var(--SmartThemeBorderColor); }
+.wbm-root .xfw-entryrow { display: flex; align-items: center; min-height: 44px; font-size: 0.92em; }
+.wbm-root .xfw-entryrow.in, .wbm-root .xfw-entrytext.in { padding-left: 14px; }
+.wbm-root .xfw-entrytick { display: flex; align-items: center; align-self: stretch; padding: 0 12px 0 2px; margin: 0; cursor: pointer; flex-shrink: 0; }
+.wbm-root .xfw-entryname { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 8px; padding: 9px 0; cursor: pointer; }
+.wbm-root .xfw-entryname > span { min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
+.wbm-root .xfw-entryname > small { flex-shrink: 0; font-size: 0.82em; opacity: 0.55; }
+.wbm-root .xfw-entryname > b { color: var(--SmartThemeQuoteColor); }
+.wbm-root .xfw-entry.on .xfw-entryname > span { font-weight: 600; }
+.wbm-root .xfw-entryset { flex-shrink: 0; align-self: stretch; display: flex; align-items: center; padding: 0 3px 0 14px; cursor: pointer; opacity: 0.5; }
+.wbm-root .xfw-entryset > .xfw-ico { width: 1.2em; height: 1.2em; }
+.wbm-root .xfw-entrytext { padding: 0 2px 14px 2px; font-size: 0.9em; }
+.wbm-root .xfw-entrytext > small { display: block; opacity: 0.6; line-height: 1.6; margin-bottom: 6px; overflow-wrap: anywhere; font-size: 0.88em; }
+.wbm-root .xfw-entrytext > p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; -webkit-user-select: text; user-select: text; }
+.wbm-root .xfw-entryend { text-align: center; padding: 12px 0 0; opacity: 0.6; cursor: pointer; font-size: 0.92em; }
 /* 细线折叠行 */
 .wbm-root .xfw-fold { border-top: 1px solid var(--SmartThemeBorderColor); }
 .wbm-root .xfw-folds > .xfw-fold:last-child { border-bottom: 1px solid var(--SmartThemeBorderColor); }
@@ -1468,7 +1500,7 @@ function bookPickList(books, skip, onPick, hint, none = '没有别的世界书�
   return [q, list];
 }
 // 已经挂着的一行：点名字过去看，右边能拿掉
-const boundRow = (name, go, off, goText = '条目 ›') => el('div', { className: 'xfw-line', onclick: go }, [
+const boundRow = (name, go, off, goText = '›') => el('div', { className: 'xfw-line', onclick: go }, [
   el('span', { className: 'xfw-linev', textContent: name, style: { fontWeight: '600' } }),
   el('span', { className: 'xfw-linego', textContent: '拿掉', onclick: (ev) => { ev.stopPropagation(); off(); } }),
   el('span', { className: 'xfw-liner', textContent: goText }),
@@ -5073,7 +5105,7 @@ const Cards = safeModule('角色卡', () => {
   // ==========================================================
   //  卡片档案
   // ==========================================================
-  let quadOpen = { av: '', k: '' }; // 档案页田字格展开着哪一格（去别的页再回来还开着）
+  let quadOpen = { av: '', k: '', swap: false, look: '' }; // 档案页田字格展开着哪一格（去别的页再回来还开着）
   async function showProfile(card, avatar, back) {
     card.innerHTML = '';
     const goBack = back || (() => showHome(card));
@@ -5182,14 +5214,14 @@ const Cards = safeModule('角色卡', () => {
     // 田字格：这张卡身上挂着什么。点一格，下面展开来换
     const quad = el('div', { className: 'xfw-quad' });
     const panel = el('div', { className: 'xfw-quadpanel', style: { display: 'none' } });
-    if (quadOpen.av !== avatar) quadOpen = { av: avatar, k: '' };
+    if (quadOpen.av !== avatar) quadOpen = { av: avatar, k: '', swap: false, look: '' };
     let wb = null;
     let books = [];
     let ps = personasOfCard(avatar);
     let nowPersona = ''; // 正在用的人设
     const some = (list, unit) => (list.length > 1 ? `${list[0]} 等 ${list.length} ${unit}` : list[0] || '');
     const paintQuad = () => {
-      const pick = (k) => () => { quadOpen.k = quadOpen.k === k ? '' : k; paintQuad(); };
+      const pick = (k) => () => { Object.assign(quadOpen, { k: quadOpen.k === k ? '' : k, swap: false, look: '' }); paintQuad(); };
       const wait = wb === null ? '小兔在看…' : wb ? '没有' : '读不到';
       const cells = [
         ['main', quadCell('book', '主世界书', wb?.primary || '', wait, pick('main'))],
@@ -5205,13 +5237,13 @@ const Cards = safeModule('角色卡', () => {
       try {
         await bindCardBooks(avatar, next);
         wb = next;
+        quadOpen.swap = false;
         toast('success', msg);
       } catch (e) {
         toast('error', '保存失败：' + errText(e));
       }
       paintQuad();
     };
-    const boundLine = (n, off) => boundRow(n, () => jumpBook(n, comeBack), off);
     const bookPicker = (skip, onPick, hint) => bookPickList(books, skip, onPick, hint);
     function paintPanel() {
       const cell = quadOpen.k;
@@ -5276,13 +5308,27 @@ const Cards = safeModule('角色卡', () => {
       }
       if (!wb) return panel.append(muted(wb === null ? '小兔还在看…' : '读不到这张卡的世界书，看看酒馆助手开着没有。', { padding: '9px 0 0' }));
       const add = wb.additional || [];
+      const swap = (on) => { quadOpen.swap = on; paintQuad(); };
       if (cell === 'main') {
-        if (wb.primary) panel.append(boundLine(wb.primary, () => bind({ primary: null, additional: add }, '已解绑主世界书')));
-        panel.append(...bookPicker([wb.primary], (n) => bind({ primary: n, additional: add.filter((x) => x !== n) }, `主世界书：${n}`), wb.primary ? '换成别的…' : '找一本绑上…'));
-      } else {
-        for (const n of add) panel.append(boundLine(n, () => bind({ primary: wb.primary || null, additional: add.filter((x) => x !== n) }, `已拿掉：${n}`)));
-        panel.append(...bookPicker([wb.primary, ...add], (n) => bind({ primary: wb.primary || null, additional: [...add, n] }, `已加上附加世界书：${n}`), '再加一本…'));
+        const others = (hint) => bookPicker([wb.primary], (n) => bind({ primary: n, additional: add.filter((x) => x !== n) }, `主世界书：${n}`), hint);
+        if (!wb.primary) panel.append(...others('找一本绑上…'));
+        else panel.append(...Books.bookPeek(wb.primary, {
+          swapping: quadOpen.swap, onSwap: swap, back: comeBack, picker: () => others('换成别的…'),
+          off: () => bind({ primary: null, additional: add }, '已解绑主世界书'),
+        }));
+        return;
       }
+      // 附加的可以有好几本：点书名展开那本的条目，只有一本就直接展开
+      const look = add.length === 1 && quadOpen.look === '' ? add[0] : quadOpen.look;
+      for (const n of add) {
+        const open = n === look;
+        panel.append(el('div', { className: 'xfw-peekhead' + (open ? ' on' : '') }, [
+          el('div', { className: 'xfw-peekname', onclick: () => { quadOpen.look = open ? '-' : n; paintQuad(); } }, [el('span', { textContent: n }), ico('down')]),
+          el('span', { className: 'xfw-linego', textContent: '拿掉', onclick: () => bind({ primary: wb.primary || null, additional: add.filter((x) => x !== n) }, `已拿掉：${n}`) }),
+        ]), ...(open ? [Books.entryPeek(n, comeBack)] : []));
+      }
+      if (add.length && !quadOpen.swap) panel.append(el('div', { className: 'xfw-line', onclick: () => swap(true) }, [el('span', { className: 'xfw-linev', textContent: '再加一本' }), el('span', { className: 'xfw-liner', textContent: '＋' })]));
+      else panel.append(...bookPicker([wb.primary, ...add], (n) => bind({ primary: wb.primary || null, additional: [...add, n] }, `已加上附加世界书：${n}`), add.length ? '再加一本…' : '找一本加上…'));
     }
     box.append(el('div', {}, [quad, panel]));
     paintQuad();
@@ -9135,7 +9181,7 @@ const Personas = safeModule('人设', () => {
     let books = null;
     if (openCell.av !== avatar) openCell = { av: avatar, k: isNew(store, avatar) ? 'cards' : '' };
     const paintQuad = () => {
-      const pick = (k) => () => { openCell.k = openCell.k === k ? '' : k; paintQuad(); };
+      const pick = (k) => () => { openCell.k = openCell.k === k ? '' : k; openCell.swap = false; paintQuad(); };
       const a = quadCell('card', '挂在哪些卡', refs.length > 1 ? `${cardName(refs[0])} 等 ${refs.length} 张` : refs[0] ? cardName(refs[0]) : '', '还没挂', pick('cards'));
       const b = quadCell('book', '人设世界书', p.lorebook, '没有', pick('book'));
       a.classList.toggle('on', openCell.k === 'cards');
@@ -9162,15 +9208,20 @@ const Personas = safeModule('人设', () => {
           try {
             await setLorebook(avatar, n);
             p.lorebook = n;
+            openCell.swap = false;
             toast('success', n ? `绑好啦：${n}` : '已解除人设世界书');
           } catch (e) {
             toast('error', '保存失败：' + errText(e));
           }
           paintQuad();
         };
-        if (p.lorebook) panel.append(boundRow(p.lorebook, () => jumpBook(p.lorebook, comeBack), () => bindBook('')));
-        else panel.append(muted('用这个人设时，绑上的世界书也会一起生效。', { padding: '9px 0 0' }));
-        if (books) panel.append(...bookPickList(books, [p.lorebook], bindBook, p.lorebook ? '换成别的…' : '找一本绑上…'));
+        const others = (hint) => (books ? bookPickList(books, [p.lorebook], bindBook, hint) : []);
+        if (p.lorebook) {
+          panel.append(...Books.bookPeek(p.lorebook, {
+            swapping: !!openCell.swap, onSwap: (on) => { openCell.swap = on; paintQuad(); }, back: comeBack,
+            off: () => bindBook(''), picker: () => others('换成别的…'),
+          }));
+        } else panel.append(muted('用这个人设时，绑上的世界书也会一起生效。', { padding: '9px 0 0' }), ...others('找一本绑上…'));
       }
     };
     box.append(el('div', {}, [quad, panel]));
@@ -9384,6 +9435,7 @@ const Books = safeModule('世界书', () => {
           (await TH.getWorldbook(book)).map((e, i) => ({
             uid: e.uid, title: String(e.name ?? ''), enabled: !!e.enabled,
             constant: e.strategy?.type === 'constant', order: i, // 新版已按世界书里的顺序排好
+            text: String(e.content ?? ''), keys: (e.strategy?.keys || []).map(String),
           })),
         setEnabled: async (book, uidMap) => {
           await TH.updateWorldbookWith(book, (list) =>
@@ -9411,6 +9463,7 @@ const Books = safeModule('世界书', () => {
           (await TH.getLorebookEntries(book)).map((e) => ({
             uid: e.uid, title: String(e.comment ?? ''), enabled: !!e.enabled,
             constant: e.type === 'constant', order: e.display_index ?? e.uid,
+            text: String(e.content ?? ''), keys: (e.keys || []).map(String),
           })),
         setEnabled: async (book, uidMap) => {
           await TH.setLorebookEntries(book, [...uidMap].map(([uid, enabled]) => ({ uid, enabled })));
@@ -9626,6 +9679,131 @@ const Books = safeModule('世界书', () => {
   // 每页顶上一行用工作台共用的样式
   const header = (box, title, back, extra) => wbHeader(box, title, back, extra);
 
+  // 一条条目（世界书页和卡片档案共用）：前面的勾是开关，点标题原地展开内容，最右边的小图标进去改设置
+  function entryRow(i, { on, indent = false, changed = false, seen, onSwitch, onDetail }) {
+    const box = checkbox(on);
+    box.addEventListener('change', () => onSwitch(box.checked, box));
+    const wrap = el('div', { className: 'xfw-entry' });
+    const paint = () => {
+      const open = seen.has(i.uid);
+      wrap.classList.toggle('on', open);
+      wrap.querySelector('.xfw-entrytext')?.remove();
+      if (!open) return;
+      const text = i.text.trim();
+      const keys = i.constant ? [] : i.keys;
+      wrap.append(el('div', { className: 'xfw-entrytext' + (indent ? ' in' : '') }, [
+        keys.length ? el('small', { textContent: '提到这些词才生效：' + keys.join('、') }) : null,
+        el('p', { textContent: text || '这条里面没有写内容。', style: text ? {} : { opacity: '0.55' } }),
+        text.length > 300 ? el('div', { className: 'xfw-entryend', textContent: '收起', onclick: () => { flip(); wrap.scrollIntoView({ block: 'nearest' }); } }) : null,
+      ].filter(Boolean)));
+    };
+    const flip = () => {
+      if (seen.has(i.uid)) seen.delete(i.uid);
+      else seen.add(i.uid);
+      paint();
+    };
+    const name = el('div', { className: 'xfw-entryname', onclick: flip }, [
+      el('span', { textContent: i.title || `（无标题 #${i.uid}）` }),
+      i.constant ? el('small', { textContent: '常驻' }) : null,
+      changed ? el('b', { textContent: '•', title: '有未应用的改动' }) : null,
+    ].filter(Boolean));
+    name.setAttribute('role', 'button');
+    const set = el('div', { className: 'xfw-entryset', title: '改这条的设置', onclick: onDetail }, [ico('slide')]);
+    set.setAttribute('role', 'button');
+    set.setAttribute('aria-label', `改「${i.title || '这条'}」的设置`);
+    wrap.append(el('div', { className: 'xfw-entryrow' + (indent ? ' in' : '') }, [
+      el('label', { className: 'xfw-entrytick' }, [box]), name, set,
+    ]));
+    paint();
+    return wrap;
+  }
+
+  // 卡片档案、人设详情里点开世界书那一格：直接看这本书的条目，开关当场生效
+  let peekAt = { book: '', seen: new Set(), folds: new Set(), q: '', y: 0 }; // 看到哪儿了（进去改设置再回来还在原处）
+  function entryPeek(book, back) {
+    if (peekAt.book !== book) peekAt = { book, seen: new Set(), folds: new Set(), q: '', y: 0 };
+    const at = peekAt;
+    const info = el('div', { className: 'xfw-peekinfo' });
+    const list = el('div', { className: 'xfw-peeklist' }, [bunSay('小兔在翻…', { opacity: '0.6', padding: '8px 0' })]);
+    list.addEventListener('scroll', () => { if (list.dataset.ok) at.y = list.scrollTop; }, { passive: true });
+    const wrap = el('div', {}, [info, list]);
+    const api = getApi();
+    let writing = Promise.resolve();
+    (async () => {
+      let entries;
+      try {
+        if (!api) throw new Error('没找到酒馆助手的世界书接口');
+        entries = await api.read(book);
+      } catch (e) {
+        list.replaceChildren(muted('这本书读不出来：' + errText(e), { padding: '8px 0' }));
+        return;
+      }
+      const marks = loadStore().marks || {};
+      const grouped = groupEntries(entries, book in marks ? marks[book] : DEFAULT_MARK);
+      const all = grouped.groups.flatMap((g) => g.items);
+      const count = el('span');
+      const paintCount = () => { count.textContent = all.length ? `开着 ${all.filter((i) => i.enabled).length} / ${all.length} 条` : ''; };
+      const turn = (i, v, box) => {
+        i.enabled = v;
+        paintCount();
+        writing = writing.then(() => api.setEnabled(book, new Map([[i.uid, v]]))).catch((e) => {
+          i.enabled = !v;
+          box.checked = !v;
+          paintCount();
+          toast('error', '没改成：' + errText(e));
+        });
+      };
+      const line = (i) => entryRow(i, {
+        on: i.enabled, seen: at.seen, indent: !grouped.flat, onSwitch: (v, box) => turn(i, v, box),
+        onDetail: async () => {
+          await writing;
+          jumpTo('books', (pane, b) => openEntry(pane, book, i.uid, b), back);
+        },
+      });
+      const paint = () => {
+        const w = at.q.trim().toLowerCase();
+        const rows = [];
+        for (const g of grouped.groups) {
+          const items = g.items.filter((i) => !w || i.title.toLowerCase().includes(w));
+          if (w && !items.length) continue;
+          const open = grouped.flat || w || at.folds.has(g.name);
+          if (!grouped.flat) {
+            rows.push(el('div', { className: 'xfw-peekgroup' + (open ? ' on' : ''), onclick: () => { if (at.folds.has(g.name)) at.folds.delete(g.name); else at.folds.add(g.name); paint(); } },
+              [el('span', { textContent: g.name }), el('small', { textContent: `${g.items.filter((i) => i.enabled).length}/${g.items.length}` }), ico('down')]));
+          }
+          if (open) rows.push(...items.map(line));
+        }
+        list.replaceChildren(...(rows.length ? rows : [muted(w ? '没有这一条' : '这本书里还没有条目', { padding: '8px 0' })]));
+      };
+      paintCount();
+      const whole = el('u', { textContent: '整本 ›', onclick: () => jumpBook(book, back) });
+      whole.setAttribute('role', 'button');
+      info.append(count, whole);
+      if (all.length > 12) {
+        const q = el('input', { className: 'text_pole', type: 'search', placeholder: '找一条', value: at.q });
+        q.addEventListener('input', () => { at.q = q.value; paint(); });
+        info.after(q);
+      }
+      paint();
+      list.scrollTop = at.y;
+      list.dataset.ok = '1';
+    })();
+    return wrap;
+  }
+  // 绑着的一本书：点书名换书（picker 给出换书的名单），平时下面就是条目
+  function bookPeek(book, { swapping, onSwap, off, picker, back }) {
+    const name = el('div', { className: 'xfw-peekname', onclick: () => onSwap(!swapping) }, [el('span', { textContent: book }), ico(swapping ? 'down' : 'swap')]);
+    name.setAttribute('role', 'button');
+    name.setAttribute('aria-label', `${book}，点一下换别的世界书`);
+    return [
+      el('div', { className: 'xfw-peekhead' + (swapping ? ' on' : '') }, [
+        name,
+        swapping ? el('span', { className: 'xfw-linego', textContent: '拿掉', onclick: off }) : null,
+      ].filter(Boolean)),
+      ...(swapping ? picker() : [entryPeek(book, back)]),
+    ];
+  }
+
   // ==========================================================
   //  第一页：世界书列表
   // ==========================================================
@@ -9644,6 +9822,16 @@ const Books = safeModule('世界书', () => {
     const api = getApi();
     if (!api) return mount(card);
     await showCategories(card, api, name, '', back);
+  }
+
+  // 从别的页签直接进某一条的设置，返回就回到来的地方
+  async function openEntry(card, book, uid, back) {
+    const api = getApi();
+    if (!api) return mount(card);
+    card.innerHTML = '';
+    const dpage = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', flex: '1', minHeight: '0' } });
+    card.append(dpage);
+    await showDetail(dpage, api, book, uid, () => back());
   }
 
   // ---------- 世界书的标签：按用途分（文风、世界观……），角色卡自带的自动归到「角色卡」 ----------
@@ -10174,6 +10362,7 @@ const Books = safeModule('世界书', () => {
     let desired = new Map();
     let grouped = { flat: true, groups: [] };
     const expanded = new Set();
+    const seen = new Set(); // 展开看内容的条目
     let query = '';
     const markOf = () => (book in store.marks ? store.marks[book] : DEFAULT_MARK);
 
@@ -10332,28 +10521,10 @@ const Books = safeModule('世界书', () => {
 
         if (!open) continue;
         for (const i of items) {
-          const box = checkbox(desired.get(i.uid));
-          box.addEventListener('change', () => { desired.set(i.uid, box.checked); render(); });
-          const changed = desired.get(i.uid) !== i.enabled;
-          const open = () => openDetail(i.uid);
-          list.append(
-            el('div', {
-              className: 'xfw-entryrow',
-              style: {
-                display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.92em',
-                padding: '9px 0 9px ' + (grouped.flat ? '0' : '30px'), flexShrink: '0',
-                borderTop: '1px solid var(--SmartThemeBorderColor, #444)',
-              },
-            }, [
-              el('label', { style: { display: 'flex', alignItems: 'center', padding: '4px', margin: '-4px', cursor: 'pointer', flexShrink: '0' } }, [box]),
-              el('span', { textContent: i.title || `（无标题 #${i.uid}）`, onclick: open, style: { flex: '1', minWidth: '0', wordBreak: 'break-word', cursor: 'pointer' } }),
-              i.constant ? el('span', { textContent: '常驻', onclick: open, style: { fontSize: '0.8em', opacity: '0.7', flexShrink: '0', cursor: 'pointer' } }) : null,
-              changed
-                ? el('span', { textContent: '•', title: '有未应用的改动', style: { color: 'var(--SmartThemeQuoteColor, orange)', flexShrink: '0' } })
-                : null,
-              el('span', { textContent: '›', title: '查看和修改这条条目', onclick: open, style: { opacity: '0.5', padding: '0 4px', cursor: 'pointer', flexShrink: '0', fontSize: '1.15em' } }),
-            ]),
-          );
+          list.append(entryRow(i, {
+            on: desired.get(i.uid), indent: !grouped.flat, changed: desired.get(i.uid) !== i.enabled, seen,
+            onSwitch: (v) => { desired.set(i.uid, v); render(); }, onDetail: () => openDetail(i.uid),
+          }));
         }
       }
       if (!list.childElementCount)
@@ -10620,7 +10791,7 @@ const Books = safeModule('世界书', () => {
     fill();
   }
 
-  return { mount, openBook, api: getApi };
+  return { mount, openBook, api: getApi, entryPeek, bookPeek };
 });
 
 // ==========================================================
