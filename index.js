@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.9.0': '预设有自己的页面啦：条目直接拨，温度那几个数值点一下就在原地调。点预设名字能换，按模型分好了组，同一个预设的几个版本也收成一行。还有，柏宝绘二创盲盒背后那圈光晕，在 iPhone 上应该不会再一直闪了～',
   '3.8.4': '从世界书点「···」去角色卡没反应的毛病修好啦。世界书条目前面多了个小圆点：蓝的是常驻，绿的是提到关键词才生效，条目关掉就淡下去～',
   '3.8.3': '封面墙的标签单独做成一个按钮啦：跟工作台一样按性向、规模、题材、元素分开，能一起选好几个，每个词后面写着再选它还剩几张。长按封面进聊天也不会再顺手选中底下的字了～',
   '3.8.2': '条目很多的世界书改成 25 条一页啦：点中间的页码能直接跳，每页从哪条到哪条都写着。摊开的书名一直贴在上面，看到哪儿都能收。搜索会翻遍整本，关键词和内容里提到的也找得到～',
@@ -11618,33 +11619,7 @@ const Presets = safeModule('预设', () => {
       showPage(pane);
     });
     const delPreset = async () => {
-      const name = sel.value;
-      const others = (pmgr.getAllPresets?.() || []).filter((n) => n !== name);
-      if (!others.length) return toast('warning', '只剩这一个预设了，留着吧');
-      const tied = Bind.usersOf(name);
-      const ok = await askConfirm(`删除预设：${name}`, [`这个预设文件会从酒馆里删掉，删完换到「${escHtml(others[0])}」。`, tied ? `有 ${tied} 张卡绑着它，删了以后要给它们改绑。` : '', '<b>删了就找不回来了。</b>']);
-      if (!ok) return;
-      try {
-        // 先换到别的预设再删：酒馆删「正在用的」预设时界面和设置会对不上
-        if (pmgr.getSelectedPresetName?.() === name) {
-          await pmgr.selectPreset(pmgr.findPreset(others[0]));
-          await sleep(400);
-        }
-        const done = await pmgr.deletePreset(name);
-        if (done === false) throw new Error('酒馆没有删掉');
-        try {
-          await ctx().eventSource?.emit?.(ctx().eventTypes?.PRESET_DELETED || 'preset_deleted', { apiId: 'openai', name });
-        } catch (e) { /* 别的扩展的事 */ }
-        const s = store();
-        delete s.presetSchemes[name];
-        saveStore(s);
-        ctx().saveSettingsDebounced?.();
-        toast('success', '已删除预设：' + name);
-      } catch (e) {
-        toast('error', '删除失败：' + errText(e));
-      }
-      await sleep(300);
-      showPage(pane);
+      if (await removePreset(sel.value)) showPage(pane);
     };
 
     // 搜索 + 方案
@@ -12021,7 +11996,7 @@ const Presets = safeModule('预设', () => {
         const native = doc.querySelector('#update_oai_preset');
         if (native) native.click();
         else mgr()?.updatePreset?.();
-        at.dirty = false;
+        at.dirty = at.nums = false;
         paintInfo();
       } catch (e) {
         toast('error', '没存成：' + errText(e));
@@ -12031,13 +12006,15 @@ const Presets = safeModule('预设', () => {
     for (const x of [keep, whole]) x.setAttribute('role', 'button');
     const info = el('div', { className: 'xfw-peekinfo' }, [count, el('i', { style: { flex: '1' } }), keep, whole]);
     const list = el('div', { className: 'xfw-peeklist' }, [bunSay('小兔在翻…', { opacity: '0.6', padding: '8px 0' })]);
-    const bind = Bind.bar(() => load().then(() => bind.paint()), { calm: () => !at.dirty });
-    const wrap = el('div', {}, [info, bind.node, list]);
+    const bind = Bind.bar(() => load().then(() => bind.paint()), { calm: () => !at.dirty, tell: go.tell });
+    const slim = !!go.slim; // 预设页：数量、「存进预设」、搜索框由页面自己摆
+    if (slim) at.q = '';
+    const wrap = el('div', {}, slim ? [list] : [info, bind.node, list]);
     let entries = [];
     let grouping = null;
     const paintInfo = () => {
       count.textContent = entries.length ? `开着 ${entries.filter((e) => e.enabled).length} / ${entries.length} 条` : '';
-      keep.style.display = at.dirty ? '' : 'none';
+      keep.style.display = at.dirty || at.nums ? '' : 'none';
     };
     // 连着拨好几个：攒一小会儿一起写
     let todo = new Map();
@@ -12123,14 +12100,18 @@ const Presets = safeModule('预设', () => {
       paint();
     }
     load().then(() => {
-      if (entries.length > 12) {
+      if (!slim && entries.length > 12) {
         const q = el('input', { className: 'text_pole', type: 'search', placeholder: '找一条', value: at.q });
         q.addEventListener('input', () => { at.q = q.value; paint(); });
         bind.node.after(q);
       }
       go.done?.();
     }).catch((e) => list.replaceChildren(muted('预设读不出来：' + errText(e), { padding: '8px 0' })));
-    return wrap;
+    if (!slim) return wrap;
+    return {
+      node: wrap, bind: bind.node, count, keep, total: () => entries.length, flush, dirty: () => !!(at.dirty || at.nums),
+      find: (q) => { at.q = q; paint(); }, touch: () => { at.nums = true; paintInfo(); }, // 动了数值：能存进预设；绑定不记数值，不用提醒
+    };
   }
   // 从别处直接进某一条的设置，返回就回到来的地方
   async function openEntry(pane, id, back) {
@@ -12146,7 +12127,312 @@ const Presets = safeModule('预设', () => {
     showPromptDetail(dpage, pm, pr, ((await readEntries()) || []).find((x) => x.id === id), back, () => {});
   }
 
-  return { mount, usable, nowName, allNames, snapshot, diff, applySnap, schemes, entryPeek, openEntry };
+  // ---------- 预设库：按模型分组、同一个预设的几个版本收在一起 ----------
+  // 只记名字，预设文件一个字都不动：{ tags: {预设: [模型…]}, mine: [自己加的组], fam: {预设: 跟谁一组}, used: {预设: 上次用的时间} }
+  const LIB_KEY = 'preset_shelf_xf';
+  function lib() {
+    const es = ctx().extensionSettings || {};
+    const s = es[LIB_KEY] && typeof es[LIB_KEY] === 'object' ? es[LIB_KEY] : (es[LIB_KEY] = {});
+    for (const k of ['tags', 'fam', 'used']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+    if (!Array.isArray(s.mine)) s.mine = [];
+    return s;
+  }
+  const keepLib = () => ctx().saveSettingsDebounced?.();
+
+  // 认模型：名字里写着的最准，没写就看预设文件里存着的模型
+  const ANY = '通用';
+  const alone = (w) => new RegExp(`(?:^|[^a-z0-9])(?:${w})(?![a-z0-9])`, 'i');
+  const MODELS = [
+    ['Gemini', [/gemini|gemma|哈基米|双子/i]], ['Claude', [/claude|克劳德|小克|opus|sonnet|haiku/i]],
+    ['DeepSeek', [/deep[\s-]?seek|深度求索/i, /(?:^|[^a-z0-9])(?:ds(?![a-z])|r1(?![a-z0-9]))/i]], ['GPT', [/gpt/i, alone('4o|o[134]')]],
+    ['GLM', [/glm|智谱/i]], ['Kimi', [/kimi|moonshot|月之暗面/i]], ['Qwen', [/qwen|千问/i]], ['Grok', [/grok/i]],
+    ['豆包', [/豆包|doubao/i]], ['MiniMax', [/minimax/i]], ['Mistral', [/mistral/i]],
+  ];
+  const SEED = ['Gemini', 'Claude', 'DeepSeek', 'GPT', ANY];
+  const OWNER = { makersuite: 'Gemini', vertexai: 'Gemini', claude: 'Claude', deepseek: 'DeepSeek', moonshot: 'Kimi', xai: 'Grok', zai: 'GLM', minimax: 'MiniMax', mistralai: 'Mistral' };
+  const modelsIn = (text) => MODELS.filter(([, res]) => res.some((r) => r.test(text))).map(([m]) => m);
+  function guessModel(name) {
+    const said = modelsIn(name);
+    if (/通用|全模型|多模型|universal/i.test(name)) said.push(ANY);
+    if (said.length) return said;
+    let p = null;
+    try {
+      p = mgr()?.getCompletionPresetByName?.(name);
+    } catch (e) { /* 读不到就不猜 */ }
+    const src = String(p?.chat_completion_source || '');
+    if (!src) return [];
+    const [hit] = modelsIn(String(p[src === 'makersuite' ? 'google_model' : src + '_model'] || ''));
+    if (hit && !(src === 'openai' && hit === 'GPT')) return [hit]; // 来源是 OpenAI、模型也是 GPT 的，多半是作者没改过的默认值，不猜
+    return OWNER[src] ? [OWNER[src]] : [];
+  }
+
+  // 「明月秋青 v3.93 正式版」→ 底名「明月秋青」、版本「v3.93」。模型自己的版本号（Gemini 2.5、GPT-5）算名字的一部分
+  // 只认一位数、最多一位小数的（Gemini 2.5、Claude 4.5）；写着 v 的除了 DeepSeek 都算预设的版本，0 开头、三段的也是
+  const MODEL_NO = /(?:(?:gemini|claude|gpt|opus|sonnet|haiku|glm|qwen|kimi|grok)[\s_-]*|(?:deep[\s-]?seek|(?:^|[^a-z0-9])ds)[\s_-]*v?)[1-9](?:\.\d)?(?![.\d])(?:[\s_-]*(?:pro|flash|opus|sonnet|haiku|mini|max|air|plus|lite)(?![a-z]))?/gi;
+  const VER_WORD = /正式版?|测试版?|修复版?|修正版?|更新版?|新版|旧版|最新版?|最终版?|完整版|精简版|轻量版|体验版|公开版|公益版|预览版|稳定版|自用版?|自改版?|魔改版?|修改版|改版|重制版?|副本|备份|(?:beta|alpha|final|release|hotfix|fixed|fix|preview|update|copy)(?![a-z])/gi;
+  const DULL = /^(正式版?|新版|最新版?|最终版?|稳定版|公开版|更新版?|副本|final|release|update|copy)$/i;
+  const EDGE = '\\s·・_\\-—~～.,，、|:：+';
+  function splitVer(name) {
+    const held = [];
+    const nums = [];
+    const words = [];
+    let s = String(name).normalize('NFKC').trim().replace(MODEL_NO, (m) => `\uE000${String.fromCharCode(0xE100 + held.push(m) - 1)}\uE000`);
+    const cut = (re, rank) => { s = s.replace(re, (m, pre, v) => { nums.push([rank, v.trim()]); return `${pre} `; }); };
+    cut(/(^|[^a-z0-9])((?:version|ver\.?|v)\s?\.?\s?\d+(?:[._]\d+)*(?:[a-z]\d*)?)(?![a-z0-9])/gi, 0);
+    cut(/([a-z])(V\d+(?:[._]\d+)*)(?![a-z0-9])/g, 0);
+    cut(/(^|[^0-9])((?:20\d{2}年)?\d{1,2}月\d{1,2}[日号]?)/g, 1);
+    cut(/([a-z])(\d{3,8}|\d+(?:\.\d+)+)(?![a-z0-9.])/gi, 2);
+    cut(/(^|[^a-z0-9.])(\d+(?:[._\-/]\d+)*)(?=$|[\s()【】[\]「」『』<>《》_\-·~|,、])/gi, 2); // 后面得是空格、括号或者结尾，「18禁」这种不算版本
+    s = s.replace(VER_WORD, (m) => { words.push(m); return ' '; });
+    const back = s.replace(/\uE000([\uE100-\uE1FF])\uE000/g, (m, c) => held[c.charCodeAt(0) - 0xE100]);
+    const base = back.replace(/[(【[「『<《]\s*[)】\]」』>》]/g, ' ').replace(/(\S)[-_—·|]\s+/g, '$1 ').replace(/\s{2,}/g, ' ').replace(new RegExp(`^[${EDGE}]+|[${EDGE}]+$`, 'g'), '').trim();
+    const key = back.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').replace(new RegExp(`[${EDGE}()【】[\\]「」『』<>《》!！?？]+`, 'g'), '').toLowerCase();
+    nums.sort((a, b) => a[0] - b[0]);
+    // 拿来排先后的数字。写成日期的把年份单独放：有的写年份有的不写，混在一起比会排反
+    const no = nums[0]?.[1] || '';
+    let parts = (no.match(/\d+/g) || []).map(Number);
+    let year = 0;
+    const solid = /^(20\d{2}|2\d)?(0[1-9]|1[0-2])([0-2]\d|3[01])$/.exec(no); // 0601、250601、20250601
+    if (solid && (solid[1] || no.length === 4)) {
+      year = solid[1] ? Number(solid[1].slice(-2)) : 0;
+      parts = [Number(solid[2]), Number(solid[3])];
+    } else if (parts.length > 1 && parts[0] > 2000 && parts[0] < 2100) year = parts.shift() % 100;
+    const extra = words.find((w) => !DULL.test(w)) || '';
+    return {
+      base: base || String(name), key,
+      label: [nums[0]?.[1], extra].filter(Boolean).join(' ') || words[0] || '',
+      nums: parts, year, early: /beta|alpha|测试|预览|preview|体验/i.test(words.join()),
+    };
+  }
+  // 新的在前：版本号大的在前，同号的正式版在测试版前面，没写版本号的垫底
+  const newer = (a, b) => {
+    if (!a.nums.length || !b.nums.length) return b.nums.length - a.nums.length;
+    if (a.year && b.year && a.year !== b.year) return b.year - a.year;
+    for (let i = 0; i < Math.max(a.nums.length, b.nums.length); i++) {
+      const d = (b.nums[i] ?? -1) - (a.nums[i] ?? -1);
+      if (d) return d;
+    }
+    return Number(a.early) - Number(b.early);
+  };
+
+  const keyOf = (s, n, v) => s.fam[n] || v.key || n;
+  // 一整个预设库：一行一组（同一个预设的几个版本），最近用过的在前
+  function shelfRead() {
+    const s = lib();
+    const now = nowName();
+    const users = Bind.users();
+    const map = new Map();
+    for (const n of allNames()) {
+      const v = splitVer(n);
+      const key = keyOf(s, n, v);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push({ name: n, ...v, used: s.used[n] || 0, cards: users.get(n) || [] });
+    }
+    const fams = [...map].map(([key, items]) => {
+      items.sort(newer);
+      const front = items.find((x) => x.name === now) || items.reduce((a, b) => (b.used > a.used ? b : a), items[0]); // 点这一行换上的那一版：正在用的、上次用的、最新的
+      const told = items.filter((x) => Array.isArray(s.tags[x.name]));
+      const tags = told.length ? [...new Set(told.flatMap((x) => s.tags[x.name]))] : items.map((x) => guessModel(x.name)).find((t) => t.length) || [];
+      return {
+        key, items, front, tags, guessed: !told.length && tags.length > 0, now: front.name === now,
+        title: items.length > 1 ? front.base : front.name, used: Math.max(...items.map((x) => x.used)), cards: [...new Set(items.flatMap((x) => x.cards))],
+      };
+    }).sort((a, b) => Number(b.now) - Number(a.now) || b.used - a.used || a.title.localeCompare(b.title, 'zh'));
+    const count = new Map();
+    for (const f of fams) for (const t of f.tags) count.set(t, (count.get(t) || 0) + 1);
+    const groups = [...count].filter(([t]) => t !== ANY).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n }));
+    if (count.has(ANY)) groups.push({ name: ANY, n: count.get(ANY) });
+    return { now, fams, groups, none: fams.filter((f) => !f.tags.length).length, labels: [...new Set([...SEED, ...count.keys(), ...s.mine])] };
+  }
+  const shelf = {
+    read: shelfRead,
+    // 换上一个预设。false = 有没保存的内容，她选了先不换
+    async pick(name) {
+      const rs = await applySnap({ preset: name, e: new Map(), g: new Map() });
+      if (rs.missing) throw new Error('这个预设找不到了');
+      return !rs.kept;
+    },
+    // 贴模型：都有就都拿掉，不然都贴上
+    tag(fams, label) {
+      const s = lib();
+      const on = !fams.every((f) => f.tags.includes(label));
+      for (const f of fams) {
+        const next = on ? [...new Set([...f.tags, label])] : f.tags.filter((t) => t !== label);
+        for (const x of f.items) s.tags[x.name] = next;
+      }
+      if (!on && !Object.values(s.tags).some((t) => t.includes(label))) s.mine = s.mine.filter((t) => t !== label); // 自己加的组空了就跟着消失
+      keepLib();
+      return on;
+    },
+    addLabel(label) {
+      const s = lib();
+      if (!s.mine.includes(label) && !SEED.includes(label)) s.mine.push(label);
+      keepLib();
+    },
+    // 收到一起：组名和贴的模型都跟着 to 那一组走；它自己什么都没贴，才用收进来的那些
+    join(fams, to) {
+      const s = lib();
+      const tags = to.tags.length ? to.tags : [...new Set(fams.flatMap((f) => f.tags))];
+      for (const f of [to, ...fams]) for (const x of f.items) {
+        s.fam[x.name] = to.key;
+        if (tags.length) s.tags[x.name] = tags;
+      }
+      keepLib();
+    },
+    split(name) {
+      lib().fam[name] = '\u0001' + name;
+      keepLib();
+    },
+    remove: removePreset,
+    importFile: importPreset,
+  };
+  // 改了名、删掉了：库里和绑定里记着的名字跟着走
+  function renamed(from, to) {
+    if (!from || !to || from === to) return;
+    const s = lib();
+    const key = s.fam[from] || splitVer(from).key;
+    for (const k of ['tags', 'used']) if (from in s[k]) {
+      s[k][to] = s[k][from];
+      delete s[k][from];
+    }
+    // 改名以后还跟原来那几版在一起
+    const mates = allNames().filter((n) => n !== from && n !== to && keyOf(s, n, splitVer(n)) === key);
+    if (s.fam[from] || (mates.length && splitVer(to).key !== key)) s.fam[to] = s.fam[from] === '\u0001' + from ? '\u0001' + to : key;
+    delete s.fam[from];
+    Bind.move(from, to);
+    const st = store();
+    if (st.presetSchemes[from] && !st.presetSchemes[to]) st.presetSchemes[to] = st.presetSchemes[from];
+    delete st.presetSchemes[from];
+    saveStore(st);
+  }
+  function dropped(name) {
+    const s = lib();
+    for (const k of ['tags', 'used', 'fam']) delete s[k][name];
+    keepLib();
+  }
+  function init() {
+    const c = ctx();
+    const T = { ...c.event_types, ...c.eventTypes };
+    const on = (type, fn) => c.eventSource?.on?.(type, (...a) => {
+      try {
+        fn(...a);
+      } catch (e) {
+        console.warn('[工作台] 预设库', e);
+      }
+    });
+    on(T.OAI_PRESET_CHANGED_AFTER || 'oai_preset_changed_after', () => { const n = nowName(); if (n) lib().used[n] = Date.now(); });
+    on(T.PRESET_RENAMED || 'preset_renamed', (x) => { if (x?.apiId === 'openai') renamed(x.oldName, x.newName); });
+    on(T.PRESET_DELETED || 'preset_deleted', (x) => { if (!x?.apiId || x.apiId === 'openai') dropped(x?.name); });
+  }
+
+  // 删预设：先换到别的再删（酒馆删「正在用的」预设时界面和设置会对不上）。换到同一组的另一版，没有就换上次用的
+  async function removePreset(name) {
+    const others = allNames().filter((n) => n !== name);
+    if (!others.length) {
+      toast('warning', '只剩这一个预设了，留着吧');
+      return false;
+    }
+    const s = lib();
+    const key = keyOf(s, name, splitVer(name));
+    const next = others.find((n) => keyOf(s, n, splitVer(n)) === key) || [...others].sort((a, b) => (s.used[b] || 0) - (s.used[a] || 0))[0];
+    const using = nowName() === name;
+    const tied = Bind.usersOf(name);
+    const ok = await askConfirm(`删除预设：${name}`, [`这个预设文件会从酒馆里删掉${using ? `，删完换到「${escHtml(next)}」` : ''}。`, tied ? `有 ${tied} 张卡绑着它，删了以后要给它们改绑。` : '', '<b>删了就找不回来了。</b>']);
+    if (!ok) return false;
+    try {
+      if (using) {
+        await mgr().selectPreset(mgr().findPreset(next));
+        await sleep(400);
+      }
+      if ((await mgr().deletePreset(name)) === false) throw new Error('酒馆没有删掉');
+      dropped(name);
+      try {
+        await ctx().eventSource?.emit?.(ctx().eventTypes?.PRESET_DELETED || 'preset_deleted', { apiId: 'openai', name });
+      } catch (e) { /* 别的扩展的事 */ }
+      const st = store();
+      delete st.presetSchemes[name];
+      saveStore(st);
+      ctx().saveSettingsDebounced?.();
+      toast('success', '已删除预设：' + name);
+    } catch (e) {
+      toast('error', '删除失败：' + errText(e));
+    }
+    await sleep(300);
+    return true;
+  }
+  // 导入：交给酒馆自己的导入，它该问的照样会问。同名的先问一句，两版都留就换个名字进来，自动跟旧版收在一起
+  async function importPreset(file) {
+    const native = doc.getElementById('openai_preset_import_file');
+    if (!native) throw new Error('找不到酒馆的导入框');
+    let f = file;
+    const name = file.name.replace(/\.[^/.]+$/, '');
+    if (allNames().includes(name)) {
+      const d = new Date();
+      const day = `${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      let to = `${name} (${day})`;
+      for (let i = 2; allNames().includes(to); i++) to = `${name} (${day}-${i})`;
+      if (await askConfirm(`已经有一个「${name}」了`, [`两版都留着吗？新的会叫「${escHtml(to)}」，跟旧的收在一起。`, '点取消，就由酒馆来问要不要盖掉旧的。'])) f = new P.File([file], to + '.json', { type: file.type || 'application/json' });
+    }
+    const dt = new P.DataTransfer();
+    dt.items.add(f);
+    native.files = dt.files;
+    native.dispatchEvent(new P.Event('input', { bubbles: true }));
+  }
+
+  // ---------- 数值：读和写都走酒馆自己的控件，它该记该存的照常 ----------
+  const NUMS = [
+    { k: 'temp', name: '温度', id: 'temp_openai', key: 'temp_openai', d: 2, tip: '往左稳一点，往右放得开' },
+    { k: 'ctx', name: '上下文', id: 'openai_max_context', key: 'openai_max_context', stops: [32000, 64000, 128000, 200000, 1000000, 2000000], tip: '一次最多给 AI 看多少 token，越大越费' },
+    { k: 'len', name: '最长回复', id: 'openai_max_tokens', key: 'openai_max_tokens', stops: [4096, 8192, 16384, 32768, 65536], tip: '一条回复最多多少 token，思考也算在里面' },
+    { k: 'stream', name: '流式', id: 'stream_toggle', key: 'stream_openai', flag: true },
+    { k: 'top_p', name: 'Top P', id: 'top_p_openai', key: 'top_p_openai', d: 2, tip: '只从最可能的词里挑，1 就是不限' },
+    { k: 'top_k', name: 'Top K', id: 'top_k_openai', key: 'top_k_openai', d: 0, tip: '每次只看前多少个词，0 就是不限' },
+    { k: 'freq', name: '频率惩罚', id: 'freq_pen_openai', key: 'freq_pen_openai', d: 2, tip: '越往右越少重复用过的词' },
+    { k: 'pres', name: '存在惩罚', id: 'pres_pen_openai', key: 'pres_pen_openai', d: 2, tip: '越往右越爱聊新东西' },
+    { k: 'min_p', name: 'Min P', id: 'min_p_openai', key: 'min_p_openai', d: 3, tip: '太不可能的词直接不要，0 就是不用' },
+    { k: 'top_a', name: 'Top A', id: 'top_a_openai', key: 'top_a_openai', d: 3, tip: '跟着最可能的那个词收紧，0 就是不用' },
+    { k: 'rep', name: '重复惩罚', id: 'repetition_penalty_openai', key: 'repetition_penalty_openai', d: 2, tip: '越往右越少重复，1 就是不用' },
+    { k: 'effort', name: '思考强度', id: 'openai_reasoning_effort', key: 'reasoning_effort', words: { auto: '自动', min: '最低', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高' }, tip: '想得越多越慢，也越费' },
+  ];
+  const big = (v) => {
+    for (const [one, m] of [[1000000, 'M'], [1048576, 'M'], [1000, 'k'], [1024, 'k']]) if (v >= 10000 && v % one === 0 && v / one < 1000) return v / one + m;
+    return v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v >= 10000 ? Math.floor(v / 1000) + 'k' : String(v);
+  };
+  // 现在这个 API 用不上的，酒馆会把那一块藏起来，这里也不列
+  const shut = (x) => { for (let n = x; n && n.id !== 'left-nav-panel'; n = n.parentElement) if (n.dataset?.source && n.style.display === 'none') return true; return false; };
+  const nums = {
+    list: () => NUMS.map((n) => {
+      const x = doc.getElementById(n.id);
+      const v = oai()?.[n.key];
+      if (!x || v === undefined || shut(x)) return null;
+      const val = n.flag ? !!v : n.words ? String(v) : Number(v);
+      const text = n.flag ? (val ? '开' : '关') : n.words ? n.words[val] || val : n.stops ? big(val) : String(Number(val.toFixed(n.d)));
+      const top = Number(x.max) || 0;
+      return { ...n, val, text, min: Number(x.min) || 0, max: top, step: Number(x.step) || 1, ...(n.words ? { choices: [...x.options].map((o) => [o.value, n.words[o.value] || o.textContent.trim()]) } : {}), ...(n.stops ? { stops: n.stops.filter((s) => !top || s <= top).map((s) => [s, s % 1000 && s % 1024 === 0 ? s / 1024 + 'k' : big(s)]) } : {}) };
+    }).filter(Boolean),
+    set(k, v) {
+      const n = NUMS.find((z) => z.k === k);
+      const x = doc.getElementById(n.id);
+      if (n.flag) {
+        x.checked = !!v;
+        x.dispatchEvent(new P.Event('change', { bubbles: true }));
+        return;
+      }
+      x.value = n.words ? v : String(Math.min(Number(x.max) || Infinity, Math.max(Number(x.min) || 0, Number(v))));
+      x.dispatchEvent(new P.Event('input', { bubbles: true }));
+      if (n.words) x.dispatchEvent(new P.Event('change', { bubbles: true }));
+    },
+    // 上下文拉不上去：酒馆默认按模型封顶，点这个放开
+    locked: () => { const x = doc.getElementById('oai_max_context_unlocked'); return !!x && !x.checked; },
+    unlock() {
+      const x = doc.getElementById('oai_max_context_unlocked');
+      if (!x) return;
+      x.checked = true;
+      x.dispatchEvent(new P.Event('input', { bubbles: true }));
+    },
+  };
+
+  return { mount, usable, nowName, allNames, snapshot, diff, applySnap, schemes, entryPeek, openEntry, shelf, nums, init };
 });
 
 // ==========================================================
@@ -12891,6 +13177,16 @@ const Bind = (() => {
     }
   }
   const usersOf = (preset) => Object.values(data().cards).filter((x) => x.p === preset).length;
+  // 每个预设被哪些卡绑着：{ 预设 → [头像] }，正开着的那张排最前
+  function users() {
+    const m = new Map();
+    const me = curAv();
+    for (const [av, x] of Object.entries(data().cards)) {
+      if (!m.has(x.p)) m.set(x.p, []);
+      m.get(x.p)[av === me ? 'unshift' : 'push'](av);
+    }
+    return m;
+  }
   // 预设更新换了名字：绑着旧名字的卡一起改过来，开关照旧（条目 id 变了就按名字对）
   function move(from, to) {
     const B = data();
@@ -13007,7 +13303,7 @@ const Bind = (() => {
   }
   // ---------- 预设页：给正在聊的卡绑 ----------
   // calm：一切照旧时不占地方（小兔面板用）——绑过的，跟记下的不一样才出来；没绑过的，动过才出来
-  function bar(redraw, { calm = null } = {}) {
+  function bar(redraw, { calm = null, tell = null } = {}) {
     const node = el('div', { className: 'xfw-bindbar', style: { display: 'none' } });
     const paint = async () => {
       const av = curAv();
@@ -13015,6 +13311,7 @@ const Bind = (() => {
       if (!av) return;
       const snap = get(av);
       const d = snap ? await Presets.diff(snap).catch(() => null) : null;
+      tell?.(snap ? (same(d) ? 'same' : 'diff') : 'none', av);
       if (calm && (snap ? same(d) : calm())) return void (node.style.display = 'none');
       const go = (fn, again) => () => queue(async () => {
         await fn();
@@ -13031,7 +13328,59 @@ const Bind = (() => {
     paint();
     return { node, paint };
   }
-  return { init, get, count, panel, bar, usersOf, rename, drop, move, put, off };
+  return { init, get, count, panel, bar, usersOf, users, nameOf, curAv, rename, drop, move, put, off };
+})();
+
+// ==========================================================
+//  帮别家补一下：柏宝绘二创冬雪版 · 盲盒背后的光晕
+// ==========================================================
+// iPhone 上那圈光晕每隔一帧会被画两遍，看着一直闪：它带着 blur(28px)，又跟一直在动的画布叠在一起。
+// 换成不带模糊、看着一样的渐变，单独放一层。只往它挂好的样式表里补几行，不改它的文件；别的系统不动
+const GlowFix = (() => {
+  // 款式 → [宽, 高, 色标]：拿原来的渐变模糊以后的样子算出来的
+  const GLOW = {
+    'snow-globe': [340, 310, 'rgba(191, 223, 232, 0.362) 0%, rgba(195, 223, 228, 0.345) 12.5%, rgba(204, 223, 219, 0.299) 25%, rgba(217, 223, 206, 0.229) 37.5%, rgba(229, 223, 194, 0.147) 50%, rgba(238, 224, 185, 0.073) 62.5%, rgba(244, 224, 179, 0.026) 75%, rgba(248, 224, 175, 0.006) 87.5%, rgba(248, 224, 175, 0.000) 100%'],
+    'firefly-jar': [340, 320, 'rgba(209, 205, 117, 0.371) 0%, rgba(201, 205, 120, 0.354) 12.5%, rgba(183, 204, 128, 0.309) 25%, rgba(159, 202, 138, 0.237) 37.5%, rgba(137, 201, 148, 0.151) 50%, rgba(121, 200, 155, 0.073) 62.5%, rgba(109, 199, 160, 0.025) 75%, rgba(102, 199, 163, 0.006) 87.5%, rgba(102, 199, 163, 0.000) 100%'],
+    'ink-scroll': [340, 310, 'rgba(191, 183, 128, 0.339) 0%, rgba(186, 183, 131, 0.327) 12.5%, rgba(173, 182, 138, 0.291) 25%, rgba(157, 182, 148, 0.231) 37.5%, rgba(143, 181, 156, 0.153) 50%, rgba(132, 181, 163, 0.078) 62.5%, rgba(124, 180, 167, 0.029) 75%, rgba(120, 180, 169, 0.007) 87.5%, rgba(120, 180, 169, 0.000) 100%'],
+    'pixel-chest': [340, 310, 'rgba(194, 156, 202, 0.377) 0%, rgba(198, 160, 194, 0.364) 12.5%, rgba(208, 170, 176, 0.326) 25%, rgba(221, 182, 153, 0.260) 37.5%, rgba(233, 193, 132, 0.173) 50%, rgba(241, 201, 117, 0.088) 62.5%, rgba(246, 206, 108, 0.032) 75%, rgba(250, 209, 101, 0.008) 87.5%, rgba(250, 209, 101, 0.000) 100%'],
+    'wax-envelope': [360, 330, 'rgba(222, 150, 109, 0.361) 0%, rgba(220, 144, 106, 0.345) 12.5%, rgba(216, 129, 98, 0.299) 25%, rgba(210, 111, 88, 0.225) 37.5%, rgba(205, 94, 79, 0.137) 50%, rgba(202, 82, 73, 0.061) 62.5%, rgba(200, 74, 69, 0.018) 75%, rgba(198, 70, 66, 0.003) 87.5%, rgba(198, 70, 66, 0.000) 100%'],
+    'retro-tape': [340, 310, 'rgba(198, 155, 132, 0.366) 0%, rgba(190, 158, 139, 0.354) 12.5%, rgba(171, 165, 155, 0.318) 25%, rgba(147, 174, 174, 0.256) 37.5%, rgba(126, 181, 191, 0.171) 50%, rgba(111, 187, 203, 0.088) 62.5%, rgba(101, 190, 211, 0.032) 75%, rgba(95, 193, 216, 0.008) 87.5%, rgba(95, 193, 216, 0.000) 100%'],
+    'polaroid-cam': [340, 310, 'rgba(194, 222, 175, 0.377) 0%, rgba(198, 224, 177, 0.364) 12.5%, rgba(208, 227, 182, 0.326) 25%, rgba(221, 230, 189, 0.260) 37.5%, rgba(233, 234, 195, 0.173) 50%, rgba(241, 236, 199, 0.088) 62.5%, rgba(246, 238, 202, 0.032) 75%, rgba(250, 238, 203, 0.008) 87.5%, rgba(250, 238, 203, 0.000) 100%'],
+    'cube': [340, 310, 'rgba(239, 240, 238, 0.386) 0%, rgba(237, 238, 238, 0.374) 12.5%, rgba(231, 235, 239, 0.337) 25%, rgba(225, 231, 240, 0.272) 37.5%, rgba(219, 227, 241, 0.182) 50%, rgba(215, 224, 241, 0.094) 62.5%, rgba(212, 223, 241, 0.034) 75%, rgba(211, 222, 242, 0.009) 87.5%, rgba(211, 222, 242, 0.000) 100%'],
+    'gacha': [340, 320, 'rgba(245, 125, 131, 0.325) 0%, rgba(245, 133, 139, 0.311) 12.5%, rgba(247, 152, 157, 0.270) 25%, rgba(249, 176, 181, 0.205) 37.5%, rgba(251, 198, 202, 0.128) 50%, rgba(253, 214, 217, 0.061) 62.5%, rgba(254, 225, 227, 0.020) 75%, rgba(254, 231, 234, 0.005) 87.5%, rgba(254, 231, 234, 0.000) 100%'],
+    'orrery': [340, 320, 'rgba(64, 56, 157, 0.526) 0%, rgba(60, 54, 150, 0.517) 12.5%, rgba(51, 48, 134, 0.484) 25%, rgba(41, 41, 114, 0.411) 37.5%, rgba(32, 34, 96, 0.294) 50%, rgba(25, 29, 81, 0.162) 62.5%, rgba(21, 25, 69, 0.064) 75%, rgba(18, 22, 60, 0.017) 87.5%, rgba(18, 22, 60, 0.000) 100%'],
+  };
+  let done = false;
+  function mend() {
+    if (done) return;
+    for (const a of doc.querySelectorAll('div[data-bbi-slot]')) {
+      // 所有画卡共用一张样式表，补一次就够
+      const sheet = [...(a.shadowRoot?.adoptedStyleSheets || [])].find((x) => [...x.cssRules].some((r) => r.selectorText === '.bbi-bbx-aura'));
+      if (!sheet) continue;
+      for (const [k, [w, h, stops]] of Object.entries(GLOW)) sheet.insertRule(`.bbi-bbx--${k} .bbi-bbx-aura { width: ${w}px; height: ${h}px; filter: none; will-change: transform; background: radial-gradient(closest-side, ${stops}); }`, sheet.cssRules.length);
+      done = true;
+      return;
+    }
+  }
+  // 画卡是聊天画好以后才挂上去的：进聊天、来新消息以后各看几眼，补上了就再也不看
+  const soon = () => {
+    if (done) return;
+    for (const ms of [400, 1500, 4000, 9000]) setTimeout(() => {
+      try {
+        mend();
+      } catch (e) {
+        console.warn('[工作台] 盲盒光晕没补上', e);
+      }
+    }, ms);
+  };
+  function init() {
+    if (!ON_IOS) return;
+    const c = ctx();
+    const T = { ...c.event_types, ...c.eventTypes };
+    for (const t of [T.CHAT_CHANGED || 'chat_id_changed', T.MESSAGE_RECEIVED || 'message_received', T.MESSAGE_UPDATED || 'message_updated', T.MORE_MESSAGES_LOADED || 'more_messages_loaded']) c.eventSource?.on?.(t, soon);
+    soon();
+  }
+  return { init, mend };
 })();
 
 // ==========================================================
@@ -18102,6 +18451,29 @@ html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden])
 #xfs-wall .xfs-tgh { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 2px 6px; font-size: 13.5px; } #xfs-wall .xfs-tgh i { width: 8px; height: 8px; border-radius: 50%; flex: none; } #xfs-wall .xfs-tgh b { font-weight: 600; }
 #xfs-wall .xfs-tgr { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; } #xfs-wall .xfs-tg { font-size: 13.5px; line-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--xfs-soft); cursor: pointer; white-space: nowrap; } #xfs-wall .xfs-tg small { color: inherit; font-size: 11px; opacity: .5; margin-left: 5px; } #xfs-wall .xfs-tg.big { font-weight: 600; background: color-mix(in srgb, var(--xfs-text) 9%, transparent); } #xfs-wall .xfs-tg.on { background: var(--xfs-accent); color: var(--xfs-on); font-weight: 600; } #xfs-wall .xfs-tg.on small { opacity: .75; } #xfs-wall .xfs-tg.zero { opacity: .34; }
 #xfs-wall .xfs-tagf { flex: none; padding: 10px 20px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-tagf .xfs-go { height: 48px; box-shadow: none; }
+
+/* 预设页 */
+#xfs-wall .xfs-rd.stand svg { rotate: 90deg; }
+#xfs-wall .xfs-pset { padding-top: 4px; } #xfs-wall .xfs-pset.batch { padding-bottom: 130px; }
+#xfs-wall .xfs-phero { padding: 0 3px 16px; } #xfs-wall .xfs-phero > b { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; cursor: pointer; font: 600 27px/1.36 var(--xfs-font); } #xfs-wall .xfs-phero.long > b { font-size: 21px; } #xfs-wall .xfs-phero > b > span { min-width: 0; overflow-wrap: anywhere; } #xfs-wall .xfs-phero > b > .xfw-ico { display: flex; align-items: center; justify-content: center; flex: none; width: 19px; height: 19px; opacity: .42; position: relative; top: 1px; } #xfs-wall .xfs-phero svg { width: 19px; height: 19px; } #xfs-wall .xfs-phero.on > b > .xfw-ico { rotate: 180deg; }
+#xfs-wall .xfs-phero small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 24px; font-size: 12.5px; line-height: 24px; } #xfs-wall .xfs-phero small > span { opacity: .5; } #xfs-wall .xfs-phero small > span:empty { display: none; } #xfs-wall .xfs-phero small > u { text-decoration: none; font-weight: 600; cursor: pointer; padding: 4px 0; }
+#xfs-wall .xfs-pset .xfw-bindbar { display: flex; align-items: center; gap: 14px; min-height: 42px; box-sizing: border-box; margin: 0 0 12px; padding: 0 16px; border: 0; border-radius: 21px; background: var(--xfs-soft); font-size: 13px; } #xfs-wall .xfs-pset .xfw-bindbar > .xfw-ico { display: none; } #xfs-wall .xfs-pset .xfw-bindbar > span { flex: 1; min-width: 0; opacity: .62; padding: 8px 0; } #xfs-wall .xfs-pset .xfw-bindbar > span + span { flex: none; opacity: 1; font-weight: 600; font-size: 13px !important; color: inherit; cursor: pointer; }
+#xfs-wall .xfs-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--xfs-soft); border-radius: 22px; padding: 6px; margin: 0 0 14px; }
+#xfs-wall .xfs-nc { text-align: center; padding: 10px 2px 9px; border-radius: 17px; cursor: pointer; transition: background-color .22s, box-shadow .22s; } #xfs-wall .xfs-nc.on { background: var(--xfs-bg); box-shadow: 0 1px 3px rgba(0,0,0,.07); } #xfs-wall .xfs-nc small { display: block; font-size: 11.5px; line-height: 16px; opacity: .5; white-space: nowrap; } #xfs-wall .xfs-nc b { display: block; font: 400 20px/28px var(--xfs-font); white-space: nowrap; }
+#xfs-wall .xfs-tune { grid-column: 1 / -1; padding: 14px 12px 8px; } #xfs-wall .xfs-tr { display: flex; align-items: center; gap: 14px; } #xfs-wall .xfs-ts { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 6px; } #xfs-wall .xfs-ts .xfs-pill { background: var(--xfs-bg); padding: 0 10.5px; } #xfs-wall .xfs-ts .xfs-pill.solid { background: var(--xfs-accent); }
+#xfs-wall .xfs-tune input[type="number"] { flex: none; width: 68px; height: 34px; margin: 0; padding: 0 6px; text-align: center; border: 0 !important; border-radius: 17px; background: var(--xfs-bg) !important; color: var(--xfs-text); font: 400 16px/1 var(--xfs-font); outline: 0; box-shadow: none !important; -webkit-appearance: none; appearance: textfield; -webkit-user-select: auto; user-select: auto; } #xfs-wall .xfs-ts input[type="number"] { width: 76px; height: 30px; font-size: 16px; } #xfs-wall .xfs-ts input[type="number"]::placeholder { color: var(--xfs-text); opacity: .45; font-size: 13px; } #xfs-wall .xfs-ts input[type="number"].solid { background: var(--xfs-accent) !important; color: var(--xfs-on); } #xfs-wall .xfs-tune input[type="number"]::-webkit-inner-spin-button { display: none; }
+#xfs-wall .xfs-tune input.xfs-slide { --at: 50%; flex: 1; min-width: 0; width: 100%; height: 34px; margin: 0; padding: 0; border: 0; background: none !important; box-shadow: none; outline: 0; -webkit-appearance: none; appearance: none; touch-action: none; cursor: pointer; filter: none; transition: none; }
+#xfs-wall .xfs-slide::-webkit-slider-runnable-track { height: 4px; border: 0; border-radius: 2px; box-shadow: none; background: linear-gradient(90deg, var(--xfs-accent) var(--at), color-mix(in srgb, var(--xfs-text) 13%, transparent) var(--at)); }
+#xfs-wall .xfs-slide::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px !important; height: 26px !important; margin-top: -11px !important; border: 0 !important; border-radius: 50% !important; background: #fff !important; box-shadow: 0 1px 3px rgba(0,0,0,.2), 0 3px 10px rgba(0,0,0,.13) !important; filter: none !important; opacity: 1 !important; }
+#xfs-wall .xfs-tn { display: flex; align-items: center; gap: 12px; min-height: 30px; margin-top: 8px; font-size: 12px; line-height: 17px; } #xfs-wall .xfs-tn > span { flex: 1; opacity: .5; } #xfs-wall .xfs-tn > u { flex: none; text-decoration: none; opacity: .68; cursor: pointer; padding: 6px 0; }
+#xfs-wall .xfs-pent .xfw-peeklist { max-height: none; overflow: visible; } #xfs-wall .xfs-pent .xfw-peekgroup { min-height: 52px; } #xfs-wall .xfs-pent .xfw-peeklist > :first-child { border-top: 0; }
+#xfs-wall .xfs-plist .xfs-bt b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; } #xfs-wall .xfs-plist .xfs-br { min-height: 62px; } #xfs-wall .xfs-plist .xfs-bt { padding: 8px 0; } #xfs-wall .xfs-plist :is(.xfs-bk, .xfs-v).busy { opacity: .45; }
+#xfs-wall .xfs-pr { flex: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding-left: 14px; margin-right: -4px; cursor: pointer; } #xfs-wall .xfs-pr em { font-style: normal; font-size: 12px; line-height: 24px; padding: 0 10px; border-radius: 12px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in srgb, var(--xfs-text) 6%, transparent); }
+#xfs-wall .xfs-plist i:not(.xfw-ico) { display: flex; align-items: center; justify-content: center; font-style: normal; } #xfs-wall .xfs-plist i .xfw-ico { display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; } #xfs-wall .xfs-pok svg, #xfs-wall .xfs-pgo svg { width: 16px; height: 16px; } #xfs-wall .xfs-pok { opacity: .9; } #xfs-wall .xfs-pgo { width: 24px; height: 32px; opacity: .4; transition: rotate .34s var(--xfs-spring); } #xfs-wall .xfs-bk.on > .xfs-br .xfs-pgo { rotate: 180deg; }
+#xfs-wall .xfs-vers { background: var(--xfs-bg); border-radius: 17px; overflow: hidden; } #xfs-wall .xfs-v { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 2px 0 14px; cursor: pointer; } #xfs-wall .xfs-v + .xfs-v { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-v b { flex: none; min-width: 42px; max-width: 46%; font: 600 14px/20px var(--xfs-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-v.bare b { flex: 1; max-width: none; } #xfs-wall .xfs-v > span { flex: 1; min-width: 0; font-size: 12.5px; opacity: .5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-vm { width: 38px; height: 44px; opacity: .5; cursor: pointer; } #xfs-wall .xfs-vm svg { width: 16px; height: 16px; rotate: 90deg; }
+#xfs-wall .xfs-pacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 0; } #xfs-wall .xfs-plist .xfs-bin { padding: 0 0 14px; } #xfs-wall .xfs-plist .xfs-btagbox > span { background: var(--xfs-bg); } #xfs-wall .xfs-plist .xfs-btagbox > span.on { background: var(--xfs-accent); } #xfs-wall .xfs-plist .xfs-badd { border-top: 0; padding-bottom: 0; }
+#xfs-wall .xfs-pck { flex: none; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 26%, transparent); display: flex; align-items: center; justify-content: center; } #xfs-wall .xfs-pck.on { background: var(--xfs-accent); border-color: var(--xfs-accent); color: var(--xfs-on); } #xfs-wall .xfs-pck .xfw-ico { display: flex; align-items: center; justify-content: center; width: 13px; height: 13px; } #xfs-wall .xfs-pck svg { width: 13px; height: 13px; stroke-width: 2.6; }
+#xfs-wall .xfs-pfoot { position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 5; border-radius: 28px; background: var(--xfs-bg); border: 1px solid var(--xfs-line); box-shadow: 0 10px 34px rgba(0,0,0,.16); overflow: hidden; } #xfs-wall .xfs-pfoot .xfs-btagbox { padding: 16px 16px 4px; max-height: 34dvh; overflow-y: auto; } #xfs-wall .xfs-pfr { display: flex; align-items: center; height: 54px; padding: 0 8px 0 16px; } #xfs-wall .xfs-pfr small { flex: none; min-width: 58px; font-size: 12.5px; opacity: .5; } #xfs-wall .xfs-pfr span { flex: 1; text-align: center; font-size: 14px; font-weight: 600; line-height: 40px; border-radius: 20px; cursor: pointer; white-space: nowrap; } #xfs-wall .xfs-pfr span.on { background: var(--xfs-soft); }
 `;
 const Shell = (() => {
   const KEY = 'xfw_shell';
@@ -18110,7 +18482,7 @@ const Shell = (() => {
   const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
   // 酒馆和 TT 自带的菜单项（固定的编号），别的都算自己装的
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
-  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, bar: 'auto', size: 16, lh: 1.9, font: 'skin', indent: false };
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, bar: 'auto', size: 16, lh: 1.9, font: 'skin', indent: false };
   const root = doc.documentElement;
   const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
   const $id = (x) => doc.getElementById(x);
@@ -18303,6 +18675,7 @@ const Shell = (() => {
       ...drawers().map((d) => item(d, () => {
         if (d.id === 'rightNavHolder' && cfg().wall) return openWall();
         if (d.id === 'WI-SP-button' && cfg().shelf) return openBooks();
+        if (d.id === 'ai-config-button' && cfg().pset && Presets.usable?.()) return openPresets();
         leaveWall();
         if (!d.panel?.classList.contains('openDrawer')) d.open();
       })),
@@ -19269,16 +19642,16 @@ const Shell = (() => {
       const show2 = () => {
         const now = Presets.nowName();
         const title = role(el('div', { className: 'xfw-peekname', onclick: () => { swapping = !swapping; Feel.grow(body, show2); } }, [el('span', { textContent: now || '没有选预设' }), ico(swapping ? 'down' : 'swap')]), `${now}，点一下换别的预设`);
-        body.replaceChildren(el('div', { className: 'xfw-peekhead' + (swapping ? ' on' : '') }, [title]));
+        const all = swapping && cfg().pset ? role(el('span', { className: 'xfw-linego', textContent: '分组和版本 ›', onclick: () => openPresets({ lib: true }) }), '去预设页挑') : null;
+        body.replaceChildren(el('div', { className: 'xfw-peekhead' + (swapping ? ' on' : '') }, [title, all].filter(Boolean)));
         if (swapping) {
-          const list = Presets.allNames().filter((n) => n !== now).map((n) => ({ n, key: n }));
-          finder(body, '换成别的…', list, ({ n }) => line({ title: n, right: '换上', fn: async () => {
+          // 跟预设页同一份：几个版本收成一行，最近用过的在前
+          const list = Presets.shelf.read().fams.filter((f) => !f.now).map((f) => ({ f, key: f.items.map((x) => x.name).join(' ') + ' ' + f.tags.join(' ') }));
+          finder(body, '换成别的…', list, ({ f }) => line({ title: f.title, sub: f.tags.join('、'), right: (f.items.length > 1 && f.front.label) || '换上', fn: async () => {
             try {
-              const rs = await Presets.applySnap({ preset: n, e: new Map(), g: new Map() });
-              if (rs.kept) return;
-              if (rs.missing) throw new Error('这个预设找不到了');
+              if (!(await Presets.shelf.pick(f.front.name))) return;
               Feel.tick();
-              toast('success', `换上啦：${n}`);
+              toast('success', `换上啦：${f.front.name}`);
             } catch (e) {
               toast('error', errText(e));
             }
@@ -19290,7 +19663,7 @@ const Shell = (() => {
         }
         body.append(Presets.entryPeek({
           entry: (id) => bench(() => jumpTo('presets', (pane, b) => Presets.openEntry(pane, id, b), back)),
-          whole: () => bench(() => jumpTo('presets', async (p, b) => { Hub.backs.presets = b; await Presets.mount(p); }, back)),
+          whole: () => (cfg().pset ? openPresets() : bench(() => jumpTo('presets', async (p, b) => { Hub.backs.presets = b; await Presets.mount(p); }, back))),
           done: () => {
             if (presetAt.name === now) body.scrollTop = presetAt.y;
             body.dataset.ok = '1';
@@ -19468,8 +19841,9 @@ const Shell = (() => {
       btnNode.classList.add('on');
       host().append(veil, box);
       const r = btnNode.getBoundingClientRect(); // 贴着按钮下沿，右边跟页边对齐
-      box.style.top = r.bottom + 8 + 'px';
-      box.style.transformOrigin = `calc(100% - ${Math.max(16, P.innerWidth - r.left - r.width / 2 - 18)}px) 0`;
+      const up = r.bottom + 8 + box.offsetHeight > P.innerHeight - 14;
+      box.style.top = Math.max(60, up ? r.top - 8 - box.offsetHeight : r.bottom + 8) + 'px';
+      box.style.transformOrigin = `calc(100% - ${Math.max(16, P.innerWidth - r.left - r.width / 2 - 18)}px) ${up ? '100%' : '0'}`;
       Feel.play(box, [{ opacity: 0, scale: 0.4 }, { opacity: 1, offset: 0.3 }, { scale: 1 }], 420);
     };
     const mi = (name, fn, { on: lit = false, side = '', keep = false } = {}) => role(el('div', { className: 'xfs-pi' + (lit ? ' on' : ''), onclick: () => { if (!keep) close(); fn(); } }, [el('span', { textContent: name }), lit && !side ? ico('check') : el('small', { textContent: side })]), name);
@@ -20189,6 +20563,450 @@ const Shell = (() => {
     Feel.play(wall, [{ opacity: 0, translate: '0 20px' }, { opacity: 1, translate: '0 0' }], 360, Feel.smooth);
   }
 
+  // ---------- 预设页：正在用的预设、数值、条目；点名字换预设（按模型分、几个版本收在一起） ----------
+  const PSET = 'xfw_shell_presets';
+  const nativePresets = () => drawers().find((d) => d.id === 'ai-config-button');
+  let presetSeen = { name: '', y: 0 }; // 条目看到哪儿了：进去改一条再回来还在原处
+  function openPresets({ lib = false } = {}) {
+    closeMore();
+    closeSheet();
+    live.closePlus?.();
+    opened()?.open();
+    if (live.wall?.kind === 'presets') return live.wall.top();
+    leaveWall();
+    const at = { tab: '', ...lsGet(PSET, {}) };
+    const fold = { open: new Set(), tag: '', join: '' };
+    let picking = lib; // 正在换预设
+    let chosen = null; // 一起整理：选中的几组
+    let footTags = false;
+    let q = '';
+    let past = false; // 名字滚出去了，顶栏接着写
+    let tuning = ''; // 正在调哪个数值
+    let allNums = false;
+    let d = null; // 预设库
+    let peek = null; // 条目那一块
+    let busy = false;
+    let importing = 0;
+
+    const input = el('input', { type: 'search', enterKeyHint: 'search' });
+    const moreB = role(el('div', { className: 'xfs-rd', onclick: () => pop.menu(moreB, menu) }, [ico('dots')]), '存、改名、导入导出');
+    moreB.classList.add('stand');
+    const hero = el('div', { className: 'xfs-phero' });
+    const main = el('div');
+    const body = el('div', { className: 'xfs-shelf xfs-pset' }, [hero, main]);
+    const page = el('div', { className: 'xfs-wallpage' }, [el('div', { className: 'xfs-walltop' }, [el('label', { className: 'xfs-find' }, [ico('search'), input]), moreB]), body]);
+    const wall = hold(el('div', { id: 'xfs-wall', className: 'wbm-root' }, [el('style', { textContent: THEME_CSS }), page]));
+    for (const [k, v] of Object.entries({ '--wbm-on-accent': 'on', '--wbm-btn': 'btn', '--wbm-input': 'input', '--xfw-soft': 'soft' })) wall.style.setProperty(k, `var(--xfs-${v})`);
+    const pop = popOf(() => wall);
+    root.append(wall);
+    root.setAttribute('data-xfs-wall', '');
+    show();
+    const alive = () => live?.wall?.node === wall;
+    const es = ctx().eventSource;
+    const T = { ...ctx().event_types, ...ctx().eventTypes };
+    const news = [T.OAI_PRESET_CHANGED_AFTER || 'oai_preset_changed_after', T.PRESET_DELETED || 'preset_deleted', T.PRESET_RENAMED || 'preset_renamed'];
+    live.wall = {
+      kind: 'presets',
+      node: wall,
+      title: () => (past ? Presets.nowName() : '') || '预设',
+      top: () => {
+        pop.close();
+        if (chosen || picking) swap(false);
+        else page.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+      back: () => {
+        if (pop.on()) pop.close();
+        else if (chosen) batch(false);
+        else if (picking) swap(false);
+        else leaveWall();
+      },
+      again: () => paint(),
+      close: () => {
+        if (!alive()) return;
+        for (const t of news) (es?.removeListener || es?.off)?.call(es, t, heard);
+        peek?.flush();
+        live.wall = null;
+        root.removeAttribute('data-xfs-wall');
+        live.paintBar();
+        const a = Feel.play(wall, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 26px' }], 200, 'ease-in', { fill: 'forwards' });
+        wall.style.pointerEvents = 'none';
+        if (a) a.finished.then(() => wall.remove(), () => wall.remove());
+        else wall.remove();
+      },
+    };
+    live.paintBar();
+    Feel.play(wall, [{ opacity: 0, translate: '0 20px' }, { opacity: 1, translate: '0 0' }], 360, Feel.smooth);
+
+    // ---------- 页头：名字点一下换预设 ----------
+    const tie = el('span');
+    function paintHero() {
+      const now = Presets.nowName();
+      const name = role(el('b', { onclick: () => { Feel.tick(); swap(!picking); } }, [el('span', { textContent: now || '还没选预设' }), ico(picking ? 'down' : 'swap')]), picking ? '不换了' : `${now}，点一下换别的预设`);
+      const sub = el('small');
+      if (chosen) sub.append(el('span', { textContent: '点几个选上，在底下一起改' }));
+      else if (picking) sub.append(el('span', { textContent: `一共 ${d.fams.length} 个` }));
+      else if (peek) sub.append(peek.count, tie, peek.keep);
+      hero.classList.toggle('long', [...now].length > 11);
+      hero.classList.toggle('on', picking);
+      hero.replaceChildren(name, sub);
+    }
+
+    // ---------- 数值：四个一排，点哪个就在它下面调 ----------
+    const numBox = el('div', { className: 'xfs-nums' });
+    function paintNums() {
+      const l = Presets.nums.list();
+      numBox.style.display = l.length ? '' : 'none';
+      const out = [];
+      const lay = (items) => {
+        for (let i = 0; i < items.length; i += 4) {
+          const four = items.slice(i, i + 4);
+          out.push(...four.map(numCell));
+          const t = four.find((n) => n.k === tuning);
+          if (t) out.push(tuner(t));
+        }
+      };
+      lay(l.slice(0, 4));
+      if (allNums) lay(l.slice(4));
+      numBox.replaceChildren(...out);
+    }
+    const numCell = (n) => {
+      const c = role(el('div', { className: 'xfs-nc' + (n.k === tuning ? ' on' : ''), onclick: () => {
+        Feel.tick();
+        if (n.flag) {
+          Presets.nums.set(n.k, !n.val);
+          peek?.touch();
+          return paintNums();
+        }
+        tuning = tuning === n.k ? '' : n.k;
+        Feel.grow(numBox, paintNums);
+      } }, [el('small', { textContent: n.name }), el('b', { textContent: n.text })]), `${n.name} ${n.text}`);
+      c.dataset.k = n.k;
+      return c;
+    };
+    function tuner(n) {
+      const now = () => Presets.nums.list().find((x) => x.k === n.k) || n;
+      const put = (v) => {
+        Presets.nums.set(n.k, v);
+        peek?.touch();
+        sync();
+      };
+      const num = n.choices ? null : el('input', { type: 'number', inputMode: 'decimal', step: 'any', value: String(n.val) });
+      num?.setAttribute('aria-label', n.name);
+      if (num && n.stops) num.placeholder = '自己填';
+      num?.addEventListener('change', () => { if (num.value !== '') put(Number(num.value)); else sync(); });
+      num?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') num.blur(); });
+      const slide = n.choices || n.stops ? null : el('input', { type: 'range', className: 'xfs-slide', min: String(n.min), max: String(n.max), step: String(n.step) });
+      slide?.setAttribute('aria-label', n.name);
+      slide?.addEventListener('input', () => put(Number(slide.value)));
+      const stops = (n.choices || n.stops || []).map(([v, t]) => {
+        const x = role(el('span', { className: 'xfs-pill', textContent: t, onclick: () => { Feel.tick(); put(v); } }), t);
+        x.dataset.v = v;
+        return x;
+      });
+      const sync = () => {
+        const m = now();
+        const c = numBox.querySelector(`.xfs-nc[data-k="${n.k}"] b`);
+        if (c) c.textContent = m.text;
+        const own = !stops.some((x) => x.dataset.v === String(m.val)); // 不在现成的档位里：自己填的
+        if (num && doc.activeElement !== num) num.value = own || !n.stops ? String(m.val) : '';
+        num?.classList.toggle('solid', !!n.stops && own);
+        if (slide) {
+          slide.value = String(m.val);
+          slide.style.setProperty('--at', `${((m.val - n.min) / (n.max - n.min || 1)) * 100}%`);
+        }
+        for (const x of stops) x.classList.toggle('solid', x.dataset.v === String(m.val));
+      };
+      const rest = Presets.nums.list().length > 4;
+      // 酒馆默认按模型给上下文封顶，点「更大」放开
+      const up = n.k === 'ctx' && Presets.nums.locked() && n.max < 1000000
+        ? role(el('span', { className: 'xfs-pill', textContent: '更大', onclick: () => { Feel.tick(); Presets.nums.unlock(); setTimeout(() => { if (alive()) paintNums(); }, 300); } }), '放开上下文上限') : null;
+      const box = el('div', { className: 'xfs-tune' }, [
+        slide ? el('div', { className: 'xfs-tr' }, [slide, num]) : el('div', { className: 'xfs-ts' }, [...stops, up, num].filter(Boolean)),
+        el('div', { className: 'xfs-tn' }, [el('span', { textContent: n.tip }),
+          rest ? role(el('u', { textContent: allNums ? '收起来' : '别的数值 ›', onclick: () => { allNums = !allNums; if (!allNums && !numBox.querySelector(`.xfs-nc:nth-child(-n+5)[data-k="${tuning}"]`)) tuning = ''; Feel.grow(numBox, paintNums); } }), allNums ? '收起别的数值' : '别的数值') : null].filter(Boolean)),
+      ]);
+      setTimeout(sync, 0);
+      return box;
+    }
+
+    // ---------- 正在用的预设：绑定提醒、数值、条目 ----------
+    const home = () => { closePanel(); paint(); };
+    function drawUse() {
+      peek = Presets.entryPeek({
+        slim: true,
+        tell: (s, av) => { tie.textContent = s === 'same' ? `${Bind.nameOf(av)}绑的就是它` : ''; },
+        entry: (id) => bench(() => jumpTo('presets', (pane, b) => Presets.openEntry(pane, id, b), home)),
+        done: () => {
+          if (!alive() || picking) return;
+          input.placeholder = `在 ${peek.total()} 条里找`;
+          if (presetSeen.name === Presets.nowName()) page.scrollTop = presetSeen.y;
+        },
+      });
+      if (q) peek.find(q);
+      input.placeholder = '找一条';
+      paintNums();
+      main.replaceChildren(peek.bind, numBox, el('div', { className: 'xfs-bbox xfs-pent' }, [peek.node]));
+    }
+
+    // ---------- 换预设 ----------
+    const tabsBox = el('div', { className: 'xfs-btabs' });
+    const listBox = el('div', { className: 'xfs-bbox xfs-plist' });
+    const cards = (f) => {
+      const me = Bind.curAv();
+      const n = f.cards.length;
+      return !n ? '' : f.cards[0] !== me ? `${n} 张卡绑着` : n === 1 ? `${Bind.nameOf(me)}绑着` : `${Bind.nameOf(me)}和另外 ${n - 1} 张卡绑着`;
+    };
+    function drawLib() {
+      d = Presets.shelf.read();
+      const w = q.trim().toLowerCase();
+      const tabs = [['', '全部', d.fams.length], ...d.groups.map((g) => ['m:' + g.name, g.name, g.n]), ...(d.none ? [['none', '还没分', d.none]] : [])];
+      if (!tabs.some(([k]) => k === at.tab)) at.tab = '';
+      tabsBox.style.display = w ? 'none' : '';
+      const x = tabsBox.scrollLeft;
+      tabsBox.replaceChildren(...tabs.map(([k, name, n]) => role(el('span', { className: k === at.tab ? 'on' : '', onclick: () => {
+        at.tab = k;
+        lsSet(PSET, { tab: k });
+        Feel.tick();
+        Feel.grow(listBox, drawLib);
+      } }, [name, n ? el('small', { textContent: String(n) }) : null].filter(Boolean)), name)));
+      tabsBox.scrollLeft = x;
+      const one = at.tab.startsWith('m:') && !w ? at.tab.slice(2) : '';
+      const inTab = (f) => !at.tab || (at.tab === 'none' ? !f.tags.length : f.tags.includes(one));
+      const hit = d.fams.filter((f) => (w ? f.items.some((i) => i.name.toLowerCase().includes(w)) : inTab(f))); // 找的时候不管在哪一组
+      listBox.replaceChildren(...(hit.length ? hit.map((f) => famRow(f, one)) : [muted(w ? '没有这个预设' : '这里还没有预设', { padding: '18px 0' })]));
+      if (main.firstChild !== tabsBox) main.replaceChildren(tabsBox, listBox);
+      paintHero();
+      paintFoot();
+    }
+    function famRow(f, one) {
+      const wrap = el('div', { className: 'xfs-bk' });
+      const many = f.items.length > 1;
+      const others = one ? f.tags.filter((t) => t !== one) : f.tags;
+      const sub = [one ? (others.length ? `也贴了 ${others.join('、')}` : '') : f.tags.join('、') || (at.tab === 'none' ? '' : '还没分'), chosen ? '' : cards(f)].filter(Boolean).join(' · ');
+      const isOn = () => !chosen && fold.open.has(f.key);
+      const fill = () => {
+        wrap.classList.toggle('on', isOn());
+        wrap.querySelector('.xfs-bin')?.remove();
+        if (isOn()) wrap.append(inside());
+      };
+      const flip = () => {
+        if (fold.open.has(f.key)) fold.open.delete(f.key);
+        else fold.open.add(f.key);
+        fold.tag = fold.join = '';
+        Feel.tick();
+        Feel.grow(wrap, fill);
+      };
+      const right = chosen ? null : role(el('span', { className: 'xfs-pr', onclick: (ev) => { ev.stopPropagation(); flip(); } }, [
+        many ? el('em', { textContent: f.front.label || `${f.items.length} 版` }) : null, f.now ? el('i', { className: 'xfs-pok' }, [ico('check')]) : null, el('i', { className: 'xfs-pgo' }, [ico('down')]),
+      ].filter(Boolean)), many ? `${f.title} 的 ${f.items.length} 个版本` : `整理 ${f.title}`);
+      const ck = chosen ? el('span', { className: 'xfs-pck' + (chosen.has(f.key) ? ' on' : '') }, chosen.has(f.key) ? [ico('check')] : []) : null;
+      wrap.append(role(el('div', { className: 'xfs-br', onclick: () => {
+        if (!chosen) return choose(f.front.name, wrap);
+        if (chosen.has(f.key)) chosen.delete(f.key);
+        else chosen.add(f.key);
+        Feel.tick();
+        drawLib();
+      } }, [ck, el('div', { className: 'xfs-bt' }, [el('b', { textContent: f.title }), sub ? el('small', { textContent: sub }) : null].filter(Boolean)), right].filter(Boolean)), chosen ? f.title : `换上 ${f.front.name}`));
+      const inside = () => {
+        const kids = [];
+        if (many) kids.push(el('div', { className: 'xfs-vers' }, f.items.map((i) => verRow(f, i))));
+        const pill = (t, fn, on) => role(el('span', { className: 'xfs-pill' + (on ? ' solid' : ''), textContent: t, onclick: () => { Feel.tick(); fn(); } }), t);
+        const turn = (k) => () => { const v = fold[k] === f.key ? '' : f.key; fold.tag = fold.join = ''; fold[k] = v; Feel.grow(wrap, fill); };
+        kids.push(el('div', { className: 'xfs-pacts' }, [
+          pill('贴模型', turn('tag'), fold.tag === f.key), pill('跟别的收一起', turn('join'), fold.join === f.key),
+          many ? null : pill('删掉', async () => { if (await Presets.shelf.remove(f.front.name)) refresh(); }),
+        ].filter(Boolean)));
+        if (fold.tag === f.key) kids.push(tagChips([f]));
+        if (fold.join === f.key) kids.push(joinPick(f));
+        return el('div', { className: 'xfs-bin' }, kids);
+      };
+      fill();
+      return wrap;
+    }
+    const verRow = (f, i) => {
+      const on = i.name === d.now;
+      const more = role(el('i', { className: 'xfs-vm', onclick: (ev) => {
+        ev.stopPropagation();
+        pop.menu(more, (box) => box.append(pop.mi('单独放出来', () => { Presets.shelf.split(i.name); toast('success', '拆出来啦'); drawLib(); }), pop.mi('删掉这一版', async () => { if (await Presets.shelf.remove(i.name)) refresh(); })));
+      } }, [ico('dots')]), `「${i.name}」更多`);
+      const row = role(el('div', { className: 'xfs-v' + (on ? ' on' : '') + (i.label ? '' : ' bare'), onclick: () => choose(i.name, row) }, [
+        el('b', { textContent: i.label || i.name }), i.label ? el('span', { textContent: i.name }) : null, on ? el('i', { className: 'xfs-pok' }, [ico('check')]) : null, more,
+      ].filter(Boolean)), `换上 ${i.name}`);
+      return row;
+    };
+    async function choose(name, node) {
+      if (busy) return;
+      busy = true;
+      node?.classList.add('busy');
+      try {
+        if (name !== Presets.nowName()) {
+          if (!(await Presets.shelf.pick(name))) return;
+          toast('success', `换上啦：${name}`);
+        }
+        Feel.tick();
+        presetSeen = { name: '', y: 0 };
+        swap(false);
+      } catch (e) {
+        toast('error', errText(e));
+      } finally {
+        busy = false;
+        node?.classList.remove('busy');
+        live?.paintBar?.();
+      }
+    }
+    const tagChips = (fams) => el('div', { className: 'xfs-btagbox' }, [
+      ...d.labels.map((t) => role(el('span', { className: fams.length && fams.every((f) => f.tags.includes(t)) ? 'on' : '', textContent: t, onclick: () => {
+        if (!fams.length) return toast('info', '先选几个预设');
+        Presets.shelf.tag(fams, t);
+        Feel.tick();
+        drawLib();
+      } }), t)),
+      role(el('span', { textContent: '＋ 加一组', onclick: async () => {
+        const n = String((await askInput('新的一组叫什么？', '')) || '').trim();
+        if (!n) return;
+        Presets.shelf.addLabel(n);
+        if (fams.length && !fams.every((f) => f.tags.includes(n))) Presets.shelf.tag(fams, n);
+        if (alive()) drawLib();
+      } }), '加一组'),
+    ]);
+    function joinPick(f) {
+      const find = el('input', { className: 'text_pole', type: 'search', placeholder: '跟哪个收在一起' });
+      const list = el('div', { className: 'xfw-picklist' });
+      const draw = () => {
+        const w = find.value.trim().toLowerCase();
+        const hit = d.fams.filter((x) => x.key !== f.key && (!w || x.items.some((i) => i.name.toLowerCase().includes(w))));
+        list.replaceChildren(...(hit.length ? hit.map((x) => role(el('div', { className: 'xfw-line', onclick: () => {
+          Presets.shelf.join([f], x);
+          toast('success', `跟「${x.title}」收在一起啦`);
+          fold.join = '';
+          fold.open.delete(f.key);
+          fold.open.add(x.key);
+          drawLib();
+        } }, [el('span', { className: 'xfw-linev', textContent: x.title }), el('span', { className: 'xfw-liner', textContent: x.items.length > 1 ? `${x.items.length} 版` : '' })]), `跟 ${x.title} 收一起`)) : [muted('没有别的预设了', { padding: '8px 0' })]));
+      };
+      find.addEventListener('input', draw);
+      draw();
+      return el('div', { className: 'xfs-badd' }, [find, list]);
+    }
+
+    // ---------- 一起整理：底下一条浮着的操作 ----------
+    const foot = el('div', { className: 'xfs-pfoot' });
+    function paintFoot() {
+      body.classList.toggle('batch', !!chosen);
+      if (!chosen) return void foot.remove();
+      const fams = d.fams.filter((f) => chosen.has(f.key));
+      const act = (t, fn, on) => role(el('span', { className: on ? 'on' : '', textContent: t, onclick: () => { Feel.tick(); fn(); } }), t);
+      foot.replaceChildren(...[footTags ? tagChips(fams) : null, el('div', { className: 'xfs-pfr' }, [
+        el('small', { textContent: `选了 ${fams.length} 个` }), act('贴模型', () => { footTags = !footTags; Feel.grow(foot, paintFoot); }, footTags),
+        act('收一起', () => {
+          if (fams.length < 2) return toast('info', '至少选两个，才能收到一起');
+          const to = fams.find((f) => f.now) || fams.reduce((a, b) => (b.used > a.used ? b : a));
+          Presets.shelf.join(fams.filter((f) => f !== to), to);
+          toast('success', `${fams.length} 个收成一组啦：${to.title}`);
+          chosen.clear();
+          drawLib();
+        }), act('好了', () => batch(false)),
+      ])].filter(Boolean));
+      if (!foot.isConnected) {
+        wall.append(foot);
+        Feel.play(foot, [{ opacity: 0, translate: '0 30px' }, { opacity: 1, translate: '0 0' }], 380);
+      }
+    }
+    function batch(on) {
+      chosen = on ? new Set() : null;
+      footTags = false;
+      if (on) picking = true;
+      drawLib();
+    }
+
+    // ---------- 右上角的菜单 ----------
+    const press = (id) => () => doc.getElementById(id)?.click();
+    function menu(box) {
+      const now = Presets.nowName();
+      const file = pop.mi('导入一个', () => {}, { keep: true });
+      coverFile(file, { accept: '.json,application/json', label: '导入一个预设', onFiles: async (f) => {
+        pop.close();
+        importing = Date.now();
+        try {
+          await Presets.shelf.importFile(f);
+        } catch (e) {
+          importing = 0;
+          toast('error', '没导进来：' + errText(e));
+        }
+      } });
+      const mine = picking ? [file, pop.mi('一起整理', () => batch(true))] : [
+        peek?.dirty() ? pop.mi('存进预设', () => peek.keep.click()) : null, pop.mi('另存一份', press('new_oai_preset')),
+        pop.mi('改名', () => doc.querySelector('[data-preset-manager-rename="openai"]')?.click()), pop.mi('导出', press('export_oai_preset')),
+        pop.mi('删掉', async () => { if (await Presets.shelf.remove(now)) refresh(); }), pop.hr(), file];
+      box.append(...[...mine, pop.hr(), picking ? null : pop.mi('开关方案', () => bench(() => jumpTo('presets', async (p, b) => { Hub.backs.presets = b; await Presets.mount(p); }, home)), { side: '›' }),
+        pop.mi('酒馆原来那页', () => { leaveWall(); nativePresets()?.open(); }, { side: '›' })].filter(Boolean));
+    }
+
+    // ---------- 两种样子来回换 ----------
+    function swap(on) {
+      picking = on;
+      chosen = null;
+      footTags = false;
+      q = input.value = '';
+      if (on) presetSeen = { name: Presets.nowName(), y: page.scrollTop };
+      paint();
+      if (on) page.scrollTop = 0;
+      Feel.play(main, [{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], 300, Feel.smooth);
+    }
+    function paint() {
+      if (!alive()) return;
+      if (picking) {
+        input.placeholder = '找一个预设';
+        drawLib();
+      } else {
+        paintFoot();
+        drawUse();
+        paintHero();
+      }
+      live.paintBar();
+    }
+    // 酒馆那边换了、删了、改了名：跟着重画
+    let ht = 0;
+    function refresh() {
+      clearTimeout(ht);
+      ht = setTimeout(() => {
+        if (!alive() || busy) return;
+        if (importing && Date.now() - importing < 90000) {
+          importing = 0;
+          const f = Presets.shelf.read().fams.find((x) => x.now);
+          toast('success', `导进来啦，已经换上${f && f.items.length > 1 ? `，跟原来的 ${f.items.length - 1} 版收在一起了` : ''}`);
+          picking = false;
+          chosen = null;
+          q = input.value = '';
+          presetSeen = { name: '', y: 0 };
+        }
+        paint();
+      }, 160);
+    }
+    function heard() { refresh(); }
+    for (const t of news) es?.on?.(t, heard);
+
+    let qt = 0;
+    input.addEventListener('input', () => {
+      clearTimeout(qt);
+      qt = setTimeout(() => {
+        q = input.value;
+        if (picking) drawLib();
+        else peek?.find(q);
+      }, 140);
+    });
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
+    page.addEventListener('scroll', () => {
+      if (!picking) presetSeen = { name: Presets.nowName(), y: page.scrollTop };
+      const v = page.scrollTop > 64;
+      if (v !== past) {
+        past = v;
+        live?.paintBar?.();
+      }
+    }, { passive: true });
+    paint();
+  }
+
   // ---------- 设置 → 聊天布局 ----------
   function page(pane, back) {
     pane.innerHTML = '';
@@ -20229,6 +21047,7 @@ const Shell = (() => {
     if (c.top === 'mini') part('「···」里点开', [
       row('角色卡', [[true, '封面墙'], [false, '酒馆原生']], 'wall'),
       row('世界书', [[true, '小兔的'], [false, '酒馆原生']], 'shelf'),
+      row('预设', [[true, '小兔的'], [false, '酒馆原生']], 'pset'),
     ]);
     part('楼层', [
       row('正文上面', [['none', '不放'], ['name', '名字'], ['avatar', '带头像']], 'head'),
@@ -20419,6 +21238,8 @@ async function init() {
   try {
     hookCompanion();
     Bind.init();
+    Presets.init?.();
+    GlowFix.init();
   } catch (e) {
     console.warn('[工作台] 陪伴统计没挂上', e);
   }
