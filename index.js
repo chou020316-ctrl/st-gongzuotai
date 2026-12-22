@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.3.0': '小兔的空间里「关于你」做好啦：小兔把猜你口味的分数摆成两层书架，书越高越合你胃口，点一本，它告诉你为什么；原来那几件小事收进「小兔的手记」。抽卡、问小兔、给灵感各是各的页，两边选的标签也不再混在一起；整理角色卡先进一页目录，一张张分、小兔分类、标签方案、版本归组、写简介和悬念各进各的。手账里存档的玩后感点一下就在原地展开，多于三篇的也能在这儿看全。从整理进批量写玩后感，返回或存好都回到整理～',
   '3.2.0': '新功能「绑定预设」：卡片档案田字格的第三格（换下了聊天世界书）。把这张卡要的条目调好，点「记下现在这套」，预设、每一条的开关、柏宝箱的分组供电就一起记下来；以后进这张卡自动换上，切到没绑的卡再换回平时的样子。预设页里也能直接记给正在聊的卡。之后又动过开关不会偷偷记进去，点「更新」才算；也能直接用存过的方案，或者照抄别的卡～',
   '3.1.0': '里面几页也收拾清爽啦：卡片档案里，主世界书、附加世界书、聊天世界书、本卡的人设排成田字格，点一格就能换，下面是能折叠的开场白（点数字换一条）；存档改成一行一条，点开才有按钮。人设、世界书、预设、美化、全部存档也是一样的样子：世界书平时只写绑在哪，点小链条才铺开开关；预设和世界书条目有改动时，底下才出现「应用」～',
   '3.0.0': '工作台大改版！底栏换成「今天 · 挑卡 · 小兔 · 手账 · 整理」：今天能接着上次的故事聊，也能看小兔的纸条；挑卡上面是抽卡、问小兔、给灵感，下面是封面书架（右边的小图标能筛选、换排序、换回列表、导入）；小兔有自己的位置啦，来信了会亮红点；手账里有陪伴小结和成就；人设、世界书、预设、美化都在整理里。原来的功能一个都没少～',
@@ -2806,11 +2807,12 @@ const Cards = safeModule('角色卡', () => {
     }
     return wrap;
   }
-  // 上面三格：抽一张 / 问小兔 / 给灵感；下面就是书架
+  // 上面三格：抽卡 / 问小兔 / 给灵感，各进各的页；下面就是书架
   function pickTiles(card) {
     const go = (mode, sub) => () => {
       gacha.mode = mode;
       if (sub) gacha.sub = sub;
+      gacha.from = '';
       showGacha(card);
     };
     const tile = (cls, kids, fn, label) => {
@@ -2823,7 +2825,7 @@ const Cards = safeModule('角色卡', () => {
     const lamp = ico('bulb');
     Object.assign(lamp.style, { width: '1.5em', height: '1.5em' });
     return el('div', { className: 'xfw-picks' }, [
-      tile(' big', [el('span', { className: 'xfw-fan' }, [el('span'), el('span', {}, [ico('moon')])]), el('b', { textContent: '抽一张' })], go('draw'), '抽一张'),
+      tile(' big', [el('span', { className: 'xfw-fan' }, [el('span'), el('span', {}, [ico('moon')])]), el('b', { textContent: '抽卡' })], go('draw'), '抽卡'),
       tile('', [bun, el('b', { textContent: '问小兔' })], go('ai', 'pick'), '问小兔'),
       tile('', [lamp, el('b', { textContent: '给灵感' })], go('ai', 'muse'), '小兔给灵感'),
     ]);
@@ -3024,7 +3026,7 @@ const Cards = safeModule('角色卡', () => {
             oldIds.map((id) => chip(`${tagById(id).name} ${n((c) => cardTagIds(c.avatar).includes(id))}`, ui.sel.has('t:' + id), () => flip('t:' + id), { ...sm, borderStyle: 'dashed' }))) : null,
         ]));
       }
-      parts.push(el('div', { style: { textAlign: 'right' } }, [linkText('编辑标签方案 ›', () => showSorter(card, 'zone'))]));
+      parts.push(el('div', { style: { textAlign: 'right' } }, [linkText('编辑标签方案 ›', () => sorterFrom(card, 'zone', () => showHome(card)))]));
       chipRow.append(el('div', {
         className: 'pm-filterpanel',
         style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '10px 12px', marginBottom: '10px', borderRadius: '12px', background: 'var(--xfw-soft, transparent)', border: '1px solid var(--SmartThemeBorderColor, #666)', maxHeight: '42vh', overflowY: 'auto' },
@@ -3633,7 +3635,24 @@ const Cards = safeModule('角色卡', () => {
   const PITY_SSR = 50;
   const TIER_COLOR = { R: '#7d8fa8', SR: '#9b6bd6', SSR: '#d9a21b' };
   // want：想要的标签；avoid：不想抽到的标签；panel：哪个面板开着（want / avoid / null）
-  const gacha = { want: new Set(), avoid: new Set(), dust: false, open: new Set(), panel: null, last: null, pick: 0, ask: '', ai: null, aiBusy: false, aiNote: null, mode: 'draw', aiSel: 0, sub: 'pick' };
+  const gacha = { want: new Set(), avoid: new Set(), dust: false, open: new Set(), panel: null, last: null, pick: 0, ask: '', ai: null, aiBusy: false, aiNote: null, mode: 'draw', aiSel: 0, sub: 'pick', from: '', held: 'draw', pools: {}, redraw: null };
+  // 抽卡和问小兔各有各的卡池：在这边选的标签不会跑到那边去
+  function holdPool(k) {
+    if (gacha.held === k) return;
+    const { want, avoid, dust, panel } = gacha;
+    gacha.pools[gacha.held] = { want, avoid, dust, panel };
+    Object.assign(gacha, gacha.pools[k] || { want: new Set(), avoid: new Set(), dust: false, panel: null });
+    gacha.held = k;
+  }
+  const inPool = (k, fn) => {
+    const was = gacha.held;
+    holdPool(k);
+    try {
+      return fn();
+    } finally {
+      holdPool(was);
+    }
+  };
   const gstate = (store) => {
     store.gacha = store.gacha && typeof store.gacha === 'object' ? store.gacha : {};
     const g = store.gacha;
@@ -4660,7 +4679,17 @@ const Cards = safeModule('角色卡', () => {
 
   function showGacha(card) {
     card.innerHTML = '';
-    header(card, [moonIcon(), '抽卡'], () => showHome(card));
+    // 三页各是各的：抽卡 / 问小兔 / 给灵感；从抽卡页最下面那行进灵感的，返回时回抽卡
+    const kind = gacha.mode !== 'ai' ? 'draw' : gacha.sub === 'muse' ? 'muse' : 'ask';
+    const lamp = kind === 'muse' ? ico('bulb') : null;
+    if (lamp) Object.assign(lamp.style, { width: '1.1em', height: '1.1em', marginRight: '4px', verticalAlign: '-0.15em' });
+    header(card, { draw: [moonIcon(), '抽卡'], ask: [bunIcon(), '问小兔'], muse: [lamp, '给灵感'] }[kind], () => {
+      if (gacha.from !== 'draw') return showHome(card);
+      gacha.from = '';
+      gacha.mode = 'draw';
+      return showGacha(card);
+    });
+    holdPool(kind === 'draw' ? 'draw' : 'ask');
     const store = loadStore();
     const gs = gstate(store);
     const all = cardList();
@@ -4705,6 +4734,8 @@ const Cards = safeModule('角色卡', () => {
       return gacha.dust ? p.filter((c) => isDusty(c, now)) : p;
     };
     // 问问 AI：精准模式先让 AI 定标签（写进「想要 / 避开」），卡太少就从最后一组开始放宽，再从剩下的卡里挑
+    // 小兔想的时候可能已经走开又回来了：想好了画现在开着的那一页
+    const redraw = () => gacha.redraw?.();
     const askAi = async (withTags) => {
       if (gacha.aiBusy) return;
       if (!Judge.configuredFor('pick')) return toast('warning', Judge.missFor('pick'));
@@ -4715,29 +4746,31 @@ const Cards = safeModule('角色卡', () => {
       try {
         if (withTags) {
           const f = await aiTags(store, ask);
-          gacha.want = new Set(f.want.map((e) => 'i:' + e.it.n));
-          for (const e of f.avoid) {
-            gacha.avoid.add('i:' + e.it.n);
-            gacha.want.delete('i:' + e.it.n);
-          }
-          const order = (k) => store.scheme.groups.indexOf(findEntry(store.scheme, k.slice(2))?.g);
-          const loose = [];
-          let use = poolNow();
-          while (use.length < 3 && gacha.want.size) {
-            const last = Math.max(...[...gacha.want].map(order));
-            for (const k of [...gacha.want]) {
-              if (order(k) === last) {
-                gacha.want.delete(k);
-                loose.push(k.slice(2));
-              }
+          inPool('ask', () => {
+            gacha.want = new Set(f.want.map((e) => 'i:' + e.it.n));
+            for (const e of f.avoid) {
+              gacha.avoid.add('i:' + e.it.n);
+              gacha.want.delete('i:' + e.it.n);
             }
-            use = poolNow();
-          }
-          gacha.aiNote = { want: [...gacha.want].map((k) => k.slice(2)), avoid: f.avoid.map((e) => e.it.n), loose, n: use.length };
+            const order = (k) => store.scheme.groups.indexOf(findEntry(store.scheme, k.slice(2))?.g);
+            const loose = [];
+            let use = poolNow();
+            while (use.length < 3 && gacha.want.size) {
+              const last = Math.max(...[...gacha.want].map(order));
+              for (const k of [...gacha.want]) {
+                if (order(k) === last) {
+                  gacha.want.delete(k);
+                  loose.push(k.slice(2));
+                }
+              }
+              use = poolNow();
+            }
+            gacha.aiNote = { want: [...gacha.want].map((k) => k.slice(2)), avoid: f.avoid.map((e) => e.it.n), loose, n: use.length };
+          });
           gacha.aiBusy = '小兔在翻卡…';
-          paint();
+          redraw();
         }
-        const use = poolNow();
+        const use = inPool('ask', poolNow);
         if (!use.length) throw new Error('卡池空啦，少选几个标签试试？');
         if (!withTags && gacha.aiNote) gacha.aiNote = { ...gacha.aiNote, n: use.length, again: true };
         gacha.ai = await aiPick(store, use, ask);
@@ -4746,7 +4779,7 @@ const Cards = safeModule('角色卡', () => {
         toast('error', '小兔没挑出来：' + errText(e));
       }
       gacha.aiBusy = false;
-      if (card.isConnected) paint();
+      redraw();
     };
     const paint = () => {
       const y = box.scrollTop;
@@ -4769,24 +4802,10 @@ const Cards = safeModule('角色卡', () => {
       };
       const flipWant = flipIn(gacha.want, gacha.avoid);
       const flipAvoid = flipIn(gacha.avoid, gacha.want);
-      // 抽卡 / 问 AI 分成两页：结果紧跟在各自的按钮下面
-      const ai = gacha.mode === 'ai';
-      const seg = (k, t) => chip(t, gacha.mode === k, () => { gacha.mode = k; paint(); box.scrollTop = 0; },
-        { flex: '1', textAlign: 'center', padding: '7px', fontSize: '0.95em', fontWeight: gacha.mode === k ? 'bold' : 'normal' });
-      const askTab = seg('ai', '问小兔');
-      askTab.prepend(bunIcon());
-      const drawTab = seg('draw', '抽卡');
-      drawTab.prepend(moonIcon());
-      box.append(el('div', { className: 'xfw-gmode', style: { display: 'flex', gap: '6px', flexShrink: '0' } }, [drawTab, askTab]));
-      // 问小兔下面再分两页：小兔挑张卡 / 小兔给灵感（跟陪伴页那排一样的胶囊开关）
-      const museOn = ai && gacha.sub === 'muse';
-      if (ai) {
-        const sub = capsule([['pick', '小兔挑张卡'], ['muse', '小兔给灵感']], gacha.sub, (k) => { gacha.sub = k; paint(); box.scrollTop = 0; }, { cls: 'xfw-gsub', fill: true, pad: '4px 0' });
-        sub.style.marginTop = '-2px';
-        box.append(sub);
-      }
+      const ai = kind !== 'draw';
+      const museOn = kind === 'muse';
       if (museOn) {
-        museView(box, card, store, paint);
+        museView(box, card, store, redraw);
         box.scrollTop = y;
         return;
       }
@@ -4926,8 +4945,8 @@ const Cards = safeModule('角色卡', () => {
         muse.essay = new Set();
         gacha.mode = 'ai';
         gacha.sub = 'muse';
-        paint();
-        box.scrollTop = 0;
+        gacha.from = 'draw';
+        showGacha(card);
       })]);
       if (!L) {
         box.append(museLink());
@@ -5143,7 +5162,7 @@ const Cards = safeModule('角色卡', () => {
       const t = chip('小兔来分类', false, () => {
         aiTarget = [avatar];
         aiRange = 'one';
-        showSorter(card, 'ai');
+        sorterFrom(card, 'ai', () => showProfile(card, avatar, back));
       });
       t.prepend(bunIcon());
       tagBox.append(tagPicker(store, avatar, paintTags), el('div', { style: { display: 'flex', justifyContent: 'flex-end' } }, [t]));
@@ -5384,23 +5403,44 @@ const Cards = safeModule('角色卡', () => {
   }
 
   // ==========================================================
-  //  整理：一张张分 / AI 分类 / 标签方案 / 版本归组
+  //  整理：一张张分 / 小兔分类 / 标签方案 / 版本归组 / 写简介和悬念，各是一页；「整理角色卡」是它们的目录
   // ==========================================================
-  let sorterHome = null; // 从底栏「整理」进来的，返回时回那边
+  let sorterHome = null; // 从哪儿进来的：返回时回那边（没有就回挑卡）
   let sorterShown = null; // 上一次画的整理页：同一页重画时接着停在原来滚到的地方
+  const SORT_NAME = { one: '一张张分', ai: '小兔分类', zone: '标签方案', ver: '版本归组', write: '写简介和悬念' };
+  // 从 back 那儿走进整理的某一页：返回时回 back，再返回还是原来的地方
+  function sorterFrom(card, tab, back) {
+    const was = sorterHome;
+    sorterHome = () => {
+      sorterHome = was;
+      back();
+    };
+    showSorter(card, tab);
+  }
+  // 目录：五件事各进各的页
+  function showSortMenu(card, back) {
+    card.innerHTML = '';
+    sorterHome = back;
+    header(card, '整理角色卡', () => (back ? back() : showHome(card)));
+    const store = loadStore();
+    const box = scrollBox();
+    card.append(box);
+    const todo = todoOf(store);
+    const wait = Object.keys(store.ai?.sug || {}).filter((av) => charIndex(av) >= 0).length;
+    const go = (tab) => () => sorterFrom(card, tab, () => showSortMenu(card, back));
+    box.append(el('div', { className: 'xfw-lines xfw-sortmenu' }, [
+      lineRow('', SORT_NAME.one, go('one'), todo.tags ? `${todo.tags} 张没贴标签 ›` : '都贴好啦 ›'),
+      lineRow('', SORT_NAME.ai, go('ai'), wait ? `${wait} 张等你点头 ›` : '›'),
+      lineRow('', SORT_NAME.zone, go('zone'), `${schemeEntries(store.scheme).length} 个词 ›`),
+      lineRow('', SORT_NAME.ver, go('ver'), '›'),
+      lineRow('', SORT_NAME.write, go('write'), todo.write ? `还有 ${todo.write} 张 ›` : '都写好啦 ›'),
+    ]));
+  }
   function showSorter(card, tab, startAt) {
     const keepY = sorterShown && sorterShown.card === card && sorterShown.tab === tab && sorterShown.box.isConnected ? sorterShown.box.scrollTop : 0;
     card.innerHTML = '';
-    header(card, '整理角色卡', () => (sorterHome ? sorterHome() : showHome(card)));
+    header(card, tab === 'ai' ? [bunIcon(), SORT_NAME.ai] : SORT_NAME[tab] || SORT_NAME.zone, () => (sorterHome ? sorterHome() : showHome(card)));
     const store = loadStore();
-    const tabs = el('div', { style: { display: 'flex', gap: '6px', flexShrink: '0', flexWrap: 'wrap' } }, [
-      chip('一张张分', tab === 'one', () => showSorter(card, 'one'), { fontSize: '0.85em', padding: '4px 12px' }),
-      (() => { const t = chip('小兔分类', tab === 'ai', () => showSorter(card, 'ai'), { fontSize: '0.85em', padding: '4px 12px' }); t.prepend(bunIcon()); return t; })(),
-      chip('简介悬念', tab === 'write', () => showSorter(card, 'write'), { fontSize: '0.85em', padding: '4px 12px' }),
-      chip('标签方案', tab === 'zone', () => showSorter(card, 'zone'), { fontSize: '0.85em', padding: '4px 12px' }),
-      chip('版本归组', tab === 'ver', () => showSorter(card, 'ver'), { fontSize: '0.85em', padding: '4px 12px' }),
-    ]);
-    card.append(tabs);
     const box = scrollBox();
     box.style.gap = '12px';
     card.append(box);
@@ -6147,6 +6187,7 @@ const Cards = safeModule('角色卡', () => {
       linkText(ok ? '副 API 设置 ›' : '去设置 ›', () => Comp.apiSettings(card, () => showSorter(card, 'ai'))),
     ]));
     box.append(bunSay('小兔只看卡本身的内容，从你的标签方案里挑词；方案里没有的，会放进「新词建议」问你。', { marginTop: '-6px', fontSize: '0.8em', opacity: '0.8' }));
+    box.lastChild.append(' ', linkText('看标签方案 ›', () => sorterFrom(card, 'zone', again)));
     // 以前贴的旧标签（不在方案里的）：在这里也能一口气撕掉
     const scIds = schemeIdSet(sc);
     const oldIds = [...new Set(all.flatMap((c) => cardTagIds(c.avatar)))].filter((id) => !scIds.has(id) && tagById(id));
@@ -7414,27 +7455,88 @@ const Cards = safeModule('角色卡', () => {
   };
   // 口味：玩过的卡里，聊得越多（酒馆记的聊天大小）、星星越高，它身上的标签越加分（三星不加不减，没打分只看聊了多少）；
   // 每本书的分 = 它的标签的平均分 + 她回答「好玩 / 不好玩」攒下来的分
-  function tasteScores(store, avs) {
-    const b = bookOf(store);
-    const sum = {};
-    const cnt = {};
+  // 每个标签攒了多少：sum 加的分，n 玩过几张，stars 打过的星，top 聊得最多的那张
+  function tasteTags(store) {
+    const T = new Map();
+    let played = 0;
     for (const c of cardList()) {
       const size = Number(chars()[c.idx]?.chat_size) || 0;
       const sc = cardScore(store, c.avatar);
       if (!size && !sc.v) continue;
+      played++;
       let w = Math.min(1.5, Math.log10(1 + size / 1000) / 2.5);
       if (sc.v) w += (sc.v - 3) * (sc.auto ? 0.4 : 0.8);
-      for (const t of tagNamesOf(store, c.avatar)) {
-        sum[t] = (sum[t] || 0) + w;
-        cnt[t] = (cnt[t] || 0) + 1;
+      for (const e of shownTagsOf(store, c.avatar)) {
+        let x = T.get(e.it.n);
+        if (!x) T.set(e.it.n, x = { tag: e.it.n, g: e.g, root: e.parent?.n || e.it.n, sum: 0, n: 0, stars: [], top: '', topSize: -1 });
+        x.sum += w;
+        x.n++;
+        if (sc.v) x.stars.push(sc.v);
+        if (size > x.topSize) {
+          x.topSize = size;
+          x.top = c.name;
+        }
       }
     }
-    const aff = (t) => (sum[t] || 0) / ((cnt[t] || 0) + 2) + (b.fb.tags[t] || 0);
+    return { T, played };
+  }
+  const affOf = (T, b, t) => (T.get(t)?.sum || 0) / ((T.get(t)?.n || 0) + 2) + (b.fb.tags[t] || 0);
+  function tasteScores(store, avs) {
+    const b = bookOf(store);
+    const { T } = tasteTags(store);
     const out = new Map();
     for (const av of avs) {
       const ts = tagNamesOf(store, av);
-      out.set(av, (ts.length ? ts.reduce((n, t) => n + aff(t), 0) / ts.length : 0) + (b.fb.cards[av] || 0));
+      out.set(av, (ts.length ? ts.reduce((n, t) => n + affOf(T, b, t), 0) / ts.length : 0) + (b.fb.cards[av] || 0));
     }
+    return out;
+  }
+  // 「小兔眼里的你」：把上面这套分数摆成书架给她看，不另外算一套。
+  // 取玩过的标签种类最多的两组（一般是题材、元素），每组最合口味的 7 个；分数低于 0 的是放在最里面的
+  function bookTaste() {
+    const store = loadStore();
+    const b = bookOf(store);
+    const { T, played } = tasteTags(store);
+    const all = [...T.values()].map((x) => ({
+      tag: x.tag, g: x.g, root: x.root, n: x.n, top: x.topSize > 0 ? x.top : '', score: affOf(T, b, x.tag), said: b.fb.tags[x.tag] || 0,
+      stars: x.stars.length ? x.stars.reduce((p, v) => p + v, 0) / x.stars.length : 0,
+    }));
+    const kinds = (g) => all.filter((x) => x.g === g).length;
+    const groups = store.scheme.groups.filter((g) => kinds(g) >= 2).sort((p, q) => kinds(q) - kinds(p)).slice(0, 2)
+      .sort((p, q) => store.scheme.groups.indexOf(p) - store.scheme.groups.indexOf(q));
+    const mine = all.filter((x) => groups.includes(x.g)).sort((p, q) => q.score - p.score || q.n - p.n);
+    // 大类占了几成：一张卡只算一次
+    const share = new Map();
+    const g0 = groups[0];
+    if (g0) {
+      for (const c of cardList()) {
+        if (!(Number(chars()[c.idx]?.chat_size) || 0) && !cardScore(store, c.avatar).v) continue;
+        for (const r of new Set(shownTagsOf(store, c.avatar).filter((e) => e.g === g0).map((e) => T.get(e.it.n)?.root))) share.set(r, (share.get(r) || 0) + 1);
+      }
+    }
+    const [root, rootN] = [...share].sort((p, q) => q[1] - p[1])[0] || ['', 0];
+    return {
+      played,
+      shelves: groups.map((g) => ({ name: g.name, tags: mine.filter((x) => x.g === g && x.score > 0).slice(0, 7) })).filter((x) => x.tags.length),
+      inner: mine.filter((x) => x.score < 0).reverse().slice(0, 3),
+      root, share: played ? Math.round((rootN / played) * 10) : 0,
+    };
+  }
+  // 她回答过的「好玩 / 不好玩」，新的在前；以前没记下时间的，从攒的分里认出来
+  function bookSaid() {
+    const store = loadStore();
+    const b = bookOf(store);
+    const log = Array.isArray(b.log) ? b.log : [];
+    const seen = new Set();
+    const out = [];
+    const add = (av, ans, name) => {
+      const c = chars()[charIndex(av)];
+      if (seen.has(av) || !(c?.name || name)) return;
+      seen.add(av);
+      out.push({ av, ans, name: c?.name || name });
+    };
+    for (const x of log) add(x.av, x.ans, x.name);
+    for (const [av, v] of Object.entries(b.fb.cards)) if (v) add(av, v < 0 ? 'bad' : v >= 1.5 ? 'good' : 'ok');
     return out;
   }
   // 挑下一本：最近 20 本不再出现（全看过了就从头来）；rank = 这本在小兔的口味排名里排前一半还是后一半
@@ -7506,6 +7608,7 @@ const Cards = safeModule('角色卡', () => {
     const [card, tag] = { good: [1.5, 0.3], ok: [0.8, 0.15], bad: [-3, 0] }[ans] || [0, 0];
     if (card) b.fb.cards[t.av] = Math.max(-6, Math.min(6, (b.fb.cards[t.av] || 0) + card));
     if (tag) for (const g of tagNamesOf(store, t.av)) b.fb.tags[g] = Math.max(-3, Math.min(3, (b.fb.tags[g] || 0) + tag));
+    if (card) b.log = [{ av: t.av, name: t.name || '', ans, at: Date.now() }, ...(Array.isArray(b.log) ? b.log : [])].slice(0, 20);
     delete b.taken;
     saveStore(store);
     return t.rank || 'front';
@@ -7870,7 +7973,7 @@ const Cards = safeModule('角色卡', () => {
   const notesApi = { pick: notePick, card: noteCard, open: (av) => openCard(av) };
   const bookApi = {
     modes: BOOK_MODES, mode: () => bookOf(loadStore()).mode, count: () => bookPool(loadStore()).length,
-    next: bookNext, take: bookTake, taken: bookTaken, answer: bookAnswer,
+    next: bookNext, take: bookTake, taken: bookTaken, answer: bookAnswer, taste: bookTaste, said: bookSaid,
   };
   // 给这张卡新开一个存档
   async function newSave(av) {
@@ -8147,7 +8250,7 @@ const Cards = safeModule('角色卡', () => {
   }
 
   return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, book: bookApi, letters: lettersApi, notes: notesApi, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, snipOf, snipFor: async (x) => snipOf(x.mes) || lastLineOf(x), todo: () => todoOf(loadStore()), worldNames,
-    sorter: (card, tab, back) => { sorterHome = back; showSorter(card, tab); }, dupes: (card, back) => showDupes(card, back), cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
+    sorter: (card, tab, back) => { if (!tab) return showSortMenu(card, back); sorterHome = back; showSorter(card, tab); }, dupes: (card, back) => showDupes(card, back), cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
 });
 
 // ==========================================================
@@ -12191,6 +12294,36 @@ const BunnyNook = (() => {
 #xfw-root .xfw-bunroom[data-fit="3"] .br-speech {min-height:44px; font-size:13.5px; line-height:1.55; margin-bottom:8px}
 #xfw-root .xfw-bunroom[data-fit="3"] .br-answers {margin-top:5px; gap:6px 7px}
 #xfw-root .xfw-bunroom[data-fit="3"] .br-answers button {min-height:30px; font-size:12.5px; padding:0 11px}
+/* 关于你：两层书架。书的高和颜色深浅都跟着分数走（--v 0~1），名字放得下是底线 */
+#xfw-root .xfw-bunroom .br-case {width:100%; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:15px 17px 13px; display:flex; flex-direction:column; gap:12px; text-align:left; position:relative}
+#xfw-root .xfw-bunroom .br-casehead {display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+#xfw-root .xfw-bunroom .br-casetip, #xfw-root .xfw-bunroom .br-shelfname {font-size:12px; opacity:.6; letter-spacing:.04em}
+#xfw-root .xfw-bunroom .br-shelfrow {display:flex; flex-direction:column; gap:7px}
+#xfw-root .xfw-bunroom .br-spines {--full:calc(106px + var(--more,0px)); --low:calc(var(--len) * 12.8px + 15px); height:var(--full); display:flex; align-items:flex-end; gap:5px; padding:6px 6px 0; border-bottom:2px solid color-mix(in srgb,var(--ink) 62%,var(--surface)); box-sizing:content-box}
+#xfw-root .xfw-bunroom .br-spine {
+  flex:1 1 0; min-width:0; max-width:38px; min-height:0; padding:0; border:1px solid color-mix(in srgb,var(--ink) 42%,var(--surface)); border-bottom:0; border-radius:4px 4px 0 0;
+  height:calc(var(--low) + (var(--full) - var(--low)) * var(--v));
+  background:linear-gradient(color-mix(in srgb,var(--ink) 34%,transparent),color-mix(in srgb,var(--ink) 34%,transparent)) 0 5px/100% 1px no-repeat, color-mix(in srgb,var(--ruby) calc(6% + 44% * var(--v)),var(--surface));
+}
+#xfw-root .xfw-bunroom .br-spinename {font-size:12px; letter-spacing:.06em; line-height:1}
+#xfw-root .xfw-bunroom .br-spine .br-spinename {writing-mode:vertical-rl; text-orientation:mixed; max-height:calc(100% - 14px); overflow:hidden; white-space:nowrap; margin-top:5px}
+#xfw-root .xfw-bunroom .br-spine[aria-pressed="true"] {transform:translateY(-6px); border-color:var(--ink); border-bottom:1px solid var(--ink); font-weight:600}
+#xfw-root .xfw-bunroom .br-inside {display:flex; flex-wrap:wrap; align-items:center; gap:6px}
+#xfw-root .xfw-bunroom .br-inbook {min-height:28px; padding:0 10px; border:1px dashed color-mix(in srgb,var(--ink) 34%,var(--surface)); border-radius:6px}
+#xfw-root .xfw-bunroom .br-inbook[aria-pressed="true"] {border:1px solid var(--ink); font-weight:600}
+/* 气泡留三行的高度：点书换话的时候整页不会跳 */
+#xfw-root .xfw-bunroom[data-view="about"] {--hero:94px}
+#xfw-root .xfw-bunroom[data-view="about"] .br-speech {min-height:90px; margin-bottom:10px; padding-top:8px; padding-bottom:8px}
+#xfw-root .xfw-bunroom[data-view="about"] .br-detail {margin-top:-13px; gap:12px}
+#xfw-root .xfw-bunroom[data-view="about"] .br-face {z-index:1; pointer-events:none}
+#xfw-root .xfw-bunroom[data-view="about"] .br-close {display:none}
+#xfw-root .xfw-bunroom[data-view="about"] .br-line {white-space:pre-line}
+#xfw-root .xfw-bunroom[data-view="about"]:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-spines {--full:calc(96px + var(--more,0px))}
+#xfw-root .xfw-bunroom[data-view="about"]:is([data-fit="1"],[data-fit="2"],[data-fit="3"]) .br-detail {margin-top:-11px}
+#xfw-root .xfw-bunroom[data-view="about"]:is([data-fit="2"],[data-fit="3"]) .br-case {padding:12px 14px 11px; gap:9px}
+#xfw-root .xfw-bunroom[data-view="about"]:is([data-fit="2"],[data-fit="3"]) .br-spines {--full:calc(86px + var(--more,0px))}
+#xfw-root .xfw-bunroom[data-view="about"][data-fit="3"] .br-speech {min-height:80px}
+#xfw-root .xfw-bunroom[data-view="about"] .br-inner {padding-bottom:22px}
 @media (max-height:650px) {
   #xfw-root .xfw-bunroom {--gap:8px; --space:11px}
   #xfw-root .xfw-bunroom .br-card {padding-top:7px; padding-bottom:7px}
@@ -12269,6 +12402,7 @@ const BunnyNook = (() => {
       <button type="button" class="br-option br-leaf"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M6.4 17.7C-2 8.6 9.1 5.1 20.8 3.3c-1.1 10.5-3.9 19.9-14.4 14.4ZM3 21 14.7 9.3'/></svg>叶子</button>
     </div>
     <div class="br-listhead" hidden><span class="br-listcap"></span><button type="button" class="br-more"></button></div>
+    <div class="br-case" hidden></div>
     <div class="br-list" hidden></div>
     <div class="br-shelves" hidden></div>
     <div class="br-controls">
@@ -12343,10 +12477,12 @@ const BunnyNook = (() => {
       box.dataset.fit = '0';
       box.style.removeProperty('--hero');
       box.style.removeProperty('--space');
+      box.style.removeProperty('--more');
       let lv = 0;
       while (lv < 3 && box.scrollHeight > box.clientHeight + 2) box.dataset.fit = String(++lv);
       // 收紧以后下面还空着的，把空出来的地方还给小兔和行距，整页往下铺开
       const slack = box.clientHeight - box.querySelector('.br-inner').offsetHeight;
+      if (page?.taste) box.style.setProperty('--more', Math.max(0, Math.min(34, Math.floor(slack / page.taste.shelves.length) - 1)) + 'px'); // 空出来的地方给书架，书高一点更看得出差别
       if (!lv || page?.id !== 'home' || slack < 24) return;
       const hero = [0, 104, 92, 80][lv];
       const space = [0, 12, 12, 8][lv];
@@ -12425,7 +12561,7 @@ const BunnyNook = (() => {
       live?.onPage?.(state.id);
       box.dataset.view = state.id;
       box.dataset.rest = quiet ? 'yes' : 'no';
-      show('rail', !quiet);
+      show('rail', !quiet && !state.taste);
       show('gift',home);
       show('div',home);
       show('home',home);
@@ -12433,6 +12569,8 @@ const BunnyNook = (() => {
       show('paper',!!state.paper);
       show('patterns',state.id === 'choose');
       show('list',state.id === 'stories' || state.id === 'mailbox' || state.id === 'mailhist');
+      show('case',!!state.taste);
+      if (state.taste) paintCase(state.taste);
       show('listhead',!!state.head);
       if (state.head) {
         put('listcap',state.head[0] || '');
@@ -12509,7 +12647,7 @@ const BunnyNook = (() => {
       homeBits();
       put('giftlabel',m.mark ? '上次的书签呢？' : '送她一枚书签');
       mailBits();
-      put('memory',m.mark ? '那枚' + marks.get(m.mark) + '书签' : m.letter ? '并排坐的那天' : m.story ? '一起翻过书' : '小兔还记得');
+      put('memory',B?.taste ? '小兔眼里的你' : '小兔还记得');
       const n = B ? B.count() : 0;
       put('bookn',n ? n + ' 本书' : '书架还空着');
       const asked = B?.taken();
@@ -12533,11 +12671,92 @@ const BunnyNook = (() => {
         paper:['扉页上有一行小字','「这是你头一回来看我的那天。」','小兔'],
         action:['怎么不用它夹书？',() => panel({id:'secret',say:['pat','拿来夹页，天天都得换地方。','我想让它留在第一页。'],action:['一起读一会儿',book]})]});
     }
+    // ---------- 关于你：小兔眼里的你 ----------
+    // 猜口味的分数摆成两层书：书越高，越合她胃口；点一本，说说为什么
     function about() {
-      const notes = [m.mark && '你送了我一枚' + marks.get(m.mark) + '书签。',m.letter && '你拆开了我写的第一封信。',m.story && '我们并排坐着，一起翻开过一本书。'].filter(Boolean);
-      panel({id:'about',say:['pat','关于你，','我记得这些小事。'],
+      const t = B?.taste?.();
+      if (!t || t.played < 3 || !t.shelves.length) {
+        if (!B?.taste) return diary();
+        panel({id:'aboutnew',say:['curious','我还不太了解你。','多陪我坐一会儿，好不好？'],
+          paper:['小兔眼里的你','这里的书架还空着。\n多玩几张卡、打打星，我就慢慢认得你啦。'],
+          next:['小兔的手记',diary]});
+        return;
+      }
+      const best = t.shelves[0].tags[0], also = t.shelves[1]?.tags[0];
+      const lines = [];
+      if (t.share >= 4 && t.played >= 5) lines.push(['giggle','你呀，','十本里有 ' + Math.min(9, t.share) + ' 本都是' + t.root + '。']);
+      if (best.n >= 4) lines.push(['pat','「' + best.tag + '」那几本，','都快被你翻旧了。']);
+      lines.push(also ? ['giggle','见到「' + best.tag + '」就走不动路，','有「' + also.tag + '」就更走不动了。'] : ['giggle','见到「' + best.tag + '」就走不动路，','我都看在眼里。']);
+      panel({id:'about',say:lines[Math.floor(Math.random() * lines.length)],taste:t,
+        action:['小兔的手记',diary],next:['回到房间',home]});
+    }
+    const clip = (n, k) => ([...n].length > k ? [...n].slice(0, k).join('') + '…' : n);
+    const why = (x, inner) => {
+      const said = '玩过 ' + x.n + ' 张' + (x.stars ? '，平均 ' + (Math.round(x.stars * 10) / 10) + ' 星' : '，还没打过星') + (!inner && x.said > 0 ? '，你还说过好玩' : '');
+      const more = inner ? '就先放在最里面啦。' : x.top ? '聊得最多的是' + bookMark(clip(x.top, 10)) + '。' : '';
+      return said + '。' + (more ? '\n' + more : '');
+    };
+    function paintCase(t) {
+      const node = (cls, text, tag = 'div') => {
+        const d = doc.createElement(tag);
+        d.className = cls;
+        if (text) d.textContent = text;
+        return d;
+      };
+      const all = t.shelves.flatMap((s) => s.tags);
+      const top = Math.max(...all.map((x) => x.score));
+      const first = page.say;
+      const books = [];
+      const pick = (b, x, inner) => {
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        for (const o of books) o.setAttribute('aria-pressed', String(o === b && on));
+        if (on) say(inner ? 'think' : 'curious', '「' + x.tag + '」呀，', why(x, inner));
+        else say(...first);
+      };
+      const book = (cls, x, inner) => {
+        const b = node(cls, '', 'button');
+        b.type = 'button';
+        b.setAttribute('aria-pressed','false');
+        b.setAttribute('aria-label',x.tag);
+        b.append(node('br-spinename', clip(x.tag, 5), 'span'));
+        b.onclick = () => pick(b, x, inner);
+        books.push(b);
+        return b;
+      };
+      const kids = [];
+      const head = node('br-casehead');
+      head.append(node('br-kicker','小兔眼里的你'),node('br-casetip','越高越合你胃口 · 点一本问问'));
+      kids.push(head);
+      // 最矮的一本也放得下最长的名字；再往上才是分数，所以高矮的顺序一定跟分数一样
+      const len = Math.max(...all.map((x) => [...clip(x.tag, 5)].length));
+      for (const s of t.shelves) {
+        const row = node('br-spines');
+        row.style.setProperty('--len', String(len));
+        for (const x of s.tags) {
+          const b = book('br-spine', x);
+          b.style.setProperty('--v', Math.max(0, Math.min(1, x.score / top)).toFixed(3));
+          row.append(b);
+        }
+        const wrap = node('br-shelfrow');
+        wrap.append(node('br-shelfname', s.name),row);
+        kids.push(wrap);
+      }
+      if (t.inner.length) {
+        const row = node('br-inside');
+        row.append(node('br-shelfname','放在最里面','span'),...t.inner.map((x) => book('br-inbook', x, true)));
+        kids.push(row);
+      }
+      get('case').replaceChildren(...kids);
+    }
+    // 小兔的手记：她说过好不好玩的，和一起做过的小事
+    function diary() {
+      const said = { good:(n) => '你说' + n + '好玩，这一类我多往外摆了。', ok:(n) => n + '你说还不赖，我往外挪了一点。', bad:(n) => '你说' + n + '不好玩，我把它收进最里面了。' };
+      const learnt = (B?.said?.() || []).filter((x) => said[x.ans]).slice(0, 2).map((x) => said[x.ans](bookMark(x.name)));
+      const notes = [...learnt,m.mark && '你送了我一枚' + marks.get(m.mark) + '书签。',m.letter && '你拆开了我写的第一封信。',m.story && '我们并排坐着，一起翻开过一本书。'].filter(Boolean);
+      panel({id:'diary',say:['pat','关于你，','我记得这些小事。'],
         paper:['小兔的手记',notes.length ? notes.join('\n') : '今天，有人特地来找我。\n明天去买坐垫，挑两个一样软的。'],
-        action:m.mark ? ['看看那枚书签',reveal] : ['送她一枚书签',choose]});
+        action:m.mark ? ['看看那枚书签',reveal] : ['送她一枚书签',choose],
+        next:B?.taste ? ['回书架',about] : null});
     }
     // ---------- 私人书房：念一句悬念，翻开封面才知道是哪张卡 ----------
     const shelfName = (k) => '私人书房　' + ((B?.modes || []).find(([x]) => x === k)?.[1] || '');
@@ -12766,7 +12985,8 @@ const BunnyNook = (() => {
     function back() {
       if (page.id === 'quiet') {
         if (beforeRest.id === 'home') home(); else panel(beforeRest);
-      } else if (page.id !== 'home') home();
+      } else if (page.id === 'diary' && B?.taste) about();
+      else if (page.id !== 'home') home();
       else return false;
       return true;
     }
@@ -12780,7 +13000,7 @@ const BunnyNook = (() => {
     }
     on('ear',() => touch('ear')); on('pat',() => touch('pat'));
     on('lamp',() => { beforeRest = page; hush(0); });
-    on('close',back); on('gift',reveal);
+    on('close',() => (page.id === 'quiet' ? back() : home())); on('gift',reveal);
     for (const id of marks.keys()) on(id,() => give(id));
     on('swap',() => { paintNote(true); fit(); });
     on('book',book); on('mail',mail);
@@ -13048,7 +13268,7 @@ async function showTidy(pane) {
     const sorter = (tab) => () => jumpTo('cards', (p, b) => Cards.sorter(p, tab, b), back);
     body.append(
       el('div', { className: 'xfw-tiles' }, [
-        tile('cards', 'card', '角色卡', cards.length, sorter('one')),
+        tile('cards', 'card', '角色卡', cards.length, sorter('')),
         tile('personas', 'user', '人设', personas.length, sub('personas')),
         tile('books', 'book', '世界书', books.length, sub('books')),
         tile('presets', 'slide', '预设', presets.length, sub('presets')),
@@ -13057,7 +13277,7 @@ async function showTidy(pane) {
       ]),
       block('等你有空', [el('div', { className: 'xfw-lines' }, [
         lineRow('', '写简介和悬念', sorter('write'), todo.write ? `还有 ${todo.write} 张 ›` : '都写好啦 ›'),
-        lineRow('', '给卡贴标签', sorter('ai'), todo.tags ? `${todo.tags} 张没贴 ›` : '都贴好啦 ›'),
+        lineRow('', '小兔分类', sorter('ai'), todo.tags ? `${todo.tags} 张没贴标签 ›` : '都贴好啦 ›'),
         lineRow('', '批量写玩后感', () => Comp.open({ view: 'journal', batch: true, back })),
         lineRow('', '找重复的卡', () => jumpTo('cards', (p, b) => Cards.dupes(p, b), back)),
       ])], null, 'todo'),
@@ -15783,7 +16003,7 @@ const Comp = (() => {
 
   // ---------- 手账：一张卡一页——上面是卡的照片、评分和玩后感，下面是最近三条存档的评价 ----------
   // av：翻页翻到的那张卡（换排序、筛选也跟着它）；fromList：从列表点进来的，翻页上面有「‹ 回列表」
-  const jr = { av: '', i: 0, mode: 'page', mood: '', moodOpen: false, q: '', sort: 'play', desc: true, fromList: false };
+  const jr = { av: '', i: 0, mode: 'page', mood: '', moodOpen: false, q: '', sort: 'play', desc: true, fromList: false, open: new Set(), more: new Set() };
   function viewJournal(body, rerender) {
     const all = Cards.journalCards ? Cards.journalCards() : [];
     const charOf = (av) => (ctx().characters || []).find((x) => x && x.avatar === av);
@@ -15886,15 +16106,49 @@ const Comp = (() => {
       ]);
     };
     const stamp = (t) => el('span', { textContent: fmtDayCn(t), style: { fontSize: '0.72em', opacity: '0.6', whiteSpace: 'nowrap', flexShrink: '0' } });
-    const saveBox = (av, x) => el('div', { className: 'xfw-journalsave', style: { display: 'flex', flexDirection: 'column', gap: '5px', padding: '9px 11px', borderRadius: '10px', border: `1px solid ${BD}` } }, [
-      el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
-        el('b', { textContent: x.title, style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.88em' } }),
-        x.stars ? starsEl(x.stars, { size: '0.85em' }) : null,
-        stamp(x.up || x.at),
-      ].filter(Boolean)),
-      ...Cards.reviewBody(x, { clamp: 3 }),
-      !String(x.text || '').trim() && !(x.moods || []).length ? el('div', { textContent: '（只打了分）', style: { fontSize: '0.78em', opacity: '0.5' } }) : null,
-    ].filter(Boolean));
+    // 存档的玩后感：长的先露三行，点一下在原地展开，再点一下收起
+    const saveBox = (av, x) => {
+      const key = `${av}\n${x.id || x.title}`;
+      const tip = el('div', { className: 'xfw-rvmore', style: { display: 'none', fontSize: '0.75em', opacity: '0.6', textAlign: 'right', marginTop: '-2px' } });
+      const kids = Cards.reviewBody(x, { clamp: 3 });
+      const text = kids.find((n) => n.classList.contains('xfw-rvtext'));
+      const wrap = el('div', { className: 'xfw-journalsave', style: { display: 'flex', flexDirection: 'column', gap: '5px', padding: '9px 11px', borderRadius: '10px', border: `1px solid ${BD}` } }, [
+        el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
+          el('b', { textContent: x.title, style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.88em' } }),
+          x.stars ? starsEl(x.stars, { size: '0.85em' }) : null,
+          stamp(x.up || x.at),
+        ].filter(Boolean)),
+        ...kids,
+        !String(x.text || '').trim() && !(x.moods || []).length ? el('div', { textContent: '（只打了分）', style: { fontSize: '0.78em', opacity: '0.5' } }) : null,
+        tip,
+      ].filter(Boolean));
+      if (!text) return wrap;
+      let long = false;
+      const paint = () => {
+        const on = jr.open.has(key);
+        Object.assign(text.style, on ? { display: 'block', overflow: 'visible' } : { display: '-webkit-box', overflow: 'hidden' });
+        tip.style.display = long ? 'block' : 'none';
+        tip.textContent = on ? '收起 ▴' : '展开 ▾';
+        wrap.classList.toggle('open', on);
+        wrap.setAttribute('aria-expanded', String(on));
+      };
+      // 画出来以后才知道三行放不放得下；放得下的不用展开
+      requestAnimationFrame(() => {
+        if (!wrap.isConnected) return;
+        long = text.scrollHeight - text.clientHeight > 2;
+        if (!long) return;
+        wrap.setAttribute('role', 'button');
+        wrap.style.cursor = 'pointer';
+        wrap.addEventListener('click', () => {
+          if (String(P.getSelection?.() || '')) return; // 在选字，不收
+          if (jr.open.has(key)) jr.open.delete(key);
+          else jr.open.add(key);
+          paint();
+        });
+        paint();
+      });
+      return wrap;
+    };
     const page = (e) => {
       const cr = e.card;
       const top = el('div', { style: { display: 'flex', gap: '14px', alignItems: 'flex-start' } }, [
@@ -15914,11 +16168,21 @@ const Comp = (() => {
         ...(cr?.moods || []).map((k) => moodTag(k, true, null, { fontSize: '0.8em', padding: '1px 6px' })),
       ]);
       const kids = [top, line];
-      const latest = e.saves.slice(0, 3);
+      const all = jr.more.has(e.av);
+      const latest = all ? e.saves : e.saves.slice(0, 3);
       if (latest.length) kids.push(...latest.map((x) => saveBox(e.av, x)));
       else kids.push(el('div', { textContent: '存档还没有评价', style: { fontSize: '0.8em', opacity: '0.5', padding: '4px 2px' } }));
-      if (e.saves.length > 3) kids.push(el('div', { style: { textAlign: 'right', fontSize: '0.8em' } }, [toCard(e.av, `还有 ${e.saves.length - 3} 篇，去档案看 ›`)].filter(Boolean)));
-      else kids.push(el('div', { style: { textAlign: 'right', fontSize: '0.75em' } }, [toCard(e.av)].filter(Boolean)));
+      kids.push(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.75em' } }, [
+        e.saves.length > 3 ? linkText(all ? '收起 ▴' : `还有 ${e.saves.length - 3} 篇 ▾`, () => {
+          if (all) jr.more.delete(e.av);
+          else jr.more.add(e.av);
+          const y = body.scrollTop;
+          paintList();
+          body.scrollTop = y;
+        }) : null,
+        el('span', { style: { flex: '1' } }),
+        toCard(e.av),
+      ].filter(Boolean)));
       return el('div', { className: 'xfw-journalpage xfw-compbox', style: { display: 'flex', flexDirection: 'column', gap: '10px', padding: '16px 14px 12px', borderRadius: '14px', border: `1px solid ${BD}`, background: 'var(--xfw-soft, rgba(127,127,127,0.04))' } }, kids);
     };
     const paintList = (focus) => {
@@ -16015,7 +16279,8 @@ const Comp = (() => {
   const apiPageStyle = { display: 'flex', flexDirection: 'column', gap: '8px', flex: '1', minHeight: '0' };
   // 从成就页进：盖在成就页上面，返回时露出原来的成就页
   // 批量写玩后感：和副 API 设置一样占满这一页，存完回到手账
-  function openBatchPage() {
+  // leave：从「整理」进来的，写完或返回都回整理；从手账进来的回手账
+  function openBatchPage(leave) {
     if (!cur?.page?.isConnected || !Cards.batchReview) return;
     const { pane, page, body } = cur;
     const y = body.scrollTop;
@@ -16023,6 +16288,7 @@ const Comp = (() => {
     const dp = el('div', { className: 'xfw-batchpage', style: apiPageStyle });
     pane.append(dp);
     const done = (saved) => {
+      if (leave) return leave();
       dp.remove();
       page.style.display = 'flex';
       cur.rerender?.(!saved);
@@ -16310,7 +16576,7 @@ const Comp = (() => {
     kickScan();
     if (opts.ach) openAchDetail(opts.ach);
     if (opts.api) openApiPage();
-    if (opts.batch) openBatchPage();
+    if (opts.batch) openBatchPage(back);
   }
 
   // ---------- 手账最上面的陪伴小结 ----------

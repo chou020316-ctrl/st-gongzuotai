@@ -6,7 +6,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 
 - **今天**：接着上次的故事聊（或者回到最近一条存档）、正在用的人设 / 世界书 / 预设 / 美化、小兔的纸条、来信和刚点亮的成就、最近的存档
 - **挑卡**：抽卡、问小兔、小兔给灵感；下面是封面书架，能搜、按标签筛、按最近聊过 / 最近添加 / 名字排、换成列表、直接导入。点封面看卡片档案（存档、玩后感、开场白、世界书、绑定预设、本卡人设、改名、更新替换、换头像、删除）
-- **小兔**：小兔的空间（香菜大王 & g老师设计）：私人书房、信箱、未完的故事、关于你。有没拆的信时底栏亮红点
+- **小兔**：小兔的空间（香菜大王 & g老师设计）：私人书房、信箱、未完的故事、关于你（小兔眼里的你：口味书架）。有没拆的信时底栏亮红点
 - **手账**：陪伴小结、玩后感手账、成就墙（400 个成就，徽章：g老师）、每个角色陪了多久、日报 / 月报 / 年报。剧情类成就由你自己填的「副 API」在聊天时判断，累计成就的每一次都会留下原文
 - **整理**：角色卡（贴标签、标签方案、写简介和悬念、版本归组、查重）、存档，还有下面几页：
 
@@ -52,7 +52,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 | `.xfw-head` | 每一页最上面的标题行；里面有 `.xfw-titleimg`、`b`（标题字）、`.xfw-upd`（更新）、`.xfw-theme`（外观设置），最后一个按钮是关闭 |
 | `.xfw-now` | 「今天」页的滚动区（手账最上面的陪伴小结外面也套着一层） |
 | `.xfw-cont` / `.xfw-notecard` / `.xfw-mini` | 「今天」页：接着聊 / 小兔的纸条 / 三个小格 |
-| `.xfw-picks` / `.xfw-pick`（`.big`） | 「挑卡」页上面那三格（`.big` 是抽一张） |
+| `.xfw-picks` / `.xfw-pick`（`.big`） | 「挑卡」页上面那三格（`.big` 是抽卡） |
 | `.xfw-shelf` / `.xfw-book`（`.now` / `.stack`）/ `.xfw-cov` / `.xfw-bookname` / `.xfw-corner` | 封面书架 / 一本（正在聊 / 几个版本叠一摞）/ 封面 / 名字 / 封面角上的小字 |
 | `.xfw-shelfbar` / `.xfw-find` / `.xfw-icobtn` | 书架上面那行 / 搜索框 / 小圆图标 |
 | `.xfw-tile[data-k="…"]` | 「整理」页的一格：cards / personas / books / presets / looks / saves |
@@ -89,7 +89,8 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 | `.xfw-scroll` | 每页的滚动区（滚动条贴边用的，皮肤别改它的左右 padding / margin） |
 | `.xfw-apismart` | 副 API 设置里「跟上面用同一个 / 单独设一个」那个胶囊 |
 | `.xfw-capsule` / `.xfw-musetame` | 胶囊开关（通用）/ 灵感页的遮掉再发开关 |
-| `.xfw-gsub` / `.xfw-gmuse` | 问小兔下面那排「小兔挑张卡 / 小兔给灵感」/ 抽卡页最下面那行小字 |
+| `.xfw-gmuse` | 抽卡页最下面那行小字 |
+| `.xfw-sortmenu` | 「整理角色卡」的目录 |
 | `.xfw-muse` / `.xfw-musecard` / `.xfw-musehooks` / `.xfw-muserows` / `.xfw-muserow` / `.xfw-musewb` / `.xfw-musewbpanel` / `.xfw-musewbrow` | 灵感页：整页 / 选的卡 / 指定一个梗 / 五排选项 / 一排 / 世界书那行 / 条目面板 / 一条 |
 | `.xfw-museres` / `.xfw-musenote` / `.xfw-museauto` / `.xfw-musesec` / `.xfw-muse-voices` 等 / `.xfw-museitem` / `.xfw-museessaybox` / `.xfw-museessay` / `.xfw-museopener` / `.xfw-musequote` / `.xfw-musearr` / `.xfw-musebeat` / `.xfw-musecopy` / `.xfw-museerr` | 灵感结果：整块 / 顶上那行 / 小兔替你定的那几行 / 每一块（声部、副歌、装饰音、变奏各有自己的类）/ 一条 / 小作文 / 开场白 / 原文引用 / 编曲 / 大纲一段 / 复制 / 出错提示 |
 | `.xfw-musemod` | 小兔的设定里的一条（灵感、整理两套设定页都用它） |
@@ -100,9 +101,8 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 | `.xfw-moon` | 抽卡的小月亮（默认是跟着字色的线条图，皮肤可以自己换 background） |
 | `.xfw-moodpick` / `.xfw-moodpanel` / `.xfw-journalsort` / `.xfw-sortdir` / `.xfw-journalrow` | 手账的心情按钮 / 展开的小兔 / 排序 / 正序倒序 / 列表一行 |
 | `.xfw-batchpage` / `.xfw-batchlist` / `.xfw-batchrow` / `.xfw-batchmoods` / `.xfw-batchfoot` | 批量写：整页 / 列表 / 一行 / 展开的心情 / 底部保存 |
-| `.xfw-journaltop` / `.xfw-journalpage` / `.xfw-polaroid` / `.xfw-tape` / `.xfw-journalcard` / `.xfw-journalsave` / `.xfw-journalnav` | 手账的搜索筛选 / 一页 / 拍立得头像 / 纸胶带 / 卡的玩后感 / 存档的评价 / 翻页按钮 |
+| `.xfw-journaltop` / `.xfw-journalpage` / `.xfw-polaroid` / `.xfw-tape` / `.xfw-journalcard` / `.xfw-journalsave`（展开时加 `.open`）/ `.xfw-rvmore` / `.xfw-journalnav` | 手账的搜索筛选 / 一页 / 拍立得头像 / 纸胶带 / 卡的玩后感 / 存档的评价 / 「展开」小字 / 翻页按钮 |
 | `.xfw-bun` / `.xfw-say` | 小兔头像 / 小兔说的一句话 |
-| `.xfw-gmode` | 抽卡页顶上「抽卡 / 问 AI」的切换 |
 | `.xfw-gask` | 抽卡页「问问 AI」那一块 |
 | `.xfw-gnote` | 「问问 AI」结果上面写 AI 理解成什么标签的那块 |
 | `.pm-sumhit` / `.pm-more` | 角色卡列表里搜到简介时露出的那句 / 底部「接着显示」 |
@@ -123,6 +123,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **3.3.0**：①`showGacha` 按 `gacha.mode / sub` 画成三页（抽卡 / 问小兔 / 给灵感），去掉顶上的切换和胶囊；抽卡和问小兔各存一份卡池（`holdPool`），请求回来画当前开着的那页（`gacha.redraw`）；从抽卡页最下面进灵感的返回抽卡。②「整理角色卡」变成目录（`showSortMenu`，`.xfw-sortmenu`），五页各有自己的标题；`sorterFrom(card, tab, back)` 记住从哪儿来的。③手账存档的玩后感原地展开（`.xfw-rvmore`，展开时 `.xfw-journalsave.open`），「还有 N 篇」原地展开。④从整理进批量写，返回和保存都回整理。⑤关于你：`Cards.book.taste()` 把书房用的那套口味分（`tasteTags` / `affOf`，跟挑书是同一份）给房间，画成两层书架（`br-case`），取玩过的标签种类最多的两组、每组分数最高的 7 个，低于 0 的列在「放在最里面」；`book.log` 记下「好玩 / 不好玩」的回答，`Cards.book.said()` 给「小兔的手记」用。
 - **3.2.0**：绑定预设（`Bind`，换下档案页的聊天世界书）。一张卡记一份快照：预设名 + 每一条的开关 + 柏宝箱分组供电，存在 `extensionSettings.xf_workbench.presetBind`（开关按每个预设共用的名单压成 1 / 0 串）。听 `CHAT_CHANGED`，换了卡才动（同一张卡换聊天不动）：进绑定的卡先记住「平时的样子」再照快照换；进没绑的卡、群聊换回平时；在绑定的卡里自己换过预设的，就按换的来。换预设等 `OAI_PRESET_CHANGED_AFTER`，之后只改不一样的条目；条目先按 id 对，对不上再按名字（重名的不猜）。预设里有改了内容没保存的条目时先问一句。绑了以后手动动过的开关不自动写进快照，离开时另留一份（`l`），档案里能一键记成那样。预设改名 / 更新后，绑着旧名字的卡可以一起改绑。
 - **3.1.0**：卡片档案、人设详情、全部存档、世界书、世界书条目、预设、美化统一成一套样子（`quadCell` 田字格、`foldRow` 折叠行、`secHead` 小标题、`toolBar` 搜索行、`bookPickList` 挑世界书）。档案页：主 / 附加 / 聊天世界书和本卡人设四格，改绑就地刷新，不再整页重画；聊天世界书写在 `chatMetadata.world_info`（和酒馆的聊天世界书是同一个，只有正在聊的卡能绑）。存档一行一条，点开才有按钮。世界书列表平时只写绑在哪，点小链条才出现三个开关；上面列过的下面不再重复。世界书条目和预设的「还原 / 应用」只在有改动时出现，方案和删除收进「···」。
 - **3.0.0**：工作台重排。底栏从六个管理页签换成「今天 / 挑卡 / 小兔 / 手账 / 整理」（`TABS`），人设、世界书、预设、美化变成「整理」里的页（`SUBS`，自动带返回，从哪进来回哪去：`Hub.from`；从别处跳进来时底栏仍亮原来那格：`Hub.nav`、`Hub.jumped`）。角色卡列表改成 3:4 封面书架（`Covers`：看得见的卡才读原图，缩成 330×440 存进 IndexedDB，`HEAD` 比对大小和修改时间，换过图自动重做；读不到原图就用缩略图），同一张卡的版本叠成一摞，搜索时排成列表。卡片档案的头重排。小兔的空间独立成一格，切走再回来还在原来那页；「今天」的小纸条和房间里是同一张。「陪伴」并进「手账」。整理页有总搜索和「等你有空」待办。
