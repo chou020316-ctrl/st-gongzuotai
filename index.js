@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.13.1': '从首页点进一张没有开场白的卡，首页不会再挡在上面了。更新说明也能翻啦：设置最底下点「更新了什么」，一口气跨了好几版也看得全～',
   '3.13.0': '换模型不用跑来跑去啦：预设页名字下面多了一行，写着现在用的是哪个模型，点开就能换成存好的另一套，密钥跟着走，也能只换模型。API 页和酒馆设置也换成小兔的了，常用的设置挑出来、写成了人话，找不到就搜一下～',
   '3.12.0': '人设页和首页都换成小兔的啦～ 人设页：左边是你，右边是这张卡，点爱心，以后开这张卡都用这一份；点小锁，只锁住现在这个聊天。同一个名字的收成一行，设定能展开、能直接改。首页：最近在聊的封面左右滑，点一下就接着聊，那堆版本号都收起来了。格式、背景这些原来的页，进出也一样顺了～',
   '3.11.0': '扩展页也换成小兔的啦（「···」→ 扩展）：正则、酒馆助手、扩展三个胶囊来回切。正则和脚本直接拨开关，点名字就能看里面写了什么；扩展点开就是它自己的设置，不用再一层层找。不常用的、酒馆自带的能收进箱子，箱子放最上面还是最下面自己定。有没有更新会自己看，能一起更新～',
@@ -573,6 +574,12 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .xfw-inkpal .own { background: conic-gradient(#e5574f, #e0a43c, #5fae62, #3f9fb5, #5a78d6, #a45fc4, #e5574f); } .wbm-root .xfw-inkpal .own input { position: absolute; left: -4px; top: -9px; width: calc(100% + 8px); height: calc(100% + 18px); margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .wbm-root .xfw-facerow { display: flex; align-items: center; gap: 10px; min-height: 54px; cursor: pointer; } .wbm-root .xfw-facerow + .xfw-facerow { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-facerow > span { flex: 1; min-width: 0; font-size: 1.12em; } .wbm-root .xfw-facerow > small { font-size: 0.78em; opacity: 0.5; } .wbm-root .xfw-facerow > .xfw-ico { width: 1.1em; height: 1.1em; visibility: hidden; } .wbm-root .xfw-facerow.on > .xfw-ico { visibility: visible; } .wbm-root .xfw-facerow.on > span { font-weight: 600; }
 .wbm-root .xfw-label { font-size: 0.78em; opacity: 0.55; letter-spacing: 1px; padding: 0 2px; }
+.wbm-root .xfw-notes section { padding: 13px 2px 14px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.wbm-root .xfw-notes section:has(+ .xfw-label), .wbm-root .xfw-notes section:last-child { border-bottom: 0; }
+.wbm-root .xfw-notes b { font-size: 0.95em; font-variant-numeric: tabular-nums; }
+.wbm-root .xfw-notes p { margin: 5px 0 0; font-size: 0.93em; line-height: 1.8; opacity: 0.82; }
+.wbm-root .xfw-notes .xfw-label { padding-top: 8px; }
+.wbm-root .xfw-notes section + .xfw-label { padding-top: 18px; }
 .wbm-root .xfw-boxrow { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; cursor: pointer;
   background: var(--xfw-soft, transparent); border: 1px solid var(--SmartThemeBorderColor, #555); }
 .wbm-root .xfw-boxrow:active { opacity: 0.7; }
@@ -12889,6 +12896,7 @@ const Looks = safeModule('美化', () => {
     box.append(el('div', { className: 'xfw-label', textContent: '关于', style: { paddingTop: '6px' } }));
     box.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
       el('span', { textContent: `工作台 v${Upd.version || '?'}`, style: { flex: '1', fontSize: '0.9em' } }),
+      btn('更新了什么', () => notesPage(pane, () => settingsHome(pane))),
       btn('检查更新', () => onUpdateClick()),
     ]));
   }
@@ -20649,6 +20657,7 @@ const Shell = (() => {
         if (id === chatNow && ['ext', 'people'].includes(live.wall?.kind)) live.wall.again(); // 拨了正则、换了人设，酒馆会把同一个聊天重画一遍：这不算换聊天
         else leaveWall();
         chatNow = id;
+        if (id && live.home) setTimeout(() => { if (live?.home && !welcome() && ctx().getCurrentChatId?.()) closeHome(); }, 60); // 没有开场白的卡，进去是空的：首页也得让开
       }
       setTimeout(() => live?.paintBar(), 60);
     };
@@ -24139,23 +24148,48 @@ async function init() {
   console.log(`[工作台] v${manifest.version || '?'} 已加载`);
 }
 
-// 更新完刷新后：说一下这次更新了什么（每个版本只说一次）
+// 更新说明，一版一段。since：上次看到哪一版，它之后的放在最前面
+function notesPage(pane, back, since = '') {
+  pane.innerHTML = '';
+  wbHeader(pane, '更新了什么', back);
+  const all = Object.keys(WHATS_NEW);
+  const to = since ? all.indexOf(since) : -1;
+  const box = el('div', { className: 'xfw-scroll xfw-notes', style: { overflowY: 'auto', flex: '1', minHeight: '0', padding: '2px 0 14px' } });
+  const one = (v) => el('section', {}, [el('b', { textContent: v }), el('p', { textContent: WHATS_NEW[v] })]);
+  const label = (t) => el('div', { className: 'xfw-label', textContent: t });
+  if (to > 0) box.append(label(`你上次看到 ${since}，这之后的`), ...all.slice(0, to).map(one), label('更早的'));
+  let at = Math.max(to, 0);
+  const more = btn('再往前', () => list(12), { margin: '4px auto 0', width: 'max-content' });
+  const list = (n) => {
+    more.remove();
+    box.append(...all.slice(at, at + n).map(one));
+    at += n;
+    if (at < all.length) box.append(more);
+  };
+  list(to > 0 ? 6 : 12);
+  pane.append(box);
+}
+// 更新完刷新后：说一下这次更新了什么（每个版本只说一次）。一口气跨了好几版：只报个数，点一下去看全的
 function showWhatsNew(version) {
   if (!version) return;
   const SEEN_KEY = 'xfw_seen_version';
   const seen = lsGet(SEEN_KEY, '');
   lsSet(SEEN_KEY, version);
   if (seen === version || !WHATS_NEW[version]) return;
-  // 一口气跨了好几版：中间几版的也一起说，最多四版
   const all = Object.keys(WHATS_NEW);
-  const from = all.indexOf(version);
-  const to = all.indexOf(seen);
-  const news = all.slice(from, to > from ? Math.min(to, from + 4) : from + 1).map((v) => WHATS_NEW[v].replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+  const n = all.indexOf(seen) - all.indexOf(version);
   const t = P.toastr;
+  const title = `工作台已更新到 v${version}`;
   setTimeout(() => {
-    if (t) t.success(news.join('<br><br>'), `工作台已更新到 v${version}`, { timeOut: 9000 + news.length * 6000, extendedTimeOut: 6000, escapeHtml: false });
-    else console.log('[工作台]', version, news.join('\n'));
+    if (!t) console.log('[工作台]', version, WHATS_NEW[version]);
+    else if (n > 1) t.success(`这回跨了 ${n} 版，点这里看都改了什么`, title, { timeOut: 20000, extendedTimeOut: 8000, onclick: () => openNotes(seen) });
+    else t.success(WHATS_NEW[version], title, { timeOut: 15000, extendedTimeOut: 6000 });
   }, 1500);
+}
+async function openNotes(since) {
+  await openPanel();
+  await openSettings();
+  notesPage(Hub.panes.settings, () => showTab('now'), since);
 }
 
 const $ready = P.jQuery || P.$;
