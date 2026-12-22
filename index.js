@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.4.2': '手账里只打了 1～2 星的卡，抽卡时也会少出现：1 星当不好玩，2 星当一般般，跟在小兔那儿答的一样，过阵子慢慢回来。批量写完玩后感，不用再跟小兔说一遍。两边说得不一样的，听你最近一次说的。修好两处：美化页的 ＋ 点了没反应（现在还能一次选好几个）；小兔房间里的小纸条换了一张，再点小兔又变回第一张～',
   '3.4.1': '你说过一般般或不好玩的卡，抽卡时也会少出现（一般般 4 折、不好玩 1.5 折），之后每过两个月补回差的一半，不会彻底积灰；书房「落灰的书架」和「书架大扫除」也一样。真抽到了，小兔会问要不要再给它一次机会～',
   '3.4.0': '小兔问「玩得怎么样」的时候，选一般般或不好玩，它会多问一句：是不喜欢这几样，还是这张卡差点意思？这张卡的标签变成气泡和卡一起飘着，点不喜欢的那几个（能多选），小兔就只把那几个往里收；直接点「是这张卡差点意思」，就只放低这一张，不连累标签。答过的会写进「小兔的手记」～',
   '3.3.1': '小兔猜口味会跟着时间走啦：很久没聊的卡，比重慢慢变轻，每过两个月减一半（一个月剩七成，半年剩一成多），喜欢的和不喜欢的一样褪；重新聊起来马上回到足分。「关于你」的书架和书房推荐一起变；点到久没碰的那本，小兔会告诉你隔了多久～',
@@ -660,20 +661,31 @@ const IDB = (() => {
   };
 })();
 
-function pickFile(accept) {
+const ON_IOS = /iPhone|iPad|iPod/.test(P.navigator.userAgent) || (/Mac/.test(P.navigator.platform || '') && P.navigator.maxTouchPoints > 1);
+// 选文件都从这里走。iPhone 上只写了 .json、音频这类格式时，有的壳里点了没反应；不限格式就会弹出「选取文件」的菜单，选好以后各处自己会检查
+function pickFiles(accept, multiple = false) {
   return new Promise((resolve) => {
     const input = doc.createElement('input');
     input.type = 'file';
-    input.accept = accept;
+    input.multiple = multiple;
+    if (!ON_IOS || /image|video/.test(accept)) input.accept = accept;
     input.style.display = 'none';
     input.addEventListener('change', () => {
-      const f = input.files && input.files[0];
+      const fs = [...(input.files || [])];
       input.remove();
-      resolve(f || null);
+      resolve(fs);
     }, { once: true });
     doc.body.append(input);
     input.click();
   });
+}
+const pickFile = async (accept) => (await pickFiles(accept))[0] || null;
+// 把选好的文件交给酒馆自己的上传框，后面走酒馆的流程
+function handFile(input, file) {
+  const dt = new P.DataTransfer();
+  dt.items.add(file);
+  input.files = dt.files;
+  input.dispatchEvent(new P.Event('change', { bubbles: true }));
 }
 function blobToDataUrl(blob) {
   return new Promise((res, rej) => {
@@ -1734,6 +1746,8 @@ function closePanel() {
   Hub.backs = {};
   Hub.jumped = {};
   Hub.note = null;
+  Hub.noteP = null;
+  Hub.roomNote = null;
 }
 function applyTheme(mode) {
   if (!overlay) return;
@@ -3775,12 +3789,13 @@ const Cards = safeModule('角色卡', () => {
     const notes = sum ? '📝 ' + sum : fill(c.data?.creator_notes || c.creatorcomment || '', c.name).replace(/\s+/g, ' ').trim();
     const meet = r.tier === 'SSR' ? (r.last ? `✨ 久别重逢 · 上次聊天 ${ago(r.last)}` : '✨ 初次见面 · 还没聊过') : r.last ? `上次聊天：${ago(r.last)}` : '还没聊过';
     const extra = r.up ? '今日 UP' : '';
-    const told = bookOf(store).told[r.av]?.a;
+    const said = verdictOf(store)(r.av);
+    const told = SHY[said?.a] ? said.a : '';
     return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', textAlign: 'center' } }, [
       el('b', { textContent: c.name, style: { fontSize: '1.15em' } }),
       el('div', { textContent: meet + (extra ? ' · ' + extra : ''), style: { fontSize: '0.85em', color: r.tier === 'SSR' ? TIER_COLOR.SSR : 'inherit', opacity: r.tier === 'SSR' ? '1' : '0.7' } }),
       r.why ? bunSay(r.why) : null,
-      told ? bunSay(told === 'bad' ? '上回你说它不好玩……要不要再给它一次机会？' : '上回你说它一般般，这次说不定不一样？', { opacity: '0.85' }) : null,
+      told ? bunSay(said.stars ? `你给它打过 ${said.stars} 星……要不要再给它一次机会？` : told === 'bad' ? '上回你说它不好玩……要不要再给它一次机会？' : '上回你说它一般般，这次说不定不一样？', { opacity: '0.85' }) : null,
       shown.length ? el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'center' } }, shown.map((e) => colorTag(e.it.n, e.g.color, true))) : null,
       notes ? el('div', { textContent: !sum && notes.length > 90 ? notes.slice(0, 90) + '……' : notes, style: { fontSize: '0.85em', lineHeight: '1.55', opacity: '0.8', padding: '8px 10px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)', textAlign: 'left', alignSelf: 'stretch' } }) : null,
       el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' } }, [
@@ -4883,7 +4898,7 @@ const Cards = safeModule('角色卡', () => {
           bunSay(`十连必出 SR · 再抽 ${Math.max(1, PITY_SSR - gs.pity)} 次必出 SSR`, { flex: '1', fontSize: '0.8em', opacity: '0.8' }),
           linkText(gacha.rates ? '收起' : '概率 ›', () => { gacha.rates = !gacha.rates; paint(); }),
         ]));
-        if (gacha.rates) box.append(muted('R 70%：卡池里随便一张 · SR 25%：吃灰的卡 · SSR 5%：吃灰最久或从没聊过的。刚聊过的、你说过一般般或不好玩的少出现，过阵子会慢慢回来。', { fontSize: '0.75em', lineHeight: '1.5' }));
+        if (gacha.rates) box.append(muted('R 70%：卡池里随便一张 · SR 25%：吃灰的卡 · SSR 5%：吃灰最久或从没聊过的。刚聊过的、你说过一般般、不好玩，或者只打了 1～2 星的少出现，过阵子会慢慢回来。', { fontSize: '0.75em', lineHeight: '1.5' }));
       }
       // 问问 AI
       if (ai) {
@@ -7453,13 +7468,12 @@ const Cards = safeModule('角色卡', () => {
     if (!b.fb || typeof b.fb !== 'object') b.fb = {};
     for (const k of ['tags', 'cards']) if (!b.fb[k] || typeof b.fb[k] !== 'object') b.fb[k] = {};
     if (!b.fb.at) b.fb.at = Date.now(); // 标签上攒的「好玩」从什么时候开始褪
-    // 她说过一般般 / 不好玩的卡：{ 头像: { a: 'meh' | 'bad', at } }；以前答过的从记录里补上
+    // 她在房间里最近一次怎么说这张卡：{ 头像: { a: 'good' | 'ok' | 'meh' | 'bad', at } }；以前答过的从记录里补上
     if (!b.told || typeof b.told !== 'object') {
       b.told = {};
       for (const [av, v] of Object.entries(b.fb.cards)) if (v < 0) b.told[av] = { a: v <= -2 ? 'bad' : 'meh', at: Date.now() };
       for (const x of [...(Array.isArray(b.log) ? b.log : [])].reverse()) {
-        if (x.ans === 'bad' || x.ans === 'meh') b.told[x.av] = { a: x.ans, at: x.at || Date.now() };
-        else delete b.told[x.av];
+        b.told[x.av] = { a: x.ans, at: x.at || Date.now() };
       }
     }
     return b;
@@ -7478,9 +7492,29 @@ const Cards = safeModule('角色卡', () => {
   // 她说过一般般 / 不好玩的卡，抽的时候机会打几折：刚说完最低（一般般 4 折、不好玩 1.5 折，这是保底，不会到 0），
   // 之后跟着时间慢慢涨回来，每过 60 天补上差的一半
   const SHY = { meh: 0.4, bad: 0.15 };
-  function shyOf(store, now = Date.now()) {
+  // 这张卡最近一次的评价：房间里答的、手账里打的星，哪个晚听哪个。1 星（含平均 1.5）当不好玩，2 星当一般般，再高的不打折
+  function verdictOf(store) {
     const { told } = bookOf(store);
-    return (av) => (SHY[told[av]?.a] ? 1 - (1 - SHY[told[av].a]) * fade(told[av].at, now) : 1);
+    const R = rvOf(store);
+    const when = (r) => Number(r?.up || r?.at) || 0;
+    return (av) => {
+      const t = told[av] || null;
+      const sc = cardScore(store, av);
+      if (!sc.v) return t;
+      const at = sc.auto ? Math.max(0, ...Object.values(R.s[av] || {}).filter((r) => Number(r.stars) > 0).map(when)) : when(R.c[av]);
+      return t && t.at >= at ? t : { a: sc.v <= 1.5 ? 'bad' : sc.v <= 2 ? 'meh' : 'ok', at, stars: sc.v };
+    };
+  }
+  function shyOf(store, now = Date.now()) {
+    const last = verdictOf(store);
+    const memo = new Map(); // 一次十连要问好多遍，算过的记着
+    return (av) => {
+      if (!memo.has(av)) {
+        const v = last(av);
+        memo.set(av, SHY[v?.a] ? 1 - (1 - SHY[v.a]) * fade(v.at, now) : 1);
+      }
+      return memo.get(av);
+    };
   }
   // 上次聊是什么时候：优先用聊天记录里最后一条消息的时间（换手机、搬文件会把文件日期改成当天），没翻过才用酒馆记的；
   // 只打过星、没有聊天的，看玩后感是什么时候写的
@@ -7683,8 +7717,7 @@ const Cards = safeModule('角色卡', () => {
     const [card, tag] = { good: [1.5, 0.3], ok: [0.8, 0.15], bad: [-3, 0] }[ans] || [0, 0];
     if (card) b.fb.cards[t.av] = Math.max(-6, Math.min(6, (b.fb.cards[t.av] || 0) + card));
     if (tag) markTags(b, tagNamesOf(store, t.av), tag);
-    if (SHY[ans]) b.told[t.av] = { a: ans, at: Date.now() };
-    else if (card) delete b.told[t.av]; // 后来又觉得好玩了
+    if (ans !== 'not') b.told[t.av] = { a: ans, at: Date.now() };
     if (card) b.log = [{ av: t.av, name: t.name || '', ans, at: Date.now() }, ...(Array.isArray(b.log) ? b.log : [])].slice(0, 20);
     delete b.taken;
     saveStore(store);
@@ -8608,10 +8641,12 @@ const Personas = safeModule('人设', () => {
     return id;
   }
   // 换头像走酒馆自己的流程（同一个上传入口，有裁剪框），换完自动刷新
-  function changeAvatar(avatar, onDone) {
+  async function changeAvatar(avatar, onDone) {
     const input = doc.getElementById('avatar_upload_file');
     const target = doc.getElementById('avatar_upload_overwrite');
     if (!input || !target) throw new Error('找不到酒馆的换头像入口');
+    const file = await pickFile('image/*');
+    if (!file) return;
     target.value = avatar;
     input.addEventListener('change', () => {
       const list = doc.getElementById('user_avatar_block');
@@ -8627,7 +8662,7 @@ const Personas = safeModule('人设', () => {
       if (obs) obs.observe(list, { childList: true, subtree: true });
       setTimeout(finish, 20000);
     }, { once: true });
-    input.click();
+    handFile(input, file);
   }
   async function cleanJunk(keys) {
     const pu = ctx().powerUserSettings;
@@ -9000,14 +9035,10 @@ const Personas = safeModule('人设', () => {
 
     // 头像（点一下换头像）+ 名字
     const doChangeAvatar = () => {
-      try {
-        changeAvatar(avatar, () => {
-          toast('success', '头像换好啦');
-          reload();
-        });
-      } catch (e) {
-        toast('error', errText(e));
-      }
+      changeAvatar(avatar, () => {
+        toast('success', '头像换好啦');
+        reload();
+      }).catch((e) => toast('error', errText(e)));
     };
     const face = pface(avatar, '96px');
     face.addEventListener('click', doChangeAvatar);
@@ -11311,23 +11342,36 @@ const Looks = safeModule('美化', () => {
   }
 
   // 导入：用酒馆自己的导入入口（同样会检查重名、@import）
-  function importLook(onDone) {
+  // 自己弹选文件（酒馆那个藏在设置抽屉里，iPhone 上替它点没反应），检查过再交给酒馆自己的导入，一次能选好几个
+  async function importLook(onDone) {
     const input = doc.getElementById('ui_preset_import_file');
     if (!input) return toast('warning', '找不到酒馆的美化导入入口，请在「用户设置 → UI 主题」里导入');
-    const sel = select();
-    const before = optionNames().length;
-    const obs = sel ? new P.MutationObserver(() => {
-      if (optionNames().length !== before) {
-        obs.disconnect();
-        cache = null;
-        onDone();
+    const files = await pickFiles('.json,application/json', true);
+    let ok = 0;
+    for (const f of files) {
+      let t = null;
+      try {
+        t = JSON.parse(await f.text());
+      } catch (e) { /* 不是 json */ }
+      if (!t?.name || !['main_text_color', 'blur_tint_color', 'chat_tint_color', 'custom_css'].some((k) => k in t)) {
+        toast('warning', `「${f.name}」看着不像美化文件，先跳过了`);
+        continue;
       }
-    }) : null;
-    if (obs) {
-      obs.observe(sel, { childList: true });
-      setTimeout(() => obs.disconnect(), 120000);
+      if (optionNames().includes(t.name)) {
+        toast('warning', `已经有一套叫「${t.name}」的了，要换新的先把旧的删掉`);
+        continue;
+      }
+      handFile(input, f);
+      // 等酒馆收好：下拉框里出现它的名字。CSS 里带 @import 的，酒馆会先弹窗问一句，多等一会儿
+      const end = Date.now() + (String(t.custom_css || '').includes('@import') ? 90000 : 10000);
+      while (!optionNames().includes(t.name) && Date.now() < end) await new Promise((r) => { setTimeout(r, 120); });
+      if (optionNames().includes(t.name)) ok++;
+      else toast('error', `「${t.name}」没导进来`);
     }
-    input.click();
+    if (!ok) return;
+    cache = null;
+    if (files.length > 1) toast('success', `导入好 ${ok} 套美化`);
+    onDone();
   }
 
   // ---------- 色块：大概看出这套美化是什么颜色 ----------
@@ -11415,7 +11459,7 @@ const Looks = safeModule('美化', () => {
     const search = el('input', { className: 'text_pole', type: 'search', placeholder: '找一套美化', value: ui.query });
     pane.append(curBox, toolBar(search, [
       icoBtn('trash', ui.manage ? '不删了' : '删美化', () => { ui.manage = !ui.manage; showHome(pane); }, { on: ui.manage }),
-      icoBtn('plus', '导入美化文件（.json）', () => importLook(() => showHome(pane, true))),
+      icoBtn('plus', '导入美化文件（.json）', () => importLook(() => { if (pane.isConnected) showHome(pane, true); }).catch((e) => toast('error', '导入失败：' + errText(e)))),
     ]), box);
     box.append(bunSay('小兔在找…', { padding: '6px 2px', opacity: '0.6' }));
     const list = await loadLooks(force);
@@ -12592,7 +12636,7 @@ const BunnyNook = (() => {
     const B = live?.book || null;
     const LT = live?.letters || null;
     let cur = null; // 书房里正在念的那本
-    let real = null, loading = !!live?.stories;
+    let real = null, loading = !!live?.stories, waiting = false;
     const mine = () => (real && real.length ? real : null);
     const away = (s) => {
       const days = Math.floor((Date.now() - s.last) / 864e5);
@@ -12622,7 +12666,11 @@ const BunnyNook = (() => {
         if (page.id === 'home') {
           homeBits();
           fit();
-        } else if (page.id === 'stories') stories();
+        } else if (page.id === 'stories') {
+          if (waiting) openNote();
+          else stories();
+        }
+        waiting = false;
       });
     }
     function say(face, heading, line) {
@@ -12698,7 +12746,10 @@ const BunnyNook = (() => {
       t:bookMark(x.name) + stopAt(x, 22) + '，' + (x.going ? '你说过还没完。' : already(x) + '。') + '要回去看看吗？' }));
     function paintNote(again) {
       if (!again && !note && live?.note) note = live.note; // 「今天」页上那张，走进来还是同一张
-      if (again || !note) note = NT?.pick(storyNotes()) || storyNotes()[0] || null;
+      if (again || !note) {
+        note = NT?.pick(storyNotes()) || storyNotes()[0] || null;
+        if (note) live?.onNote?.(note); // 换了就告诉外面：再进门、回「今天」看到的都是这张
+      }
       show('swap',!!NT && !!note);
       put('noteText',note ? note.t : loading ? '等一下，小兔在翻你的存档…' : '书签先留在这里。换我给你念个开头，你猜猜，今天我挑了哪本书？');
       on('note',() => openNote());
@@ -12706,7 +12757,13 @@ const BunnyNook = (() => {
     function openNote() {
       const go = note?.go;
       if (!go) return loading ? stories() : book();
-      if (go.story != null) return story(go.story);
+      if (go.story != null) {
+        // 存档可能还没翻好，或者顺序变了：按存档认，不按第几个
+        const i = (mine() || []).findIndex((x) => 'story:' + x.av + '/' + x.id === note.k);
+        if (i >= 0) return story(i);
+        waiting = loading;
+        return stories();
+      }
       if (go.book) return B?.count() ? nextBook(go.book) : book();
       if (go.ach) return live?.companion?.({ view:'ach', ach:go.ach });
       if (go.report) return live?.companion?.({ view:'report' });
@@ -13172,6 +13229,12 @@ const BunnyNook = (() => {
         else if (page.id === 'mailhist') mailHistory();
       });
     } on('stories',stories); on('about',about);
+    live?.bindNote?.((n) => {
+      note = n;
+      if (page?.id !== 'home') return;
+      paintNote(false);
+      fit();
+    });
     home();
     if (live?.start === 'note') openNote();
     else if (live?.start === 'mail') mail();
@@ -13191,7 +13254,8 @@ function showBunnyRoom(pane, start = '') {
   pane.append(box);
   const stay = () => showTab('house');
   back = BunnyNook.mount(box, null, {
-    start, note: Hub.note, onPage: (id) => { if (backBtn) backBtn.style.setProperty('display', id === 'home' ? 'none' : 'inline-flex', 'important'); paintMail(); },
+    start, note: Hub.note, bindNote: (fn) => { Hub.roomNote = fn; },
+    onNote: (n) => { Hub.note = n; if (Hub.noteP?.isConnected) Hub.noteP.textContent = n.t; }, onPage: (id) => { if (backBtn) backBtn.style.setProperty('display', id === 'home' ? 'none' : 'inline-flex', 'important'); paintMail(); },
     stories: Cards.unfinishedSaves?.(3), enter: (s) => Cards.enterSave(s), book: Cards.book || null, letters: Cards.letters || null,
     letterPreset: Cards.letters ? () => Cards.letters.preset(pane, () => showBunnyRoom(pane)) : null,
     notes: Cards.notes || null, companion: (o) => Comp.open?.({ ...o, back: stay }),
@@ -13296,13 +13360,14 @@ async function showNow(pane) {
     }
   }
   if (Hub.note) {
-    const p = el('p', { textContent: Hub.note.t });
+    const p = Hub.noteP = el('p', { textContent: Hub.note.t });
     box.append(el('div', { className: 'xfw-notecard', onclick: () => goBunny('note') }, [
       el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '10px' } }, [
         el('span', { className: 'xfw-quiet', textContent: '小兔的纸条' }),
         linkText('换一张', () => {
           Hub.note = Cards.notes.pick([]) || Hub.note;
           p.textContent = Hub.note.t;
+          Hub.roomNote?.(Hub.note);
         }),
       ]), p, bunFace('curious'),
     ]));
