@@ -86,10 +86,55 @@ async function stModule(rel) {
   return modCache[rel];
 }
 
+// TT 的省内存模式（它叫「面板运行时」）：抽屉一关，里面的内容就从页面里拆下来收着，这时候去读是空的。
+// 它听的是抽屉按钮上的点击（捕获阶段）：往按钮里塞个小东西点一下、不让点击再往外传，内容就装回来，抽屉不会真的打开
+const Drawers = {
+  woke: new Set(),
+  wake(id) {
+    const t = doc.querySelector(`#${id} > .drawer-toggle`);
+    if (!t) return;
+    const dot = doc.createElement('i');
+    dot.hidden = true;
+    dot.addEventListener('click', (ev) => ev.stopPropagation());
+    t.append(dot);
+    dot.click();
+    dot.remove();
+    this.woke.add(id);
+  },
+  // 找一个住在抽屉里的控件：不在就先装回来
+  find(id, x) {
+    const get = () => (typeof x === 'function' ? x() : doc.querySelector(x));
+    return get() || (this.wake(id), get());
+  },
+  // 用完了：说一声抽屉是关着的，TT 自己会再拆下去
+  rest(ms = 1500) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      if (overlay || doc.documentElement.hasAttribute('data-xfs-wall')) return this.rest(4000); // 还有页面开着，过会儿再说
+      for (const id of this.woke) doc.querySelector(`#${id} > .drawer-content`)?.dispatchEvent(new P.CustomEvent('tt-drawer-state-change'));
+      this.woke.clear();
+    }, ms);
+  },
+};
+
 function toast(type, msg) {
   const t = P.toastr || window.toastr;
   if (t && typeof t[type] === 'function') t[type](msg, '工作台');
   else console.log('[工作台]', msg);
+  liftToasts();
+}
+// 提示条酒馆放在 body 里，手机上 body 整个在面板和小兔那几页的下面，弹了也看不见：这时候挪到最外面来（酒馆按编号找它，挪了照用）
+const TOAST_CSS = `html > #toast-container { margin-top: var(--topBarBlockSize, 0px); }
+html > #toast-container > div { opacity: 1; filter: none; padding: 10px 10px 10px 50px; width: 300px; font-size: 0.95em; }
+html > #toast-container > .toast-success { background-color: #5d9e5d; } html > #toast-container > .toast-error { background-color: #a83c36; }
+html > #toast-container > .toast-info { background-color: #4092aa; } html > #toast-container > .toast-warning { background-color: #e29325; }`;
+function liftToasts() {
+  const box = doc.getElementById('toast-container');
+  if (!box || box.parentElement !== doc.body || !(overlay || doc.documentElement.hasAttribute('data-xfs'))) return;
+  if (!doc.getElementById('xfw-toast-css')) doc.head.append(el('style', { id: 'xfw-toast-css', textContent: TOAST_CSS }));
+  const s = P.getComputedStyle(doc.body);
+  Object.assign(box.style, { fontFamily: s.fontFamily, fontSize: s.fontSize });
+  doc.documentElement.append(box);
 }
 const errText = (e) => (e && e.message ? e.message : String(e));
 const ctx = () => (P.SillyTavern?.getContext?.() || window.SillyTavern?.getContext?.() || {});
@@ -114,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.13.2': '别的插件弹出来的窗口，现在都浮在最上面，标题和 ✕ 不会再被顶栏盖住。人设页点「用生成器改」，就在这一页上打开；装了两个生成器，会先问你用哪个。酒馆设置页空白修好了。正则和酒馆助手的分组，点标题就能折起来，下次来还折着。小兔这几页上弹的提示，也看得见了～',
   '3.13.1': '从首页点进一张没有开场白的卡，首页不会再挡在上面了。更新说明也能翻啦：设置最底下点「更新了什么」，一口气跨了好几版也看得全～',
   '3.13.0': '换模型不用跑来跑去啦：预设页名字下面多了一行，写着现在用的是哪个模型，点开就能换成存好的另一套，密钥跟着走，也能只换模型。API 页和酒馆设置也换成小兔的了，常用的设置挑出来、写成了人话，找不到就搜一下～',
   '3.12.0': '人设页和首页都换成小兔的啦～ 人设页：左边是你，右边是这张卡，点爱心，以后开这张卡都用这一份；点小锁，只锁住现在这个聊天。同一个名字的收成一行，设定能展开、能直接改。首页：最近在聊的封面左右滑，点一下就接着聊，那堆版本号都收起来了。格式、背景这些原来的页，进出也一样顺了～',
@@ -1996,6 +2042,7 @@ function closePanel() {
     overlay.remove();
   }
   overlay = null;
+  if (Drawers.woke.size) Drawers.rest();
   Hub.panes = {};
   Hub.mounted = {};
   Hub.tabs = {};
@@ -9081,6 +9128,15 @@ const Personas = safeModule('人设', () => {
     ctx().saveSettingsDebounced?.();
   }
   const weaverReady = () => typeof P.openPersonaWeaver === 'function';
+  // 装了哪几个人设生成器。嘎嘎没留门，按的是它在扩展设置里那个「打开」（那一格可能被 TT 拆下来了，先装回来）
+  const makers = () => [
+    weaverReady() ? { name: 'User人设生成器', open: () => P.openPersonaWeaver() } : null,
+    doc.getElementById('pf-settings') ? { name: '嘎嘎人设生成器', open: () => {
+      const b = Drawers.find('extensions-settings-button', '#pf-open-settings') || doc.getElementById('pf-fab');
+      if (!b) throw new Error('没找到它的按钮');
+      b.click();
+    } } : null,
+  ].filter(Boolean);
   function openWeaver() {
     closePanel();
     try {
@@ -9797,7 +9853,7 @@ const Personas = safeModule('人设', () => {
     saveStore(store);
   }
   return { mount, detail: (card, avatar, back) => showDetail(card, avatar, back), linkCard, personaList, currentAvatar, lockedAvatar, chatOpen, thumbUrl, fullUrl, switchTo, setDescription, setTitle, changeAvatar,
-    refresh: refreshAvatarFiles, rename: renamePersona, duplicate: duplicatePersona, remove: deletePersona, lock: lockApi, weaver: { ready: weaverReady, open: () => P.openPersonaWeaver() } };
+    refresh: refreshAvatarFiles, rename: renamePersona, duplicate: duplicatePersona, remove: deletePersona, lock: lockApi, makers };
 });
 
 // ==========================================================
@@ -11442,6 +11498,7 @@ const Presets = safeModule('预设', () => {
   const powerBtn = (id) => doc.querySelector(`li.bai-bai-preset-group[data-preset-group-id="${cssId(id)}"] .bai-bai-preset-group-enable-toggle`);
   // TT 要等预设面板露过脸才画条目列表，柏宝箱的开关就长在那上面。没画过就让面板悄悄露一下：看不见、也点不着
   async function wakeList(ready) {
+    Drawers.wake('ai-config-button');
     const panel = doc.getElementById('completion_prompt_manager')?.closest('.drawer-content');
     if (!panel) return () => {};
     const was = panel.getAttribute('style');
@@ -11645,7 +11702,7 @@ const Presets = safeModule('预设', () => {
       if (pending().size || pendingPower().size) return toast('warning', '还有没应用的改动，先点「应用」');
       try {
         // 和酒馆预设页的「保存」走同一条路
-        const native = doc.querySelector('#update_oai_preset');
+        const native = Drawers.find('ai-config-button', '#update_oai_preset');
         if (native) native.click();
         else await mgr()?.updatePreset?.();
       } catch (e) {
@@ -12079,7 +12136,7 @@ const Presets = safeModule('预设', () => {
     const count = el('span');
     const keep = el('u', { textContent: '存进预设', onclick: () => {
       try {
-        const native = doc.querySelector('#update_oai_preset');
+        const native = Drawers.find('ai-config-button', '#update_oai_preset');
         if (native) native.click();
         else mgr()?.updatePreset?.();
         at.dirty = at.nums = false;
@@ -12449,7 +12506,7 @@ const Presets = safeModule('预设', () => {
   }
   // 导入：交给酒馆自己的导入，它该问的照样会问。同名的先问一句，两版都留就换个名字进来，自动跟旧版收在一起
   async function importPreset(file) {
-    const native = doc.getElementById('openai_preset_import_file');
+    const native = Drawers.find('ai-config-button', '#openai_preset_import_file');
     if (!native) throw new Error('找不到酒馆的导入框');
     let f = file;
     const name = file.name.replace(/\.[^/.]+$/, '');
@@ -12529,7 +12586,7 @@ const Looks = safeModule('美化', () => {
   const STORE_KEY = 'xf_workbench'; // 最近换过的美化，存在酒馆的扩展设置里
   let cache = null; // { at, list }：酒馆里的美化（带颜色）
 
-  const select = () => doc.getElementById('themes');
+  const select = () => Drawers.find('user-settings-button', '#themes');
   const optionNames = () => [...(select()?.options || [])].map((o) => o.value).filter(Boolean);
   const currentName = () => ctx().powerUserSettings?.theme || select()?.value || '';
 
@@ -12588,7 +12645,7 @@ const Looks = safeModule('美化', () => {
   // 导入：用酒馆自己的导入入口（同样会检查重名、@import）
   // 选好的美化文件：检查过再交给酒馆自己的导入，一次能好几个
   async function importLook(files, onDone) {
-    const input = doc.getElementById('ui_preset_import_file');
+    const input = Drawers.find('user-settings-button', '#ui_preset_import_file');
     if (!input) return toast('warning', '找不到酒馆的美化导入入口，请在「用户设置 → UI 主题」里导入');
     let ok = 0;
     for (const f of files) {
@@ -18279,6 +18336,7 @@ const Exts = safeModule('扩展', () => {
   };
   const topDrawers = (n) => (n.matches('.inline-drawer') ? [n] : [...n.querySelectorAll('.inline-drawer')].filter((d) => { const up = d.parentElement.closest('.inline-drawer'); return !up || !n.contains(up); }));
   function panels() {
+    Drawers.wake('extensions-settings-button'); // TT 省内存：抽屉关着时，自带扩展的格子是空的
     const out = [];
     for (const id of ['extensions_settings', 'extensions_settings2']) {
       for (const n of $id(id)?.children || []) {
@@ -18907,6 +18965,13 @@ html[data-xfs] :is(#bg1, #bg_custom) { display: none !important; }
 html[data-xfs] :is(#top-bar, #chat, #send_form, #sheld, #character_popup, #world_popup, .drawer-content, .options-content, .list-group, .popup, #floatingPrompt, #cfgConfig, #logprobsViewer, #movingDivs > div) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: none !important; }
 html[data-xfs] #toast-container > div { border-radius: 14px; opacity: 1; box-shadow: 0 6px 24px rgba(0,0,0,.14) !important; }
 
+/* 别的插件弹的窗口：把 body 抬到顶栏和页面上面，窗口怎么摆照它自己的。body 空着的地方点下去还是我们的 */
+html[data-xfs][data-xfs-guest] body { z-index: 3030; background: transparent !important; pointer-events: none; }
+:where(html[data-xfs-guest] body > *) { pointer-events: auto; }
+html[data-xfs-guest]:is([data-xfs-wall], [data-xfs-home]):not([data-xfs-one]) body > :is(#sheld, #top-bar, #top-settings-holder, #options, #extensionsMenu) { opacity: 0 !important; pointer-events: none !important; }
+html[data-xfs-guest="part"] #xfs-fab { z-index: 3031; }
+html[data-xfs="mini"][data-xfs-guest]:not([data-xfs-hide], [data-xfs-edit]) #sheld { clip-path: inset(var(--xfs-bar) 0 0 0); }
+
 /* ---------- 原来的抽屉：铺满一页，跟着皮肤走 ---------- */
 html[data-xfs] #top-settings-holder > .drawer > .drawer-content { background: var(--xfs-bg) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 html[data-xfs] #top-settings-holder > .drawer > .drawer-content, html[data-xfs] :is(#world_popup, #world_popup_entries_list) { overflow-x: hidden !important; overscroll-behavior-x: none; } html[data-xfs] #WorldInfo > *, html[data-xfs] #world_popup > * { max-width: 100%; box-sizing: border-box; }
@@ -19229,6 +19294,7 @@ html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden])
 #xfs-wall .xfs-xin { padding: 0 0 16px; } #xfs-wall .xfs-xin.kids { padding: 0 0 6px 14px; } #xfs-wall .xfs-xf { padding: 0 0 10px; } #xfs-wall .xfs-xf small { display: block; font-size: 12px; opacity: .5; line-height: 20px; } #xfs-wall .xfs-xf p { margin: 0; font-size: 13.5px; line-height: 1.65; }
 #xfs-wall .xfs-xf :is(pre, .xfs-xtext) { margin: 2px 0 0; padding: 9px 12px; max-height: 34dvh; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border: 0; border-radius: 13px; background: var(--xfs-bg); color: inherit; font: 400 12.5px/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } #xfs-wall .xfs-xf .xfs-xtext { font: 400 13.5px/1.7 var(--xfs-ui); }
 #xfs-wall .xfs-xin .xfs-pacts { padding: 4px 0 0; } #xfs-wall .xfs-xmore { padding: 6px 3px 20px; font-size: 13px; opacity: .55; cursor: pointer; } #xfs-wall .xfs-bh > .xfw-switch { flex: none; }
+#xfs-wall .xfs-xh { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; min-height: 32px; cursor: pointer; } #xfs-wall .xfs-xarr { flex: none; width: 34px; height: 32px; margin: 0 6px 0 0; display: flex; align-items: center; justify-content: center; opacity: .45; cursor: pointer; } #xfs-wall .xfs-xarr .xfw-ico { display: flex; align-items: center; margin: 0; } #xfs-wall .xfs-xarr svg { transform: rotate(180deg); transition: transform .3s var(--xfs-smooth); } #xfs-wall .xfs-xsec.shut { margin-bottom: 6px; } #xfs-wall .xfs-xsec.shut .xfs-xarr svg { transform: none; }
 #xfs-wall .xfs-pfr.wait small { flex: 1; font-size: 13px; opacity: .62; } #xfs-wall .xfs-pfr span.solid { flex: none; padding: 0 22px; background: var(--xfs-accent); color: var(--xfs-on); }
 /* 扩展自己原来的设置：别的先藏起来，只露出它那一块 */
 html[data-xfs-one] #xfs-wall { visibility: hidden; } html[data-xfs-one] #rm_extensions_block { transition: none !important; clip-path: none !important; translate: none !important; padding: 0 0 60px !important; scrollbar-width: none; } html[data-xfs-one] #rm_extensions_block::-webkit-scrollbar { display: none; }
@@ -19531,6 +19597,7 @@ const Shell = (() => {
       const over = !!d || !!live.wall;
       root.toggleAttribute('data-xfs-drawer', over);
       root.toggleAttribute('data-xfs-home', !!live.home && !over);
+      live.pageTurn?.();
       if (live.home && live.home.over && !over) live.home.again();
       if (live.home) live.home.over = over;
       const c = ctx();
@@ -20671,6 +20738,7 @@ const Shell = (() => {
     const homeMo = new P.MutationObserver(() => syncHome());
     homeMo.observe(chat, { childList: true });
     live.off.push(() => homeMo.disconnect());
+    watchGuests();
     syncHome(true);
     if (atEnd) P.requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
   }
@@ -20751,6 +20819,116 @@ const Shell = (() => {
     const f = P.getComputedStyle(card).fontFamily;
     if (f && lsGet(FONT, {})?.[loadTheme()] !== f) lsSet(FONT, { [loadTheme()]: f });
   };
+  // ---------- 别的插件弹出来的窗口 ----------
+  // 它们都挂在 body 里。手机上 body 自己就是一层，整个压在我们的顶栏和页面下面，窗口的标题、关闭键会被盖住。
+  // 有大窗口出来，就把 body 抬到我们上面；关了再放下。整页开着的时候，底下的聊天先隐掉，透出来的还是我们那一页
+  const HOUSE = '#sheld, #bg1, #bg_custom, #top-bar, #top-settings-holder, #options, #extensionsMenu, #character_context_menu, #preloader, #loader, #load-spinner, #toast-container';
+  const modalOn = () => [...doc.querySelectorAll('dialog[open]')].some((d) => {
+    try {
+      return d.matches(':modal');
+    } catch (e) {
+      return true;
+    }
+  });
+  // 屏幕上撒一把点，看每个点上最靠前的外来东西是谁
+  function guestsNow() {
+    const out = new Map(); // 窗口 → { n: 占了几个点, bar: 占了顶栏几个点 }
+    const w = P.innerWidth;
+    const h = P.innerHeight;
+    for (const y of [26, h * 0.26, h * 0.5, h * 0.76]) {
+      for (const x of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+        const n = doc.elementsFromPoint(w * x, y).find((e) => e !== doc.body && doc.body.contains(e));
+        if (!n || n.closest(HOUSE)) continue;
+        let win = n; // 最外面那层浮着的
+        for (let p = n; p && p !== doc.body; p = p.parentElement) if (P.getComputedStyle(p).position !== 'static') win = p;
+        const o = out.get(win) || { n: 0, bar: 0 };
+        o.n++;
+        if (y === 26) o.bar++;
+        out.set(win, o);
+      }
+    }
+    return out;
+  }
+  function watchGuests() {
+    let seen = new Set(); // 我们那一页打开之前就在的：不算它弹出来的
+    let page = null;
+    let timer = 0;
+    let due = 0;
+    let last = 0;
+    const pageNow = () => live?.wall?.node || live?.home?.node || null;
+    const look = () => {
+      timer = 0;
+      last = Date.now();
+      if (!live) return;
+      if (modalOn()) return void later(400); // 酒馆自己的弹窗本来就在最上面，底下的先不动
+      const all = guestsNow();
+      const now = pageNow();
+      if (now !== page) {
+        page = now;
+        seen = new Set(all.keys());
+        root.removeAttribute('data-xfs-guest');
+      }
+      let who = null;
+      for (const [win, o] of all) if (page ? !seen.has(win) && o.n > 1 : o.bar > 2 || o.n > 9) who = win;
+      if (who) {
+        const f = $id('xfs-fab')?.getBoundingClientRect();
+        const r = who.getBoundingClientRect();
+        const on = f?.width && r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top;
+        root.setAttribute('data-xfs-guest', page || on ? 'full' : 'part');
+        later(500);
+      } else root.removeAttribute('data-xfs-guest');
+    };
+    const later = (ms) => {
+      if (timer && due <= Date.now() + ms) return;
+      clearTimeout(timer);
+      due = Date.now() + ms;
+      timer = setTimeout(look, ms);
+    };
+    const soon = () => { // 马上看，但一秒最多看八次
+      const gap = Date.now() - last;
+      if (gap < 120) return later(120 - gap);
+      clearTimeout(timer);
+      look();
+    };
+    live.pageTurn = () => { if (pageNow() !== page) { clearTimeout(timer); look(); } };
+
+    const large = (n) => { const r = n.getBoundingClientRect(); return r.width * r.height > P.innerWidth * P.innerHeight * 0.08; };
+    const eyes = new WeakSet();
+    let many = 0;
+    const eye = (n, deep) => {
+      if (n.nodeType !== 1 || eyes.has(n) || many > 500 || n.matches(HOUSE + ', script, style, link, template, datalist')) return;
+      eyes.add(n);
+      many++;
+      mo.observe(n, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'], childList: true });
+      if (deep && n.childElementCount < 200 && P.getComputedStyle(n).position === 'static') for (const x of n.children) eye(x, deep - 1);
+    };
+    const mo = new P.MutationObserver((list) => {
+      let go = false;
+      const on = root.hasAttribute('data-xfs-guest');
+      for (const r of list) {
+        for (const n of r.addedNodes) {
+          if (n.nodeType !== 1) continue;
+          if (n.id === 'toast-container') { liftToasts(); continue; }
+          if (r.target === doc.body || !large(r.target)) eye(n, 1);
+          go = true;
+        }
+        if (on || (r.target !== doc.body && large(r.target))) go = true; // 小东西自己在动（悬浮球这些）就不用看
+      }
+      if (go) soon();
+    });
+    mo.observe(doc.body, { childList: true });
+    for (const n of doc.body.children) eye(n, 2);
+    liftToasts();
+    // 窗口多半是点出来的：点完接着看几眼，藏得深的也能看见
+    const tap = () => { for (const ms of [90, 380, 950]) setTimeout(soon, ms); };
+    doc.addEventListener('click', tap, true);
+    live.off.push(() => {
+      mo.disconnect();
+      clearTimeout(timer);
+      doc.removeEventListener('click', tap, true);
+    });
+  }
+
   // 封面墙、世界书页共用的小菜单：从按钮底下弹出来
   function popOf(host) {
     let shut = null;
@@ -20772,8 +20950,11 @@ const Shell = (() => {
       host().append(veil, box);
       const r = btnNode.getBoundingClientRect(); // 贴着按钮下沿，右边跟页边对齐
       const up = r.bottom + 8 + box.offsetHeight > P.innerHeight - 14;
+      const mid = r.left + r.width / 2;
+      const left = mid < P.innerWidth * 0.36;
       box.style.top = Math.max(60, up ? r.top - 8 - box.offsetHeight : r.bottom + 8) + 'px';
-      box.style.transformOrigin = `calc(100% - ${Math.max(16, P.innerWidth - r.left - r.width / 2 - 18)}px) ${up ? '100%' : '0'}`;
+      if (left) Object.assign(box.style, { left: '18px', right: 'auto' });
+      box.style.transformOrigin = `${left ? Math.max(16, mid - 18) + 'px' : `calc(100% - ${Math.max(16, P.innerWidth - mid - 18)}px)`} ${up ? '100%' : '0'}`;
       Feel.play(box, [{ opacity: 0, scale: 0.4 }, { opacity: 1, offset: 0.3 }, { scale: 1 }], 420);
     };
     const mi = (name, fn, { on: lit = false, side = '', keep = false } = {}) => role(el('div', { className: 'xfs-pi' + (lit ? ' on' : ''), onclick: () => { if (!keep) close(); fn(); } }, [el('span', { textContent: name }), lit && !side ? ico('check') : el('small', { textContent: side })]), name);
@@ -21861,7 +22042,7 @@ const Shell = (() => {
     }
 
     // ---------- 右上角的菜单 ----------
-    const press = (id) => () => doc.getElementById(id)?.click();
+    const press = (id) => () => Drawers.find('ai-config-button', '#' + id)?.click();
     function menu(box) {
       const now = Presets.nowName();
       const file = pop.mi('导入一个', () => {}, { keep: true });
@@ -21877,7 +22058,7 @@ const Shell = (() => {
       } });
       const mine = picking ? [file, pop.mi('一起整理', () => batch(true))] : [
         peek?.dirty() ? pop.mi('存进预设', () => peek.keep.click()) : null, pop.mi('另存一份', press('new_oai_preset')),
-        pop.mi('改名', () => doc.querySelector('[data-preset-manager-rename="openai"]')?.click()), pop.mi('导出', press('export_oai_preset')),
+        pop.mi('改名', () => Drawers.find('ai-config-button', '[data-preset-manager-rename="openai"]')?.click()), pop.mi('导出', press('export_oai_preset')),
         pop.mi('删掉', async () => { if (await Presets.shelf.remove(now)) refresh(); }), pop.hr(), file];
       box.append(...[...mine, pop.hr(), picking ? null : pop.mi('开关方案', () => bench(() => jumpTo('presets', async (p, b) => { Hub.backs.presets = b; await Presets.mount(p); }, home)), { side: '›' }),
         pop.mi('酒馆原来那页', () => { leaveWall(); nativePresets()?.open(); }, { side: '›' })].filter(Boolean));
@@ -21951,7 +22132,7 @@ const Shell = (() => {
     paint();
   }
   // ---------- 扩展页：正则、酒馆助手、扩展，三个胶囊来回切；点开一个扩展，里面是它自己原来的设置 ----------
-  const XT = 'xfw_shell_ext'; // { tab, sub: 酒馆助手看到哪一页, open: 摊开着的箱子 }
+  const XT = 'xfw_shell_ext'; // { tab, sub: 酒馆助手看到哪一页, open: 摊开着的箱子, fold: 折起来的组 }
   const XTABS = [['regex', '正则'], ['helper', '酒馆助手'], ['ext', '扩展']];
   const nativeExts = () => drawers().find((d) => d.id === 'extensions-settings-button');
 
@@ -21962,6 +22143,7 @@ const Shell = (() => {
     const panel = d?.panel;
     const block = panel?.querySelector('.extensions_block');
     if (!block) return false;
+    Drawers.wake('extensions-settings-button');
     const marks = [];
     const mark = (n, k) => {
       if (n.hasAttribute(k)) return;
@@ -22026,8 +22208,8 @@ const Shell = (() => {
     opened()?.open();
     if (live.wall?.kind === 'ext') return live.wall.top();
     leaveWall();
-    const at = { tab: 'ext', sub: '', open: [], ...lsGet(XT, {}) };
-    const keep = () => lsSet(XT, { tab: at.tab, sub: at.sub, open: at.open });
+    const at = { tab: 'ext', sub: '', open: [], fold: [], ...lsGet(XT, {}) };
+    const keep = () => lsSet(XT, { tab: at.tab, sub: at.sub, open: at.open, fold: at.fold });
     const seen = new Set(); // 点开看着的正则、脚本、文件夹
     let d = null; // 扩展名单
     let model = null; // 正则 / 脚本名单
@@ -22053,6 +22235,7 @@ const Shell = (() => {
     root.setAttribute('data-xfs-wall', '');
     show();
     const alive = () => live?.wall?.node === wall;
+    wakeUp('extensions-settings-button', alive);
     let mo = null; // 盯着酒馆那边的名单：在它的弹窗里改了、删了、导入了，这边跟着变
     live.wall = {
       kind: 'ext',
@@ -22070,6 +22253,7 @@ const Shell = (() => {
         mo?.disconnect();
         endOne();
         live.wall = null;
+        Drawers.rest();
         root.removeAttribute('data-xfs-wall');
         live.paintBar();
         const a = Feel.play(wall, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 26px' }], 200, 'ease-in', { fill: 'forwards' });
@@ -22255,19 +22439,43 @@ const Shell = (() => {
       for (const g of model) {
         const l = hits(g.list);
         if (!l.length && (w || g.k !== 'global')) continue;
-        const box = el('div', { className: 'xfs-bbox xfs-xlist' + (g.ok ? '' : ' mute') }, l.length ? l.map((x) => row(g.k, x)) : [muted(rx ? '还没有正则' : '还没有脚本', { padding: '15px 0' })]);
+        // 点标题折起来，下次来还折着；折着的时候写有几条。正在搜就都摊开
+        const key = `${at.tab}:${g.k}`;
+        const shut = () => !w && !!g.list.length && at.fold.includes(key);
         const tip = el('small');
-        const say = () => { tip.textContent = g.ok ? g.tip : rx ? '没放行，开着的也不生效' : '这一组关着，开着的也不跑'; };
-        say();
+        const say = () => {
+          const all = g.list.flatMap((x) => x.kids || [x]);
+          tip.textContent = shut() ? `${all.length} ${rx ? '条' : '个'} · ${g.ok ? `开着 ${all.filter((x) => x.on).length}` : rx ? '没放行' : '关着'}` : g.ok ? g.tip : rx ? '没放行，开着的也不生效' : '这一组关着，开着的也不跑';
+        };
         const sw = (rx ? g.k !== 'global' : true) && g.list.length ? swNode(g.ok, g.name, (on) => {
           g.ok = on;
           note();
           say();
-          box.classList.toggle('mute', !on);
+          sec.querySelector('.xfs-xlist')?.classList.toggle('mute', !on);
           if (rx) Exts.regex.allow(g.k, on);
           else Exts.helper.allow(g.k);
         }) : null;
-        kids.push(el('div', { className: 'xfs-bsec' }, [el('div', { className: 'xfs-bh' }, [el('b', { textContent: g.name }), tip, sw].filter(Boolean)), box]));
+        const sec = el('div', { className: 'xfs-bsec xfs-xsec' });
+        const name = el('div', { className: 'xfs-xh' }, [el('b', { textContent: g.name }), tip]);
+        const arrow = w || !g.list.length ? null : el('i', { className: 'xfs-xarr' }, [ico('down')]);
+        const fill = () => {
+          sec.classList.toggle('shut', shut());
+          sec.querySelector('.xfs-xlist')?.remove();
+          if (!shut()) sec.append(el('div', { className: 'xfs-bbox xfs-xlist' + (g.ok ? '' : ' mute') }, l.length ? l.map((x) => row(g.k, x)) : [muted(rx ? '还没有正则' : '还没有脚本', { padding: '15px 0' })]));
+          say();
+        };
+        if (arrow) {
+          const turn = () => {
+            Feel.tick();
+            at.fold = shut() ? at.fold.filter((x) => x !== key) : [...at.fold, key];
+            keep();
+            Feel.grow(sec, fill);
+          };
+          for (const n of [name, arrow]) role(n, `${g.name}，折叠或摊开`).addEventListener('click', turn);
+        }
+        sec.append(el('div', { className: 'xfs-bh' }, [name, sw, arrow].filter(Boolean)));
+        fill();
+        kids.push(sec);
       }
       if (!kids.length) kids.push(muted(rx ? '没有找到这样的正则' : '没有找到这个脚本', { padding: '18px 3px' }));
       if (!w) kids.push(role(el('div', { className: 'xfs-xmore', onclick: () => plainPage(rx) }, [rx ? '排顺序、批量改、正则预设，在它原来那页 ›' : '排顺序、世界书脚本，在它原来那页 ›']), '它原来那页'));
@@ -22568,6 +22776,11 @@ const Shell = (() => {
     paint();
   }
 
+  // TT 的省内存模式会把关着的抽屉里的内容拆下来：要读那里面的东西，先请它装回来；刚关上的会晚一拍才拆，过两帧再请一次
+  function wakeUp(id, alive) {
+    Drawers.wake(id);
+    P.requestAnimationFrame(() => P.requestAnimationFrame(() => { if (alive()) Drawers.wake(id); }));
+  }
   // ---------- 整页的外壳：铺满、进出的动画、收拾，后来做的几页共用 ----------
   function newWall(kind, page, { title, top, back, again, bye } = {}) {
     closeMore();
@@ -22654,7 +22867,7 @@ const Shell = (() => {
   const nativeWho = () => drawers().find((d) => d.id === 'persona-management-button');
   const seenWho = { rows: new Set(), names: new Set(), full: new Set() }; // 摊开着的（这次打开酒馆期间记着）
   function openPeople({ show: aim = '' } = {}) {
-    if (live.wall?.kind === 'people') return live.wall.top();
+    if (live.wall?.kind === 'people') { closeMore(); closeSheet(); endOne(); return live.wall.top(); }
     let d = null; // whoData()
     let me = null; // 正在用的那一份
     let lock = null; // 两把锁现在什么样
@@ -22928,27 +23141,20 @@ const Shell = (() => {
     }
     // 换头像、复制、生成器
     function paintActs() {
-      const act = (icon, t, fn) => role(el('div', fn ? { onclick: () => { Feel.tick(); fn(); } } : {}, [ico(icon), el('span', { textContent: t })]), t);
+      const act = (icon, t, fn) => role(el('div', fn ? { onclick: (ev) => { Feel.tick(); fn(ev.currentTarget); } } : {}, [ico(icon), el('span', { textContent: t })]), t);
       const list2 = [
-        Personas.weaver?.ready() ? act('spark', '用生成器改', weave) : null,
+        Personas.makers?.().length ? act('spark', '用生成器改', weave) : null,
         coverFile(act('photo', '换头像'), { accept: 'image/*', label: '换头像', onFiles: (f) => tryIt('换成', () => Personas.changeAvatar(me.avatar, f, () => { toast('success', '头像换好啦'); picNow = ''; load(); })) }),
         act('copy', '复制一份', () => copyOf(me)),
       ].filter(Boolean);
       acts.style.gridTemplateColumns = `repeat(${list2.length}, minmax(0, 1fr))`;
       acts.replaceChildren(...list2);
     }
-    // 生成器是她自己装的脚本，弹窗不归我们管：万一它的层级比这页低，就让这页先退下
-    function weave() {
-      const low = [];
-      const mo = new P.MutationObserver((l) => { for (const r of l) for (const n of r.addedNodes) if (n.nodeType === 1 && !n.closest('#xfs-wall, #xfs-bar')) low.push(n); });
-      mo.observe(doc.body, { childList: true });
-      mo.observe(root, { childList: true });
-      setTimeout(() => {
-        mo.disconnect();
-        const z = low.filter((n) => n.isConnected && /fixed|absolute/.test(P.getComputedStyle(n).position)).map((n) => Number(P.getComputedStyle(n).zIndex) || 0);
-        if (z.length && Math.max(...z) < 3011 && !low.some((n) => n.matches('dialog[open]')) && alive()) leaveWall();
-      }, 500);
-      tryIt('打开生成器', () => Personas.weaver.open());
+    // 生成器是她自己装的插件，窗口会浮在这一页上面（见「别的插件弹出来的窗口」）。装了两个就先问用哪个
+    function weave(at) {
+      const l = Personas.makers();
+      if (l.length > 1) return pop.menu(at, (m) => m.append(...l.map((x) => pop.mi(x.name, () => tryIt('打开' + x.name, x.open)))));
+      if (l.length) tryIt('打开' + l[0].name, l[0].open);
     }
     async function copyOf(p) {
       let id = '';
@@ -23530,7 +23736,7 @@ const Shell = (() => {
   }
 
   function openLinks() {
-    if (live.wall?.kind === 'links') return live.wall.top();
+    if (live.wall?.kind === 'links') { closeMore(); closeSheet(); endOne(); return live.wall.top(); }
     const input = el('input', { type: 'search', placeholder: '找一个模型', enterKeyHint: 'search' });
     const moreB = role(el('div', { className: 'xfs-rd stand', onclick: () => pop.menu(moreB, menu) }, [ico('dots')]), '更多');
     const body = el('div', { className: 'xfs-shelf xfs-links' });
@@ -23587,7 +23793,7 @@ const Shell = (() => {
   ];
   const nativePrefs = () => drawers().find((d) => d.id === 'user-settings-button');
   function openPrefs() {
-    if (live.wall?.kind === 'prefs') return live.wall.top();
+    if (live.wall?.kind === 'prefs') { closeMore(); closeSheet(); endOne(); return live.wall.top(); }
     const host = nativePrefs()?.panel;
     let q = '';
     const unfold = new Set(); // 摊开着的分类
@@ -23598,7 +23804,8 @@ const Shell = (() => {
     const moreB = role(el('div', { className: 'xfs-rd stand', onclick: () => pop.menu(moreB, menu) }, [ico('dots')]), '更多');
     const body = el('div', { className: 'xfs-shelf xfs-prefs' });
     const page = el('div', { className: 'xfs-wallpage' }, [el('div', { className: 'xfs-walltop' }, [el('label', { className: 'xfs-find' }, [ico('search'), input]), moreB]), body]);
-    const { pop, alive } = newWall('prefs', page, { title: () => '酒馆设置', again: () => paint() });
+    const { pop, alive } = newWall('prefs', page, { title: () => '酒馆设置', again: () => paint(), bye: () => Drawers.rest() });
+    wakeUp('user-settings-button', alive);
 
     // ---------- 从原来那页把控件认出来 ----------
     const clean = (t) => String(t || '').replace(/\s+/g, ' ').replace(/[:：]\s*$/, '').trim();
@@ -23740,6 +23947,7 @@ const Shell = (() => {
         return wrap;
       });
       body.replaceChildren(
+        top.some((g) => g.rows.length) || folds.length ? '' : muted('没读到酒馆的设置，先去原来那页改吧。截个图给小克看看', { padding: '18px 3px' }),
         ...top.filter((g) => g.rows.length).map((g) => sec(g.title, '', g.rows.map(row))),
         folds.length ? sec('别的', '按酒馆原来的分类', folds) : '',
         role(el('div', { className: 'xfs-xmore', textContent: '主题、自定义样式这些，在酒馆原来那页 ›', onclick: native }), '酒馆原来那页'),
