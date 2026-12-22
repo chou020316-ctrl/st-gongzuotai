@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.4.1': '你说过一般般或不好玩的卡，抽卡时也会少出现（一般般 4 折、不好玩 1.5 折），之后每过两个月补回差的一半，不会彻底积灰；书房「落灰的书架」和「书架大扫除」也一样。真抽到了，小兔会问要不要再给它一次机会～',
   '3.4.0': '小兔问「玩得怎么样」的时候，选一般般或不好玩，它会多问一句：是不喜欢这几样，还是这张卡差点意思？这张卡的标签变成气泡和卡一起飘着，点不喜欢的那几个（能多选），小兔就只把那几个往里收；直接点「是这张卡差点意思」，就只放低这一张，不连累标签。答过的会写进「小兔的手记」～',
   '3.3.1': '小兔猜口味会跟着时间走啦：很久没聊的卡，比重慢慢变轻，每过两个月减一半（一个月剩七成，半年剩一成多），喜欢的和不喜欢的一样褪；重新聊起来马上回到足分。「关于你」的书架和书房推荐一起变；点到久没碰的那本，小兔会告诉你隔了多久～',
   '3.3.0': '小兔的空间里「关于你」做好啦：小兔把猜你口味的分数摆成两层书架，书越高越合你胃口，点一本，它告诉你为什么；原来那几件小事收进「小兔的手记」。抽卡、问小兔、给灵感各是各的页，两边选的标签也不再混在一起；整理角色卡先进一页目录，一张张分、小兔分类、标签方案、版本归组、写简介和悬念各进各的。手账里存档的玩后感点一下就在原地展开，多于三篇的也能在这儿看全。从整理进批量写玩后感，返回或存好都回到整理～',
@@ -3682,6 +3683,7 @@ const Cards = safeModule('角色卡', () => {
   }
   function weightOf(c, now, ctx2) {
     let w = c.last && now - c.last < 2 * 86400000 ? 0.2 : 1; // 一两天内刚聊过的少出现
+    w *= ctx2.shy(c.avatar); // 她说过一般般、不好玩的少出现，但不会抽不到
     if (ctx2.up && hasItem(c.avatar, ctx2.up.it)) w *= 3;
     return w;
   }
@@ -3699,7 +3701,7 @@ const Cards = safeModule('角色卡', () => {
     const now = Date.now();
     const gs = gstate(store);
     const P = gachaPools(pool, now);
-    const ctx2 = { up };
+    const ctx2 = { up, shy: shyOf(store, now) };
     const taken = new Set();
     const out = [];
     const left = (t) => P[t].some((c) => !taken.has(c.avatar));
@@ -3773,10 +3775,12 @@ const Cards = safeModule('角色卡', () => {
     const notes = sum ? '📝 ' + sum : fill(c.data?.creator_notes || c.creatorcomment || '', c.name).replace(/\s+/g, ' ').trim();
     const meet = r.tier === 'SSR' ? (r.last ? `✨ 久别重逢 · 上次聊天 ${ago(r.last)}` : '✨ 初次见面 · 还没聊过') : r.last ? `上次聊天：${ago(r.last)}` : '还没聊过';
     const extra = r.up ? '今日 UP' : '';
+    const told = bookOf(store).told[r.av]?.a;
     return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', textAlign: 'center' } }, [
       el('b', { textContent: c.name, style: { fontSize: '1.15em' } }),
       el('div', { textContent: meet + (extra ? ' · ' + extra : ''), style: { fontSize: '0.85em', color: r.tier === 'SSR' ? TIER_COLOR.SSR : 'inherit', opacity: r.tier === 'SSR' ? '1' : '0.7' } }),
       r.why ? bunSay(r.why) : null,
+      told ? bunSay(told === 'bad' ? '上回你说它不好玩……要不要再给它一次机会？' : '上回你说它一般般，这次说不定不一样？', { opacity: '0.85' }) : null,
       shown.length ? el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'center' } }, shown.map((e) => colorTag(e.it.n, e.g.color, true))) : null,
       notes ? el('div', { textContent: !sum && notes.length > 90 ? notes.slice(0, 90) + '……' : notes, style: { fontSize: '0.85em', lineHeight: '1.55', opacity: '0.8', padding: '8px 10px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)', textAlign: 'left', alignSelf: 'stretch' } }) : null,
       el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' } }, [
@@ -4879,7 +4883,7 @@ const Cards = safeModule('角色卡', () => {
           bunSay(`十连必出 SR · 再抽 ${Math.max(1, PITY_SSR - gs.pity)} 次必出 SSR`, { flex: '1', fontSize: '0.8em', opacity: '0.8' }),
           linkText(gacha.rates ? '收起' : '概率 ›', () => { gacha.rates = !gacha.rates; paint(); }),
         ]));
-        if (gacha.rates) box.append(muted('R 70%：卡池里随便一张 · SR 25%：吃灰的卡 · SSR 5%：吃灰最久或从没聊过的。刚聊过的少出现。', { fontSize: '0.75em', lineHeight: '1.5' }));
+        if (gacha.rates) box.append(muted('R 70%：卡池里随便一张 · SR 25%：吃灰的卡 · SSR 5%：吃灰最久或从没聊过的。刚聊过的、你说过一般般或不好玩的少出现，过阵子会慢慢回来。', { fontSize: '0.75em', lineHeight: '1.5' }));
       }
       // 问问 AI
       if (ai) {
@@ -7449,6 +7453,15 @@ const Cards = safeModule('角色卡', () => {
     if (!b.fb || typeof b.fb !== 'object') b.fb = {};
     for (const k of ['tags', 'cards']) if (!b.fb[k] || typeof b.fb[k] !== 'object') b.fb[k] = {};
     if (!b.fb.at) b.fb.at = Date.now(); // 标签上攒的「好玩」从什么时候开始褪
+    // 她说过一般般 / 不好玩的卡：{ 头像: { a: 'meh' | 'bad', at } }；以前答过的从记录里补上
+    if (!b.told || typeof b.told !== 'object') {
+      b.told = {};
+      for (const [av, v] of Object.entries(b.fb.cards)) if (v < 0) b.told[av] = { a: v <= -2 ? 'bad' : 'meh', at: Date.now() };
+      for (const x of [...(Array.isArray(b.log) ? b.log : [])].reverse()) {
+        if (x.ans === 'bad' || x.ans === 'meh') b.told[x.av] = { a: x.ans, at: x.at || Date.now() };
+        else delete b.told[x.av];
+      }
+    }
     return b;
   };
   const tagNamesOf = (store, av) => shownTagsOf(store, av).map((e) => e.it.n);
@@ -7462,6 +7475,13 @@ const Cards = safeModule('角色卡', () => {
   // 喜欢的、不喜欢的一样褪；又聊起来就马上回到足分
   const TASTE_HALF = 60;
   const fade = (t, now = Date.now()) => (t ? Math.pow(0.5, Math.max(0, now - t) / 864e5 / TASTE_HALF) : 1);
+  // 她说过一般般 / 不好玩的卡，抽的时候机会打几折：刚说完最低（一般般 4 折、不好玩 1.5 折，这是保底，不会到 0），
+  // 之后跟着时间慢慢涨回来，每过 60 天补上差的一半
+  const SHY = { meh: 0.4, bad: 0.15 };
+  function shyOf(store, now = Date.now()) {
+    const { told } = bookOf(store);
+    return (av) => (SHY[told[av]?.a] ? 1 - (1 - SHY[told[av].a]) * fade(told[av].at, now) : 1);
+  }
   // 上次聊是什么时候：优先用聊天记录里最后一条消息的时间（换手机、搬文件会把文件日期改成当天），没翻过才用酒馆记的；
   // 只打过星、没有聊天的，看玩后感是什么时候写的
   function lastPlayed(store, c, times) {
@@ -7581,11 +7601,12 @@ const Cards = safeModule('角色卡', () => {
     const now = Date.now();
     const day = 864e5;
     const taste = tasteScores(store, pool.map((c) => c.avatar));
+    const shy = shyOf(store, now);
     const weight = (c) => {
       if (b.mode === 'taste') return Math.exp(1.6 * Math.max(-4, Math.min(4, taste.get(c.avatar) || 0)));
       if (b.mode === 'new') return Math.exp(-(c.added ? (now - c.added) / day : 365) / 45) + 0.03; // 新加进来的更容易出现
-      if (b.mode === 'dust') return c.last ? Math.min(400, (now - c.last) / day) + 1 : 200; // 很久没聊、没聊过的
-      return 1;
+      if (b.mode === 'dust') return (c.last ? Math.min(400, (now - c.last) / day) + 1 : 200) * shy(c.avatar); // 很久没聊、没聊过的；说过不好玩的别因为放久了又冒出来
+      return shy(c.avatar);
     };
     const ws = cand.map(weight);
     let r = Math.random() * ws.reduce((a, x) => a + x, 0);
@@ -7662,6 +7683,8 @@ const Cards = safeModule('角色卡', () => {
     const [card, tag] = { good: [1.5, 0.3], ok: [0.8, 0.15], bad: [-3, 0] }[ans] || [0, 0];
     if (card) b.fb.cards[t.av] = Math.max(-6, Math.min(6, (b.fb.cards[t.av] || 0) + card));
     if (tag) markTags(b, tagNamesOf(store, t.av), tag);
+    if (SHY[ans]) b.told[t.av] = { a: ans, at: Date.now() };
+    else if (card) delete b.told[t.av]; // 后来又觉得好玩了
     if (card) b.log = [{ av: t.av, name: t.name || '', ans, at: Date.now() }, ...(Array.isArray(b.log) ? b.log : [])].slice(0, 20);
     delete b.taken;
     saveStore(store);
