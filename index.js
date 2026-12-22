@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.4.5': 'iPhone 上选文件的地方都换成手指直接点系统控件：角色卡和人设的换头像、导入皮肤、皮肤图片、自己的音频。美化页那块备用的粘贴框收走啦～',
   '3.4.4': '美化页和挑卡页的 ＋ 换成手指直接点系统的选文件控件；美化页点了 ＋ 下面还会多一块，选文件的窗口没弹出来也能把内容粘贴进去导入～',
   '3.4.3': '卡片档案的「本卡的人设」能直接挂啦：点开那一格，正在用的人设排在最前面，点一下就挂上；想挂别的，在下面打字找；挂着的也能直接拿掉，不用再跑去人设页～',
   '3.4.2': '手账里只打了 1～2 星的卡，抽卡时也会少出现：1 星当不好玩，2 星当一般般，跟在小兔那儿答的一样，过阵子慢慢回来。批量写完玩后感，不用再跟小兔说一遍。两边说得不一样的，听你最近一次说的。修好两处：美化页的 ＋ 点了没反应（现在还能一次选好几个）；小兔房间里的小纸条换了一张，再点小兔又变回第一张～',
@@ -664,24 +665,27 @@ const IDB = (() => {
 })();
 
 const ON_IOS = /iPhone|iPad|iPod/.test(P.navigator.userAgent) || (/Mac/.test(P.navigator.platform || '') && P.navigator.maxTouchPoints > 1);
-// 选文件都从这里走。iPhone 上只写了 .json、音频这类格式时，有的壳里点了没反应；不限格式就会弹出「选取文件」的菜单，选好以后各处自己会检查
-function pickFiles(accept, multiple = false) {
-  return new Promise((resolve) => {
-    const input = doc.createElement('input');
-    input.type = 'file';
-    input.multiple = multiple;
-    if (!ON_IOS || /image|video/.test(accept)) input.accept = accept;
-    input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0.01;pointer-events:none';
-    input.addEventListener('change', () => {
-      const fs = [...(input.files || [])];
-      input.remove();
-      resolve(fs);
-    }, { once: true });
-    doc.body.append(input);
-    input.click();
+// 选文件都从这里走：把系统的选文件控件透明地盖在按钮上，手指直接点到它。
+// iPhone 上的 TT酒馆只认手指直接点，代码替点（input.click()）没反应，所以别再用那种写法
+function coverFile(node, { accept = '', multiple = false, label = '', onFiles }) {
+  const input = doc.createElement('input');
+  input.type = 'file';
+  input.className = 'xfw-filecover';
+  input.multiple = multiple;
+  if (accept && (!ON_IOS || /image|video|\.png/.test(accept))) input.accept = accept; // iPhone 上 .json、音频这类不限格式，选好以后各处自己会检查
+  if (label) input.setAttribute('aria-label', label);
+  // 酒馆默认把选文件控件藏起来，美化也可能改它的样子，这里都写死
+  for (const [k, v] of Object.entries({ display: 'block', position: 'absolute', inset: '0', width: '100%', height: '100%', 'max-width': 'none', margin: '0', padding: '0', border: '0', opacity: '0.001', 'font-size': '16px', cursor: 'pointer', 'z-index': '2', visibility: 'visible', 'pointer-events': 'auto', 'border-radius': 'inherit', overflow: 'hidden' })) input.style.setProperty(k, v, 'important');
+  input.addEventListener('click', (ev) => ev.stopPropagation());
+  input.addEventListener('change', () => {
+    const fs = [...(input.files || [])];
+    input.value = '';
+    if (fs.length) onFiles(multiple ? fs : fs[0]);
   });
+  node.style.position = 'relative';
+  node.append(input);
+  return node;
 }
-const pickFile = async (accept) => (await pickFiles(accept))[0] || null;
 // 把选好的文件交给酒馆自己的上传框，后面走酒馆的流程
 function handFile(input, file) {
   const dt = new P.DataTransfer();
@@ -1431,26 +1435,8 @@ function icoBtn(name, label, onClick, { on = false, n = 0 } = {}) {
   b.setAttribute('aria-label', label);
   return b;
 }
-// 选文件用的小圆图标：系统的选文件控件透明地盖在图标上，手指直接点到它，不靠代码替你点（有的手机上替点没反应）
-// onTap：点到了；onFiles：选好了
-function fileBtn(name, label, accept, onFiles, onTap) {
-  const b = el('div', { className: 'xfw-icobtn xfw-filebtn', title: label }, [ico(name)]);
-  const input = doc.createElement('input');
-  input.type = 'file';
-  input.multiple = true;
-  if (accept && (!ON_IOS || /image|video|\.png/.test(accept))) input.accept = accept;
-  input.setAttribute('aria-label', label);
-  // 有的美化会把选文件控件藏起来，这里都写死
-  for (const [k, v] of Object.entries({ display: 'block', position: 'absolute', inset: '0', width: '100%', height: '100%', 'max-width': 'none', margin: '0', padding: '0', border: '0', opacity: '0.01', 'font-size': '16px', cursor: 'pointer', 'z-index': '2', visibility: 'visible', 'pointer-events': 'auto', 'border-radius': '50%', overflow: 'hidden' })) input.style.setProperty(k, v, 'important');
-  input.addEventListener('click', (ev) => { ev.stopPropagation(); onTap?.(); });
-  input.addEventListener('change', () => {
-    const fs = [...(input.files || [])];
-    input.value = '';
-    if (fs.length) onFiles(fs);
-  });
-  b.append(input);
-  return b;
-}
+// 选文件用的小圆图标
+const fileBtn = (name, label, accept, onFiles) => coverFile(el('div', { className: 'xfw-icobtn xfw-filebtn', title: label }, [ico(name)]), { accept, multiple: true, label, onFiles });
 // 小标题：字 · 数 · 右边的东西
 function secHead(text, n, extra) {
   return el('div', { className: 'xfw-sec' }, [el('span', { textContent: text }), n != null ? el('small', { textContent: String(n) }) : null, el('i'), extra || null]);
@@ -2436,19 +2422,6 @@ const Cards = safeModule('角色卡', () => {
     else dd.dispatchEvent(new P.Event('change', { bubbles: true }));
   }
   const bust = {};
-  function pickImage(onFile) {
-    const input = doc.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.style.display = 'none';
-    input.addEventListener('change', () => {
-      const f = input.files && input.files[0];
-      input.remove();
-      if (f) onFile(f);
-    }, { once: true });
-    doc.body.append(input);
-    input.click();
-  }
   async function changeCardAvatar(avatar, file) {
     await TH.updateCharacterWith(avatar, (c) => {
       c.avatar = file;
@@ -5128,24 +5101,19 @@ const Cards = safeModule('角色卡', () => {
     box.innerHTML = '';
 
     // 封面 + 名字 + 几行小字
-    const doAvatar = () => {
-      if (hasTH('updateCharacterWith')) {
-        pickImage(async (file) => {
-          try {
-            await changeCardAvatar(avatar, file);
-            toast('success', '头像换好啦');
-          } catch (e) {
-            toast('error', '换头像失败：' + errText(e));
-          }
-          reload();
-        });
-      } else {
-        // 酒馆助手版本较旧时：打开这张卡的编辑页，点头像就能换
-        openCard(avatar).then(() => ctx().selectCharacterById(charIndex(avatar), { switchMenu: true }))
-          .then(() => toast('info', '已打开这张卡的编辑页，点头像就能换'))
-          .catch((e) => toast('error', errText(e)));
+    const setAvatar = async (file) => {
+      try {
+        await changeCardAvatar(avatar, file);
+        toast('success', '头像换好啦');
+      } catch (e) {
+        toast('error', '换头像失败：' + errText(e));
       }
+      reload();
     };
+    // 酒馆助手版本较旧时：打开这张卡的编辑页，点头像就能换
+    const doAvatar = () => openCard(avatar).then(() => ctx().selectCharacterById(charIndex(avatar), { switchMenu: true }))
+      .then(() => toast('info', '已打开这张卡的编辑页，点头像就能换'))
+      .catch((e) => toast('error', errText(e)));
     const favOn = isFav(c);
     const flipFav = async () => {
       try {
@@ -5205,7 +5173,7 @@ const Cards = safeModule('角色卡', () => {
       el('div', { className: 'xfw-acts', style: { gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', marginTop: '-4px' } }, [
         act('star', favOn ? '在追' : '追', flipFav, favOn, favOn),
         tagAct,
-        act('photo', '换头像', doAvatar),
+        hasTH('updateCharacterWith') ? coverFile(act('photo', '换头像', null), { accept: 'image/*', label: '换头像', onFiles: setAvatar }) : act('photo', '换头像', doAvatar),
         act('pen', '重命名', () => runCharMenu(avatar, 'renameCharButton').catch((e) => toast('error', errText(e)))),
         act('swap', '更新替换', () => runCharMenu(avatar, 'replace_update').catch((e) => toast('error', errText(e)))),
       ]),
@@ -8697,12 +8665,10 @@ const Personas = safeModule('人设', () => {
     return id;
   }
   // 换头像走酒馆自己的流程（同一个上传入口，有裁剪框），换完自动刷新
-  async function changeAvatar(avatar, onDone) {
+  async function changeAvatar(avatar, file, onDone) {
     const input = doc.getElementById('avatar_upload_file');
     const target = doc.getElementById('avatar_upload_overwrite');
     if (!input || !target) throw new Error('找不到酒馆的换头像入口');
-    const file = await pickFile('image/*');
-    if (!file) return;
     target.value = avatar;
     input.addEventListener('change', () => {
       const list = doc.getElementById('user_avatar_block');
@@ -9090,14 +9056,14 @@ const Personas = safeModule('人设', () => {
     };
 
     // 头像（点一下换头像）+ 名字
-    const doChangeAvatar = () => {
-      changeAvatar(avatar, () => {
+    const doChangeAvatar = (file) => {
+      changeAvatar(avatar, file, () => {
         toast('success', '头像换好啦');
         reload();
       }).catch((e) => toast('error', errText(e)));
     };
-    const face = pface(avatar, '96px');
-    face.addEventListener('click', doChangeAvatar);
+    const avatarPick = { accept: 'image/*', label: '换头像', onFiles: doChangeAvatar };
+    const face = coverFile(pface(avatar, '96px'), avatarPick);
     const lockedHere = isCur && lockAv === avatar;
     box.append(el('div', { className: 'xfw-hero' }, [
       face,
@@ -9129,7 +9095,7 @@ const Personas = safeModule('人设', () => {
       return a;
     };
     const acts = [
-      iconAct('photo', '换头像', doChangeAvatar),
+      coverFile(iconAct('photo', '换头像', null), avatarPick),
       iconAct('box', '复制一份', async () => {
         try {
           const id = await duplicatePersona(avatar);
@@ -11523,29 +11489,10 @@ const Looks = safeModule('美化', () => {
     const curBox = el('div', { style: { flexShrink: '0' } });
     const search = el('input', { className: 'text_pole', type: 'search', placeholder: '找一套美化', value: ui.query });
     const take = (files) => importLook(files, () => { if (pane.isConnected) showHome(pane, true); }).catch((e) => toast('error', '导入失败：' + errText(e)));
-    // 点了 ＋ 就在下面备一条别的路：选文件的窗口没弹出来，也能把文件内容粘贴进来
-    const pasteBox = el('div', { className: 'xfw-lookpaste', style: { display: 'none', flexDirection: 'column', gap: '8px', flexShrink: '0', padding: '10px 12px', marginBottom: '8px', borderRadius: '12px', border: '1px dashed var(--SmartThemeBorderColor, #ccc)' } });
-    const showPaste = () => {
-      pasteBox.style.display = 'flex';
-      if (pasteBox.childElementCount) return;
-      const area = el('textarea', { className: 'text_pole', rows: 3, placeholder: '把美化文件（.json）里的内容整个粘贴到这里', style: { width: '100%', boxSizing: 'border-box', margin: '0', fontSize: '16px' } });
-      pasteBox.append(
-        bunSay('选好文件就会自动导进来，一次能选好几个。选文件的窗口没弹出来的话，粘贴内容也行：', { fontSize: '0.8em', opacity: '0.85' }),
-        area,
-        el('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: '8px' } }, [
-          btn('收起', () => { pasteBox.style.display = 'none'; }, { padding: '5px 12px' }),
-          btn('导入粘贴的', () => {
-            const t = area.value.trim();
-            if (!t) return toast('info', '还没粘贴内容呢');
-            take([new P.File([t], '粘贴的内容', { type: 'application/json' })]);
-          }, { padding: '5px 12px', fontWeight: 'bold' }),
-        ]),
-      );
-    };
     pane.append(curBox, toolBar(search, [
       icoBtn('trash', ui.manage ? '不删了' : '删美化', () => { ui.manage = !ui.manage; showHome(pane); }, { on: ui.manage }),
-      fileBtn('plus', '导入美化文件（.json）', '.json,application/json', take, showPaste),
-    ]), pasteBox, box);
+      fileBtn('plus', '导入美化文件（.json）', '.json,application/json', take),
+    ]), box);
     box.append(bunSay('小兔在找…', { padding: '6px 2px', opacity: '0.6' }));
     const list = await loadLooks(force);
     if (!pane.isConnected) return;
@@ -11716,9 +11663,7 @@ const Looks = safeModule('美化', () => {
         }
       }, { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }) : null,
       btn('＋ 新建皮肤', () => showSkinEditor(pane, Skins.create({ name: '新皮肤' }).id)),
-      btn('导入皮肤', async () => {
-        const f = await pickFile('.json,application/json');
-        if (!f) return;
+      coverFile(btn('导入皮肤', null), { accept: '.json,application/json', label: '导入皮肤', onFiles: async (f) => {
         try {
           const sk = await Skins.importSkin(f);
           setMode('skin:' + sk.id);
@@ -11727,7 +11672,7 @@ const Looks = safeModule('美化', () => {
           toast('error', '导入失败：' + errText(e));
         }
         settingsHome(pane);
-      }),
+      } }),
     ]));
     box.append(muted('内置的几套会跟着更新；自己做的皮肤只存在这台手机上。'));
     box.append(el('div', { className: 'xfw-label', textContent: '关于', style: { paddingTop: '6px' } }));
@@ -11840,20 +11785,20 @@ const Looks = safeModule('美化', () => {
         thumb.textContent = url ? '' : '空';
         clear.style.display = url ? '' : 'none';
       };
-      const up = btn('上传', async () => {
-        const f = await pickFile('image/*');
-        if (!f) return;
-        up.textContent = '处理中…';
+      const upText = el('span', { textContent: '上传' });
+      const up = coverFile(btn('', null, small), { accept: 'image/*', label: `上传${label}`, onFiles: async (f) => {
+        upText.textContent = '处理中…';
         try {
           await Skins.setImage(skin, k, f);
           toast('success', `${label} 已换上`);
         } catch (e) {
           toast('error', '上传失败：' + errText(e));
         }
-        up.textContent = '上传';
+        upText.textContent = '上传';
         await paintThumb();
         applyTheme(loadTheme());
-      }, small);
+      } });
+      up.prepend(upText);
       const clear = btn('清除', async () => {
         try {
           await Skins.clearImage(skin, k);
@@ -16132,9 +16077,7 @@ const Comp = (() => {
     Sfx.customName().then((n) => { mineName.textContent = n || '还没有'; });
     const mineRow = el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [
       el('span', { textContent: '自己的音频', style: { flexShrink: '0', width: '5.2em' } }), mineName,
-      btn('选文件', async () => {
-        const f = await pickFile('audio/*,.mp3,.m4a,.wav,.ogg,.aac');
-        if (!f) return;
+      coverFile(btn('选文件', null, { padding: '3px 10px', fontSize: '0.9em' }), { accept: 'audio/*,.mp3,.m4a,.wav,.ogg,.aac', label: '选自己的音频', onFiles: async (f) => {
         try {
           const n = await Sfx.setCustom(f);
           mineName.textContent = n;
@@ -16143,7 +16086,7 @@ const Comp = (() => {
         } catch (e) {
           toast('warning', errText(e));
         }
-      }, { padding: '3px 10px', fontSize: '0.9em' }),
+      } }),
     ]);
     const tryOut = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center' } }, [
       el('span', { textContent: '试听 ♪', style: { fontSize: '0.8em', opacity: '0.7' } }),

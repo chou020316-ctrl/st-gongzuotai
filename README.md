@@ -123,6 +123,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **3.4.5**：确认 iPhone 上的 TT酒馆不理 `input.click()`，只认手指直接点控件。所有选文件的地方都改用 `coverFile(按钮, { accept, multiple, label, onFiles })`（透明控件 `.xfw-filecover` 盖在按钮上），去掉 `pickFile / pickFiles / pickImage` 和美化页的粘贴框。以后要选文件也用它。
 - **3.4.4**：`fileBtn`：选文件的小圆图标，透明的 `<input type=file>` 盖在图标上（`.xfw-filebtn`），点到的就是系统控件；美化页、挑卡页的 ＋ 用它。美化页点 ＋ 后展开 `.xfw-lookpaste`，可以粘贴 JSON 导入。
 - **3.4.3**：卡片档案「本卡的人设」那格能直接挂 / 拿掉（`Personas.linkCard(人设, 卡, on)`）：正在用的人设排最前（`.xfw-nowpersona`），其余的能搜。
 - **3.4.2**：抽卡打折也看手账的星（`verdictOf`）：卡的分（没给卡打分就用存档平均）≤1.5 当不好玩、≤2 当一般般，时间用玩后感的 `up`；和 `book.told` 比，听晚的那个。`told` 现在也记好玩 / 不赖嘛，好盖过更早的低分。另修：①美化导入改成自己弹选文件（`pickFiles`，iPhone 上不限格式），检查后交给酒馆的 `#ui_preset_import_file`，能多选；②小纸条在「今天」和房间里是同一张（`onNote` / `bindNote`），存档类的纸条按存档认，不按第几个。
