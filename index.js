@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.8.3': '封面墙的标签单独做成一个按钮啦：跟工作台一样按性向、规模、题材、元素分开，能一起选好几个，每个词后面写着再选它还剩几张。长按封面进聊天也不会再顺手选中底下的字了～',
   '3.8.2': '条目很多的世界书改成 25 条一页啦：点中间的页码能直接跳，每页从哪条到哪条都写着。摊开的书名一直贴在上面，看到哪儿都能收。搜索会翻遍整本，关键词和内容里提到的也找得到～',
   '3.8.1': '输入框写到第二行就会自己升到上面、占满整宽，加号和发送在下面一排；放大键也挪下来了，不再压着字。想一直这样或者不要，在 设置 → 聊天布局 → 输入框～',
   '3.8.0': '世界书页也换成小兔的啦（「···」→ 世界书）：全局的单独放最上面，这张卡的写清楚是主还是附加，点一下条目就在原地摊开，不用再跳一页。小兔面板里动过预设条目，会提醒你更新绑定还是换回去；人设的第一组也能折起来了～',
@@ -8666,7 +8667,55 @@ const Cards = safeModule('角色卡', () => {
       const on = shownTagsOf(store, av);
       return on.length ? on.map((e) => ({ n: e.it.n })) : oldTagsOf(store, av).map((id) => ({ n: tagById(id)?.name || '?' }));
     },
-    tagName: (id) => tagById(id)?.name || '',
+    // 按标签筛：钥匙跟挑卡页一样，i:词 是方案里的，t:编号 是旧标签，none 是还没贴的
+    tagOf: (k) => {
+      if (k === 'none') return { name: '没贴标签' };
+      if (k.startsWith('t:')) return { name: tagById(k.slice(2))?.name || '' };
+      const e = schemeEntries(loadStore().scheme).find((x) => x.it.n === k.slice(2));
+      return e ? { name: e.it.n, color: e.g.color, ink: inkOn(e.g.color) } : { name: '' };
+    },
+    keyTools: () => {
+      const store = loadStore();
+      const by = new Map(schemeEntries(store.scheme).map((e) => ['i:' + e.it.n, e]));
+      const idOf = (c) => (c.group ? c.id : c.avatar);
+      const has = (k, c) => (k === 'none' ? !hasScheme(store, idOf(c)) : k.startsWith('t:') ? cardTagIds(idOf(c)).includes(k.slice(2)) : by.has(k) && hasItem(idOf(c), by.get(k).it));
+      const facet = (k) => (k.startsWith('i:') ? 'g:' + by.get(k)?.g.id : k.startsWith('t:') ? 'old' : k);
+      const split = (keys) => {
+        const m = new Map();
+        for (const k of keys) m.set(facet(k), [...(m.get(facet(k)) || []), k]);
+        return m;
+      };
+      return { store, has, split };
+    },
+    matcher: (keys) => {
+      const { has, split } = wallApi.keyTools();
+      const sets = [...split(keys).values()];
+      return (c) => sets.every((ks) => ks.some((k) => has(k, c)));
+    },
+    // 每组里有哪些词、各有几张：数字是「别的组照选的算，再点它会剩几张」
+    tagGroups: (cards, keys) => {
+      const { store, has, split } = wallApi.keyTools();
+      const sets = split(keys);
+      const left = (own) => cards.filter((c) => [...sets].every(([f, ks]) => f === own || ks.some((k) => has(k, c))));
+      const out = [];
+      const word = (it, src) => ({ k: 'i:' + it.n, name: it.n, n: src.filter((c) => hasItem(c.group ? c.id : c.avatar, it)).length });
+      const used = (it) => cards.some((c) => hasItem(c.group ? c.id : c.avatar, it));
+      for (const g of store.scheme.groups) {
+        const src = left('g:' + g.id);
+        const items = g.items.filter(used);
+        if (!items.length) continue;
+        const rows = g.nest ? items.map((it) => [word(it, src), ...(it.kids || []).filter(used).map((k) => word(k, src))]) : [items.map((it) => word(it, src))];
+        out.push({ name: g.name, color: g.color, ink: inkOn(g.color), nest: !!g.nest, rows });
+      }
+      const known = schemeIdSet(store.scheme);
+      const src = left('old');
+      const old = [...new Set(cards.flatMap((c) => cardTagIds(c.group ? c.id : c.avatar)))].filter((id) => !known.has(id) && tagById(id))
+        .map((id) => ({ k: 't:' + id, name: tagById(id).name, n: src.filter((c) => cardTagIds(c.group ? c.id : c.avatar).includes(id)).length })).sort((a, b) => b.n - a.n);
+      const bare = { k: 'none', name: '没贴标签', n: left('none').filter((c) => has('none', c)).length };
+      if (old.length || bare.n || keys.has('none')) out.push({ name: '其他', color: '', ink: '', nest: false, rows: [[bare, ...old]] });
+      return out;
+    },
+    editTags: (pane, back) => sorterFrom(pane, 'zone', back),
     open: openCard,
     openGroup: async (id) => {
       const m = await stModule('scripts/group-chats.js');
@@ -18028,6 +18077,22 @@ html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden])
 
 /* 摊开的书：书名一直贴在搜索框底下，看到哪儿都能收 */
 #xfs-wall .xfs-bk.on > .xfs-br { position: sticky; top: 60px; z-index: 3; background: linear-gradient(var(--xfs-soft), var(--xfs-soft)), var(--xfs-bg); } #xfs-wall .xfs-blist > .xfs-bk.on > .xfs-br { background: var(--xfs-bg); }
+
+/* 长按封面进聊天：抬手之前不让系统去选底下的字 */
+#xfs-hold { position: fixed; inset: 0; z-index: 9500; background: transparent; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } html[data-xfs-hold] :is(#chat, #chat *, #xfs-wall *) { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+/* 标签浮上来时封面自己也淡下去，圆角边上不露深色的细线 */
+#xfs-wall .xfs-cell.on > .xfw-cov > img { -webkit-mask-image: linear-gradient(#000 62%, transparent 94%); mask-image: linear-gradient(#000 62%, transparent 94%); }
+
+/* 封面墙的标签：单独一个按钮，从底下升起来，按组排 */
+#xfs-wall .xfs-walltop { gap: 8px; }
+#xfs-wall .xfs-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 2px 18px 8px; } #xfs-wall .xfs-picked > span { font-size: 13px; line-height: 28px; padding: 0 8px 0 12px; border-radius: 14px; background: var(--xfs-soft); cursor: pointer; } #xfs-wall .xfs-picked i { font-style: normal; opacity: .6; margin-left: 6px; } #xfs-wall .xfs-picked u { text-decoration: none; font-size: 12.5px; opacity: .55; padding: 6px; cursor: pointer; }
+#xfs-wall .xfs-tagveil { position: absolute; inset: 52px 0 0; z-index: 6; background: rgba(0,0,0,.22); }
+#xfs-wall .xfs-tagbox { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; max-height: min(78dvh, 680px); display: flex; flex-direction: column; background: var(--xfs-bg); border-radius: 26px 26px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.14); }
+#xfs-wall .xfs-tagh { display: flex; align-items: center; gap: 18px; padding: 18px 22px 8px; flex: none; } #xfs-wall .xfs-tagh b { flex: 1; font-size: 17px; font-weight: 600; } #xfs-wall .xfs-tagh u { text-decoration: none; font-size: 13px; opacity: .6; cursor: pointer; padding: 4px 0; }
+#xfs-wall .xfs-tagbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 20px 8px; scrollbar-width: none; } #xfs-wall .xfs-tagbody::-webkit-scrollbar { display: none; } #xfs-wall .xfs-tagbody section { padding: 10px 0 8px; } #xfs-wall .xfs-tagbody section + section { border-top: 1px solid var(--xfs-line); }
+#xfs-wall .xfs-tgh { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 2px 6px; font-size: 13.5px; } #xfs-wall .xfs-tgh i { width: 8px; height: 8px; border-radius: 50%; flex: none; } #xfs-wall .xfs-tgh b { font-weight: 600; }
+#xfs-wall .xfs-tgr { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; } #xfs-wall .xfs-tg { font-size: 13.5px; line-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--xfs-soft); cursor: pointer; white-space: nowrap; } #xfs-wall .xfs-tg small { color: inherit; font-size: 11px; opacity: .5; margin-left: 5px; } #xfs-wall .xfs-tg.big { font-weight: 600; background: color-mix(in srgb, var(--xfs-text) 9%, transparent); } #xfs-wall .xfs-tg.on { background: var(--xfs-accent); color: var(--xfs-on); font-weight: 600; } #xfs-wall .xfs-tg.on small { opacity: .75; } #xfs-wall .xfs-tg.zero { opacity: .34; }
+#xfs-wall .xfs-tagf { flex: none; padding: 10px 20px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-tagf .xfs-go { height: 48px; box-shadow: none; }
 `;
 const Shell = (() => {
   const KEY = 'xfw_shell';
@@ -19267,7 +19332,7 @@ const Shell = (() => {
     flags();
     paintColors();
     buildBar();
-    live.off.push(() => { closeMore(); closeSheet(); live.wall?.node.remove(); live.wall = null; live.bar.remove(); });
+    live.off.push(() => { closeMore(); closeSheet(); live.wall?.node.remove(); live.wall = null; $id('xfs-hold')?.remove(); live.bar.remove(); });
     const fab = role(hold(el('div', { id: 'xfs-fab' }, [bunny()])), '小兔');
     root.append(fab);
     fabDrag(fab);
@@ -19748,9 +19813,29 @@ const Shell = (() => {
   // ---------- 角色卡页：两列错开的封面墙。点一下标签浮上来，再点一下进详情，长按直接聊 ----------
   const WALL = 'xfw_shell_wall';
   const SORTS = { recent: ['最近玩过', '最近玩过在前'], name: ['名字', '按名字排'], added: ['最新加入', '新加的在前'] };
-  const wallCfg = () => ({ sort: 'recent', only: '', tag: '', ...lsGet(WALL, {}) });
+  const wallCfg = () => ({ sort: 'recent', only: '', ...lsGet(WALL, {}) });
+  const wallTags = new Set(); // 正按哪些标签筛（只记这次打开酒馆期间，免得下回纳闷卡怎么少了）
   const nativeCards = () => drawers().find((d) => d.id === 'rightNavHolder');
   const leaveWall = () => { if (live?.wall) live.wall.close(); };
+  // 长按开聊：墙收掉的时候手指还按着，iPhone 会接着去选底下聊天里的字。抬手之前拿一层透明的挡住；
+  // 抬了手就拿走，平时在聊天里长按选字、复制照旧
+  function holdOff(node) {
+    const veil = el('div', { id: 'xfs-hold' });
+    root.append(veil);
+    root.setAttribute('data-xfs-hold', '');
+    let over = false;
+    const free = () => {
+      if (over) return;
+      over = true;
+      for (const t of ['touchend', 'touchcancel', 'pointerup']) node.removeEventListener(t, free);
+      setTimeout(() => {
+        veil.remove();
+        if (!$id('xfs-hold')) root.removeAttribute('data-xfs-hold');
+      }, 320);
+    };
+    for (const t of ['touchend', 'touchcancel', 'pointerup']) node.addEventListener(t, free, { passive: true }); // 墙拿掉以后，抬手还是会告诉原来按的那一格
+    setTimeout(free, 8000);
+  }
   function openWall() {
     closeMore();
     closeSheet();
@@ -19770,10 +19855,12 @@ const Shell = (() => {
     const grid = el('div', { className: 'xfs-grid2' });
     const num = el('div', { className: 'xfs-num' });
     const input = el('input', { type: 'search', placeholder: '找一张卡', enterKeyHint: 'search' });
-    const sortB = role(el('div', { className: 'xfs-rd', onclick: () => menu(sortB, sortMenu) }, [ico('sort')]), '排序和筛选');
+    const sortB = role(el('div', { className: 'xfs-rd', onclick: () => menu(sortB, sortMenu) }, [ico('sort')]), '排序');
+    const tagB = role(el('div', { className: 'xfs-rd', onclick: () => tagSheet() }, [ico('tag')]), '按标签筛');
+    const picked = el('div', { className: 'xfs-picked' });
     const addB = role(el('div', { className: 'xfs-rd', onclick: () => menu(addB, addMenu) }, [ico('plus')]), '加新卡');
     const end = el('div', { className: 'xfs-wallend' });
-    const page = el('div', { className: 'xfs-wallpage' }, [el('div', { className: 'xfs-walltop' }, [el('label', { className: 'xfs-find' }, [ico('search'), input]), sortB, addB]), el('div', { className: 'xfs-wallbody' }, [num, grid]), end]);
+    const page = el('div', { className: 'xfs-wallpage' }, [el('div', { className: 'xfs-walltop' }, [el('label', { className: 'xfs-find' }, [ico('search'), input]), tagB, sortB, addB]), picked, el('div', { className: 'xfs-wallbody' }, [num, grid]), end]);
     const wall = hold(el('div', { id: 'xfs-wall', className: 'wbm-root' }, [el('style', { textContent: THEME_CSS }), page]));
     for (const [k, v] of Object.entries({ '--wbm-on-accent': 'on', '--wbm-btn': 'btn', '--wbm-input': 'input', '--xfw-soft': 'soft' })) wall.style.setProperty(k, `var(--xfs-${v})`);
     root.append(wall);
@@ -19837,6 +19924,7 @@ const Shell = (() => {
         stopHold();
         t = setTimeout(() => {
           done = true;
+          holdOff(node);
           Feel.tick();
           Feel.play(cov, [{ scale: 0.95 }, { scale: 1.02, offset: 0.5 }, { scale: 1 }], 420);
           chat(c);
@@ -19857,10 +19945,11 @@ const Shell = (() => {
     // 名单
     const pick = () => {
       const ws = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const hit = wallTags.size ? Cards.wall.matcher(wallTags) : null;
       const list = all.filter((c) => {
         if (at.only === 'fav' && !c.fav) return false;
         if (at.only === 'group' && !c.group) return false;
-        if (at.tag && !(c.tagIds || []).includes(at.tag)) return false;
+        if (hit && !hit(c)) return false;
         return ws.every((w) => c.text.includes(w));
       });
       const by = { recent: (a, b) => b.last - a.last || b.added - a.added, name: (a, b) => a.name.localeCompare(b.name, 'zh'), added: (a, b) => b.added - a.added };
@@ -19881,10 +19970,11 @@ const Shell = (() => {
       shown = 0;
       page.scrollTop = 0;
       grid.replaceChildren();
-      const tag = at.tag && Cards.wall.tagName(at.tag);
-      const what = [at.only === 'fav' ? '收藏的' : at.only === 'group' ? '群聊' : '', tag || ''].filter(Boolean).join(' · ');
+      const what = [at.only === 'fav' ? '收藏的' : at.only === 'group' ? '群聊' : '', wallTags.size ? '按标签筛的' : ''].filter(Boolean).join(' · ');
+      paintPicked();
       num.replaceChildren(el('b', { textContent: String(list.length) }), el('span', { textContent: [at.only === 'group' ? '个' : '张卡', what || SORTS[at.sort]?.[1] || ''].filter(Boolean).join(' · ') }));
-      sortB.classList.toggle('lit', !!(at.only || at.tag));
+      sortB.classList.toggle('lit', !!at.only);
+      tagB.classList.toggle('lit', wallTags.size > 0);
       if (!list.length) grid.append(el('div', { className: 'xfs-none', textContent: q ? '没找到这张卡，换个词试试' : '这里还是空的' }));
       end.textContent = '';
       more();
@@ -19910,19 +20000,71 @@ const Shell = (() => {
         ...Object.entries(SORTS).map(([k, [n]]) => mi(n, () => put({ sort: k }), { on: at.sort === k })), hr(),
         mi('只看收藏', () => put({ only: at.only === 'fav' ? '' : 'fav' }), { on: at.only === 'fav' }),
         mi('只看群聊', () => put({ only: at.only === 'group' ? '' : 'group' }), { on: at.only === 'group' }),
-        mi('标签', () => tagsIn(box, paint), { side: `${(at.tag && Cards.wall.tagName(at.tag)) || '全部'} ›`, keep: true }), hr(),
+        hr(),
         mi('酒馆原来那页', () => { leaveWall(); nativeCards()?.open(); }, { side: '›' }),
       );
       paint();
     }
-    function tagsIn(box, back) {
-      const count = new Map();
-      for (const c of all) for (const id of c.tagIds || []) count.set(id, (count.get(id) || 0) + 1);
-      const tags = [...count].map(([id, n]) => ({ id, n, name: Cards.wall.tagName(id) })).filter((t) => t.name).sort((a, b) => b.n - a.n);
-      const one = (t) => role(el('span', { className: at.tag === t.id ? 'on' : '', textContent: t.name, onclick: () => { pop.close(); put({ tag: at.tag === t.id ? '' : t.id }); } }, [el('small', { textContent: ` ${t.n}` })]), t.name);
-      const nodes = [role(el('div', { className: 'xfs-pi xfs-pback', onclick: back }, [ico('back'), el('span', { textContent: '标签' })]), '返回'), el('div', { className: 'xfs-ptags' }, tags.length ? tags.map(one) : [muted('还没有标签')])];
-      Feel.grow(box, () => box.replaceChildren(...nodes));
+    // 选中的标签排成一行，点一下去掉
+    function paintPicked() {
+      const list = [...wallTags].map((k) => ({ k, ...Cards.wall.tagOf(k) }));
+      for (const x of list) if (!x.name) wallTags.delete(x.k);
+      picked.replaceChildren(...list.filter((x) => x.name).map((x) => role(el('span', { style: x.color ? { background: x.color, color: x.ink } : {}, onclick: () => { wallTags.delete(x.k); Feel.tick(); fill(); } }, [x.name, el('i', { textContent: '×' })]), `不按${x.name}筛了`)),
+        ...(list.length > 1 ? [role(el('u', { textContent: '清除', onclick: () => { wallTags.clear(); fill(); } }), '清除')] : []));
+      picked.style.display = wallTags.size ? '' : 'none';
     }
+    // 标签面板：跟工作台一样分组（性向、规模、题材、元素）。同一组里有一个就算，不同组的都要有
+    function tagSheet() {
+      if (pop.on()) pop.close();
+      unfold();
+      const box = el('div', { className: 'xfs-tagbox' });
+      const veil = el('div', { className: 'xfs-tagveil' });
+      const shutIt = () => {
+        if (!tagOpen) return;
+        tagOpen = null;
+        tagB.classList.remove('on');
+        const a = Feel.play(box, [{ transform: 'none' }, { transform: 'translateY(104%)' }], 230, 'ease-in', { fill: 'forwards' });
+        Feel.play(veil, [{ opacity: 1 }, { opacity: 0 }], 230, 'ease-in', { fill: 'forwards' });
+        const bye = () => { box.remove(); veil.remove(); };
+        if (a) a.finished.then(bye, bye);
+        else bye();
+      };
+      tapOut(veil, shutIt);
+      const body = el('div', { className: 'xfs-tagbody' });
+      const see = role(el('div', { className: 'xfs-go', onclick: shutIt }), '看筛出来的卡');
+      const clear = role(el('u', { textContent: '清除', onclick: () => { wallTags.clear(); Feel.tick(); fill(); paint(); } }), '清除');
+      const flip = (k) => {
+        if (wallTags.has(k)) wallTags.delete(k);
+        else wallTags.add(k);
+        Feel.tick();
+        fill();
+        paint();
+      };
+      const chipOf = (x, g, bold) => role(el('span', {
+        className: 'xfs-tg' + (wallTags.has(x.k) ? ' on' : '') + (bold ? ' big' : '') + (x.n || wallTags.has(x.k) ? '' : ' zero'), onclick: () => flip(x.k),
+        style: wallTags.has(x.k) && g.color ? { background: g.color, color: g.ink } : {},
+      }, [x.name, el('small', { textContent: String(x.n) })]), x.name);
+      const paint = () => {
+        const y = body.scrollTop;
+        const src = all.filter((c) => (at.only === 'fav' ? c.fav : at.only === 'group' ? c.group : true));
+        body.replaceChildren(...Cards.wall.tagGroups(src, wallTags).map((g) => el('section', {}, [
+          el('div', { className: 'xfs-tgh' }, [el('i', { style: { background: g.color || 'var(--xfs-t40)' } }), el('b', { textContent: g.name })]),
+          ...(g.rows.map((r) => el('div', { className: 'xfs-tgr' }, r.map((x, i) => chipOf(x, g, g.nest && !i && r.length > 1))))),
+        ])));
+        body.scrollTop = y;
+        see.textContent = list.length ? `看这 ${list.length} ${at.only === 'group' ? '个' : '张'}` : '一张都没有，少选几个';
+        clear.style.visibility = wallTags.size ? '' : 'hidden';
+      };
+      const edit = role(el('u', { textContent: '改标签 ›', onclick: () => { shutIt(); bench(() => jumpTo('cards', (pane, b2) => Cards.wall.editTags(pane, b2), () => { closePanel(); again(); })); } }), '改标签方案');
+      box.append(el('div', { className: 'xfs-tagh' }, [el('b', { textContent: '标签' }), clear, edit]), body, el('div', { className: 'xfs-tagf' }, [see]));
+      tagOpen = shutIt;
+      tagB.classList.add('on');
+      paint();
+      wall.append(veil, box);
+      Feel.play(veil, [{ opacity: 0 }, { opacity: 1 }], 240, 'ease-out');
+      Feel.play(box, [{ transform: 'translateY(104%)' }, { transform: 'none' }], 480);
+    }
+    let tagOpen = null;
     const inNative = async (id) => { // 新建、建群：酒馆自己的表单，打开它那页再点
       leaveWall();
       const d = nativeCards();
@@ -20002,7 +20144,7 @@ const Shell = (() => {
     };
     live.wall = {
       title: () => (detail ? (detail.past ? detail.name : '') : '角色卡'),
-      back: () => { if (pop.on()) pop.close(); else if (detail) detail.close(); else leaveWall(); },
+      back: () => { if (pop.on()) pop.close(); else if (tagOpen) tagOpen(); else if (detail) detail.close(); else leaveWall(); },
       again,
       close: () => {
         if (live?.wall?.node !== wall) return;
