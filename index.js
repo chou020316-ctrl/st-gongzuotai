@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.1.0': '里面几页也收拾清爽啦：卡片档案里，主世界书、附加世界书、聊天世界书、本卡的人设排成田字格，点一格就能换，下面是能折叠的开场白（点数字换一条）；存档改成一行一条，点开才有按钮。人设、世界书、预设、美化、全部存档也是一样的样子：世界书平时只写绑在哪，点小链条才铺开开关；预设和世界书条目有改动时，底下才出现「应用」～',
   '3.0.0': '工作台大改版！底栏换成「今天 · 挑卡 · 小兔 · 手账 · 整理」：今天能接着上次的故事聊，也能看小兔的纸条；挑卡上面是抽卡、问小兔、给灵感，下面是封面书架（右边的小图标能筛选、换排序、换回列表、导入）；小兔有自己的位置啦，来信了会亮红点；手账里有陪伴小结和成就；人设、世界书、预设、美化都在整理里。原来的功能一个都没少～',
   '2.15.0': '小纸条丰富多啦：聊得最久的卡、几月几日住进来却还没翻开的、上个月的今天在和谁聊、你写过的玩后感、贴过的生气小兔……十几种轮着来，整句都看得见，右上角能「换一张」，点开是那张卡的封面。批量写存档时，每条都写着标签、进度、停在哪一句，还能「翻一翻」看开头和最后几段，不会想不起来是哪条啦～',
   '2.14.6': '「最后一句读不出来」少多啦：存档列表给的预览只是一小截，截在思维链、状态栏里就空了；现在空了会去读这条存档本身，从最后一条往前找读得出来的正文～',
@@ -471,7 +472,7 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-shelfbar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 8px 0; flex-shrink: 0; background: var(--SmartThemeBlurTintColor); }
 .wbm-root .xfw-find { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; margin-right: 6px; }
 .wbm-root .xfw-find > .xfw-ico { position: absolute; left: 11px; opacity: 0.45; width: 1.05em; height: 1.05em; pointer-events: none; z-index: 1; }
-#xfw-root .wbm-card .xfw-find input { padding: 0 10px 0 34px !important; height: 38px; min-height: 0 !important; margin: 0 !important; width: 100%; box-sizing: border-box; font-size: 0.95em;
+#xfw-root .wbm-card .xfw-find input.text_pole[type="search"] { padding: 0 10px 0 34px !important; height: 38px; min-height: 0 !important; margin: 0 !important; width: 100%; box-sizing: border-box; font-size: 0.95em;
   border-color: transparent !important; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)) !important; border-radius: 999px !important; }
 .wbm-root .xfw-icobtn { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; position: relative; flex-shrink: 0; opacity: 0.75; -webkit-tap-highlight-color: transparent; }
 .wbm-root .xfw-icobtn.on { opacity: 1; background: var(--xfw-soft, rgba(127, 127, 127, 0.12)); }
@@ -502,8 +503,11 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-main { flex: 1; min-width: 0; height: 42px; border-radius: 999px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 600; font-size: 0.95em; background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); }
 .wbm-root .xfw-side { max-width: 52%; min-width: 0; height: 42px; box-sizing: border-box; padding: 0 15px; border-radius: 999px; display: flex; align-items: center; gap: 5px; cursor: pointer; font-size: 0.88em; border: 1px solid var(--SmartThemeBorderColor); }
 .wbm-root .xfw-side > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wbm-root .xfw-line { display: flex; align-items: center; gap: 12px; min-height: 46px; cursor: pointer; border-top: 1px solid var(--SmartThemeBorderColor); }
+.wbm-root .xfw-bookline { border-top: 1px solid var(--SmartThemeBorderColor); }
+.wbm-root .xfw-sec + .xfw-bookline, .wbm-root .xfw-tabline + .xfw-bookline { border-top: 0; }
+.wbm-root .xfw-line { flex-shrink: 0; display: flex; align-items: center; gap: 12px; min-height: 46px; cursor: pointer; border-top: 1px solid var(--SmartThemeBorderColor); }
 .wbm-root .xfw-line:first-child { border-top: 0; }
+#xfw-root .wbm-card .pm-row.xfw-line { border-radius: 0 !important; }
 .wbm-root .xfw-line:active { opacity: 0.7; }
 .wbm-root .xfw-linek { width: 3.6em; flex-shrink: 0; font-size: 0.82em; opacity: 0.6; }
 .wbm-root .xfw-linev { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.94em; }
@@ -525,6 +529,56 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-tile > div { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
 .wbm-root .xfw-tile b { font-weight: 600; font-size: 0.96em; white-space: nowrap; }
 .wbm-root .xfw-tile small { font-size: 0.78em; opacity: 0.5; }
+/* 里面几页公用：搜索框、小标题、细线行 */
+#xfw-root .wbm-card input[type="search"].text_pole { height: 38px; min-height: 0 !important; padding: 0 15px !important; font-size: 0.95em; border-color: transparent !important; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)) !important; border-radius: 999px !important; }
+.wbm-root .xfw-bar { position: static; padding: 0; background: none; }
+.wbm-root .xfw-sec { display: flex; align-items: baseline; gap: 6px; padding: 14px 2px 4px; font-size: 0.8em; flex-shrink: 0; }
+.wbm-root .xfw-sec > span:first-child { opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.wbm-root .xfw-sec > small { opacity: 0.45; font-size: 0.95em; }
+.wbm-root .xfw-sec > i { flex: 1; }
+.wbm-root .xfw-sec + .xfw-line { border-top: 0; }
+.wbm-root .xfw-state { font-size: 0.76em; flex-shrink: 0; white-space: nowrap; color: var(--SmartThemeQuoteColor); font-weight: 600; }
+.wbm-root .xfw-tabline { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 12px 0 6px; flex-shrink: 0; }
+.wbm-root .xfw-tabline::-webkit-scrollbar { display: none; }
+.wbm-root .xfw-foot { display: flex; align-items: center; gap: 14px; flex-shrink: 0; padding: 8px 2px 16px; }
+/* 田字格 */
+.wbm-root .xfw-quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; flex-shrink: 0; }
+.wbm-root .xfw-cell { position: relative; min-width: 0; box-sizing: border-box; padding: 10px 13px 11px; border-radius: calc(var(--xfw-radius, 8px) + 4px); cursor: pointer; background: var(--xfw-soft, transparent); border: 1px solid var(--SmartThemeBorderColor); -webkit-tap-highlight-color: transparent; }
+.wbm-root .xfw-cell.on { border-color: var(--SmartThemeQuoteColor); }
+.wbm-root .xfw-cell:active { opacity: 0.7; }
+.wbm-root .xfw-cellk { display: flex; align-items: center; gap: 5px; font-size: 0.78em; opacity: 0.6; }
+.wbm-root .xfw-cellk .xfw-ico { width: 1.15em; height: 1.15em; }
+.wbm-root .xfw-cellv { font-size: 0.94em; font-weight: 600; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbm-root .xfw-cellv.none { font-weight: 400; opacity: 0.45; }
+.wbm-root .xfw-hero > .xfw-cov { cursor: pointer; }
+#xfw-root .wbm-card .xfw-cell > input.text_pole { border: 0 !important; background: none !important; padding: 0 !important; margin: 2px 0 0 !important; height: 24px; min-height: 0 !important; width: 100%; font-weight: 600; font-size: 0.94em; }
+.wbm-root .xfw-field { display: flex; flex-direction: column; gap: 6px; }
+.wbm-root .xfw-field > span:first-child { font-size: 0.8em; opacity: 0.6; }
+#xfw-root .wbm-card .xfw-field > .text_pole { padding: 9px 12px !important; min-height: 42px; background: var(--xfw-soft, transparent) !important; }
+.wbm-root .xfw-cell > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0 !important; margin: 0; cursor: pointer; font-size: 16px; }
+.wbm-root .xfw-quadpanel { margin-top: 10px; padding: 4px 13px 10px; border-radius: calc(var(--xfw-radius, 8px) + 4px); background: var(--xfw-soft, transparent); border: 1px solid var(--SmartThemeBorderColor); }
+#xfw-root .wbm-card .xfw-quadpanel input[type="search"].text_pole { background: var(--SmartThemeBlurTintColor) !important; margin: 8px 0 2px !important; width: 100%; box-sizing: border-box; }
+.wbm-root .xfw-picklist { max-height: 236px; overflow-y: auto; }
+/* 细线折叠行 */
+.wbm-root .xfw-fold { border-top: 1px solid var(--SmartThemeBorderColor); }
+.wbm-root .xfw-folds > .xfw-fold:last-child { border-bottom: 1px solid var(--SmartThemeBorderColor); }
+.wbm-root .xfw-foldhead { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; }
+.wbm-root .xfw-foldhead > span:first-child { flex: 1; font-size: 0.96em; font-weight: 600; }
+.wbm-root .xfw-foldhead > small { font-size: 0.8em; opacity: 0.5; }
+.wbm-root .xfw-foldhead > .xfw-ico { width: 0.95em; height: 0.95em; opacity: 0.45; transition: transform 0.18s; }
+.wbm-root .xfw-fold.on .xfw-foldhead > .xfw-ico { transform: rotate(180deg); }
+.wbm-root .xfw-foldbody { padding: 0 0 14px; font-size: 0.92em; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+.wbm-root .xfw-nums { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 10px; white-space: normal; }
+.wbm-root .xfw-nums::-webkit-scrollbar { display: none; }
+.wbm-root .xfw-nums > span { min-width: 34px; height: 30px; box-sizing: border-box; padding: 0 11px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.88em; cursor: pointer; border: 1px solid var(--SmartThemeBorderColor); }
+.wbm-root .xfw-nums > span.on { background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); border-color: transparent; }
+.wbm-root .xfw-dangerline { align-self: center; padding: 14px 24px; font-size: 0.9em; color: #d6282f; color: light-dark(#d6282f, #ff7a78); cursor: pointer; }
+/* 一条存档 */
+.wbm-root .xfw-save { border: 0; border-top: 1px solid var(--SmartThemeBorderColor); padding: 11px 0 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wbm-root .xfw-savetop { display: flex; gap: 12px; align-items: center; cursor: pointer; min-width: 0; }
+.wbm-root .xfw-savename { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbm-root .xfw-savesnip { font-size: 0.84em; opacity: 0.72; line-height: 1.55; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.wbm-root .xfw-save.open .xfw-savesnip { -webkit-line-clamp: 6; }
 /* 卡片档案的头 */
 .wbm-root .xfw-hero { display: flex; gap: 16px; align-items: stretch; }
 .wbm-root .xfw-herotext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -1329,6 +1383,15 @@ const ICO = {
   pen: 'M5 19l1-4L16 5l3 3L9 18ZM14 7l3 3',
   swap: 'M20 11a8 8 0 0 0-14-4.600L4 8.500M4 4v4.500h4.500M4 13a8 8 0 0 0 14 4.600l2-2.100M20 20v-4.500h-4.500',
   tag: 'M4 5v6l8.500 8.500 7-7L11 4H5a1 1 0 0 0-1 1ZM8 8h.01',
+  down: 'm6 9.500 6 6 6-6',
+  link: 'M10 14a4 4 0 0 0 6 .4l2.600-2.600a4 4 0 0 0-5.700-5.700L11.500 7.500M14 10a4 4 0 0 0-6-.4l-2.600 2.600a4 4 0 0 0 5.700 5.700l1.400-1.400',
+  chat: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.500V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z',
+  books: 'M5 4h4v16H5ZM9 6h4v14H9ZM14 7.500l3.800-1 3.200 12.500-3.800 1Z',
+  pin: 'M9 4h6l-.8 6 2.800 3H7l2.800-3ZM12 13v7',
+  out: 'M12 15V4M8 7.500 12 4l4 3.500M5 14v5h14v-5',
+  trash: 'M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 10.500v5.500M13.500 10.500v5.500',
+  dots: 'M5 12a.8.8 0 1 0 1.600 0 .8.8 0 0 0-1.600 0ZM11.200 12a.8.8 0 1 0 1.600 0 .8.8 0 0 0-1.600 0ZM17.400 12a.8.8 0 1 0 1.600 0 .8.8 0 0 0-1.600 0Z',
+  spark: 'M12 4c.6 4.500 2.500 6.500 7 7-4.500.6-6.500 2.500-7 7-.6-4.500-2.500-6.500-7-7 4.500-.6 6.500-2.500 7-7Z',
 };
 function ico(name, fill = false) {
   const i = doc.createElement('i');
@@ -1343,6 +1406,64 @@ function icoBtn(name, label, onClick, { on = false, n = 0 } = {}) {
   b.setAttribute('role', 'button');
   b.setAttribute('aria-label', label);
   return b;
+}
+// 小标题：字 · 数 · 右边的东西
+function secHead(text, n, extra) {
+  return el('div', { className: 'xfw-sec' }, [el('span', { textContent: text }), n != null ? el('small', { textContent: String(n) }) : null, el('i'), extra || null]);
+}
+// 搜索框 + 右边几个小圆图标
+function toolBar(search, icons = []) {
+  return el('div', { className: 'xfw-shelfbar xfw-bar' }, [el('div', { className: 'xfw-find', style: icons.length ? {} : { marginRight: '0' } }, [ico('search'), search]), ...icons]);
+}
+// 田字格里的一格：小字写是什么，大字写现在是哪个
+function quadCell(icon, label, value, none, onClick) {
+  const v = el('div', { className: 'xfw-cellv' + (value ? '' : ' none'), textContent: value || none });
+  const c = el('div', { className: 'xfw-cell', onclick: onClick || null }, [el('div', { className: 'xfw-cellk' }, [ico(icon), el('span', { textContent: label })]), v]);
+  c.setAttribute('role', 'button');
+  c.setAttribute('aria-label', `${label}：${value || none}`);
+  return c;
+}
+// 挑一本世界书：搜索框 + 能滚动的名单
+function bookPickList(books, skip, onPick, hint) {
+  const q = el('input', { className: 'text_pole', type: 'search', placeholder: hint });
+  const list = el('div', { className: 'xfw-picklist' });
+  const paint = () => {
+    const w = q.value.trim().toLowerCase();
+    const hit = books.filter((n) => !skip.includes(n) && (!w || n.toLowerCase().includes(w)));
+    list.replaceChildren(...hit.slice(0, 60).map((n) => el('div', { className: 'xfw-line', onclick: () => onPick(n) }, [el('span', { className: 'xfw-linev', textContent: n }), el('span', { className: 'xfw-liner', textContent: '＋' })])),
+      ...(hit.length > 60 ? [muted(`还有 ${hit.length - 60} 本，打几个字找`, { padding: '8px 0' })] : hit.length ? [] : [muted('没有别的世界书了', { padding: '8px 0' })]));
+  };
+  q.addEventListener('input', paint);
+  paint();
+  return [q, list];
+}
+// 已经挂着的一行：点名字过去看，右边能拿掉
+const boundRow = (name, go, off, goText = '条目 ›') => el('div', { className: 'xfw-line', onclick: go }, [
+  el('span', { className: 'xfw-linev', textContent: name, style: { fontWeight: '600' } }),
+  el('span', { className: 'xfw-linego', textContent: '拿掉', onclick: (ev) => { ev.stopPropagation(); off(); } }),
+  el('span', { className: 'xfw-liner', textContent: goText }),
+]);
+const foldOpen = new Set(); // 展开着的折叠行（这次打开酒馆期间记着，换一张卡还是同样的展开状态）
+// 细线折叠行：点标题展开；内容第一次展开时才画
+function foldRow(key, title, note, fill) {
+  const body = el('div', { className: 'xfw-foldbody' });
+  const f = el('div', { className: 'xfw-fold' });
+  let drawn = false;
+  const paint = () => {
+    const on = foldOpen.has(key);
+    f.classList.toggle('on', on);
+    body.style.display = on ? '' : 'none';
+    if (on && !drawn) {
+      drawn = true;
+      fill(body);
+    }
+  };
+  const head = el('div', { className: 'xfw-foldhead', onclick: () => { if (foldOpen.has(key)) foldOpen.delete(key); else foldOpen.add(key); paint(); } },
+    [el('span', { textContent: title }), note ? el('small', { textContent: note }) : null, ico('down')]);
+  head.setAttribute('role', 'button');
+  f.append(head, body);
+  paint();
+  return f;
 }
 // 小兔的表情贴纸（合作版房间里那一套，这里只取一格）
 const FACES = { hello: [16, 12], curious: [412, 12], think: [810, 12], giggle: [409, 412], mail: [819, 415], pat: [1, 811] };
@@ -5026,133 +5147,143 @@ const Cards = safeModule('角色卡', () => {
       ]),
       tagBox,
     );
+    // 田字格：这张卡身上挂着什么。点一格，下面展开来换
+    const quad = el('div', { className: 'xfw-quad' });
+    const panel = el('div', { className: 'xfw-quadpanel', style: { display: 'none' } });
+    let cell = '';
+    let wb = null;
+    let books = [];
+    const ps = personasOfCard(avatar);
+    const chatBook = () => (isCur ? String(ctx().chatMetadata?.world_info || '') : '');
+    const some = (list, unit) => (list.length > 1 ? `${list[0]} 等 ${list.length} ${unit}` : list[0] || '');
+    const paintQuad = () => {
+      const pick = (k) => () => { cell = cell === k ? '' : k; paintQuad(); };
+      const wait = wb === null ? '小兔在看…' : wb ? '没有' : '读不到';
+      const cells = [
+        ['main', quadCell('book', '主世界书', wb?.primary || '', wait, pick('main'))],
+        ['more', quadCell('books', '附加世界书', some(wb?.additional || [], '本'), wait, pick('more'))],
+        ['chat', quadCell('chat', '聊天世界书', chatBook(), isCur ? '没有' : '进了聊天再绑', pick('chat'))],
+        ['user', quadCell('user', '本卡的人设', some(ps.map((p) => p.title || p.name), '个'), '还没挂', pick('user'))],
+      ];
+      for (const [k, c2] of cells) c2.classList.toggle('on', cell === k);
+      quad.replaceChildren(...cells.map(([, c2]) => c2));
+      paintPanel();
+    };
+    const bind = async (next, msg) => {
+      try {
+        await bindCardBooks(avatar, next);
+        wb = next;
+        toast('success', msg);
+      } catch (e) {
+        toast('error', '保存失败：' + errText(e));
+      }
+      paintQuad();
+    };
+    // 聊天世界书跟着存档走：写在这条聊天的信息里，和酒馆聊天菜单里的「聊天世界书」是同一个
+    const bindChat = async (n) => {
+      const c2 = ctx();
+      try {
+        if (n) c2.chatMetadata.world_info = n;
+        else delete c2.chatMetadata.world_info;
+        await (c2.saveMetadata?.() ?? c2.saveMetadataDebounced?.());
+        doc.querySelectorAll('.chat_lorebook_button').forEach((b) => b.classList.toggle('world_set', !!n));
+        toast('success', n ? `这条聊天绑上了：${n}` : '这条聊天不绑世界书了');
+      } catch (e) {
+        toast('error', '保存失败：' + errText(e));
+      }
+      paintQuad();
+    };
+    const boundLine = (n, off) => boundRow(n, () => jumpBook(n, comeBack), off);
+    const bookPicker = (skip, onPick, hint) => bookPickList(books, skip, onPick, hint);
+    function paintPanel() {
+      panel.style.display = cell ? '' : 'none';
+      panel.innerHTML = '';
+      if (!cell) return;
+      if (cell === 'user') {
+        for (const p of ps) panel.append(el('div', { className: 'xfw-line pm-row', onclick: () => jumpPersona(p.avatar, comeBack), style: { padding: '7px 0' } }, [
+          Object.assign(img(thumbUrl('persona', p.avatar), '34px'), { style: 'width:34px;height:44px;object-fit:cover;border-radius:6px;flex-shrink:0' }),
+          el('span', { className: 'xfw-linev', textContent: p.title ? `${p.name} · ${p.title}` : p.name }),
+          el('span', { className: 'xfw-liner', textContent: '›' }),
+        ]));
+        panel.append(muted(ps.length ? '想再挂一个：去「整理 → 人设」点开它，选「挂到当前卡」。' : '去「整理 → 人设」点开一个，选「挂到当前卡」，以后在这里就能找到。', { padding: '9px 0 0', lineHeight: '1.6' }));
+        return;
+      }
+      if (cell === 'chat') {
+        if (!isCur) return panel.append(muted('聊天世界书是跟着某一条存档走的。先打开这张卡的聊天，再回来绑。', { padding: '9px 0 0', lineHeight: '1.6' }));
+        const now = chatBook();
+        if (now) panel.append(boundLine(now, () => bindChat('')));
+        panel.append(...bookPicker([now], bindChat, now ? '换成别的…' : '找一本绑上…'));
+        return;
+      }
+      if (!wb) return panel.append(muted(wb === null ? '小兔还在看…' : '读不到这张卡的世界书，看看酒馆助手开着没有。', { padding: '9px 0 0' }));
+      const add = wb.additional || [];
+      if (cell === 'main') {
+        if (wb.primary) panel.append(boundLine(wb.primary, () => bind({ primary: null, additional: add }, '已解绑主世界书')));
+        panel.append(...bookPicker([wb.primary], (n) => bind({ primary: n, additional: add.filter((x) => x !== n) }, `主世界书：${n}`), wb.primary ? '换成别的…' : '找一本绑上…'));
+      } else {
+        for (const n of add) panel.append(boundLine(n, () => bind({ primary: wb.primary || null, additional: add.filter((x) => x !== n) }, `已拿掉：${n}`)));
+        panel.append(...bookPicker([wb.primary, ...add], (n) => bind({ primary: wb.primary || null, additional: [...add, n] }, `已加上附加世界书：${n}`), '再加一本…'));
+      }
+    }
+    box.append(el('div', {}, [quad, panel]));
+    paintQuad();
+    (async () => {
+      try {
+        wb = (await readCardBooks(avatar)) || false;
+        if (wb) wb = { primary: wb.primary || null, additional: [...(wb.additional || [])] };
+        books = (await worldNames()).sort((a, b) => a.localeCompare(b, 'zh'));
+      } catch (e) {
+        wb = wb || false;
+      }
+      if (quad.isConnected) paintQuad();
+    })();
+
+    // 开场白：主开场白 + 所有备用开场白，点数字换一条
+    const greets = [c.first_mes || c.data?.first_mes, ...(c.data?.alternate_greetings || c.alternate_greetings || [])].filter((s) => s && String(s).trim());
+    const plainFold = (key, title, text) => (String(text || '').trim() ? foldRow(key, title, '', (b) => { b.textContent = fill(text, name).trim(); }) : null);
+    const greetFold = greets.length ? foldRow('greet', '开场白', `${greets.length} 条`, (b) => {
+      let gi = 0;
+      let full = false;
+      const nums = el('div', { className: 'xfw-nums' });
+      const text = el('div');
+      const toggle = el('span', { style: { display: 'inline-block', padding: '8px 0 0', fontSize: '0.9em', color: 'var(--SmartThemeQuoteColor, #c8885a)', cursor: 'pointer' }, onclick: () => { full = !full; paint(); } });
+      const paint = () => {
+        nums.replaceChildren(...greets.map((_, k) => el('span', { className: k === gi ? 'on' : '', textContent: k ? String(k + 1) : '主', onclick: () => { gi = k; full = false; paint(); } })));
+        const t = fill(greets[gi], name).trim();
+        text.textContent = full || t.length <= 260 ? t : t.slice(0, 260) + '……';
+        toggle.textContent = t.length <= 260 ? '' : full ? '收起' : '展开全文';
+        toggle.style.display = t.length <= 260 ? 'none' : 'inline-block';
+      };
+      if (greets.length > 1) b.append(nums);
+      b.append(text, toggle);
+      paint();
+    }) : null;
+    const S0 = sums(store)[avatar];
+    const T0 = teases(store)[avatar]?.t;
+    const folds1 = [greetFold, S0 || T0 ? foldRow('sum', '小兔写的简介', '', (b) => { b.textContent = [S0, T0].filter(Boolean).map((t) => fill(t, name)).join('\n\n'); }) : null].filter(Boolean);
+    if (folds1.length) box.append(el('div', { className: 'xfw-folds' }, folds1));
+
     box.append(savesSection(card, avatar));
     box.append(reviewSection(card, avatar));
 
-    // 开场白：主开场白 + 所有备用开场白，左右翻
-    const greets = [c.first_mes || c.data?.first_mes, ...(c.data?.alternate_greetings || c.alternate_greetings || [])].filter((s) => s && String(s).trim());
-    if (greets.length) {
-      let gi = 0;
-      let full = false;
-      const text = el('div', {
-        style: { whiteSpace: 'pre-wrap', fontSize: '0.9em', lineHeight: '1.6', padding: '8px 10px', borderRadius: '8px',
-          border: '1px dashed var(--SmartThemeBorderColor, #555)', wordBreak: 'break-word' },
-      });
-      const pager = el('span', { style: { margin: '0 6px' } });
-      const toggle = el('span', { style: { fontSize: '0.85em', color: 'var(--SmartThemeQuoteColor, #c8885a)', cursor: 'pointer' } });
-      const paint = () => {
-        const s = fill(greets[gi], name).trim();
-        text.textContent = full || s.length <= 140 ? s : s.slice(0, 140) + '……';
-        toggle.textContent = s.length <= 140 ? '' : full ? '收起' : '展开全文';
-        pager.textContent = `${gi + 1} / ${greets.length}`;
-      };
-      toggle.addEventListener('click', () => { full = !full; paint(); });
-      box.append(
-        el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [
-          el('div', { style: { display: 'flex', alignItems: 'center', fontSize: '0.85em' } }, [
-            el('span', { textContent: '开场白', style: { flex: '1', opacity: '0.75' } }),
-            greets.length > 1 ? chip('‹', false, () => { gi = (gi - 1 + greets.length) % greets.length; full = false; paint(); }) : null,
-            pager,
-            greets.length > 1 ? chip('›', false, () => { gi = (gi + 1) % greets.length; full = false; paint(); }) : null,
-          ]),
-          text,
-          toggle,
-        ]),
-      );
-      paint();
-    }
-
-    // 作者备注 / 简介：默认收起
-    const fold = (title, body) => {
-      if (!body || !String(body).trim()) return null;
-      const content = el('div', {
-        textContent: fill(body, name).trim(),
-        style: { display: 'none', whiteSpace: 'pre-wrap', fontSize: '0.88em', lineHeight: '1.55', padding: '6px 2px', opacity: '0.9', wordBreak: 'break-word' },
-      });
-      const arrow = el('span', { textContent: '▾', style: { opacity: '0.6' } });
-      return el('div', { style: { borderTop: '1px solid var(--SmartThemeBorderColor, #444)' } }, [
-        el('div', {
-          onclick: () => { const o = content.style.display === 'none'; content.style.display = o ? 'block' : 'none'; arrow.textContent = o ? '▴' : '▾'; },
-          style: { display: 'flex', alignItems: 'center', padding: '8px 0', cursor: 'pointer', fontSize: '0.9em' },
-        }, [el('span', { textContent: title, style: { flex: '1' } }), arrow]),
-        content,
-      ]);
-    };
-    box.append(...[fold('作者备注', c.data?.creator_notes || c.creatorcomment), fold('简介', c.description || c.data?.description)].filter(Boolean));
-
-    // 世界书
-    {
-      let wb = null;
-      try {
-        wb = await readCardBooks(avatar);
-      } catch (e) {
-        wb = null;
-      }
-      if (wb) {
-        const names = (await worldNames()).sort((a, b) => a.localeCompare(b, 'zh'));
-        const save = async (next, msg) => {
-          try {
-            await bindCardBooks(avatar, next);
-            toast('success', msg);
-          } catch (e) {
-            toast('error', '保存失败：' + errText(e));
-          }
-          reload();
-        };
-        const sel = el('select', { className: 'text_pole', style: { flex: '1', minWidth: '0', margin: '0' } });
-        sel.append(el('option', { value: '', textContent: '（没有主世界书）' }));
-        for (const n of names) sel.append(el('option', { value: n, textContent: n }));
-        sel.value = wb.primary || '';
-        sel.addEventListener('change', () => save({ primary: sel.value || null, additional: (wb.additional || []).filter((x) => x !== sel.value) }, sel.value ? `主世界书：${sel.value}` : '已解绑主世界书'));
-        const addSel = el('select', { className: 'text_pole', style: { flex: '1', minWidth: '0', margin: '0' } });
-        addSel.append(el('option', { value: '', textContent: '＋ 加一本附加世界书' }));
-        for (const n of names) if (n !== wb.primary && !(wb.additional || []).includes(n)) addSel.append(el('option', { value: n, textContent: n }));
-        addSel.addEventListener('change', () => addSel.value && save({ primary: wb.primary || null, additional: [...(wb.additional || []), addSel.value] }, `已加上附加世界书：${addSel.value}`));
-        box.append(
-          el('div', { style: { borderTop: '1px solid var(--SmartThemeBorderColor, #444)', paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' } }, [
-            el('span', { textContent: '世界书', style: { fontSize: '0.9em' } }),
-            el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, [el('span', { textContent: '主', style: { fontSize: '0.8em', opacity: '0.7' } }), sel,
-              wb.primary ? smallBtn('开关 ›', () => jumpBook(wb.primary, comeBack)) : null]),
-            el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
-              (wb.additional || []).map((n) => el('span', { style: { display: 'inline-flex', gap: '4px', maxWidth: '100%' } }, [
-                chip(`📘 ${n} ›`, false, () => jumpBook(n, comeBack), { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }),
-                chip('✕', false, () => save({ primary: wb.primary || null, additional: wb.additional.filter((x) => x !== n) }, `已拿掉：${n}`)),
-              ]))),
-            addSel,
-          ]),
-        );
-      }
-    }
-
-    // 本卡的人设（来自人设管理）
-    const ps = personasOfCard(avatar);
-    box.append(
-      el('div', { style: { borderTop: '1px solid var(--SmartThemeBorderColor, #444)', paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' } }, [
-        el('span', { textContent: `本卡的人设（${ps.length}）`, style: { fontSize: '0.9em' } }),
-        ps.length
-          ? el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap' } }, ps.map((p) =>
-            el('div', { className: 'pm-row', onclick: () => jumpPersona(p.avatar, comeBack), style: { display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' } }, [
-              img(thumbUrl('persona', p.avatar), '30px'),
-              el('span', { textContent: (p.title ? `${p.name} · ${p.title}` : p.name) + ' ›', style: { fontSize: '0.85em' } }),
-            ])))
-          : muted('还没有人设挂在这张卡上，去「人设」页挂一个吧'),
-      ]),
-    );
+    const folds2 = [plainFold('notes', '作者备注', c.data?.creator_notes || c.creatorcomment), plainFold('desc', '角色设定', c.description || c.data?.description)].filter(Boolean);
+    if (folds2.length) box.append(el('div', { className: 'xfw-folds' }, folds2));
 
     // 删除
-    const del = dangerBtn('🗑 删除这张卡', async () => {
-      try {
-        const r = await deleteCard(avatar);
-        if (!r) return;
-        toast('success', `已删除：${r.name}${r.book ? `，世界书「${r.book}」也删了` : ''}${r.kept ? `（世界书「${r.kept}」还有别处在用，留着）` : ''}`);
-        if (r.failed) toast('warning', `世界书「${r.failed}」没删掉，可以到世界书页里删`);
-        if (Hub.active === 'cards') showHome(card);
-      } catch (e) {
-        toast('error', '删除失败：' + errText(e));
-      }
-    });
-    del.style.marginTop = '10px';
-    box.append(del);
+    box.append(el('div', {
+      className: 'xfw-dangerline', textContent: '删除这张卡',
+      onclick: async () => {
+        try {
+          const r = await deleteCard(avatar);
+          if (!r) return;
+          toast('success', `已删除：${r.name}${r.book ? `，世界书「${r.book}」也删了` : ''}${r.kept ? `（世界书「${r.kept}」还有别处在用，留着）` : ''}`);
+          if (r.failed) toast('warning', `世界书「${r.failed}」没删掉，可以到世界书页里删`);
+          if (Hub.active === 'cards') showHome(card);
+        } catch (e) {
+          toast('error', '删除失败：' + errText(e));
+        }
+      },
+    }));
   }
 
   // 一本世界书还有谁在用（删卡时决定要不要连世界书一起删）
@@ -6731,13 +6862,9 @@ const Cards = safeModule('角色卡', () => {
       const sc = cardScore(store, avatar);
       const cr = cardRv(store, avatar);
       wrap.innerHTML = '';
-      wrap.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85em' } }, [
-        el('span', { textContent: '玩后感', style: { opacity: '0.75' } }),
-        sc.v ? starsEl(sc.v, { size: '1.05em' }) : null,
-        sc.v ? el('span', { textContent: `${starNum(sc.v)}${sc.auto ? ` · 存档平均` : ''}`, style: { opacity: '0.6', fontSize: '0.9em' } }) : null,
-        el('span', { style: { flex: '1' } }),
-        editing === 'card' ? null : chip(cr ? '✏️ 改' : '📝 给卡写一篇', false, () => { editing = 'card'; paint(); }),
-      ].filter(Boolean)));
+      const head = secHead('玩后感', null, editing === 'card' ? null : linkText(cr ? '改一改' : '写一篇', () => { editing = 'card'; paint(); }));
+      if (sc.v) head.querySelector('span').after(starsEl(sc.v, { size: '1.1em' }), el('small', { textContent: `${starNum(sc.v)}${sc.auto ? ' · 存档平均' : ''}` }));
+      wrap.append(head);
       if (editing === 'card') {
         wrap.append(reviewEditor(store, { kind: 'card', av: avatar, title: c?.name || '这张卡', done: () => { editing = null; paint(); } }));
       } else if (cr && (String(cr.text || '').trim() || (cr.moods || []).length)) {
@@ -7817,63 +7944,65 @@ const Cards = safeModule('角色卡', () => {
     const c = chars()[charIndex(s.av)];
     const snip = started(s) ? snipOf(s.mes) : '';
     const sub = [started(s) ? `${s.n} 楼` : '还没开始聊', started(s) && s.last ? ago(s.last) : '', ...(m.tags || [])].filter(Boolean).join(' · ');
-    const item = el('div', {
-      className: 'xfw-save' + (m.pin ? ' pinned' : '') + (cur ? ' cur' : ''),
-      style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '9px 10px', borderRadius: '10px', minWidth: '0',
-        border: `1px solid ${cur || m.pin ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'var(--SmartThemeBorderColor, #555)'}`, background: 'var(--xfw-soft, transparent)' },
-    });
-    const pinChip = chip(m.pin ? '📍' : '📌', !!m.pin, () => {
+    const item = el('div', { className: 'xfw-save' + (m.pin ? ' pinned' : '') + (cur ? ' cur' : '') + (open ? ' open' : '') });
+    const pinBtn = icoBtn('pin', m.pin ? '取消置顶' : '置顶', () => {
       setMeta(store, s.av, s.id, { pin: m.pin ? 0 : Date.now() });
       toast('success', m.pin ? '取消置顶啦' : '钉好啦');
       repaint();
-    }, { padding: '2px 7px', opacity: m.pin ? '1' : '0.45' });
-    const headKids = [
-      showCard && c ? img(thumbUrl('avatar', s.av), '30px') : null,
-      el('div', { style: { flex: '1', minWidth: '0' } }, [
-        el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', minWidth: '0' } }, [
-          el('span', { textContent: (showCard && c ? c.name + ' · ' : '') + saveTitle(store, s), style: { fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: m.n ? '1' : '0.75' } }),
-          cur ? badge('正在聊') : null,
-        ]),
-        el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', fontSize: '0.78em', marginTop: '1px', minWidth: '0' } }, [
-          rv?.stars ? starsEl(rv.stars, { size: '0.95em' }) : null,
-          el('span', { textContent: sub, style: { opacity: '0.65', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
-        ].filter(Boolean)),
-      ]),
-      pinChip,
-    ];
-    const head = el('div', { onclick: () => { saveOpen.key = open ? '' : keyOf(s); saveOpen.edit = false; repaint(); }, style: { display: 'flex', gap: '8px', alignItems: 'center', cursor: 'pointer', minWidth: '0' } }, headKids);
-    const headImg = head.querySelector('img');
-    if (headImg) Object.assign(headImg.style, { height: '40px', borderRadius: '6px' });
-    item.append(head);
+    });
+    const pinIco = pinBtn.querySelector('.xfw-ico');
+    Object.assign(pinBtn.style, { width: '32px', height: '32px', margin: '-4px -6px -4px 0', opacity: m.pin ? '1' : '0.28', color: m.pin ? 'var(--SmartThemeQuoteColor)' : '' });
+    if (m.pin) pinIco.querySelector('svg').setAttribute('fill', 'currentColor');
     const rvLine = String(rv?.text || '').trim().replace(/\s+/g, ' ');
     const line = m.note ? `进度：${m.note}` : rvLine ? `“${rvLine.length > 46 ? rvLine.slice(0, 46) + '…' : rvLine}”` : snip && !s.empty ? `停在：${quoteSnip(snip)}` : '';
-    if (line) item.append(el('div', { textContent: line, style: { fontSize: '0.8em', opacity: '0.72', lineHeight: '1.5', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: open ? '6' : '2', WebkitBoxOrient: 'vertical' } }));
+    const lineEl = line ? el('div', { className: 'xfw-savesnip', textContent: line }) : null;
+    const text = el('div', { style: { flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '3px' } }, [
+      el('div', { style: { display: 'flex', gap: '7px', alignItems: 'baseline', minWidth: '0' } }, [
+        el('span', { className: 'xfw-savename', textContent: (showCard && c ? c.name + ' · ' : '') + saveTitle(store, s) }),
+        cur ? el('span', { className: 'xfw-state', textContent: '正在聊' }) : null,
+      ]),
+      el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', fontSize: '0.8em', minWidth: '0' } }, [
+        rv?.stars ? starsEl(rv.stars, { size: '0.95em' }) : null,
+        el('span', { textContent: sub, style: { opacity: '0.6', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
+      ].filter(Boolean)),
+      lineEl,
+    ]);
+    item.append(el('div', { className: 'xfw-savetop', onclick: () => { saveOpen.key = open ? '' : keyOf(s); saveOpen.edit = false; repaint(); } }, [
+      showCard && c ? Covers.node(s.av, c.name, thumbUrl('avatar', s.av), { width: '42px', borderRadius: '6px', alignSelf: 'flex-start' }) : null,
+      text,
+      pinBtn,
+    ]));
     if (!open) return item;
     if (saveOpen.edit === 'review') {
       item.append(reviewEditor(store, { kind: 'save', av: s.av, id: s.id, title: saveTitle(store, s), s, done: () => { saveOpen.edit = false; repaint(); } }));
       return item;
     }
     if (!saveOpen.edit) {
-      const act = (t, fn, ex) => smallBtn(t, async () => {
-        try {
-          await fn();
-        } catch (e) {
-          toast('error', errText(e));
-        }
-      }, ex);
-      item.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' } }, [
-        act(cur ? '💬 回到聊天' : '💬 切进去', () => enterSave(s), { fontWeight: 'bold' }),
-        act('✏️ 备注', () => { saveOpen.edit = true; repaint(); }),
-        act(rv ? '📝 改玩后感' : '📝 玩后感', () => { saveOpen.edit = 'review'; repaint(); }),
-        act('⤓ 导出', () => exportSave(s)),
-        cur ? null : act('🗑 删除', async () => {
+      const act = (icon, t, fn) => {
+        const a = el('div', { className: 'xfw-act', onclick: async () => {
+          try {
+            await fn();
+          } catch (e) {
+            toast('error', errText(e));
+          }
+        } }, [ico(icon), el('span', { textContent: t })]);
+        a.setAttribute('role', 'button');
+        return a;
+      };
+      const acts = [
+        act('chat', cur ? '回到聊天' : '切进去', () => enterSave(s)),
+        act('pen', '备注', () => { saveOpen.edit = true; repaint(); }),
+        act('star', rv ? '改玩后感' : '玩后感', () => { saveOpen.edit = 'review'; repaint(); }),
+        act('out', '导出', () => exportSave(s)),
+        cur ? null : act('trash', '删除', async () => {
           if (await deleteSave(store, s)) {
             toast('success', '存档删掉了');
             saveOpen.key = '';
             repaint(true);
           }
         }),
-      ].filter(Boolean)));
+      ].filter(Boolean);
+      item.append(el('div', { className: 'xfw-acts xfw-saveacts', style: { gridTemplateColumns: `repeat(${acts.length}, minmax(0, 1fr))`, marginTop: '6px' } }, acts));
       return item;
     }
     // 编辑：备注名、小标签（常用的 + 自己写的）、进度
@@ -7918,11 +8047,10 @@ const Cards = safeModule('角色卡', () => {
 
   // 档案页里的「存档」一块
   function savesSection(card, avatar) {
-    const wrap = el('div', { className: 'xfw-saves', style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
+    const wrap = el('div', { className: 'xfw-saves', style: { display: 'flex', flexDirection: 'column' } });
     let list = null;
     let err = '';
-    let pg = 0;
-    const PER = 3;
+    let show = 3;
     const paint = async (reload) => {
       if (reload || !list) {
         try {
@@ -7936,21 +8064,13 @@ const Cards = safeModule('角色卡', () => {
       if (!wrap.isConnected && list) { /* 第一次画还没挂上也画 */ }
       const store = loadStore();
       const sorted = sortSaves(store, list);
-      const pages = Math.max(1, Math.ceil(sorted.length / PER));
-      pg = Math.min(pg, pages - 1);
-      const shown = sorted.slice(pg * PER, pg * PER + PER);
-      const turn = (d) => { pg = (pg + d + pages) % pages; saveOpen.key = ''; paint(); };
+      const shown = sorted.slice(0, show);
       wrap.innerHTML = '';
-      wrap.append(el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85em' } }, [
-        el('span', { textContent: `存档 · ${list.length}`, style: { flex: '1', opacity: '0.75' } }),
-        chip('＋ 新开', false, () => newSave(avatar).catch((e) => toast('error', errText(e))), pages > 1 ? { marginRight: '6px' } : {}),
-        pages > 1 ? chip('‹', false, () => turn(-1)) : null,
-        pages > 1 ? el('span', { textContent: `${pg + 1} / ${pages}`, style: { margin: '0 6px' } }) : null,
-        pages > 1 ? chip('›', false, () => turn(1)) : null,
-      ].filter(Boolean)));
+      wrap.append(secHead('存档', list.length, linkText('＋ 新开', () => newSave(avatar).catch((e) => toast('error', errText(e))))));
       if (err) wrap.append(muted('存档读不出来：' + err));
       else if (!list.length) wrap.append(asEmpty(bunSay('还没有存档，点「打开聊天」就有第一条啦', { padding: '4px 2px', opacity: '0.7' })));
       for (const s of shown) wrap.append(saveItem(store, s, { repaint: (r) => paint(r) }));
+      if (sorted.length > show) wrap.append(el('div', { className: 'xfw-line xfw-moreline', onclick: () => { show += 10; paint(); } }, [el('span', { className: 'xfw-quiet', textContent: `还有 ${sorted.length - show} 条`, style: { flex: '1' } }), el('span', { className: 'xfw-liner', textContent: '展开' })]));
     };
     wrap.append(bunSay('小兔在翻存档…', { opacity: '0.6' }));
     paint();
@@ -7968,9 +8088,8 @@ const Cards = safeModule('角色卡', () => {
     card.innerHTML = '';
     header(card, '全部存档', back);
     const store = loadStore();
-    const top = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', flexShrink: '0' } });
+    const top = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px', flexShrink: '0' } });
     const box = scrollBox();
-    box.style.gap = '8px';
     card.append(top, box);
     let data = { recent: null, pin: null };
     const load = async (tab, force) => {
@@ -7982,14 +8101,15 @@ const Cards = safeModule('角色卡', () => {
     search.addEventListener('input', () => { sv.q = search.value; paintList(); });
     const paintTop = () => {
       top.innerHTML = '';
-      const seg = (k, t) => chip(t, sv.tab === k, () => { sv.tab = k; saveOpen.key = ''; paintTop(); paintList(); },
-        { flex: '1', textAlign: 'center', padding: '6px', fontSize: '0.95em', fontWeight: sv.tab === k ? 'bold' : 'normal' });
-      top.append(el('div', { className: 'xfw-savetabs', style: { display: 'flex', gap: '6px' } }, [seg('recent', '最近玩过'), seg('pin', '📍 置顶')]), search);
       const words = [...new Set([...SAVE_TAGS, ...(store.saveTags || [])])];
-      top.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
-        chip('全部', !sv.tag, () => { sv.tag = ''; paintTop(); paintList(); }),
-        ...words.map((w) => chip(w, sv.tag === w, () => { sv.tag = sv.tag === w ? '' : w; paintTop(); paintList(); })),
-      ]));
+      top.append(
+        capsule([['recent', '最近玩过'], ['pin', '置顶']], sv.tab, (k) => { sv.tab = k; saveOpen.key = ''; paintTop(); paintList(); }, { cls: 'xfw-savetabs', fill: true, pad: '5px 0', size: '0.92em' }),
+        toolBar(search),
+        el('div', { className: 'xfw-tabline', style: { padding: '0' } }, [
+          chip('全部', !sv.tag, () => { sv.tag = ''; paintTop(); paintList(); }, { padding: '4px 12px' }),
+          ...words.map((w) => chip(w, sv.tag === w, () => { sv.tag = sv.tag === w ? '' : w; paintTop(); paintList(); }, { padding: '4px 12px' })),
+        ]),
+      );
     };
     const paintList = async (force) => {
       const tab = sv.tab;
@@ -8444,12 +8564,7 @@ const Personas = safeModule('人设', () => {
 
   async function showHome(card) {
     card.innerHTML = '';
-    let wv = null;
-    if (weaverReady()) {
-      wv = btn('✨', openWeaver, { padding: '4px 8px', minWidth: '34px', boxSizing: 'border-box', textAlign: 'center' });
-      wv.title = '打开人设生成器';
-    }
-    header(card, '人设', null, wv);
+    header(card, '人设');
     const store = loadStore();
     resolveCards(store);
     const all = personaList();
@@ -8463,43 +8578,40 @@ const Personas = safeModule('人设', () => {
     const cardsLabel = (p) => cardsOf(store, p.avatar).map(cardName).join('、');
 
     // 当前人设
-    card.append(
-      el('div', {
-        onclick: () => curP && showDetail(card, curP.avatar),
-        style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px', borderRadius: '10px', flexShrink: '0',
-          border: '1px solid var(--SmartThemeBorderColor, #555)', cursor: curP ? 'pointer' : 'default' },
-      }, curP
-        ? [
-          img(thumbUrl('persona', curP.avatar), '42px'),
-          el('div', { style: { flex: '1', minWidth: '0' } }, [
-            el('div', { style: { display: 'flex', gap: '6px', alignItems: 'baseline', minWidth: '0' } }, [
-              el('b', { textContent: curP.name, style: { whiteSpace: 'nowrap' } }),
-              curP.title ? el('span', { textContent: curP.title, style: { fontSize: '0.85em', opacity: '0.75', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }) : null,
-            ]),
-            muted(
-              lockAv === cur ? '🔒 已锁定在这个聊天' : lockAv ? '临时用着，这个聊天锁定的是另一个人设' : chatOpen() ? '没有锁定在这个聊天' : '当前没有打开聊天',
-            ),
-          ]),
-          el('span', { textContent: '当前 ›', style: { fontSize: '0.8em', opacity: '0.6', flexShrink: '0' } }),
-        ]
-        : [bunSay('还没选人设呢', { opacity: '0.7' })]),
-    );
+    card.append(el('div', { className: 'xfw-cell xfw-using', onclick: () => curP && showDetail(card, curP.avatar), style: { display: 'flex', alignItems: 'center', gap: '12px', flexShrink: '0', padding: '10px 12px' } }, curP
+      ? [
+        pface(curP.avatar, '42px'),
+        el('div', { style: { flex: '1', minWidth: '0' } }, [
+          el('div', { className: 'xfw-linev', textContent: curP.title ? `${curP.name} · ${curP.title}` : curP.name, style: { fontWeight: '600', fontSize: '1em' } }),
+          el('div', { className: 'xfw-quiet', style: { marginTop: '3px' },
+            textContent: lockAv === cur ? '正在用 · 已锁定在这个聊天' : lockAv ? '临时用着，这个聊天锁定的是另一个' : chatOpen() ? '正在用 · 没有锁定在这个聊天' : '正在用' }),
+        ]),
+        el('span', { className: 'xfw-liner', textContent: '›' }),
+      ]
+      : [bunSay('还没选人设呢', { opacity: '0.7' })]));
 
-    const search = el('input', {
-      className: 'text_pole', type: 'search', placeholder: '搜索名字、备注、描述、卡名…', value: ui.query,
-      style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
-    });
-    card.append(search);
+    const search = el('input', { className: 'text_pole', type: 'search', placeholder: '搜名字、备注、描述、卡名', value: ui.query });
+    const barBox = el('div', { style: { flexShrink: '0' } });
+    const paintBar = () => {
+      for (const x of [...barBox.querySelectorAll('.xfw-icobtn')]) x.remove();
+      const bar = barBox.firstElementChild;
+      bar.append(icoBtn('filter', '按名字筛', () => { ui.panel = !ui.panel; render(); if (ui.panel) box.scrollTop = 0; }, { on: ui.panel, n: ui.names.size }));
+      if (weaverReady()) bar.append(icoBtn('spark', '打开人设生成器', openWeaver));
+    };
+    barBox.append(toolBar(search, [el('span')]));
+    barBox.querySelector('.xfw-bar > span:last-child').remove();
+    card.append(barBox);
     const box = scrollBox();
     card.append(box);
     const row = (p, opts = {}) => personaRow(card, p, { cur, lockAv, store, home, ...opts });
 
     function render() {
       box.innerHTML = '';
+      paintBar();
       const q = ui.query.trim().toLowerCase();
       if (q) {
         const hit = all.filter((p) => [p.name, p.rawTitle, p.desc, cardsLabel(p)].join('\n').toLowerCase().includes(q));
-        box.append(sectionTitle(`🔍 搜索结果（${hit.length}）`));
+        box.append(secHead('搜到', hit.length));
         for (const p of hit) box.append(row(p, { showName: true, cards: cardsLabel(p) }));
         if (!hit.length) box.append(asEmpty(bunSay('小兔没找到…换个词试试？', { padding: '6px 2px', opacity: '0.7' })));
         return;
@@ -8508,7 +8620,7 @@ const Personas = safeModule('人设', () => {
       // 本卡可用
       if (curCard && !curCard.group) {
         const mine = all.filter((p) => cardsOf(store, p.avatar).some((r) => r.avatar === curCard.avatar));
-        box.append(sectionTitle(`🎴 本卡可用 · ${curCard.name}（${mine.length}）`));
+        box.append(secHead(`这张卡能用的 · ${curCard.name}`, mine.length));
         for (const p of mine) box.append(row(p, { showName: true }));
         if (!mine.length) box.append(muted('这张卡还没挂人设：点开一个，选「挂到当前卡」就好', { padding: '2px 2px 6px' }));
       } else if (curCard && curCard.group) {
@@ -8518,7 +8630,7 @@ const Personas = safeModule('人设', () => {
       // 新来的
       const fresh = all.filter((p) => isNew(store, p.avatar));
       if (fresh.length) {
-        box.append(sectionTitle(`📥 新来的，等你归类（${fresh.length}）`));
+        box.append(secHead('新来的，等你归类', fresh.length));
         for (const p of fresh) box.append(row(p, { showName: true, fresh: true }));
       }
 
@@ -8533,8 +8645,7 @@ const Personas = safeModule('人设', () => {
         box.append(asEmpty(bunSay('这里还空空的，酒馆里还没有人设', { padding: '8px 2px', opacity: '0.7' })));
       } else {
         for (const n of [...ui.names]) if (!byName.has(n)) ui.names.delete(n);
-        box.append(sectionTitle('👤 按名字'));
-        // 名字筛选：平时收成一个「名字 ▾」，点开铺出全部名字，点一下选上、再点一下取消
+        // 名字筛选：平时不占地方；选了名字排成一行，点漏斗图标铺出全部名字
         const sm = { fontSize: '0.85em', padding: '4px 11px' };
         const long = { maxWidth: '12em', overflow: 'hidden', textOverflow: 'ellipsis' };
         const toggle = (n) => {
@@ -8543,13 +8654,12 @@ const Personas = safeModule('人设', () => {
           render();
         };
         const picked = [...ui.names];
-        box.append(el('div', { className: 'pm-filter', style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap', padding: '2px 2px 6px' } }, [
-          chip(`名字${picked.length ? ' · ' + picked.length : ' · 全部'} ${ui.panel ? '▴' : '▾'}`, ui.panel || picked.length > 0, () => { ui.panel = !ui.panel; render(); }, sm),
-          ...picked.map((n) => chip(`${n} ×`, true, () => toggle(n), { ...sm, padding: '4px 9px', ...long })),
-          picked.length ? linkText('看全部', () => { ui.names.clear(); render(); }) : null,
-        ].filter(Boolean)));
         const multi = names.filter((n) => byName.get(n).length > 1);
         const singles = names.filter((n) => byName.get(n).length === 1);
+        const filterRow = el('div', { className: 'pm-filter', style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap', padding: '14px 0 2px' } }, [
+          ...picked.map((n) => chip(`${n} ×`, true, () => toggle(n), { ...sm, padding: '4px 9px', ...long })),
+          picked.length ? linkText('看全部', () => { ui.names.clear(); render(); }) : null,
+        ].filter(Boolean));
         if (ui.panel) {
           const nameChip = (n) => chip(`${n} ${byName.get(n).length}`, ui.names.has(n), () => toggle(n), { ...sm, ...long });
           const kids = [el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, multi.map(nameChip))];
@@ -8560,12 +8670,13 @@ const Personas = safeModule('人设', () => {
             ]));
             if (ui.singles) kids.push(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, singles.map(nameChip)));
           }
-          box.append(el('div', {
+          box.prepend(el('div', {
             className: 'pm-filterpanel',
-            style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px', margin: '0 2px 6px', borderRadius: '12px',
-              border: '1px dashed var(--SmartThemeBorderColor, #666)', maxHeight: '38vh', overflowY: 'auto', flexShrink: '0' },
+            style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px 12px', marginTop: '2px', borderRadius: '12px', background: 'var(--xfw-soft, transparent)',
+              border: '1px solid var(--SmartThemeBorderColor, #666)', maxHeight: '38vh', overflowY: 'auto', flexShrink: '0' },
           }, kids));
         }
+        if (picked.length) box.append(filterRow);
 
         if (picked.length === 1) {
           // 只看一个名字：按卡分组，最后是没挂卡的
@@ -8585,11 +8696,12 @@ const Personas = safeModule('人设', () => {
             return cardName(a.ref).localeCompare(cardName(b.ref), 'zh');
           });
           for (const g of ordered) {
-            box.append(sectionTitle(`　🎴 ${cardName(g.ref)}（${g.items.length}）`));
+            if (curCard && !curCard.group && g.ref.avatar === curCard.avatar) continue; // 上面「这张卡能用的」已经列过了
+            box.append(secHead(cardName(g.ref), g.items.length));
             for (const p of g.items) box.append(row(p, { indent: true }));
           }
           if (loose.length) {
-            box.append(sectionTitle(`　📂 还没挂卡（${loose.length}）`));
+            box.append(secHead('还没挂卡', loose.length));
             for (const p of loose) box.append(row(p, { indent: true }));
           }
         } else {
@@ -8601,11 +8713,11 @@ const Personas = safeModule('人设', () => {
               solo.push(byName.get(n)[0]);
               continue;
             }
-            box.append(sectionTitle(`　👤 ${n}（${byName.get(n).length}）`));
+            box.append(secHead(n, byName.get(n).length));
             for (const p of byName.get(n)) box.append(row(p, { indent: true, cards: cardsLabel(p) }));
           }
           if (solo.length) {
-            box.append(sectionTitle(`　👤 只有一个的名字（${solo.length}）`));
+            box.append(secHead('只有一个的名字', solo.length));
             for (const p of solo) box.append(row(p, { indent: true, showName: true, cards: cardsLabel(p) }));
           }
         }
@@ -8614,7 +8726,7 @@ const Personas = safeModule('人设', () => {
       // 无效条目（人设生成器留下的）
       const junk = junkList();
       if (junk.length) {
-        box.append(sectionTitle(`🧹 无效条目（${junk.length}）`));
+        box.append(secHead('无效条目', junk.length));
         box.append(muted('这几条记录没有头像文件，不是真的人设，多半是人设生成器顺手留下的。删掉不影响任何人设。', { padding: '0 2px 6px' }));
         box.append(
           el('div', { style: { display: 'flex', gap: '6px', paddingBottom: '10px' } }, [
@@ -8643,41 +8755,27 @@ const Personas = safeModule('人设', () => {
     // 名字组里同名的一排，主标题用备注更好认；其他地方显示「名字 + 备注」
     const main = !o.showName && p.title ? p.title : p.name;
     const extra = o.showName && p.title ? p.title : '';
-    const sub = [o.cards ? '🎴 ' + o.cards : '', descSnippet(p)].filter(Boolean).join(' · ') || '（没有描述）';
-    return el('div', {
-      className: 'pm-row',
-      onclick: () => showDetail(card, p.avatar),
-      style: {
-        display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 2px', cursor: 'pointer',
-        paddingLeft: o.indent ? '14px' : '2px', borderBottom: '1px solid var(--SmartThemeBorderColor, #444)',
-      },
-    }, [
-      img(thumbUrl('persona', p.avatar), '40px'),
+    const sub = [o.cards || '', descSnippet(p)].filter(Boolean).join(' · ') || '（没有描述）';
+    return el('div', { className: 'pm-row xfw-line', onclick: () => showDetail(card, p.avatar), style: { padding: '9px 0' } }, [
+      pface(p.avatar, '40px'),
       el('div', { style: { flex: '1', minWidth: '0' } }, [
-        el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '6px', minWidth: '0' } }, [
-          el('span', {
-            textContent: main,
-            style: { fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexShrink: '0', maxWidth: '70%' },
-          }),
-          extra
-            ? el('span', { textContent: extra, style: { fontSize: '0.85em', opacity: '0.75', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } })
-            : null,
-        ]),
-        el('div', {
-          textContent: sub,
-          style: { fontSize: '0.8em', opacity: '0.6', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-        }),
+        el('div', { className: 'xfw-linev', textContent: extra ? `${main} · ${extra}` : main, style: { fontWeight: '600' } }),
+        el('div', { className: 'xfw-quiet', textContent: sub, style: { marginTop: '4px' } }),
       ]),
-      isCur ? badge(o.lockAv === p.avatar ? '🔒 当前' : '当前') : chip('换上', false, () => doSwitch(card, p, false, o.home)),
+      isCur ? el('span', { className: 'xfw-state', textContent: o.lockAv === p.avatar ? '用着 · 已锁' : '用着' })
+        : el('span', { className: 'xfw-linego', textContent: '换上', onclick: (ev) => { ev.stopPropagation(); doSwitch(card, p, false, o.home); } }),
       o.fresh
-        ? chip('放着', false, async () => {
+        ? el('span', { className: 'xfw-linego', textContent: '放着', style: { opacity: '0.6' }, onclick: async (ev) => {
+          ev.stopPropagation();
           markSeen(o.store, p.avatar);
           saveStore(o.store);
           await o.home();
-        }, { opacity: '0.6' })
+        } })
         : null,
     ]);
   }
+  // 人设头像：3:4 的小图
+  const pface = (av, w) => el('div', { className: 'xfw-cov', style: { width: w, borderRadius: '7px' } }, [el('img', { alt: '', src: thumbUrl('persona', av), loading: 'lazy' })]);
 
   // ==========================================================
   //  人设详情：换上 / 锁定 / 改名 / 备注 / 头像 / 复制 / 挂卡 / 世界书 / 描述
@@ -8707,11 +8805,7 @@ const Personas = safeModule('人设', () => {
     const box = scrollBox();
     box.style.gap = '14px';
     card.append(box);
-    const fieldBox = (label, ...children) =>
-      el('div', { style: { display: 'flex', flexDirection: 'column', gap: '5px' } }, [
-        el('span', { textContent: label, style: { fontSize: '0.85em', opacity: '0.75' } }),
-        ...children,
-      ]);
+    const fieldBox = (label, ...children) => el('div', { className: 'xfw-field' }, [el('span', { textContent: label }), ...children]);
     const input = (value, placeholder) =>
       el('input', { className: 'text_pole', value, placeholder, style: { width: '100%', margin: '0', boxSizing: 'border-box' } });
     const act = async (fn, okMsg) => {
@@ -8735,44 +8829,41 @@ const Personas = safeModule('人设', () => {
         toast('error', errText(e));
       }
     };
-    const face = img(thumbUrl('persona', avatar), '72px');
-    face.style.cursor = 'pointer';
+    const face = pface(avatar, '96px');
     face.addEventListener('click', doChangeAvatar);
-    box.append(
-      el('div', { style: { display: 'flex', gap: '12px', alignItems: 'center' } }, [
-        el('div', { style: { position: 'relative', flexShrink: '0' } }, [
-          face,
-          el('span', {
-            textContent: '换', onclick: doChangeAvatar,
-            style: { position: 'absolute', right: '-4px', bottom: '-4px', fontSize: '0.7em', padding: '1px 5px', borderRadius: '6px', cursor: 'pointer',
-              background: 'var(--SmartThemeQuoteColor, #c8885a)', color: 'var(--wbm-on-accent, #fff)' },
-          }),
-        ]),
-        el('div', { style: { flex: '1', minWidth: '0' } }, [
-          el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } }, [
-            el('b', { textContent: p.name, style: { fontSize: '1.15em' } }),
-            isCur ? badge(lockAv === avatar ? '🔒 当前' : '当前') : null,
-          ]),
-          p.title ? el('div', { textContent: p.title, style: { fontSize: '0.9em', opacity: '0.8' } }) : null,
-          muted(avatar, { wordBreak: 'break-all', fontSize: '0.72em' }),
-        ]),
+    const lockedHere = isCur && lockAv === avatar;
+    box.append(el('div', { className: 'xfw-hero' }, [
+      face,
+      el('div', { className: 'xfw-herotext', style: { justifyContent: 'center' } }, [
+        el('div', { className: 'xfw-heroname', textContent: p.name }),
+        p.title ? el('div', { textContent: p.title, style: { fontSize: '0.95em', opacity: '0.85' } }) : null,
+        el('div', { className: 'xfw-quiet', textContent: lockedHere ? '正在用 · 已锁定在这个聊天' : isCur ? '正在用' : '没在用' }),
       ]),
-    );
+    ]));
 
     // 换上 / 锁定
-    const actions = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } });
-    if (!isCur) actions.append(btn('换上', () => doSwitch(card, p, false, reload)));
-    if (chatOpen()) {
-      if (isCur && lockAv === avatar) actions.append(btn('🔓 解除本聊天锁定', () => act(() => lockHere(false), '解锁啦')));
-      else actions.append(btn(isCur ? '🔒 锁定到本聊天' : '🔒 换上并锁定到本聊天', () => doSwitch(card, p, true, reload), { fontWeight: 'bold' }));
+    const mainBtn = (t, fn) => el('div', { className: 'xfw-main', textContent: t, onclick: fn });
+    const sideBtn = (t, fn) => el('div', { className: 'xfw-side', textContent: t, style: { padding: '0 20px' }, onclick: fn });
+    const actions = [];
+    if (!chatOpen()) {
+      if (!isCur) actions.push(mainBtn('换上', () => doSwitch(card, p, false, reload)));
+    } else if (lockedHere) actions.push(sideBtn('解除锁定', () => act(() => lockHere(false), '解锁啦')));
+    else {
+      actions.push(mainBtn(isCur ? '锁定到这个聊天' : '换上并锁定', () => doSwitch(card, p, true, reload)));
+      if (!isCur) actions.push(sideBtn('只换上', () => doSwitch(card, p, false, reload)));
     }
-    box.append(actions);
-    if (chatOpen()) box.append(muted('锁定后，打开这个聊天会自动换回这个人设。每个聊天各锁各的。', { marginTop: '-8px' }));
+    if (actions.length) box.append(el('div', { className: 'xfw-contbtns' }, actions));
+    if (chatOpen() && !lockedHere) box.append(muted('锁定后，打开这个聊天会自动换回这个人设。', { marginTop: '-6px', textAlign: 'center' }));
 
-    // 更多：复制 / 生成器
-    const more = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
-      btn('🖼 换头像', doChangeAvatar),
-      btn('⧉ 复制一份', async () => {
+    // 换头像 / 复制 / 生成器
+    const iconAct = (icon, label, fn) => {
+      const a = el('div', { className: 'xfw-act', onclick: fn }, [ico(icon), el('span', { textContent: label })]);
+      a.setAttribute('role', 'button');
+      return a;
+    };
+    const acts = [
+      iconAct('photo', '换头像', doChangeAvatar),
+      iconAct('box', '复制一份', async () => {
         try {
           const id = await duplicatePersona(avatar);
           toast('success', '已复制一份，改改备注和描述就是新人设啦');
@@ -8782,10 +8873,10 @@ const Personas = safeModule('人设', () => {
         }
       }),
       weaverReady()
-        ? btn('✨ 用生成器改写', async () => {
+        ? iconAct('spark', '用生成器改', async () => {
           if (!isCur) {
             try {
-              await switchTo(avatar, false);
+              await switchTo(avatar, false); // 人设生成器改的是正在用的人设，所以先换上它
             } catch (e) {
               return toast('error', '换上失败：' + errText(e));
             }
@@ -8793,9 +8884,68 @@ const Personas = safeModule('人设', () => {
           openWeaver();
         })
         : null,
-    ]);
-    box.append(more);
-    if (weaverReady()) box.append(muted('人设生成器改的是正在用的人设，所以会先换上它再打开。', { marginTop: '-8px' }));
+    ].filter(Boolean);
+    box.append(el('div', { className: 'xfw-acts', style: { gridTemplateColumns: `repeat(${acts.length}, minmax(0, 1fr))` } }, acts));
+
+    // 两格：挂在哪些卡 / 人设世界书。点一格，下面展开来改
+    let refs = cardsOf(store, avatar);
+    const setRefs = (list) => {
+      refs = list;
+      store.personas[avatar] = { ...(store.personas[avatar] || {}), cards: list };
+      if (!list.length) delete store.personas[avatar];
+      markSeen(store, avatar);
+      saveStore(store);
+      paintQuad();
+    };
+    const quad = el('div', { className: 'xfw-quad' });
+    const panel = el('div', { className: 'xfw-quadpanel', style: { display: 'none' } });
+    let books = null;
+    if (openCell.av !== avatar) openCell = { av: avatar, k: isNew(store, avatar) ? 'cards' : '' };
+    const paintQuad = () => {
+      const pick = (k) => () => { openCell.k = openCell.k === k ? '' : k; paintQuad(); };
+      const a = quadCell('card', '挂在哪些卡', refs.length > 1 ? `${cardName(refs[0])} 等 ${refs.length} 张` : refs[0] ? cardName(refs[0]) : '', '还没挂', pick('cards'));
+      const b = quadCell('book', '人设世界书', p.lorebook, '没有', pick('book'));
+      a.classList.toggle('on', openCell.k === 'cards');
+      b.classList.toggle('on', openCell.k === 'book');
+      quad.replaceChildren(a, b);
+      panel.style.display = openCell.k ? '' : 'none';
+      panel.innerHTML = '';
+      const addLine = (t, fn) => el('div', { className: 'xfw-line', onclick: fn }, [el('span', { className: 'xfw-linev', textContent: t }), el('span', { className: 'xfw-liner', textContent: '＋' })]);
+      if (openCell.k === 'cards') {
+        for (const r2 of refs) panel.append(boundRow(cardName(r2), () => jumpCard(r2.avatar, comeBack), () => { setRefs(refs.filter((x) => x.avatar !== r2.avatar)); toast('info', `已从「${r2.name}」拿下来`); }, '档案 ›'));
+        if (curCard && !curCard.group && !refs.some((r2) => r2.avatar === curCard.avatar)) {
+          panel.append(addLine(`挂到当前卡：${curCard.name}`, () => { setRefs([...refs, { avatar: curCard.avatar, name: curCard.name }]); toast('success', `已挂到「${curCard.name}」`); }));
+        }
+        panel.append(addLine('挂到别的卡…', () => showCardPicker(card, avatar)));
+        if (isNew(store, avatar)) panel.append(el('div', { className: 'xfw-line', onclick: () => {
+          markSeen(store, avatar);
+          saveStore(store);
+          toast('info', '已放进「还没挂卡」');
+          openCell.k = '';
+          paintQuad();
+        } }, [el('span', { className: 'xfw-linev', textContent: '先放着，不挂卡', style: { opacity: '0.6' } })]));
+      } else if (openCell.k === 'book') {
+        const bindBook = async (n) => {
+          try {
+            await setLorebook(avatar, n);
+            p.lorebook = n;
+            toast('success', n ? `绑好啦：${n}` : '已解除人设世界书');
+          } catch (e) {
+            toast('error', '保存失败：' + errText(e));
+          }
+          paintQuad();
+        };
+        if (p.lorebook) panel.append(boundRow(p.lorebook, () => jumpBook(p.lorebook, comeBack), () => bindBook('')));
+        else panel.append(muted('用这个人设时，绑上的世界书也会一起生效。', { padding: '9px 0 0' }));
+        if (books) panel.append(...bookPickList(books, [p.lorebook], bindBook, p.lorebook ? '换成别的…' : '找一本绑上…'));
+      }
+    };
+    box.append(el('div', {}, [quad, panel]));
+    paintQuad();
+    Promise.resolve(worldNames()).then((l) => {
+      books = [...(l || [])].sort((a, b) => a.localeCompare(b, 'zh'));
+      if (quad.isConnected && openCell.k === 'book') paintQuad();
+    }, () => {});
 
     // 名字
     const nameInput = input(p.name, '名字');
@@ -8815,7 +8965,7 @@ const Personas = safeModule('人设', () => {
       reload();
     });
     nameInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') nameInput.blur(); });
-    box.append(fieldBox('名字', nameInput, isCur ? muted('改名后，已经发出去的消息上显示的还是旧名字') : null));
+    box.append(fieldBox('名字', nameInput, isCur ? muted('已经发出去的消息上，显示的还是旧名字') : null));
 
     // 备注（酒馆自带的人设标题）
     const titleInput = input(p.rawTitle, '比如：现在线、未来线、十八岁·上学');
@@ -8832,75 +8982,7 @@ const Personas = safeModule('人设', () => {
     });
     titleInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') titleInput.blur(); });
     box.append(fieldBox('备注', titleInput,
-      muted(p.rawTitle && p.rawTitle === p.name ? '现在备注和名字一样，改成「现在线」「未来线」这种更好认' : '写进酒馆自带的「人设标题」，酒馆的人设列表里也能看到')));
-
-    // 挂在哪些卡下
-    const refs = cardsOf(store, avatar);
-    const setRefs = (list) => {
-      store.personas[avatar] = { ...(store.personas[avatar] || {}), cards: list };
-      if (!list.length) delete store.personas[avatar];
-      markSeen(store, avatar);
-      saveStore(store);
-    };
-    const cardChips = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
-      refs.length
-        ? refs.map((r) => el('span', { style: { display: 'inline-flex', gap: '4px', maxWidth: '100%' } }, [
-          chip(`🎴 ${cardName(r)} ›`, false, () => jumpCard(r.avatar, comeBack), { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }),
-          chip('✕', false, () => {
-            setRefs(refs.filter((x) => x.avatar !== r.avatar));
-            toast('info', `已从「${r.name}」拿下来`);
-            reload();
-          }),
-        ]))
-        : [muted('还没挂在任何卡下')],
-    );
-    const addBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
-    if (curCard && !curCard.group && !refs.some((r) => r.avatar === curCard.avatar)) {
-      // 卡名长也不会竖成一条：单独占一整行
-      addBox.append(btn(`＋ 挂到当前卡：${curCard.name}`, () => {
-        setRefs([...refs, { avatar: curCard.avatar, name: curCard.name }]);
-        toast('success', `已挂到「${curCard.name}」`);
-        reload();
-      }, { whiteSpace: 'normal', textAlign: 'left', width: '100%', boxSizing: 'border-box', wordBreak: 'break-all' }));
-    }
-    addBox.append(
-      el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
-        btn('＋ 挂到其他卡…', () => showCardPicker(card, avatar)),
-        isNew(store, avatar)
-          ? btn('先放着', () => {
-            markSeen(store, avatar);
-            saveStore(store);
-            toast('info', '已放进「还没挂卡」');
-            reload();
-          })
-          : null,
-      ]),
-    );
-    box.append(fieldBox('挂在这些卡下', cardChips, addBox));
-
-    // 人设世界书
-    const books = await worldNames();
-    if (books) {
-      const sel = el('select', { className: 'text_pole', style: { flex: '1', minWidth: '0', margin: '0', boxSizing: 'border-box' } });
-      sel.append(el('option', { value: '', textContent: '（不绑定）' }));
-      const list = p.lorebook && !books.includes(p.lorebook) ? [...books, p.lorebook] : books;
-      for (const b of [...list].sort((a, b) => a.localeCompare(b, 'zh'))) sel.append(el('option', { value: b, textContent: b }));
-      sel.value = p.lorebook;
-      sel.addEventListener('change', async () => {
-        try {
-          await setLorebook(avatar, sel.value);
-          p.lorebook = sel.value;
-          toast('success', sel.value ? `绑好啦：${sel.value}` : '已解除人设世界书');
-        } catch (e) {
-          toast('error', '保存失败：' + errText(e));
-        }
-      });
-      const jump = smallBtn('开关 ›', () => sel.value && jumpBook(sel.value, comeBack));
-      jump.style.display = sel.value ? '' : 'none';
-      sel.addEventListener('change', () => { jump.style.display = sel.value ? '' : 'none'; });
-      box.append(fieldBox('人设世界书', el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, [sel, jump]),
-        muted('用这个人设时，这本世界书也会一起生效')));
-    }
+      muted(p.rawTitle && p.rawTitle === p.name ? '现在备注和名字一样，改成「现在线」「未来线」这种更好认' : '酒馆自己的人设列表里也能看到')));
 
     // 描述（可以改）
     const area = el('textarea', {
@@ -8938,7 +9020,7 @@ const Personas = safeModule('人设', () => {
         ])),
     );
 
-    const del = dangerBtn('🗑 删除这个人设', async () => {
+    box.append(el('div', { className: 'xfw-dangerline', textContent: '删除这个人设', onclick: async () => {
       try {
         if (!(await deletePersona(avatar))) return;
         toast('success', `已删除人设：${p.name}${p.title ? ' · ' + p.title : ''}`);
@@ -8948,10 +9030,9 @@ const Personas = safeModule('人设', () => {
       } catch (e) {
         toast('error', '删除失败：' + errText(e));
       }
-    });
-    del.style.marginTop = '6px';
-    box.append(del);
+    } }));
   }
+  let openCell = { av: '', k: '' }; // 人设详情里展开着的那一格
 
   // 删人设：和酒馆人设面板里的删除做的事一样
   async function deletePersona(avatar) {
@@ -9377,21 +9458,13 @@ const Books = safeModule('世界书', () => {
     card.innerHTML = '';
     header(card, '世界书');
 
-    const searchInput = el('input', {
-      className: 'text_pole', type: 'search', placeholder: '搜索世界书…', value: initialQuery,
-      style: { width: '100%', margin: '0', boxSizing: 'border-box' },
-    });
-    card.append(searchInput);
-    const info = el('div', { style: { fontSize: '0.85em', opacity: '0.75' } });
+    const searchInput = el('input', { className: 'text_pole', type: 'search', placeholder: '找一本世界书', value: initialQuery });
+    const barBox = el('div', { style: { flexShrink: '0' } }, [toolBar(searchInput)]);
+    card.append(barBox);
+    const info = el('div', { className: 'xfw-quiet', style: { flexShrink: '0', padding: '0 2px', display: 'none' } });
     card.append(info);
     const list = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '160px' } });
     card.append(list);
-    card.append(
-      el('div', {
-        textContent: '亮着的就是绑上了：「全局」对所有卡生效，「主」「附加」只对当前卡。点书名进去开关条目。',
-        style: { fontSize: '0.78em', opacity: '0.6' },
-      }),
-    );
 
     let names = [];
     let globals = [];
@@ -9511,31 +9584,30 @@ const Books = safeModule('世界书', () => {
       render();
     }
 
+    let bindOpen = ''; // 正铺开绑定开关的那本
     function bookRow(name, sub) {
       if (bookEdit) return tagRow(name, sub);
       const isGlobal = globals.includes(name);
       const isPrimary = !!charWb && charWb.primary === name;
       const isAdd = !!charWb && charWb.additional.includes(name);
-      return el(
-        'div',
-        {
-          onclick: () => showCategories(card, api, name, searchInput.value),
-          style: {
-            display: 'flex', alignItems: 'center', gap: '6px', padding: '9px 2px', cursor: 'pointer',
-            borderBottom: '1px solid var(--SmartThemeBorderColor, #444)',
-          },
-        },
-        [
-          el('div', { style: { flex: '1', minWidth: '0' } }, [
-            el('div', { textContent: name, style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
-            sub ? el('div', { style: { fontSize: '0.75em', opacity: '0.6', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, [sub]) : null,
-          ]),
-          api.setGlobal ? chip('全局', isGlobal, () => toggleGlobal(name), '对所有角色卡生效') : null,
-          charWb && api.setChar ? chip('主', isPrimary, () => setCharRole(name, 'primary'), '本卡主世界书（只能有一本）') : null,
-          charWb && api.setChar ? chip('附加', isAdd, () => setCharRole(name, 'additional'), '本卡附加世界书（可以多本）') : null,
-          el('span', { textContent: '›', style: { opacity: '0.5', paddingLeft: '2px' } }),
-        ],
-      );
+      // 平时只写它现在绑在哪；点右边的小链条，才铺开三个开关
+      const states = [isGlobal ? '全局' : '', isPrimary ? '主' : '', isAdd ? '附加' : ''].filter(Boolean);
+      const canBind = api.setGlobal || (charWb && api.setChar);
+      const open = bindOpen === name;
+      const top = el('div', { className: 'xfw-line', onclick: () => showCategories(card, api, name, searchInput.value), style: { minHeight: '52px', borderTop: '0' } }, [
+        el('div', { style: { flex: '1', minWidth: '0' } }, [
+          el('div', { className: 'xfw-linev', textContent: name, style: { fontSize: '0.96em' } }),
+          sub ? el('div', { className: 'xfw-quiet', style: { marginTop: '3px' } }, [sub]) : null,
+        ]),
+        ...states.map((t) => el('span', { className: 'xfw-state', textContent: t })),
+        canBind ? icoBtn('link', '绑在哪', () => { bindOpen = open ? '' : name; render(); }, { on: open }) : null,
+      ]);
+      const flip = (t, on, fn) => chip(t, on, fn, { fontSize: '0.85em', padding: '5px 13px' });
+      return el('div', { className: 'xfw-bookline' }, [top, open ? el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', padding: '0 0 13px' } }, [
+        api.setGlobal ? flip('全局', isGlobal, () => toggleGlobal(name)) : null,
+        charWb && api.setChar ? flip('本卡主世界书', isPrimary, () => setCharRole(name, 'primary')) : null,
+        charWb && api.setChar ? flip('本卡附加', isAdd, () => setCharRole(name, 'additional')) : null,
+      ]) : null]);
     }
 
     // 页签用的小标签（比绑定用的那种大一点）
@@ -9581,7 +9653,7 @@ const Books = safeModule('世界书', () => {
           sub ? el('div', { textContent: sub, style: { fontSize: '0.75em', opacity: '0.6', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }) : null,
         ]),
         el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
-          ...(isCard ? [el('span', { textContent: '会放进「🎴 角色卡」，不用再贴标签', style: { fontSize: '0.8em', opacity: '0.6', alignSelf: 'center' } })] : bt.cats.map((c) => tabChip(c.name, on.includes(c.id), () => flip(c.id)))),
+          ...(isCard ? [el('span', { textContent: '会放进「角色卡」，不用再贴标签', style: { fontSize: '0.8em', opacity: '0.6', alignSelf: 'center' } })] : bt.cats.map((c) => tabChip(c.name, on.includes(c.id), () => flip(c.id)))),
           cardChip,
         ]),
       ]);
@@ -9649,11 +9721,11 @@ const Books = safeModule('世界书', () => {
       bt.card = bt.card.filter((n) => names.includes(n));
       bt.keep = bt.keep.filter((n) => bt.card.includes(n));
       const isCardBook = (n) => owners.has(n) || bt.card.includes(n);
-      const whoText = (icon, list) => (list && list.length ? `${icon} ${list.slice(0, 2).join('、')}${list.length > 2 ? ` 等 ${list.length} 个` : ''}` : '');
+      const whoText = (pre, list) => (list && list.length ? `${pre}${list.slice(0, 2).join('、')}${list.length > 2 ? ` 等 ${list.length} 个` : ''}` : '');
       const subOf = (n) => {
         if (!owners.has(n) && bt.card.includes(n)) {
           // 手动标的：可以在这里取消
-          if (bookEdit) return '🎴 你标的角色卡世界书';
+          if (bookEdit) return '你标的角色卡世界书';
           const kept = bt.keep.includes(n);
           const undo = linkText('不是', () => {
             bt.card = bt.card.filter((x) => x !== n);
@@ -9662,39 +9734,46 @@ const Books = safeModule('世界书', () => {
             render();
           });
           Object.assign(undo.style, { fontSize: '1.2em', padding: '2px 6px' }); // 小字里的链接太小，放大一点好点
-          return el('span', {}, [kept ? '🎴 你标的 · 还在用 · ' : '🎴 你标的角色卡世界书 · ', undo]);
+          return el('span', {}, [kept ? '你标的 · 还在用 · ' : '你标的角色卡世界书 · ', undo]);
         }
-        return [whoText('🎴', owners.get(n)), whoText('👤', personaOwners.get(n))].filter(Boolean).join(' · ');
+        return [whoText('', owners.get(n)), whoText('人设 ', personaOwners.get(n))].filter(Boolean).join(' · ');
       };
       const sorted = [...names].sort((a2, b2) => a2.localeCompare(b2, 'zh'));
       // 页签：角色卡（绑在某张卡上的，自动）/ 每个标签 / 其他（不是角色卡的、也没贴标签）
       const tabs = [
-        ['card', '🎴 角色卡', sorted.filter((n) => isCardBook(n))],
+        ['card', '角色卡', sorted.filter((n) => isCardBook(n))],
         ...bt.cats.map((c) => [c.id, c.name, sorted.filter((n) => tagsOf(n).includes(c.id))]),
         ['none', '其他', sorted.filter((n) => !isCardBook(n) && !tagsOf(n).length)],
       ];
       if (!tabs.some((t) => t[0] === bookTab)) bookTab = 'card';
 
-      info.textContent =
-        `共 ${names.length} 本世界书 · ` +
-        (charWb ? `当前角色：${charName || '（未命名）'}` : '当前没有打开角色卡，只能设置全局') +
-        (filling ? ` · 小兔在读新卡 ${filling.done}/${filling.total}${filling.total > 30 ? '（读过的会记住，下次不用再读）' : ''}` : '');
+      searchInput.placeholder = `找一找这 ${names.length} 本世界书`;
+      info.textContent = [charWb ? '' : '现在没打开角色卡，只能设全局', filling ? `小兔在读新卡 ${filling.done}/${filling.total}${filling.total > 30 ? '（读过的会记住，下次不用再读）' : ''}` : ''].filter(Boolean).join(' · ');
+      info.style.display = info.textContent ? '' : 'none';
+      for (const x of [...barBox.querySelectorAll('.xfw-icobtn')]) x.remove();
+      barBox.firstElementChild.append(icoBtn('tag', bookEdit ? '贴好了' : '给世界书贴标签', () => {
+        bookEdit = !bookEdit;
+        tagEditing = null;
+        frozen = null;
+        if (bookEdit && bookTab === 'card') bookTab = 'none';
+        render();
+      }, { on: bookEdit }));
 
       const scroll = list.scrollTop;
       list.innerHTML = '';
       let shown = 0;
       // 正在用的：本卡绑定、全局
       if (!bookEdit) {
-        for (const [title, books] of [['🎴 本角色卡绑定', charBooks], ['🌐 全局启用', globalBooks]]) {
+        for (const [title, books] of [[`${charName || '这张卡'}绑着的`, charBooks], ['全局开着的', globalBooks]]) {
           const vis = books.filter(match);
           if (!vis.length) continue;
-          list.append(sectionTitle(`${title}（${vis.length}）`));
+          list.append(secHead(title, vis.length));
           for (const n of vis) list.append(bookRow(n));
           shown += vis.length;
         }
       }
       // 页签行
-      const tabRow = el('div', { className: 'wbm-booktabs', style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center', padding: '12px 0 6px' } });
+      const tabRow = el('div', { className: 'wbm-booktabs xfw-tabline', style: { alignItems: 'center', padding: '18px 0 4px' } });
       for (const [k, label, books] of tabs) {
         if (bookEdit && k === 'card') continue; // 角色卡自带的不用贴标签
         tabRow.append(tabChip(`${label} ${q ? books.filter(match).length : books.length}`, !q && bookTab === k, () => {
@@ -9706,15 +9785,15 @@ const Books = safeModule('世界书', () => {
           list.scrollTop = 0;
         }));
       }
-      tabRow.append(tabChip(bookEdit ? '✓ 贴好了' : '🏷 贴标签', bookEdit, () => {
-        bookEdit = !bookEdit;
+      if (bookEdit) tabRow.append(tabChip('✓ 贴好了', true, () => {
+        bookEdit = false;
         tagEditing = null;
         frozen = null;
-        if (bookEdit && bookTab === 'card') bookTab = 'none';
         render();
-      }, true));
-      list.append(tabRow);
+      }));
+      if (!q || bookEdit) list.append(tabRow);
       if (bookEdit) list.append(tagManager(bt));
+      const above = new Set(bookEdit ? [] : [...charBooks, ...globalBooks]); // 上面已经列过的，下面不再列一遍
       // 搜索时不分页签，搜到的全列出来
       let cur = q ? sorted.filter(match) : tabs.find((t) => t[0] === bookTab)[2];
       if (bookEdit) cur = cur.filter((n) => !isCardBook(n)); // 贴标签时只列后加的，角色卡自带的不出现
@@ -9722,7 +9801,10 @@ const Books = safeModule('世界书', () => {
         if (!frozen || frozen.tab !== bookTab) frozen = { tab: bookTab, list: cur };
         cur = frozen.list.filter((n) => names.includes(n));
       }
-      if (q) list.append(sectionTitle(`🔍 搜到 ${cur.length} 本`));
+      if (q) {
+        cur = cur.filter((n) => !above.has(n));
+        if (cur.length) list.append(secHead('搜到', cur.length));
+      }
       if (!q && !bookEdit && bookTab === 'card') {
         // 卡里自带、但还没导成世界书的（酒馆要打开卡点「导入」才会有）：一键全导进来
         const allNames = [...names, ...loreMade];
@@ -9806,7 +9888,9 @@ const Books = safeModule('世界书', () => {
           list.append(box);
         }
       }
-      for (const n of cur) list.append(bookRow(n, subOf(n)));
+      for (const n of cur) if (!above.has(n)) list.append(bookRow(n, subOf(n)));
+      const dup = cur.filter((n) => above.has(n)).length;
+      if (dup && !q) list.append(el('div', { className: 'xfw-quiet', textContent: `另外 ${dup} 本正在用，列在最上面了`, style: { padding: '12px 2px' } }));
       shown += cur.length;
       if (!q && !cur.length) {
         list.append(bunSay(bookTab === 'card' ? (filling ? '小兔在读角色卡，读完就知道哪些书是卡自带的…' : '没有绑在角色卡上的世界书') : bookTab === 'none' ? '都分好啦～' : '这个标签下还没有世界书：点「🏷 贴标签」去贴',
@@ -9869,14 +9953,11 @@ const Books = safeModule('世界书', () => {
         toast('error', '删除失败：' + errText(e));
       }
     };
-    const delBook = btn('🗑', removeBook, { padding: '4px 9px' });
-    delBook.title = '删除这本世界书';
-    header(page, book, backFn || (() => showBookList(card, api, backQuery)), delBook);
+    header(page, book, backFn || (() => showBookList(card, api, backQuery)));
 
     const markInput = el('input', {
-      className: 'text_pole', value: markOf(), placeholder: '分隔标记',
+      className: 'text_pole', value: markOf(), placeholder: '留空就不分类',
       title: '标题里含有这段文字的条目会被当作分类分隔线；留空就逐条显示',
-      style: { width: '84px', margin: '0', flexShrink: '0' },
     });
     markInput.addEventListener('change', () => {
       store.marks[book] = markInput.value.trim();
@@ -9884,45 +9965,52 @@ const Books = safeModule('世界书', () => {
       regroup();
       render();
     });
-    const searchInput = el('input', {
-      className: 'text_pole', placeholder: '搜索条目标题…', type: 'search',
-      style: { flex: '1', margin: '0', minWidth: '0' },
-    });
+    const searchInput = el('input', { className: 'text_pole', placeholder: '找一条', type: 'search' });
     searchInput.addEventListener('input', () => {
       query = searchInput.value.trim();
       render();
     });
-    page.append(
-      el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, [
-        el('span', { textContent: '分隔', style: { fontSize: '0.85em', opacity: '0.75', flexShrink: '0' } }),
-        markInput,
-        searchInput,
-      ]),
-    );
+    const presetSelect = el('select', { className: 'text_pole' });
+    // 上面两格：开关方案（点了弹手机自己的选择框）、分类用的分隔标记（直接打字改）
+    const schemeCell = quadCell('box', '开关方案', '', '');
+    schemeCell.append(presetSelect);
+    const markCell = quadCell('tag', '分类标记', '', '', () => markInput.focus());
+    markCell.querySelector('.xfw-cellv').remove();
+    markCell.append(markInput);
+    const paintScheme = () => {
+      const v = schemeCell.querySelector('.xfw-cellv');
+      v.textContent = presetSelect.value || presetSelect.options[0]?.textContent || '';
+      v.classList.toggle('none', !presetSelect.value);
+    };
+    let moreOn = false;
+    const moreBox = el('div', { style: { display: 'none', gap: '18px', flexWrap: 'wrap', padding: '2px 2px 4px', flexShrink: '0' } }, [
+      linkText('存成方案', () => savePreset()),
+      linkText('删掉这个方案', () => deletePreset()),
+      linkText('删除这本世界书', removeBook),
+    ]);
+    for (const x of moreBox.children) x.style.fontSize = '0.88em';
+    moreBox.lastChild.style.color = '#d6282f';
+    const moreBtn = icoBtn('dots', '方案和删除', () => {
+      moreOn = !moreOn;
+      moreBox.style.display = moreOn ? 'flex' : 'none';
+      moreBtn.classList.toggle('on', moreOn);
+    });
+    page.append(el('div', { className: 'xfw-quad' }, [schemeCell, markCell]), toolBar(searchInput, [moreBtn]), moreBox);
 
-    const presetSelect = el('select', { className: 'text_pole', style: { flex: '1', margin: '0', minWidth: '0' } });
-    page.append(
-      el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, [
-        presetSelect,
-        btn('存为方案', savePreset),
-        btn('删方案', deletePreset),
-      ]),
-    );
-
-    const info = el('div', { style: { fontSize: '0.85em', opacity: '0.75' } });
-    page.append(info);
-    const list = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '140px' } });
+    const info = el('span');
+    const infoRow = el('div', { className: 'xfw-sec', style: { padding: '2px 2px 0' } }, [info, el('i'), linkText('全开', () => setMany(visibleItems(), true)), linkText('全关', () => setMany(visibleItems(), false))]);
+    for (const x of infoRow.children) if (x !== info && x.tagName === 'SPAN') Object.assign(x.style, { fontSize: '1em', padding: '2px 4px' });
+    page.append(infoRow);
+    const list = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '140px', display: 'flex', flexDirection: 'column' } });
     page.append(list);
 
-    const applyBtn = btn('应用', applyChanges, { fontWeight: 'bold' });
-    page.append(
-      el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' } }, [
-        btn('全开', () => setMany(visibleItems(), true)),
-        btn('全关', () => setMany(visibleItems(), false)),
-        btn('还原', () => { desired = new Map(entries.map((e) => [e.uid, e.enabled])); render(); }),
-        applyBtn,
-      ]),
-    );
+    // 有改动才出现的底栏：还原 / 应用
+    const applyBtn = el('div', { className: 'xfw-main', onclick: () => applyChanges() });
+    const foot = el('div', { className: 'xfw-foot', style: { display: 'none' } }, [
+      el('div', { className: 'xfw-side', textContent: '还原', style: { padding: '0 22px' }, onclick: () => { desired = new Map(entries.map((e) => [e.uid, e.enabled])); render(); } }),
+      applyBtn,
+    ]);
+    page.append(foot);
 
     async function reload(keepPending = false, skipUid = null) {
       const prev = keepPending ? pendingChanges() : new Map();
@@ -9972,9 +10060,8 @@ const Books = safeModule('世界书', () => {
       const scroll = list.scrollTop;
       list.innerHTML = '';
       const total = grouped.groups.reduce((n, g) => n + g.items.length, 0);
-      info.textContent = grouped.flat
-        ? `没找到分隔标记，一条条列出来，共 ${total} 条。`
-        : `共 ${grouped.groups.length} 个分类、${total} 条。勾选后点「应用」才生效。`;
+      const onN = grouped.groups.reduce((n, g) => n + g.items.filter((i) => desired.get(i.uid)).length, 0);
+      info.textContent = `开着 ${onN} / ${total} 条${grouped.flat ? '' : ` · ${grouped.groups.length} 个分类`}`;
 
       for (const g of grouped.groups) {
         const items = g.items.filter(matches);
@@ -9991,19 +10078,11 @@ const Books = safeModule('世界书', () => {
             render();
           };
           list.append(
-            el('div', {
-              style: {
-                display: 'flex', alignItems: 'center', gap: '8px', padding: '9px 2px',
-                borderBottom: '1px solid var(--SmartThemeBorderColor, #444)',
-              },
-            }, [
-              el('span', {
-                textContent: open ? '▾' : '▸', onclick: toggleOpen,
-                style: { width: '18px', textAlign: 'center', cursor: 'pointer', flexShrink: '0', opacity: '0.8' },
-              }),
+            el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', minHeight: '50px', flexShrink: '0', borderTop: '1px solid var(--SmartThemeBorderColor, #444)' } }, [
               box,
-              el('span', { textContent: g.name, onclick: toggleOpen, style: { flex: '1', cursor: 'pointer' } }),
-              el('span', { textContent: `已开 ${on}/${g.items.length}`, style: { fontSize: '0.85em', opacity: '0.7' } }),
+              el('span', { textContent: g.name, onclick: toggleOpen, style: { flex: '1', cursor: 'pointer', fontWeight: '600', padding: '12px 0', minWidth: '0', wordBreak: 'break-word' } }),
+              el('span', { className: 'xfw-liner', textContent: `${on}/${g.items.length}`, onclick: toggleOpen }),
+              (() => { const a = ico('down'); a.addEventListener('click', toggleOpen); Object.assign(a.style, { width: '1em', height: '1em', opacity: '0.45', cursor: 'pointer', transform: open ? 'rotate(180deg)' : '' }); return a; })(),
             ]),
           );
         }
@@ -10019,8 +10098,8 @@ const Books = safeModule('世界书', () => {
               className: 'xfw-entryrow',
               style: {
                 display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.92em',
-                padding: '6px 2px 6px ' + (grouped.flat ? '2px' : '28px'),
-                borderBottom: '1px dashed var(--SmartThemeBorderColor, #444)',
+                padding: '9px 0 9px ' + (grouped.flat ? '0' : '30px'), flexShrink: '0',
+                borderTop: '1px solid var(--SmartThemeBorderColor, #444)',
               },
             }, [
               el('label', { style: { display: 'flex', alignItems: 'center', padding: '4px', margin: '-4px', cursor: 'pointer', flexShrink: '0' } }, [box]),
@@ -10036,15 +10115,14 @@ const Books = safeModule('世界书', () => {
       }
       if (!list.childElementCount)
         list.append(asEmpty(el('div', { textContent: query ? '没有匹配的条目' : '这本世界书里没有条目', style: { opacity: '0.7' } })));
-      // 列表最底下：删掉整本世界书（和右上角的 🗑 一样）
+      // 列表最底下：删掉整本世界书
       if (!query) {
-        const del = dangerBtn('🗑 删除这本世界书', removeBook);
-        del.style.margin = '18px 0 6px';
-        list.append(del);
+        list.append(el('div', { className: 'xfw-dangerline', textContent: '删除这本世界书', onclick: removeBook }));
       }
 
       const n = pendingChanges().size;
-      applyBtn.textContent = n ? `应用（${n}）` : '应用';
+      applyBtn.textContent = `应用 ${n} 处改动`;
+      foot.style.display = n ? '' : 'none';
       list.scrollTop = scroll;
     }
 
@@ -10064,12 +10142,14 @@ const Books = safeModule('世界书', () => {
     // 方案：按条目标题记录开关状态
     function refreshPresetSelect() {
       presetSelect.innerHTML = '';
-      presetSelect.append(el('option', { value: '', textContent: '— 选择一个方案 —' }));
-      for (const name of Object.keys(store.presets[book] || {}))
-        presetSelect.append(el('option', { value: name, textContent: name }));
+      const all = Object.keys(store.presets[book] || {});
+      presetSelect.append(el('option', { value: '', textContent: all.length ? '选一个方案' : '还没存过方案' }));
+      for (const name of all) presetSelect.append(el('option', { value: name, textContent: name }));
+      paintScheme();
     }
     presetSelect.addEventListener('change', () => {
       const preset = (store.presets[book] || {})[presetSelect.value];
+      paintScheme();
       if (!preset) return;
       for (const g of grouped.groups) for (const i of g.items) if (i.title in preset) desired.set(i.uid, !!preset[i.title]);
       render();
@@ -10086,12 +10166,13 @@ const Books = safeModule('世界书', () => {
       saveStore(store);
       refreshPresetSelect();
       presetSelect.value = name;
+      paintScheme();
       toast('success', `方案「${name}」已保存`);
     }
 
     async function deletePreset() {
       const name = presetSelect.value;
-      if (!name) return toast('warning', '先在下拉框里选一个方案');
+      if (!name) return toast('warning', '先选一个方案，再删它');
       if (!(await askConfirm(`删除方案「${name}」？`, ['只删掉存下来的这组开关，世界书本身不受影响。']))) return;
       delete store.presets[book][name];
       saveStore(store);
@@ -10593,7 +10674,7 @@ const Presets = safeModule('预设', () => {
       await sleep(150);
       showPage(pane);
     });
-    const delBtn = btn('删除', async () => {
+    const delPreset = async () => {
       const name = sel.value;
       const others = (pmgr.getAllPresets?.() || []).filter((n) => n !== name);
       if (!others.length) return toast('warning', '只剩这一个预设了，留着吧');
@@ -10620,14 +10701,10 @@ const Presets = safeModule('预设', () => {
       }
       await sleep(300);
       showPage(pane);
-    }, { color: '#d6282f', borderColor: '#d6282f' });
-    page.append(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexShrink: '0' } }, [sel, delBtn]));
+    };
 
     // 搜索 + 方案
-    const search = el('input', {
-      className: 'text_pole', type: 'search', placeholder: '搜索条目…', value: ui.query,
-      style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
-    });
+    const search = el('input', { className: 'text_pole', type: 'search', placeholder: '找一条', value: ui.query });
     search.addEventListener('input', () => {
       ui.query = search.value.trim();
       render();
@@ -10635,18 +10712,20 @@ const Presets = safeModule('预设', () => {
     const schemeSel = el('select', { className: 'text_pole', style: { flex: '1', minWidth: '0', margin: '0' } });
     const refreshSchemes = () => {
       schemeSel.innerHTML = '';
-      schemeSel.append(el('option', { value: '', textContent: '— 选择一个方案 —' }));
+      schemeSel.append(el('option', { value: '', textContent: Object.keys(store().presetSchemes[presetName] || {}).length ? '选一个方案' : '还没存过方案' }));
       for (const n of Object.keys(store().presetSchemes[presetName] || {})) schemeSel.append(el('option', { value: n, textContent: n }));
+      paintCells();
     };
     schemeSel.addEventListener('change', () => {
       const sc = (store().presetSchemes[presetName] || {})[schemeSel.value];
       if (!sc) return;
       for (const e of entries) if (!e.locked && e.id in (sc.entries || {})) desired.set(e.id, !!sc.entries[e.id]);
       for (const g of grouping?.groups || []) if (g.id in (sc.groups || {})) desiredPower.set(g.id, !!sc.groups[g.id]);
+      paintCells();
       render();
       toast('info', `已载入方案「${schemeSel.value}」，点「应用」生效`);
     });
-    const saveScheme = btn('存为方案', async () => {
+    const saveScheme = async () => {
       const name = ((await askInput('给这个方案起个名字：', '')) || '').trim();
       if (!name) return;
       const s = store();
@@ -10658,24 +10737,58 @@ const Presets = safeModule('预设', () => {
       saveStore(s);
       refreshSchemes();
       schemeSel.value = name;
+      paintCells();
       toast('success', `方案「${name}」已保存`);
-    });
-    const delScheme = btn('删除', async () => {
+    };
+    const delScheme = async () => {
       const name = schemeSel.value;
-      if (!name) return toast('warning', '先在下拉框里选一个方案');
+      if (!name) return toast('warning', '先选一个方案，再删它');
       if (!(await askConfirm(`删除方案：${name}`, ['只删这个开关方案，预设本身不受影响。']))) return;
       const s = store();
       delete (s.presetSchemes[presetName] || {})[name];
       saveStore(s);
       refreshSchemes();
+    };
+    // 上面两格：预设、开关方案。点一下弹出手机自己的选择框
+    const cells = el('div', { className: 'xfw-quad' });
+    const cellOf = (icon, label, select) => {
+      const c = quadCell(icon, label, '', '');
+      c.append(select);
+      return c;
+    };
+    const presetCell = cellOf('slide', '预设', sel);
+    const schemeCell = cellOf('box', '开关方案', schemeSel);
+    cells.append(presetCell, schemeCell);
+    function paintCells() {
+      const set = (c, v, none) => {
+        const x = c.querySelector('.xfw-cellv');
+        x.textContent = v || none;
+        x.classList.toggle('none', !v);
+      };
+      set(presetCell, presetName, '没有选预设');
+      set(schemeCell, schemeSel.value, schemeSel.options[0]?.textContent || '');
+    }
+    let moreOn = false;
+    const moreBox = el('div', { style: { display: 'none', gap: '18px', flexWrap: 'wrap', padding: '2px 2px 4px', flexShrink: '0' } }, [
+      linkText('存成方案', saveScheme),
+      linkText('删掉这个方案', delScheme),
+      Object.assign(linkText('删掉这个预设', delPreset), { style: 'font-size:0.8em;color:#d6282f;cursor:pointer;white-space:nowrap' }),
+    ]);
+    for (const x of moreBox.children) x.style.fontSize = '0.88em';
+    const moreBtn = icoBtn('dots', '方案和删除', () => {
+      moreOn = !moreOn;
+      moreBox.style.display = moreOn ? 'flex' : 'none';
+      moreBtn.classList.toggle('on', moreOn);
     });
-    page.append(search, el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexShrink: '0' } }, [schemeSel, saveScheme, delScheme]));
+    page.append(cells, toolBar(search, [moreBtn]), moreBox);
     refreshSchemes();
 
-    const info = el('div', { style: { fontSize: '0.82em', opacity: '0.75', flexShrink: '0' } });
+    const info = el('span');
+    const infoRow = el('div', { className: 'xfw-sec', style: { padding: '2px 2px 0' } }, [info, el('i'), linkText('全开', () => setMany(visible(), true)), linkText('全关', () => setMany(visible(), false))]);
+    for (const x of infoRow.children) if (x !== info && x.tagName === 'SPAN') Object.assign(x.style, { fontSize: '1em', padding: '2px 4px' });
     const list = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '120px' } });
-    page.append(info, list);
-    const applyBtn = btn('应用', async () => {
+    page.append(infoRow, list);
+    const applyBtn = el('div', { className: 'xfw-main', textContent: '应用', onclick: async () => {
       const m = pending();
       const pw = pendingPower();
       if (!m.size && !pw.size) return toast('info', '没有改动');
@@ -10692,22 +10805,22 @@ const Presets = safeModule('预设', () => {
       desired = new Map(entries.map((e) => [e.id, e.enabled]));
       desiredPower = new Map((grouping?.groups || []).map((g) => [g.id, g.powered]));
       render();
-    }, { fontWeight: 'bold' });
+    } });
     const visible = () => entries.filter((e) => !ui.query || e.name.toLowerCase().includes(ui.query.toLowerCase()));
     const setMany = (items, on) => {
       for (const e of items) if (!e.locked) desired.set(e.id, on);
       render();
     };
-    page.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: '0' } }, [
-      btn('全开', () => setMany(visible(), true)),
-      btn('全关', () => setMany(visible(), false)),
-      btn('还原', () => {
+    // 有改动才出现的底栏：还原 / 应用
+    const foot = el('div', { className: 'xfw-foot', style: { display: 'none' } }, [
+      el('div', { className: 'xfw-side', textContent: '还原', style: { padding: '0 22px' }, onclick: () => {
         desired = new Map(entries.map((e) => [e.id, e.enabled]));
         desiredPower = new Map((grouping?.groups || []).map((g) => [g.id, g.powered]));
         render();
-      }),
+      } }),
       applyBtn,
-    ]));
+    ]);
+    page.append(foot);
 
     function checkbox(state, disabled) {
       const box = el('input', { type: 'checkbox', style: { width: '18px', height: '18px', margin: '0', flexShrink: '0' } });
@@ -10732,7 +10845,7 @@ const Presets = safeModule('预设', () => {
       return el('div', {
         className: 'xfw-entryrow xfw-presetrow',
         style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.92em',
-          padding: '6px 2px 6px ' + (indent ? '28px' : '2px'), borderBottom: '1px dashed var(--SmartThemeBorderColor, #444)', opacity: e.locked ? '0.6' : '1' },
+          padding: '9px 0 9px ' + (indent ? '30px' : '0'), borderTop: '1px solid var(--SmartThemeBorderColor, #444)', opacity: e.locked ? '0.55' : '1' },
       }, [
         el('label', { style: { display: 'flex', alignItems: 'center', padding: '4px', margin: '-4px', cursor: e.locked ? 'default' : 'pointer', flexShrink: '0' } }, [box]),
         el('span', { textContent: e.name, onclick: open, style: { flex: '1', minWidth: '0', wordBreak: 'break-word', cursor: 'pointer' } }),
@@ -10768,8 +10881,7 @@ const Presets = safeModule('预设', () => {
       const q = ui.query.toLowerCase();
       const match = (e) => !q || e.name.toLowerCase().includes(q);
       const on = entries.filter((e) => desired.get(e.id)).length;
-      info.textContent = `${presetName || '（没有选预设）'} · 共 ${entries.length} 条、开着 ${on} 条` +
-        (grouping ? ` · ${grouping.groups.length} 个柏宝箱分组` : '') + '。勾好后点「应用」。';
+      info.textContent = `开着 ${on} / ${entries.length} 条`;
       const sections = [];
       if (grouping) {
         for (const g of grouping.groups) sections.push({ g, items: entries.filter((e) => grouping.of[e.id] === g.id) });
@@ -10794,17 +10906,17 @@ const Presets = safeModule('预设', () => {
           const powered = g.loose ? true : desiredPower.get(g.id);
           const powerChanged = !g.loose && desiredPower.get(g.id) !== g.powered;
           list.append(el('div', {
-            style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '9px 2px', borderBottom: '1px solid var(--SmartThemeBorderColor, #444)',
-              opacity: powered ? '1' : '0.55' },
+            style: { display: 'flex', alignItems: 'center', gap: '10px', minHeight: '50px', borderTop: '1px solid var(--SmartThemeBorderColor, #444)',
+              opacity: powered ? '1' : '0.5' },
           }, [
-            el('span', { textContent: open ? '▾' : '▸', onclick: toggleOpen, style: { width: '18px', textAlign: 'center', cursor: 'pointer', flexShrink: '0', opacity: '0.8' } }),
             box,
-            el('span', { textContent: g.name, onclick: toggleOpen, style: { flex: '1', minWidth: '0', cursor: 'pointer', wordBreak: 'break-word' } }),
-            el('span', { textContent: `${items.filter((e) => desired.get(e.id)).length}/${items.length}`, style: { fontSize: '0.82em', opacity: '0.7', flexShrink: '0' } }),
-            g.loose ? null : Object.assign(chip(`${powered ? '⏻ 供电' : '⏻ 断电'}${powerChanged ? ' •' : ''}`, !!powered, () => {
+            el('span', { textContent: g.name, onclick: toggleOpen, style: { flex: '1', minWidth: '0', cursor: 'pointer', wordBreak: 'break-word', fontWeight: '600', padding: '12px 0' } }),
+            g.loose ? null : Object.assign(linkText(`${powered ? '供电' : '断电'}${powerChanged ? ' •' : ''}`, () => {
               desiredPower.set(g.id, !desiredPower.get(g.id));
               render();
-            }), { title: '柏宝箱的分组供电：断电时这一组的条目都不发，不管单个开没开' }),
+            }), { title: '柏宝箱的分组供电：断电时这一组的条目都不发，不管单个开没开', className: 'xfw-power' }),
+            el('span', { className: 'xfw-liner', textContent: `${items.filter((e) => desired.get(e.id)).length}/${items.length}`, onclick: toggleOpen }),
+            (() => { const a = ico('down'); a.addEventListener('click', toggleOpen); Object.assign(a.style, { width: '1em', height: '1em', opacity: '0.45', cursor: 'pointer', transform: open ? 'rotate(180deg)' : '' }); return a; })(),
           ]));
           if (!open) continue;
         }
@@ -10812,7 +10924,8 @@ const Presets = safeModule('预设', () => {
       }
       if (!list.childElementCount) list.append(asEmpty(el('div', { textContent: q ? '没有匹配的条目' : '这个预设里没有条目', style: { opacity: '0.7', padding: '8px 2px' } })));
       const n = pending().size + pendingPower().size;
-      applyBtn.textContent = n ? `应用（${n}）` : '应用';
+      applyBtn.textContent = `应用 ${n} 处改动`;
+      foot.style.display = n ? '' : 'none';
       list.scrollTop = scroll;
     }
     render();
@@ -10985,20 +11098,14 @@ const Looks = safeModule('美化', () => {
 
   async function showHome(pane, force = false) {
     pane.innerHTML = '';
-    const imp = btn('＋ 导入', () => importLook(() => showHome(pane, true)), { padding: '4px 10px' });
-    imp.title = '导入美化文件（.json），和「用户设置 → UI 主题」里的导入是同一个';
-    const man = btn(ui.manage ? '完成' : '管理', () => {
-      ui.manage = !ui.manage;
-      showHome(pane);
-    }, { padding: '4px 10px', fontWeight: ui.manage ? 'bold' : '' });
-    wbHeader(pane, '美化', null, el('div', { style: { display: 'flex', gap: '6px', flexShrink: '0' } }, [man, imp]));
+    wbHeader(pane, '美化');
     const box = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column' } });
     const curBox = el('div', { style: { flexShrink: '0' } });
-    const search = el('input', {
-      className: 'text_pole', type: 'search', placeholder: '搜索美化…', value: ui.query,
-      style: { width: '100%', margin: '0', boxSizing: 'border-box', flexShrink: '0' },
-    });
-    pane.append(curBox, search, box);
+    const search = el('input', { className: 'text_pole', type: 'search', placeholder: '找一套美化', value: ui.query });
+    pane.append(curBox, toolBar(search, [
+      icoBtn('trash', ui.manage ? '不删了' : '删美化', () => { ui.manage = !ui.manage; showHome(pane); }, { on: ui.manage }),
+      icoBtn('plus', '导入美化文件（.json）', () => importLook(() => showHome(pane, true))),
+    ]), box);
     box.append(bunSay('小兔在找…', { padding: '6px 2px', opacity: '0.6' }));
     const list = await loadLooks(force);
     if (!pane.isConnected) return;
@@ -11022,7 +11129,7 @@ const Looks = safeModule('美化', () => {
     function lookRow(t) {
       const isCur = t.name === currentName();
       return el('div', {
-        className: 'pm-row',
+        className: 'pm-row xfw-line',
         onclick: async () => {
           if (isCur || ui.manage) return;
           try {
@@ -11034,13 +11141,12 @@ const Looks = safeModule('美化', () => {
           paintCurrent();
           render();
         },
-        style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 2px', cursor: 'pointer',
-          borderBottom: '1px solid var(--SmartThemeBorderColor, #444)' },
+        style: { padding: '9px 0' },
       }, [
         swatch(t),
-        el('div', { style: { flex: '1', minWidth: '0', display: 'flex', alignItems: 'center', gap: '6px' } }, [
-          el('span', { textContent: t.name, style: { fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
-          hasCss(t) ? tag('CSS') : null,
+        el('div', { style: { flex: '1', minWidth: '0' } }, [
+          el('div', { className: 'xfw-linev', textContent: t.name, style: { fontWeight: '600' } }),
+          hasCss(t) ? el('div', { className: 'xfw-quiet', textContent: '带自定义 CSS', style: { marginTop: '3px' } }) : null,
         ]),
         ui.manage
           ? chip('删除', false, async () => {
@@ -11054,12 +11160,8 @@ const Looks = safeModule('美化', () => {
             }
           }, { color: '#d6282f', borderColor: '#d6282f', opacity: '1' })
           : isCur
-            ? el('span', {
-              textContent: '当前',
-              style: { fontSize: '0.72em', padding: '1px 6px', borderRadius: '6px', flexShrink: '0',
-                background: 'var(--SmartThemeQuoteColor, #c8885a)', color: 'var(--wbm-on-accent, #fff)' },
-            })
-            : chip('换上', false, () => {}, { pointerEvents: 'none' }),
+            ? el('span', { className: 'xfw-state', textContent: '用着' })
+            : el('span', { className: 'xfw-linego', textContent: '换上' }),
       ]);
     }
 
@@ -11069,19 +11171,19 @@ const Looks = safeModule('美化', () => {
       const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name, 'zh'));
       if (q) {
         const hit = sorted.filter((t) => t.name.toLowerCase().includes(q));
-        box.append(sectionTitle(`🔍 搜索结果（${hit.length}）`));
+        box.append(secHead('搜到', hit.length));
         hit.forEach((t) => box.append(lookRow(t)));
         if (!hit.length) box.append(asEmpty(bunSay('小兔没找到…换个词试试？', { padding: '6px 2px', opacity: '0.7' })));
         return;
       }
       const recent = (loadStore().recentLooks || []).filter((n) => byName.has(n) && n !== currentName()).slice(0, 4);
       if (recent.length && list.length > 5) {
-        box.append(sectionTitle('🕘 最近换过'));
+        box.append(secHead('最近换过'));
         recent.forEach((n) => box.append(lookRow(byName.get(n))));
       }
-      box.append(sectionTitle(`🎨 全部美化（${list.length}）`));
+      box.append(secHead('全部', list.length));
       sorted.forEach((t) => box.append(lookRow(t)));
-      if (!list.length) box.append(asEmpty(bunSay('这里还空空的，点右上角「＋ 导入」放一套美化进来吧', { padding: '6px 2px', opacity: '0.7' })));
+      if (!list.length) box.append(asEmpty(bunSay('这里还空空的，点搜索旁边的 ＋ 放一套美化进来吧', { padding: '6px 2px', opacity: '0.7' })));
       box.append(muted(ui.manage ? '点「删除」会把那套美化从酒馆里删掉。' : '这里换的是酒馆的美化（「用户设置 → UI 主题」）。工作台自己的外观在右上角齿轮里。', { padding: '12px 2px 4px' }));
     }
 
