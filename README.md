@@ -123,6 +123,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **3.5.1**：修「给灵感」页点了没反应、「问小兔」想好不显示：3.3.0 拆页后 `gacha.redraw` 一直没赋值。
 - **3.5.0**：小兔布局（设置 → 聊天布局）。模块 `Shell`，样式 `SHELL_CSS`，只在 `<html>` 上挂 `data-xfs*` 和 `--xfs-*`，加 `#xfs-style / #xfs-bar / #xfs-more / #xfs-fab / #xfs-plus / #xfs-dim / .xfs-re` 这几个自己的元件，关掉就全部拿走。
   - 盖过酒馆美化：`#custom-style` 设成 `media="not all"`（内容不动），`--SmartTheme*` 用 `!important` 指到 `--xfs-*`，颜色从工作台当前皮肤算；TT 的状态栏颜色用 `applyWindowBackdrop()` 刷新。
   - 聊天区铺满，顶栏和输入栏浮在上面（高度写进 `--xfs-bar / --xfs-form`），收起只动 transform；只有手指或滚轮带动的滑动才算「往下读」。
