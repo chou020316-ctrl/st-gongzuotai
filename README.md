@@ -123,6 +123,13 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **3.5.0**：小兔布局（设置 → 聊天布局）。模块 `Shell`，样式 `SHELL_CSS`，只在 `<html>` 上挂 `data-xfs*` 和 `--xfs-*`，加 `#xfs-style / #xfs-bar / #xfs-more / #xfs-fab / #xfs-plus / #xfs-dim / .xfs-re` 这几个自己的元件，关掉就全部拿走。
+  - 盖过酒馆美化：`#custom-style` 设成 `media="not all"`（内容不动），`--SmartTheme*` 用 `!important` 指到 `--xfs-*`，颜色从工作台当前皮肤算；TT 的状态栏颜色用 `applyWindowBackdrop()` 刷新。
+  - 聊天区铺满，顶栏和输入栏浮在上面（高度写进 `--xfs-bar / --xfs-form`），收起只动 transform；只有手指或滚轮带动的滑动才算「往下读」。
+  - 原来的抽屉都还在，`···` 里点的是它们自己的 `.drawer-icon`；扩展后加的抽屉也会列出来。
+  - ＋ 同时打开 `#options` 和 `#extensionsMenu`（用不冒泡的点击，不然酒馆会把另一个收掉）。`#qr--bar`（输入助手、快速回复）横着滑，QR 助手的火箭和别的扩展按钮原样留着。
+  - 重写走 `ctx().swipe.to(..., { forceSwipeId: swipes.length })`：另写一版，旧的还在。
+  - 设置在 localStorage 的 `xfw_shell`；连着两次开机没撑过去会自动换回原版（`xfw_shell_boot`）。
 - **3.4.6**：卡片档案和人设详情里点开世界书那一格，直接看这本书的条目，换书点书名；条目点标题原地展开内容，前面的勾是开关（档案里当场生效），设置点最右边的小图标进去
 - **3.4.5**：确认 iPhone 上的 TT酒馆不理 `input.click()`，只认手指直接点控件。所有选文件的地方都改用 `coverFile(按钮, { accept, multiple, label, onFiles })`（透明控件 `.xfw-filecover` 盖在按钮上），去掉 `pickFile / pickFiles / pickImage` 和美化页的粘贴框。以后要选文件也用它。
 - **3.4.4**：`fileBtn`：选文件的小圆图标，透明的 `<input type=file>` 盖在图标上（`.xfw-filebtn`），点到的就是系统控件；美化页、挑卡页的 ＋ 用它。美化页点 ＋ 后展开 `.xfw-lookpaste`，可以粘贴 JSON 导入。

@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.5.0': '小兔布局来啦：设置 → 聊天布局，一点就换。顶栏变简约，楼层按钮放到正文下面，往下读时全屏；点小兔能记一笔、换存档、换人设、换预设、看世界书条目。颜色跟着工作台的皮肤走，酒馆美化先歇着，随时能换回原版～',
   '3.4.6': '卡片档案里点「主世界书」直接就是这本书的条目啦，想换书点一下书名。条目点标题原地展开内容，前面的勾是开关，要改设置点最右边的小图标。附加世界书和人设世界书也一样～',
   '3.4.5': 'iPhone 上选文件的地方都换成手指直接点系统控件：角色卡和人设的换头像、导入皮肤、皮肤图片、自己的音频。美化页那块备用的粘贴框收走啦～',
   '3.4.4': '美化页和挑卡页的 ＋ 换成手指直接点系统的选文件控件；美化页点了 ＋ 下面还会多一块，选文件的窗口没弹出来也能把内容粘贴进去导入～',
@@ -401,6 +402,13 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .xfw-tab.on::before { content: ""; position: absolute; top: -3px; left: 50%; width: 22px; height: 3px; margin-left: -11px;
   border-radius: 0 0 3px 3px; background: var(--SmartThemeQuoteColor, #d6282f); }
 .wbm-root .xfw-block { display: flex; flex-direction: column; gap: 6px; }
+.wbm-root .xfw-laybox { border: 1px solid var(--SmartThemeBorderColor); border-radius: calc(var(--xfw-radius, 8px) + 4px); background: var(--xfw-soft, transparent); padding: 2px 13px; flex-shrink: 0; }
+.wbm-root .xfw-layrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; }
+.wbm-root .xfw-layrow + .xfw-layrow { border-top: 1px solid var(--SmartThemeBorderColor); }
+.wbm-root .xfw-layrow > span { font-size: 0.92em; flex-shrink: 0; }
+.wbm-root .xfw-laystep { display: flex; align-items: center; gap: 4px; }
+.wbm-root .xfw-laystep > span { width: 38px; height: 34px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--SmartThemeBorderColor); border-radius: 999px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.wbm-root .xfw-laystep > b { min-width: 42px; text-align: center; font-weight: 600; font-size: 0.95em; }
 .wbm-root .xfw-label { font-size: 0.78em; opacity: 0.55; letter-spacing: 1px; padding: 0 2px; }
 .wbm-root .xfw-boxrow { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; cursor: pointer;
   background: var(--xfw-soft, transparent); border: 1px solid var(--SmartThemeBorderColor, #555); }
@@ -1060,6 +1068,8 @@ function setMode(mode) {
   } catch (e) { /* 存不了也照样切换 */ }
   applyTheme(mode);
   paintThemeButtons();
+  Shell.learn();
+  Shell.sync();
 }
 
 // ---------- 小工具（「当前」页和外壳用；三个页签各有自己的一份，和原来一样） ----------
@@ -1788,6 +1798,7 @@ function closePanel() {
   Hub.note = null;
   Hub.noteP = null;
   Hub.roomNote = null;
+  if (typeof Shell !== 'undefined') Shell.sync();
 }
 function applyTheme(mode) {
   if (!overlay) return;
@@ -2052,6 +2063,7 @@ async function openPanel() {
   await Promise.race([Skins.load(), new Promise((r) => setTimeout(r, 1500))]);
   closePanel();
   buildWorkbench();
+  Shell.learn();
   // 顺便悄悄查一下有没有新版本（半小时内查过就不再查）
   if (Upd.state !== 'available' && Upd.state !== 'reload' && Date.now() - Upd.checkedAt > CHECK_EVERY) checkUpdate();
   await showTab('now');
@@ -8155,6 +8167,24 @@ const Cards = safeModule('角色卡', () => {
     modes: BOOK_MODES, mode: () => bookOf(loadStore()).mode, count: () => bookPool(loadStore()).length,
     next: bookNext, take: bookTake, taken: bookTaken, answer: bookAnswer, tagsOf: bookTags, reason: bookReason, taste: bookTaste, said: bookSaid,
   };
+  // 聊天界面里点小兔出来的那一小块用的（不打开工作台）
+  const quickApi = {
+    personas: personasOfCard, books: readCardBooks, fresh: newSave,
+    saves: async (av) => {
+      const store = loadStore();
+      const list = (await chatsOf(av)).filter((s) => started(s) || isCurSave(s));
+      const pin = (s) => metaOf(store, av, s.id).pin || 0;
+      return list.sort((a, b) => pin(b) - pin(a) || b.last - a.last).map((s) => ({
+        ...s, title: saveTitle(store, s), sub: [`${s.n} 楼`, s.last ? ago(s.last) : '', String(metaOf(store, av, s.id).note || '').trim()].filter(Boolean).join(' · '), cur: isCurSave(s),
+      }));
+    },
+    review: async (av, done) => {
+      const store = loadStore();
+      const s = (await chatsOf(av)).find(isCurSave);
+      if (!s) throw new Error('没找到现在这个存档');
+      return reviewEditor(store, { kind: 'save', av, id: s.id, title: saveTitle(store, s), s, done });
+    },
+  };
   // 给这张卡新开一个存档
   async function newSave(av) {
     await openCard(av);
@@ -8429,7 +8459,7 @@ const Cards = safeModule('角色卡', () => {
     paintList();
   }
 
-  return { mount, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, book: bookApi, letters: lettersApi, notes: notesApi, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, snipOf, snipFor: async (x) => snipOf(x.mes) || lastLineOf(x), todo: () => todoOf(loadStore()), worldNames,
+  return { mount, quick: quickApi, profile: (card, avatar, back) => showProfile(card, avatar, back), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, book: bookApi, letters: lettersApi, notes: notesApi, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, snipOf, snipFor: async (x) => snipOf(x.mes) || lastLineOf(x), todo: () => todoOf(loadStore()), worldNames,
     sorter: (card, tab, back) => { if (!tab) return showSortMenu(card, back); sorterHome = back; showSorter(card, tab); }, dupes: (card, back) => showDupes(card, back), cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
 });
 
@@ -9416,7 +9446,7 @@ const Personas = safeModule('人设', () => {
     markSeen(store, avatar);
     saveStore(store);
   }
-  return { mount, detail: (card, avatar, back) => showDetail(card, avatar, back), linkCard, personaList, currentAvatar, lockedAvatar, chatOpen, thumbUrl };
+  return { mount, detail: (card, avatar, back) => showDetail(card, avatar, back), linkCard, personaList, currentAvatar, lockedAvatar, chatOpen, thumbUrl, switchTo };
 });
 
 // ==========================================================
@@ -9720,7 +9750,7 @@ const Books = safeModule('世界书', () => {
 
   // 卡片档案、人设详情里点开世界书那一格：直接看这本书的条目，开关当场生效
   let peekAt = { book: '', seen: new Set(), folds: new Set(), q: '', y: 0 }; // 看到哪儿了（进去改设置再回来还在原处）
-  function entryPeek(book, back) {
+  function entryPeek(book, back, go = null) {
     if (peekAt.book !== book) peekAt = { book, seen: new Set(), folds: new Set(), q: '', y: 0 };
     const at = peekAt;
     const info = el('div', { className: 'xfw-peekinfo' });
@@ -9757,7 +9787,8 @@ const Books = safeModule('世界书', () => {
         on: i.enabled, seen: at.seen, indent: !grouped.flat, onSwitch: (v, box) => turn(i, v, box),
         onDetail: async () => {
           await writing;
-          jumpTo('books', (pane, b) => openEntry(pane, book, i.uid, b), back);
+          if (go) go.entry(i.uid);
+          else jumpTo('books', (pane, b) => openEntry(pane, book, i.uid, b), back);
         },
       });
       const paint = () => {
@@ -9776,7 +9807,7 @@ const Books = safeModule('世界书', () => {
         list.replaceChildren(...(rows.length ? rows : [muted(w ? '没有这一条' : '这本书里还没有条目', { padding: '8px 0' })]));
       };
       paintCount();
-      const whole = el('u', { textContent: '整本 ›', onclick: () => jumpBook(book, back) });
+      const whole = el('u', { textContent: '整本 ›', onclick: () => (go ? go.whole() : jumpBook(book, back)) });
       whole.setAttribute('role', 'button');
       info.append(count, whole);
       if (all.length > 12) {
@@ -10791,7 +10822,7 @@ const Books = safeModule('世界书', () => {
     fill();
   }
 
-  return { mount, openBook, api: getApi, entryPeek, bookPeek };
+  return { mount, openBook, openEntry, api: getApi, entryPeek, bookPeek };
 });
 
 // ==========================================================
@@ -11660,6 +11691,7 @@ const Looks = safeModule('美化', () => {
     const curBox = el('div', { style: { flexShrink: '0' } });
     const search = el('input', { className: 'text_pole', type: 'search', placeholder: '找一套美化', value: ui.query });
     const take = (files) => importLook(files, () => { if (pane.isConnected) showHome(pane, true); }).catch((e) => toast('error', '导入失败：' + errText(e)));
+    if (Shell.on()) pane.append(bunSay('现在用的是小兔布局，酒馆美化先歇着，换了也看不出来。想用美化就去 设置 → 聊天布局 换回原版～', { padding: '2px 2px 4px', flexShrink: '0' }));
     pane.append(curBox, toolBar(search, [
       icoBtn('trash', ui.manage ? '不删了' : '删美化', () => { ui.manage = !ui.manage; showHome(pane); }, { on: ui.manage }),
       fileBtn('plus', '导入美化文件（.json）', '.json,application/json', take),
@@ -11799,6 +11831,11 @@ const Looks = safeModule('美化', () => {
       title: apiOk ? String(api.model || '').trim() + ((Ach.cfg().api2 || {}).same === false && Ach.cfg().api2?.model ? ` · 小兔用 ${String(Ach.cfg().api2.model).trim()}` : '') : '还没设置',
       sub: apiOk ? (api.test ? (api.test.ok ? '连接正常' : '上次测试没连上') : '还没测试过') + ((Ach.cfg().api2 || {}).same === false ? ' · 问小兔单独设了一个' : ' · 小兔分类、写简介、问小兔、剧情成就都用它') : '填好以后，小兔才能帮你分类、写简介、挑卡',
       onClick: () => Comp.apiSettings(pane, () => settingsHome(pane)),
+    }));
+    box.append(el('div', { className: 'xfw-label', textContent: '聊天布局' }));
+    box.append(boxRow({
+      kind: 'layout', face: Object.assign(ico('layout'), { style: 'width:22px;height:22px;margin:0 7px;opacity:.8' }), title: Shell.cfg().on ? '小兔布局' : '酒馆原版',
+      sub: Shell.cfg().on ? '顶栏、楼层按钮、字号都能调' : '换成简约的顶栏、按钮放正文下面', go: '›', onClick: () => Shell.page(pane, () => settingsHome(pane)),
     }));
     const mode = loadTheme();
     box.append(el('div', { className: 'xfw-label', textContent: '工作台外观（点一张就换上）' }));
@@ -17099,6 +17136,823 @@ const Comp = (() => {
 // ==========================================================
 //  入口：☰ 菜单（放在「管理聊天文件」下面）+ 扩展设置里的一块
 // ==========================================================
+// ==========================================================
+//  小兔布局：一个开关把酒馆的聊天界面整个换掉（设置 → 聊天布局）
+//  · 只加自己的一张样式表和几个小元件（顶栏、＋、小兔、重写），酒馆原来的东西都还在页面里，关掉就原样回来
+//  · 酒馆的美化先歇着：颜色、字体都用工作台现在这套皮肤的；不改她存着的美化和设置
+//  · 输入助手、快速回复那一行留在输入框上面横着滑；QR 助手的小火箭留在发送键旁边；别的扩展塞进输入栏的按钮也都照样显示
+//  · 设置存在 localStorage 的 xfw_shell，只管这台设备
+// ==========================================================
+Object.assign(ICO, {
+  back: 'M14.500 5 7.500 12l7 7',
+  plug: 'M9 3.500V8M15 3.500V8M6.500 8h11v3.500a5.500 5.500 0 0 1-11 0ZM12 17v3.500',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM10.400 4h3.200l.5 2.300 1.700 1 2.200-.7 1.600 2.800-1.700 1.600v2l1.700 1.600-1.600 2.800-2.200-.7-1.700 1-.5 2.300h-3.200l-.5-2.300-1.700-1-2.200.7L4.400 14.600 6.100 13v-2L4.400 9.400 6 6.600l2.200.7 1.700-1Z',
+  letter: 'M5.500 19 11.300 5h1.400l5.800 14M8 14h8',
+  blocks: 'M4 13.500h6.500V20H4ZM13.500 13.500H20V20h-6.500ZM8.700 4h6.500v6.500H8.700Z',
+  redo: 'M19 12.500a7 7 0 1 1-2.100-5.500L19 9M19 4.500V9h-4.500',
+  copy: 'M9 9h10.500v10.500H9ZM15 9V4.500H4.500V15H9',
+  send: 'M20 4 3.500 10.500l6.500 3 3 6.500ZM20 4 10 13.500',
+  layout: 'M4 5h16v14H4ZM4 9.500h16M4 15h16',
+});
+const SHELL_CSS = String.raw`
+/* ---------- 颜色：全站的主题变量都换成工作台皮肤的 ---------- */
+html[data-xfs] {
+  --SmartThemeBodyColor: var(--xfs-text) !important; --SmartThemeEmColor: var(--xfs-dim) !important; --SmartThemeUnderlineColor: var(--xfs-quote) !important;
+  --SmartThemeQuoteColor: var(--xfs-quote) !important; --SmartThemeBlurTintColor: var(--xfs-bg) !important; --SmartThemeChatTintColor: var(--xfs-bg) !important;
+  --SmartThemeUserMesBlurTintColor: var(--xfs-soft) !important; --SmartThemeBotMesBlurTintColor: transparent !important; --SmartThemeBorderColor: var(--xfs-line) !important;
+  --SmartThemeShadowColor: transparent !important; --blurStrength: 0 !important; --SmartThemeBlurStrength: 0px !important; --shadowWidth: 0 !important;
+  --black30a: var(--xfs-t05) !important; --black50a: var(--xfs-t08) !important; --black60a: var(--xfs-t08) !important; --black70a: var(--xfs-t12) !important; --black90a: var(--xfs-t12) !important;
+  --white20a: var(--xfs-t08) !important; --white30a: var(--xfs-t12) !important; --white50a: var(--xfs-t40) !important; --white60a: var(--xfs-t40) !important; --white70a: var(--xfs-dim) !important; --white100: var(--xfs-text) !important;
+  --grey30a: var(--xfs-t05) !important; --grey5020a: var(--xfs-t05) !important; --grey5050a: var(--xfs-t12) !important; --grey7070a: var(--xfs-dim) !important; --greyCAIbg: var(--xfs-bg) !important; --ivory: var(--xfs-text) !important;
+  --mainFontFamily: var(--xfs-ui) !important; --sheldWidth: 100vw !important;
+  color-scheme: var(--xfs-scheme);
+}
+html[data-xfs], html[data-xfs] body { background: var(--xfs-bg) !important; color: var(--xfs-text); text-shadow: none !important; }
+html[data-xfs] :is(#bg1, #bg_custom) { display: none !important; }
+html[data-xfs] :is(#top-bar, #chat, #send_form, #sheld, #character_popup, #world_popup, .drawer-content, .options-content, .list-group, .popup, #floatingPrompt, #cfgConfig, #logprobsViewer, #movingDivs > div) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: none !important; }
+html[data-xfs] #toast-container > div { border-radius: 14px; opacity: 1; box-shadow: 0 6px 24px rgba(0,0,0,.14) !important; }
+
+/* ---------- 原来的抽屉：铺满一页，跟着皮肤走 ---------- */
+html[data-xfs] #top-settings-holder > .drawer > .drawer-content { background: var(--xfs-bg) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+html[data-xfs] #top-settings-holder > .drawer > .drawer-content.openDrawer { height: calc(var(--doc-height, 100dvh) - var(--topBarBlockSize)) !important; max-height: none !important; padding: 12px 14px 24px; box-sizing: border-box; }
+html[data-xfs] .menu_button { background: var(--xfs-btn); border: 1px solid var(--xfs-line); border-radius: 10px; color: var(--xfs-text); filter: none; }
+html[data-xfs] :is(.text_pole, textarea.text_pole, select.text_pole) { background: var(--xfs-input); border: 1px solid var(--xfs-line); border-radius: 10px; color: var(--xfs-text); }
+html[data-xfs] { --SmartThemeCheckboxTickColor: var(--xfs-on) !important; }
+html[data-xfs] input[type="checkbox"] { background-color: var(--xfs-input); border: 1px solid var(--xfs-t40); filter: none; } html[data-xfs] input[type="checkbox"]:checked { background-color: var(--xfs-accent); border-color: var(--xfs-accent); }
+html[data-xfs] input[type="checkbox"]::before { box-shadow: inset 1em 1em var(--xfs-on); }
+html[data-xfs] input[type="range"] { background: var(--xfs-line); } html[data-xfs] input[type="range"]::-webkit-slider-thumb { background: var(--xfs-accent); box-shadow: none; }
+html[data-xfs] :is(.inline-drawer-toggle.inline-drawer-header, .standoutHeader) { background: var(--xfs-soft) !important; background-image: none !important; border: 1px solid var(--xfs-line); border-radius: 12px; padding: 7px 11px; }
+html[data-xfs] .popup { background: var(--xfs-bg); border: 1px solid var(--xfs-line); border-radius: 20px; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+
+/* ---------- 顶栏 ---------- */
+html[data-xfs="mini"] { --xfs-bar: 52px; --topBarBlockSize: var(--xfs-bar) !important; }
+html[data-xfs="mini"] #top-bar, html[data-xfs="mini"] #top-settings-holder > .drawer > .drawer-toggle { display: none !important; }
+html[data-xfs="mini"] #top-settings-holder { height: 0 !important; background: none !important; border: 0 !important; }
+html[data-xfs="native"] { --xfs-bar: var(--topBarBlockSize); }
+html[data-xfs="native"] #top-bar { background: var(--xfs-bg) !important; box-shadow: none !important; border-bottom: 1px solid var(--xfs-line) !important; border-radius: 0 !important; }
+html[data-xfs="native"] #top-settings-holder { background: none !important; }
+html[data-xfs="native"] .drawer-icon { color: var(--xfs-text); filter: none; }
+#xfs-bar { position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 3010; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 2px; box-sizing: border-box; background: var(--xfs-bg); border-bottom: 1px solid var(--xfs-line); color: var(--xfs-text); font-family: var(--xfs-ui); transition: transform .26s ease; will-change: transform; -webkit-user-select: none; user-select: none; }
+#xfs-bar .xfs-ib { width: 42px; height: 46px; display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent; }
+#xfs-bar .xfs-ib svg { width: 23px; height: 23px; } #xfs-bar .xfs-ib .xfw-ico { display: flex; }
+#xfs-bar .xfs-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 46px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#xfs-bar .xfs-who img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; flex: none; background: var(--xfs-soft); }
+#xfs-bar .xfs-nm { min-width: 0; line-height: 1.3; }
+#xfs-bar .xfs-nm b, #xfs-bar .xfs-nm small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#xfs-bar .xfs-nm b { font-size: 15.5px; font-weight: 600; } #xfs-bar .xfs-nm small { font-size: 11.5px; opacity: .55; }
+#xfs-bar .xfs-dot { position: absolute; top: 12px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #d8453e; }
+.xfs-bun { width: 27px; height: 27px; display: block; background: currentColor; -webkit-mask: var(--xfs-bunny) center / contain no-repeat; mask: var(--xfs-bunny) center / contain no-repeat; }
+html[data-xfs="native"] #xfs-bar { display: none; }
+
+/* 「···」：竖着一列 / 横着一排 */
+#xfs-veil { position: fixed; inset: 0; z-index: 3008; background: transparent; }
+#xfs-more { position: fixed; z-index: 3009; font-family: var(--xfs-ui); color: var(--xfs-text); background: var(--xfs-bg); border: 1px solid var(--xfs-line); }
+#xfs-more .xfs-mi { display: flex; align-items: center; cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent; }
+#xfs-more .xfs-mi svg { width: 21px; height: 21px; display: block; } #xfs-more .xfs-mi i { font-size: 17px; width: 21px; text-align: center; font-style: normal; } #xfs-more .xfs-mi i.xfw-ico { display: flex; }
+#xfs-more .xfs-mi.warn::after { content: ''; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #d8453e; }
+#xfs-more.col { top: 56px; right: 8px; border-radius: 18px; padding: 6px 0; min-width: 172px; max-height: calc(100dvh - 90px); overflow-y: auto; box-shadow: 0 10px 34px rgba(0,0,0,.14); animation: xfs-pop .16s ease; transform-origin: 92% 0; }
+#xfs-more.col .xfs-mi { gap: 14px; padding: 11px 18px; font-size: 14.5px; } #xfs-more.col .xfs-mi.warn::after { left: 36px; top: 10px; }
+#xfs-more.col .xfs-mi.sep { border-top: 1px solid var(--xfs-line); margin-top: 6px; padding-top: 13px; opacity: .7; }
+#xfs-more.row { top: 52px; left: 0; right: 0; border-width: 0 0 1px; display: flex; overflow-x: auto; padding: 8px 6px 9px; gap: 0; scrollbar-width: none; animation: xfs-down .18s ease; }
+#xfs-more.row::-webkit-scrollbar { display: none; }
+#xfs-more.row .xfs-mi { flex: 1 0 58px; flex-direction: column; gap: 5px; font-size: 11px; white-space: nowrap; padding: 4px 2px; } #xfs-more.row .xfs-mi.warn::after { top: 2px; right: 18px; }
+@keyframes xfs-pop { from { opacity: 0; transform: scale(.94); } } @keyframes xfs-down { from { opacity: 0; transform: translateY(-8px); } } @keyframes xfs-up { from { transform: translateY(30px); opacity: 0; } }
+
+/* ---------- 聊天区 ---------- */
+html[data-xfs] #sheld { top: 0 !important; left: 0 !important; margin: 0 !important; width: 100vw !important; max-width: none !important; height: var(--doc-height, 100dvh) !important; max-height: none !important; overflow: hidden !important; }
+html[data-xfs] #chat { flex: 1 1 auto; height: 100%; max-height: none !important; box-sizing: border-box; background: transparent !important; border: 0 !important; border-radius: 0 !important; padding: calc(var(--xfs-bar) + 14px) 18px calc(var(--xfs-form, 110px) + 18px) !important; scrollbar-width: none; }
+html[data-xfs] #chat::-webkit-scrollbar { display: none; } html[data-xfs="native"] #chat { padding-bottom: calc(var(--xfs-form, 110px) + 66px) !important; }
+html[data-xfs] #chat[data-tt-text-focus]:focus-within { padding-bottom: 24px !important; }
+html[data-xfs] #form_sheld { position: absolute !important; left: 0; right: 0; bottom: 0; width: auto; margin: 0 !important; padding: 0 10px 10px; box-sizing: border-box; background: linear-gradient(transparent, var(--xfs-bg) 16px); transition: transform .26s ease; }
+html[data-xfs-hide] #xfs-bar { transform: translateY(-105%); } html[data-xfs="native"] :is(#top-bar, .drawer-toggle) { transition: transform .26s ease; } html[data-xfs="native"][data-xfs-hide] :is(#top-bar, #top-settings-holder > .drawer > .drawer-toggle) { transform: translateY(-130%); } html[data-xfs-hide] #form_sheld { transform: translateY(110%); pointer-events: none; }
+#xfs-fab { position: fixed; right: 14px; bottom: 22px; width: 46px; height: 46px; border-radius: 50%; z-index: 3000; display: flex; align-items: center; justify-content: center; color: var(--xfs-text); background: var(--xfs-bg); border: 1px solid var(--xfs-line); box-shadow: 0 4px 16px rgba(0,0,0,.08); opacity: 0; pointer-events: none; transform: scale(.8); transition: opacity .22s, transform .22s, bottom .22s; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html[data-xfs-hide] #xfs-fab, html[data-xfs="native"] #xfs-fab { opacity: 1; pointer-events: auto; transform: none; }
+html[data-xfs="native"]:not([data-xfs-hide]) #xfs-fab { bottom: calc(var(--xfs-form, 110px) + 10px); }
+
+/* ---------- 楼层 ---------- */
+html[data-xfs] #chat .mes { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 auto !important; padding: 0 0 8px !important; width: 100%; max-width: 720px; box-sizing: border-box; display: block; color: var(--xfs-text); }
+html[data-xfs] #chat .mes.selected { background: color-mix(in srgb, #d8453e 14%, transparent) !important; border-radius: 12px !important; }
+html[data-xfs] #chat .mes_block { width: 100%; padding: 0 !important; margin: 0; overflow: visible; display: flex; flex-direction: column; align-items: stretch; box-sizing: border-box; }
+html[data-xfs] #chat .mes_text { font-family: var(--xfs-font) !important; font-size: var(--xfs-size) !important; line-height: var(--xfs-lh) !important; color: var(--xfs-text) !important; padding: 0 !important; margin: 0; max-width: 100%; min-height: 0; letter-spacing: .01em; }
+html[data-xfs] #chat .mes_text > p { margin: 0 0 .62em; } html[data-xfs] #chat .mes_text > p:last-child { margin-bottom: 0; }
+html[data-xfs-indent] #chat .mes_text > p { text-indent: 2em; } html[data-xfs-indent] #chat .mes_text > p:has(> :is(img, video, iframe, div)) { text-indent: 0; }
+html[data-xfs] #chat .mes_text :is(em, i) { font-style: normal; }
+html[data-xfs] #chat .mes[is_system="true"] .mes_text { opacity: .5; }
+html[data-xfs] #chat .mes[is_user="true"] .mes_text:not(:has(textarea)) { align-self: flex-end; width: fit-content; max-width: 86%; padding: 9px 14px !important; background: var(--xfs-soft); border: 1px solid var(--xfs-line); border-radius: 18px 18px 5px 18px; line-height: 1.75 !important; }
+html[data-xfs-indent] #chat .mes[is_user="true"] .mes_text > p { text-indent: 0; }
+html[data-xfs] #chat .mes_reasoning_details { margin: 0 0 10px; order: 1; } html[data-xfs] #chat .mes_reasoning_summary { opacity: .6; font-family: var(--xfs-ui); font-size: 13px; }
+html[data-xfs] #chat .mes_reasoning { background: var(--xfs-soft); border-radius: 12px; border: 0; padding: 10px 12px; font-size: 14px; }
+html[data-xfs] #chat .mes_text { order: 2; } html[data-xfs] #chat :is(.mes_tool_calls, .mes_media_wrapper, .mes_file_wrapper, .mes_bias) { order: 3; }
+html[data-xfs] #chat .mes.xfs-away :is(*, *::before, *::after) { animation-play-state: paused !important; }
+/* 名字和头像 */
+html[data-xfs] #chat :is(.mes_timer, .tokenCounterDisplay, .mes_generation_info, .timestamp-icon) { display: none !important; }
+html[data-xfs] #chat .mesAvatarWrapper { display: none; } html[data-xfs] #chat .mes_header_info { display: none !important; }
+html[data-xfs-head="name"] #chat .mes_header_info, html[data-xfs-head="avatar"] #chat .mes_header_info, html[data-xfs-group] #chat .mes_header_info { display: flex !important; margin: 0 0 6px; font-family: var(--xfs-ui); }
+html[data-xfs] #chat .name_text { font-size: 14px; font-weight: 600; } html[data-xfs] #chat .timestamp { opacity: .45; font-size: 11px; font-weight: 400; }
+html[data-xfs] #chat .mes[is_user="true"] .mes_header_info { justify-content: flex-end; }
+html[data-xfs-head="avatar"] #chat .mesAvatarWrapper { display: block; position: absolute; left: 0; top: 0; padding: 0; margin: 0; }
+html[data-xfs-head="avatar"] #chat .mes[is_user="true"] .mesAvatarWrapper { left: auto; right: 0; }
+html[data-xfs-head="avatar"] #chat .mesAvatarWrapper :is(.avatar, .avatar img) { width: 34px !important; height: 34px !important; border-radius: 10px !important; border: 0 !important; box-shadow: none !important; margin: 0; object-fit: cover; }
+html[data-xfs-head="avatar"] #chat .mesIDDisplay { display: none; }
+html[data-xfs-head="avatar"] #chat .mes_header_info { min-height: 34px; align-items: center; padding-left: 44px; margin-bottom: 10px; } html[data-xfs-head="avatar"] #chat .mes[is_user="true"] .mes_header_info { padding: 0 44px 0 0; }
+/* 楼层按钮 */
+html[data-xfs-acts="bottom"] #chat .ch_name { display: contents; }
+html[data-xfs-acts="bottom"] #chat .mes_header_info { order: 0; } html[data-xfs-acts="bottom"] #chat .mes_edit_buttons { order: 9; }
+html[data-xfs-acts="bottom"] #chat .mes_buttons { order: 8; justify-content: flex-start; flex-wrap: wrap; margin: 5px 0 12px -7px; }
+html[data-xfs-acts="bottom"] #chat .mes[is_user="true"] .mes_buttons { justify-content: flex-end; margin-right: -5px; opacity: .75; }
+html[data-xfs-acts="native"] #chat .ch_name { display: flex; justify-content: flex-end; align-items: center; min-height: 0; } html[data-xfs-acts="native"] #chat .mes_header_info { flex: 1; } html[data-xfs-acts="native"] #chat .mes_buttons { margin: 0 -5px 4px 0; }
+html[data-xfs-acts="native"] #chat .ch_name:has(.extraMesButtons.visible) { flex-wrap: wrap; } html[data-xfs-acts="native"] #chat .mes_buttons:has(.extraMesButtons.visible) { flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-end; margin-right: 0; } html[data-xfs-acts="native"] #chat .extraMesButtons.visible { flex-basis: 100%; margin-left: 0 !important; }
+html[data-xfs-acts="native"][data-xfs-head="avatar"] #chat .mes[is_user="true"] .ch_name { padding-right: 44px; } html[data-xfs-acts="native"][data-xfs-head="avatar"] #chat .mes[is_user="true"] .mes_header_info { padding-right: 6px; }
+html[data-xfs-acts="native"] #chat .mes { padding-bottom: 20px !important; } html[data-xfs-acts="native"] #chat .last_mes.swipes_visible, html[data-xfs-acts="native"] #chat .last_mes.last_swipe { padding-bottom: 44px !important; }
+html[data-xfs-acts="native"] #chat .swipe_left { left: auto; right: 62px; bottom: 8px; width: 28px; height: 28px; font-size: 13px; display: flex; } html[data-xfs-acts="native"] #chat .swipeRightBlock { right: -4px; bottom: 8px; flex-direction: row-reverse; align-items: center; gap: 0; }
+html[data-xfs-acts="native"] #chat .swipe_right { position: static; width: 28px; height: 28px; font-size: 13px; } html[data-xfs-acts="native"] #chat .swipes-counter { margin: 0; height: 28px; align-items: center; padding: 0; min-width: 34px; }
+html[data-xfs] #chat .mes_buttons { gap: 4px; padding: 0; overflow: visible; align-items: center; font-size: 15px; }
+html[data-xfs] #chat .mes_button { width: 34px; height: 30px; line-height: 30px; padding: 0; text-align: center; opacity: .5; filter: none; color: var(--xfs-text); box-sizing: border-box; }
+html[data-xfs] #chat .mes_buttons :is(.mes_copy, .mes_edit, .extraMesButtonsHint, .xfs-re) { display: flex; align-items: center; justify-content: center; }
+html[data-xfs] #chat .extraMesButtons { order: 1; display: flex; padding: 0; overflow: visible; } html[data-xfs] #chat .mes_edit { order: 2; } html[data-xfs] #chat .xfs-re { order: 3; } html[data-xfs] #chat .mes_bookmark { order: 4; }
+html[data-xfs] #chat .extraMesButtons:not(.visible) > :not(.mes_copy) { display: none; }
+html[data-xfs] #chat .extraMesButtonsHint { order: 9; display: flex !important; opacity: .5 !important; }
+html[data-xfs-acts="bottom"] #chat .mes:not([is_user="true"]) .extraMesButtonsHint { margin-left: auto; margin-right: -5px; }
+html[data-xfs] #chat .extraMesButtons.visible { order: -1; flex: 0 0 calc(100% - 7px); display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 4px 0; margin: 2px 0 8px 7px; padding: 10px 6px; box-sizing: border-box; background: var(--xfs-soft); border: 1px solid var(--xfs-line); border-radius: 16px; }
+html[data-xfs] #chat .extraMesButtons.visible > .mes_button { width: auto; height: 50px; line-height: 1; padding: 5px 0 0; opacity: .85; font-size: 16px; } html[data-xfs] #chat .extraMesButtons.visible > .mes_copy { display: block; }
+html[data-xfs] #chat .extraMesButtons.visible > .mes_button::before { display: block; margin: 0 auto 8px; } html[data-xfs] #chat .extraMesButtons.visible > .mes_copy::before { width: 17px; height: 17px; }
+html[data-xfs] #chat .extraMesButtons.visible > .mes_button::after { content: attr(title); display: block; font: 400 11px/1.3 var(--xfs-ui); max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+%LABELS%
+%ICONS%
+/* 翻页：‹ 2/3 › 跟按钮排在一行 */
+html[data-xfs-acts="bottom"] #chat .swipe_left { left: auto; right: 98px; bottom: 21px; width: 28px; height: 28px; font-size: 13px; display: flex; }
+html[data-xfs-acts="bottom"] #chat .swipeRightBlock { right: 36px; bottom: 21px; flex-direction: row-reverse; align-items: center; gap: 0; }
+html[data-xfs-acts="bottom"] #chat .swipe_right { position: static; width: 28px; height: 28px; font-size: 13px; } html[data-xfs-acts="bottom"] #chat .swipes-counter { margin: 0; height: 28px; align-items: center; padding: 0; min-width: 34px; }
+html[data-xfs] #chat :is(.swipe_left, .swipe_right, .swipes-counter) { font-family: var(--xfs-ui); opacity: .55; } html[data-xfs] #chat :is(.swipe_left, .swipe_right) { font-family: "Font Awesome 6 Free", FontAwesome; }
+/* 酒馆选了「文档」样式时，它会再缩进、藏按钮：这里不用 */
+html[data-xfs] body.documentstyle #chat .mes .mes_block { margin: 0 !important; padding: 0 !important; } html[data-xfs] body.documentstyle #chat .mes .mes_text { margin-left: 0; margin-right: 0; } html[data-xfs] body.documentstyle #chat .mes[is_user="true"] .mes_text { margin-left: auto; }
+html[data-xfs] body.documentstyle #chat .mes .mes_block .ch_name .mes_buttons { display: flex !important; } html[data-xfs] body.documentstyle #chat .last_mes .swipe_left { left: auto !important; }
+html[data-xfs-acts="bottom"] body.documentstyle #chat .mes_block .ch_name { display: contents !important; }
+/* 改楼层 */
+html[data-xfs] #chat .mes:has(.edit_textarea) :is(.swipe_left, .swipeRightBlock) { display: none; }
+html[data-xfs] #chat .edit_textarea, html[data-xfs] #chat .reasoning_edit_textarea { background: var(--xfs-input); color: var(--xfs-text); border: 1px solid var(--xfs-line); border-radius: 14px; padding: 12px 14px; font-family: var(--xfs-font); font-size: max(16px, var(--xfs-size)); line-height: 1.8; max-height: none; box-sizing: border-box; width: 100%; }
+html[data-xfs-acts="bottom"] #chat .mes_edit_buttons { position: sticky; bottom: 6px; float: none; align-self: flex-end; margin: 8px 0 12px; padding: 5px 7px; gap: 5px; background: var(--xfs-bg); border: 1px solid var(--xfs-line); border-radius: 999px; filter: none; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+html[data-xfs] #chat .mes_edit_buttons .menu_button { opacity: .85; width: 32px; height: 32px; margin: 0; border: 0; border-radius: 50%; background: transparent; font-size: 14px; aspect-ratio: auto; }
+html[data-xfs] #chat .mes_edit_buttons .mes_edit_done { background: var(--xfs-accent); color: var(--xfs-on); opacity: 1; order: 9; } html[data-xfs] #chat .mes_edit_buttons .mes_edit_cancel { order: 8; }
+
+/* ---------- 输入栏 ---------- */
+html[data-xfs] #send_form { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 auto; width: 100%; min-width: 0; max-width: 740px; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; }
+html[data-xfs] #nonQRFormItems { display: flex; align-items: flex-end; gap: 0; padding: 3px 4px; background: var(--xfs-input); border: 1px solid var(--xfs-line); border-radius: 24px; order: 5; box-sizing: border-box; width: 100%; box-shadow: 0 2px 12px rgba(0,0,0,.035); }
+html[data-xfs] #nonQRFormItems:focus-within { border-color: var(--xfs-t40); }
+html[data-xfs] #send_textarea { background: transparent !important; border: 0 !important; color: var(--xfs-text) !important; font-family: var(--xfs-ui) !important; font-size: 16px !important; line-height: 1.5; padding: 8px 4px !important; margin: 0; min-height: 40px !important; max-height: 36dvh; resize: none; box-shadow: none !important; outline: 0; text-shadow: none; }
+html[data-xfs] #send_textarea::placeholder { color: var(--xfs-text); opacity: .35; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-xfs] #send_form :is(#leftSendForm, #rightSendForm) { display: flex; flex-wrap: nowrap; align-items: center; width: auto; height: auto; min-height: 40px; order: 0; gap: 0; padding: 0; } html[data-xfs] #send_form #rightSendForm { order: 9; }
+html[data-xfs] #send_form :is(#leftSendForm, #rightSendForm) > div { width: 38px; height: 40px; margin: 0; padding: 0; opacity: .72; filter: none; color: var(--xfs-text); background-color: transparent; border: 0; font-size: 17px; line-height: 1; align-items: center; justify-content: center; box-sizing: border-box; }
+html[data-xfs] #send_form :is(#leftSendForm, #rightSendForm) > div:not(.displayNone, .stscript_btn, .mes_stop, [style*="display: none"], #xfs-plus) { display: flex; }
+html[data-xfs] #form_sheld:not(.isExecutingCommandsFromChatInput) #send_form .stscript_btn { display: none; }
+html[data-xfs] #send_form #send_but { opacity: 1; width: 40px; } html[data-xfs] #send_form.no-connection #send_but { opacity: .3; }
+html[data-xfs-plus] #send_form :is(#options_button, #extensionsMenuButton) { display: none !important; } html:not([data-xfs-plus]) #send_form #xfs-plus { display: none; }
+#xfs-plus { display: flex; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .18s; } #xfs-plus.on { transform: rotate(45deg); } #xfs-plus svg { width: 23px; height: 23px; display: block; }
+/* 输入框上面那行：输入助手、快速回复，横着滑 */
+html[data-xfs] #qr--bar { order: 1 !important; min-width: 0; box-sizing: border-box; display: flex; flex-wrap: nowrap !important; gap: 6px; overflow-x: auto !important; overflow-y: hidden; margin: 0 -10px; padding: 0 12px; width: auto; max-width: none; height: auto; background: none; border: 0; opacity: 1; justify-content: flex-start; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+html[data-xfs] #qr--bar::-webkit-scrollbar { display: none; } html[data-xfs] #qr--bar:not(:has(button, .qr--button, .menu_button)) { display: none; }
+html[data-xfs] #qr--bar > .qr--buttons, html[data-xfs] #qr--bar .qr--buttons, html[data-xfs] #qr--bar [id^="script_container_"], html[data-xfs] #input_helper_toolbar { display: flex; flex: 0 0 auto; flex-wrap: nowrap !important; gap: 6px; width: auto !important; margin: 0 !important; padding: 0 !important; opacity: 1; background: none; border: 0; justify-content: flex-start; }
+html[data-xfs] #qr--bar .qrq-hidden-by-plugin { display: none !important; }
+html[data-xfs] #qr--bar :is(.qr--button, .input-helper-btn, .menu_button, button) { flex: none; width: auto; min-width: 36px; height: 32px; margin: 0; padding: 0 11px; border-radius: 999px; border: 1px solid var(--xfs-line); background: var(--xfs-bg); color: var(--xfs-text); font: 400 13.5px/1 var(--xfs-ui); opacity: 1; filter: none; box-shadow: none; white-space: nowrap; display: flex; align-items: center; justify-content: center; }
+html[data-xfs] #file_form { order: 2; margin: 0; } html[data-xfs] #file_form .file_attached { background: var(--xfs-soft); border: 1px solid var(--xfs-line); border-radius: 14px; padding: 6px 12px; }
+html[data-xfs] #dialogue_del_mes { background: var(--xfs-bg); border: 1px solid var(--xfs-line); border-radius: 18px; padding: 8px 12px; margin-bottom: 6px; }
+/* ＋：酒馆的两个菜单并排弹出来 */
+html[data-xfs] #options { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; }
+html[data-xfs] .options-content { background: var(--xfs-bg) !important; border: 1px solid var(--xfs-line) !important; border-radius: 18px !important; box-shadow: 0 10px 34px rgba(0,0,0,.14) !important; color: var(--xfs-text); font-family: var(--xfs-ui); }
+html[data-xfs-plus] :is(#options, #extensionsMenu) { position: fixed !important; inset: auto auto calc(var(--xfs-form, 110px) + 4px) auto !important; transform: none !important; margin: 0 !important; width: calc(50vw - 14px); max-width: 300px; min-width: 0; z-index: 3020; animation: xfs-up .18s ease; box-sizing: border-box; }
+html[data-xfs-plus] #options { left: 10px !important; } html[data-xfs-plus] #extensionsMenu { right: 10px !important; }
+html[data-xfs-plus] #options > .options-content, html[data-xfs-plus] #extensionsMenu { max-height: 58dvh; overflow-y: auto; padding: 8px 0; width: 100%; box-sizing: border-box; } html[data-xfs-plus] #extensionsMenu { width: calc(50vw - 14px); flex-direction: column; }
+html[data-xfs-plus] #options > .options-content::before, html[data-xfs-plus] #extensionsMenu::before { content: '聊天'; display: block; padding: 4px 16px 8px; font-size: 12px; opacity: .5; } html[data-xfs-plus] #extensionsMenu::before { content: '扩展'; }
+html[data-xfs] #options a:not(.displayNone, [style*="display: none"]), html[data-xfs] #extensionsMenu .list-group-item { display: flex; align-items: center; gap: 11px; padding: 10px 16px; font-size: 14px; line-height: 1.35; color: var(--xfs-text); border: 0; border-radius: 0; background: none; opacity: 1; white-space: normal; }
+html[data-xfs] #options a > i, html[data-xfs] #extensionsMenu .extensionsMenuExtensionButton { width: 18px; font-size: 15px; text-align: center; opacity: .6; flex: none; } html[data-xfs] #options hr { margin: 4px 16px; border: 0; border-top: 1px solid var(--xfs-line); background: none; }
+
+/* ---------- 点一下小兔 ---------- */
+#xfs-dim { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.24); display: flex; align-items: flex-end; justify-content: center; font-family: var(--xfs-ui); color: var(--xfs-text); animation: xfs-fade .16s ease; } @keyframes xfs-fade { from { opacity: 0; } }
+#xfs-sheet { width: min(460px, calc(100% - 20px)); max-height: 78dvh; margin-bottom: 10px; box-sizing: border-box; background: var(--xfs-bg); border: 1px solid var(--xfs-line); border-radius: 26px; padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; animation: xfs-up .2s ease; }
+#xfs-sheet .xfs-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; margin: 0 -4px; padding: 0 4px; }
+#xfs-sheet .xfs-top { display: flex; align-items: center; gap: 12px; min-height: 44px; } #xfs-sheet .xfs-top img { width: 44px; height: 58px; border-radius: 9px; object-fit: cover; flex: none; background: var(--xfs-soft); }
+#xfs-sheet .xfs-top b { font-size: 16px; } #xfs-sheet .xfs-top small { display: block; font-size: 12.5px; opacity: .58; margin-top: 3px; line-height: 1.45; }
+#xfs-sheet .xfs-grid { display: grid; grid-template-columns: repeat(4, 1fr); padding: 10px 0 8px; border-top: 1px solid var(--xfs-line); border-bottom: 1px solid var(--xfs-line); } #xfs-sheet .xfs-grid > div { text-align: center; font-size: 12.5px; padding: 6px 0; cursor: pointer; } #xfs-sheet .xfs-grid .xfw-ico { width: 23px; height: 23px; display: flex; margin: 0 auto 7px; }
+#xfs-sheet .xfs-ln { display: flex; align-items: center; gap: 12px; padding: 12px 0; font-size: 14.5px; border-bottom: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfs-ln:last-child { border-bottom: 0; } #xfs-sheet .xfs-ln > span:nth-last-child(1) { margin-left: auto; opacity: .5; font-size: 13px; flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#xfs-sheet .xfs-ln img { width: 32px; height: 42px; border-radius: 7px; object-fit: cover; flex: none; } #xfs-sheet .xfs-ln .xfs-lt { min-width: 0; flex: 1; } #xfs-sheet .xfs-ln .xfs-lt small { display: block; opacity: .55; font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-sheet .xfs-ln .xfs-lt b { font-weight: 500; overflow-wrap: anywhere; } #xfs-sheet .xfs-ln.on b { font-weight: 650; }
+#xfs-sheet .xfs-main { background: var(--xfs-accent); color: var(--xfs-on); border-radius: 22px; padding: 12px; text-align: center; font-size: 14.5px; cursor: pointer; flex: none; } #xfs-sheet .xfs-main.off { opacity: .4; }
+#xfs-sheet .xfs-hd { display: flex; align-items: center; gap: 6px; font-size: 15.5px; font-weight: 600; min-height: 30px; } #xfs-sheet .xfs-hd > span:first-child { padding: 4px 10px 4px 0; cursor: pointer; display: flex; } #xfs-sheet .xfs-hd svg { width: 20px; height: 20px; }
+#xfs-sheet .xfs-hd > span:first-child { margin-left: -5px; } #xfs-sheet input[type="search"] { height: 40px; padding: 0 16px; border-radius: 999px; background: var(--xfs-input); border: 1px solid var(--xfs-line); color: var(--xfs-text); font-family: var(--xfs-ui); }
+#xfs-sheet .xfw-rvedit { border: 0 !important; padding: 0 !important; } #xfs-sheet .xfw-rvedit > div:first-child { display: none; } #xfs-sheet .xfw-peeklist { max-height: none; }
+#xfs-sheet textarea { width: 100%; box-sizing: border-box; min-height: 116px; background: var(--xfs-input); color: var(--xfs-text); border: 1px solid var(--xfs-line); border-radius: 14px; padding: 11px 13px; font: 400 16px/1.7 var(--xfs-ui); resize: vertical; margin: 0; }
+`;
+const Shell = (() => {
+  const KEY = 'xfw_shell';
+  const BOOT = 'xfw_shell_boot'; // 开机时没撑过去的次数：连着两次就先不开，免得进不去酒馆
+  const LAST = 'xfw_shell_colors';
+  const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, size: 16, lh: 1.9, font: 'skin', indent: false };
+  const root = doc.documentElement;
+  const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
+  const $id = (x) => doc.getElementById(x);
+  let loaded = false; // 皮肤读好了没有
+  let live = null; // 开着的时候：{ off: [收尾要做的事], bar, … }
+
+  // ---------- 颜色和字 ----------
+  const lsRaw = (k) => {
+    try {
+      return P.localStorage.getItem(k);
+    } catch (e) {
+      return null;
+    }
+  };
+  const rgb = (c) => {
+    const s = String(c || '').trim();
+    const h = /^#([0-9a-f]{3,8})$/i.exec(s)?.[1];
+    if (h) return (h.length < 6 ? [...h].slice(0, 3).map((x) => x + x) : [h.slice(0, 2), h.slice(2, 4), h.slice(4, 6)]).map((x) => parseInt(x, 16));
+    const m = s.match(/[\d.]+/g);
+    return m && m.length >= 3 ? m.slice(0, 3).map(Number) : [127, 127, 127];
+  };
+  const mix = (a, b, t) => `rgb(${rgb(a).map((v, i) => Math.round(v * (1 - t) + rgb(b)[i] * t)).join(', ')})`;
+  const veil = (c, a) => `rgba(${rgb(c).join(', ')}, ${a})`;
+  const lum = (c) => rgb(c).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const SERIF = '"Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "STSong", "SimSun", serif';
+  function paintColors() {
+    const c = cfg();
+    const mode = loaded ? loadTheme() : lsRaw(THEME_KEY) || loadTheme();
+    const skin = skinOf(mode);
+    const p = skin ? Skins.palette(skin) : THEMES[mode] || THEMES.day;
+    const bg = p['--SmartThemeBlurTintColor'];
+    const text = p['--SmartThemeBodyColor'];
+    const accent = p['--SmartThemeQuoteColor'];
+    let quote = accent; // 引号里的话用皮肤的主色，太浅看不清就往正文颜色靠一靠
+    for (let t = 0.15; t <= 0.9 && contrast(quote, bg) < 4.5; t += 0.15) quote = mix(accent, text, t);
+    const ui = lsGet(FONT, {})?.[mode] || (skin && skin.font) || SANS;
+    const V = {
+      bg: mix(bg, bg, 0), text, line: p['--SmartThemeBorderColor'], accent, on: p['--wbm-on-accent'], btn: p['--wbm-btn'], input: p['--wbm-input'], soft: p['--xfw-soft'],
+      dim: mix(text, bg, 0.38), quote, t05: veil(text, 0.05), t08: veil(text, 0.08), t12: veil(text, 0.14), t40: veil(text, 0.4),
+      scheme: lum(bg) > 0.3 ? 'light' : 'dark', ui, font: c.font === 'serif' ? SERIF : c.font === 'sans' ? SANS : ui, size: `${c.size}px`, lh: String(c.lh),
+      bunny: `url("${new URL('assets/bunny-head-line.png', EXT_URL).href}")`,
+    };
+    // 刚打开酒馆时皮肤还在读：先用上次的颜色顶着，免得闪一下
+    if (!loaded && !skin && String(mode).startsWith('skin:')) Object.assign(V, lsGet(LAST, {}));
+    else lsSet(LAST, V);
+    for (const [k, v] of Object.entries(V)) root.style.setProperty('--xfs-' + k, v);
+    backdrop();
+  }
+  // TT 在 iPhone 上把状态栏那一条涂成酒馆背景的颜色：换了底色要跟它说一声
+  async function backdrop() {
+    if (!P.__TAURITAVERN__) return;
+    try {
+      (await stModule('scripts/window-backdrop.js'))?.applyWindowBackdrop?.();
+    } catch (e) { /* 只差那一条的颜色 */ }
+  }
+  const icoUrl = (name) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${ICO[name]}"/></svg>`)}")`;
+  const css = () => {
+    const names = { mes_translate: '翻译', sd_message_gen: '画图', mes_narrate: '朗读', mes_prompt: '提示词', mes_hide: '藏起来', mes_unhide: '不藏了', mes_media_gallery: '图片排法', mes_media_list: '图片排法', mes_embed: '附件', mes_swipe_picker: '历次版本', mes_create_bookmark: '存档点', mes_create_branch: '开分支', mes_copy: '复制' };
+    const labels = Object.entries(names).map(([k, t]) => `html[data-xfs] #chat .extraMesButtons.visible > .${k}::after { content: '${t}'; }`).join('\n');
+    const mask = (sel, name, size) => `html[data-xfs] ${sel}::before { content: ''; display: block; width: ${size}px; height: ${size}px; background: currentColor; -webkit-mask: ${icoUrl(name)} center / contain no-repeat; mask: ${icoUrl(name)} center / contain no-repeat; }`;
+    const icons = [['#chat .mes_buttons .mes_copy', 'copy', 18], ['#chat .mes_buttons .mes_edit', 'pen', 19], ['#chat .extraMesButtonsHint', 'dots', 21], ['#chat .xfs-re', 'redo', 18], ['#send_but', 'send', 22]].map((x) => mask(...x)).join('\n');
+    return SHELL_CSS.replace('%LABELS%', labels).replace('%ICONS%', icons);
+  };
+
+  // ---------- 小元件 ----------
+  const hold = (node) => { // 酒馆一碰抽屉外面就把抽屉收起来：我们自己的栏不算「外面」
+    for (const t of ['touchstart', 'mousedown', 'pointerdown']) node.addEventListener(t, (ev) => ev.stopPropagation(), { passive: true });
+    return node;
+  };
+  const role = (node, label) => {
+    node.setAttribute('role', 'button');
+    node.setAttribute('aria-label', label);
+    return node;
+  };
+  const ib = (face, label, fn) => role(el('div', { className: 'xfs-ib', title: label, onclick: fn }, [typeof face === 'string' ? ico(face) : face]), label);
+  const bunny = () => el('span', { className: 'xfs-bun' });
+  const NAV = {
+    'ai-config-button': ['slide', '预设'], 'sys-settings-button': ['plug', 'API'], 'advanced-formatting-button': ['letter', '格式'], 'WI-SP-button': ['book', '世界书'],
+    'user-settings-button': ['gear', '酒馆设置'], 'backgrounds-button': ['photo', '背景'], 'extensions-settings-button': ['blocks', '扩展'], 'persona-management-button': ['user', '人设'], rightNavHolder: ['card', '角色卡'],
+  };
+  const drawers = () => [...doc.querySelectorAll('#top-settings-holder > .drawer')].map((d) => {
+    const toggle = d.querySelector(':scope > .drawer-toggle');
+    if (!toggle || P.getComputedStyle(d).display === 'none') return null;
+    const icon = toggle.querySelector('.drawer-icon') || toggle;
+    const [face, name] = NAV[d.id] || [];
+    const fa = [...icon.classList].filter((c) => /^fa[-srlb]?/.test(c)).join(' ');
+    return {
+      name: name || String(icon.title || toggle.title || '').trim() || '其他', panel: d.querySelector(':scope > .drawer-content'),
+      face: () => (face ? ico(face) : fa ? el('i', { className: fa }) : ico('box')),
+      warn: icon.classList.contains('redOverlayGlow') || !!icon.querySelector('.redOverlayGlow'), open: () => icon.click(),
+    };
+  }).filter(Boolean);
+  const opened = () => drawers().find((d) => d.panel?.classList.contains('openDrawer'));
+  // 打开工作台，再去指定的地方
+  async function bench(go) {
+    closeSheet();
+    closeMore();
+    await openPanel();
+    await go?.();
+  }
+
+  // ---------- 顶栏 ----------
+  function buildBar() {
+    const face = el('img', { alt: '', style: { display: 'none' } });
+    face.addEventListener('error', () => { face.style.display = 'none'; });
+    const name = el('b');
+    const sub = el('small');
+    const who = role(el('div', { className: 'xfs-who', onclick: () => {
+      if (opened()) return;
+      const av = Cards.currentCardAvatar?.();
+      if (av && !ctx().groupId) bench(() => jumpCard(av, () => showTab('now')));
+      else bench(() => showTab('cards'));
+    } }, [face, el('div', { className: 'xfs-nm' }, [name, sub])]), '看这张卡的档案');
+    const back = ib('back', '返回', () => {
+      const d = opened();
+      if (d) d.open();
+      else bench(() => showTab('cards'));
+    });
+    const dot = el('span', { className: 'xfs-dot', style: { display: 'none' } });
+    const more = ib('dots', '酒馆的各个面板', () => (live.more ? closeMore() : openMore()));
+    more.append(dot);
+    live.bar = hold(el('div', { id: 'xfs-bar' }, [back, who, ib(bunny(), '小兔', () => openSheet()), more]));
+    live.paintBar = () => {
+      const d = opened();
+      const list = drawers();
+      dot.style.display = list.some((x) => x.warn) ? '' : 'none';
+      root.toggleAttribute('data-xfs-drawer', !!d);
+      const c = ctx();
+      root.toggleAttribute('data-xfs-group', !!c.groupId);
+      const info = d ? { name: d.name, sub: '', face: '' } : nowInfo();
+      name.textContent = info.name;
+      sub.textContent = info.sub;
+      sub.style.display = info.sub ? '' : 'none';
+      face.style.display = info.face ? '' : 'none';
+      if (info.face && face.getAttribute('src') !== info.face) face.src = info.face;
+      if (d) show();
+    };
+    root.append(live.bar);
+  }
+  // 现在开着哪张卡、哪个存档、什么预设
+  function nowInfo() {
+    const c = ctx();
+    let preset = '';
+    try {
+      preset = nowModelPreset().preset;
+    } catch (e) { /* 不显示就好 */ }
+    if (c.groupId) return { name: (c.groups || []).find((g) => String(g.id) === String(c.groupId))?.name || '群聊', sub: preset, face: '' };
+    const av = Cards.currentCardAvatar?.();
+    const ch = av && (c.characters || []).find((x) => x && x.avatar === av);
+    if (!ch) return { name: '酒馆', sub: '还没打开聊天', face: '' };
+    let title = '';
+    try {
+      title = String(Cards.saveTitle({ av, id: String(c.getCurrentChatId?.() || '') })).replace(/ · 未命名$/, '');
+    } catch (e) { /* 同上 */ }
+    return { name: ch.name || '', sub: [title, preset].filter(Boolean).join(' · '), title, preset, av, face: Personas.thumbUrl('avatar', av) };
+  }
+
+  // ---------- 「···」 ----------
+  function closeMore() {
+    live?.more?.forEach((n) => n.remove());
+    if (live) live.more = null;
+  }
+  function openMore() {
+    closeMore();
+    const row = cfg().more === 'row';
+    const item = (x, fn, sep) => role(el('div', { className: 'xfs-mi' + (x.warn ? ' warn' : '') + (sep ? ' sep' : ''), onclick: () => { closeMore(); fn(); } }, [x.face(), el('span', { textContent: x.name })]), x.name);
+    const box = hold(el('div', { id: 'xfs-more', className: row ? 'row' : 'col' }, [
+      ...drawers().map((d) => item(d, () => { if (!d.panel?.classList.contains('openDrawer')) d.open(); })),
+      item({ name: row ? '布局' : '聊天布局', face: () => ico('layout') }, () => bench(openPage), true),
+    ]));
+    const veil2 = hold(el('div', { id: 'xfs-veil', onclick: closeMore }));
+    live.more = [veil2, box];
+    root.append(veil2, box);
+  }
+
+  // ---------- 往下读就收起来，往上翻一点又出来 ----------
+  const show = () => root.removeAttribute('data-xfs-hide');
+  function watchScroll(chat) {
+    let last = chat.scrollTop;
+    let run = 0; // 同一个方向上走了多远
+    let hand = 0; // 手指（或滚轮）最后一次动是什么时候：生成时酒馆自己往下滚的不算
+    const touch = () => { hand = Date.now(); };
+    const onScroll = () => {
+      const y = chat.scrollTop;
+      const d = y - last;
+      last = y;
+      if (!cfg().hide || !d) return;
+      if (Date.now() - hand > 900) return void (run = 0);
+      hand = Date.now(); // 松手以后还在滑：接着算
+      run = Math.sign(run) === Math.sign(d) ? run + d : d;
+      const left = chat.scrollHeight - chat.clientHeight - y;
+      if (left < 24 || y < 8) return show();
+      if (run < -26) show();
+      else if (run > 12 && left > 160 && doc.activeElement !== $id('send_textarea') && !chat.contains(doc.activeElement?.closest?.('textarea') || null) && !live?.more) root.setAttribute('data-xfs-hide', '');
+    };
+    on(chat, 'scroll', onScroll);
+    for (const t of ['touchstart', 'touchmove', 'wheel']) on(chat, t, touch);
+    on(doc, 'focusin', (ev) => { if (ev.target?.id === 'send_textarea') show(); });
+  }
+  function on(target, type, fn) {
+    target.addEventListener(type, fn, { passive: true });
+    live.off.push(() => target.removeEventListener(type, fn, { passive: true }));
+  }
+
+  // ---------- 输入栏：量高度、＋ ----------
+  function watchForm(chat, form) {
+    let was = 0;
+    const fit = () => {
+      const h = Math.round(form.getBoundingClientRect().height);
+      if (!h || h === was) return;
+      const stick = chat.scrollHeight - chat.clientHeight - chat.scrollTop < 60;
+      was = h;
+      root.style.setProperty('--xfs-form', h + 'px');
+      if (stick) chat.scrollTop = chat.scrollHeight;
+    };
+    const ro = new P.ResizeObserver(fit);
+    ro.observe(form);
+    live.off.push(() => ro.disconnect());
+    fit();
+  }
+  function buildPlus() {
+    const left = $id('leftSendForm');
+    const pair = () => [[$id('options_button'), $id('options')], [$id('extensionsMenuButton'), $id('extensionsMenu')]].filter(([a, b]) => a && b);
+    const shown = (p) => p.style.display !== 'none' && P.getComputedStyle(p).display !== 'none';
+    const press = (b) => b.dispatchEvent(new P.MouseEvent('click', { bubbles: false })); // 不往上冒：一冒，酒馆就把另一个菜单当成「点到外面」收掉
+    const plus = role(el('div', { id: 'xfs-plus', title: '聊天和扩展的菜单' }, [ico('plus')]), '聊天和扩展的菜单');
+    let busy = false;
+    const all = (open) => {
+      busy = true;
+      for (const [b, p] of pair()) if (shown(p) !== open) press(b);
+      plus.classList.toggle('on', open);
+      busy = false;
+    };
+    plus.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      all(!pair().some(([, p]) => shown(p)));
+    });
+    // 两个菜单同进退：收掉一个，另一个也收
+    const mo = new P.MutationObserver(() => {
+      if (busy || !cfg().plus) return;
+      const list = pair();
+      const n = list.filter(([, p]) => shown(p)).length;
+      if (n && n < list.length && plus.classList.contains('on')) all(false);
+      else if (!n) plus.classList.remove('on');
+    });
+    for (const [, p] of pair()) mo.observe(p, { attributes: true, attributeFilter: ['style'] });
+    left.prepend(plus);
+    live.off.push(() => { mo.disconnect(); plus.remove(); });
+  }
+
+  // ---------- 最后一楼的「重写」：另写一版，原来那版还在，左右翻得到 ----------
+  function buildRedo(chat) {
+    const b = role(el('div', { className: 'mes_button xfs-re', title: '重写', onclick: async (ev) => {
+      ev.stopPropagation();
+      const c = ctx();
+      const i = Number(b.closest('.mes')?.getAttribute('mesid'));
+      const m = c.chat?.[i];
+      if (!m) return;
+      try {
+        if (typeof c.swipe?.to === 'function') await c.swipe.to(null, 'right', { forceMesId: i, forceSwipeId: Math.max(1, (m.swipes || []).length) });
+        else $id('option_regenerate')?.click();
+      } catch (e) {
+        toast('error', '没重写成：' + errText(e));
+      }
+    } }), '重写这一条');
+    const place = () => {
+      const m = chat.querySelector(':scope > .last_mes');
+      const row = m && m.getAttribute('is_user') !== 'true' && m.getAttribute('is_system') !== 'true' && Number(m.getAttribute('mesid')) > 0 ? m.querySelector('.mes_buttons') : null;
+      if (!row) b.remove();
+      else if (b.parentElement !== row) row.append(b);
+    };
+    let wait = 0;
+    const soon = () => { if (!wait) wait = P.requestAnimationFrame(() => { wait = 0; place(); }); };
+    // 看不见的楼层停掉动画，省电也少卡
+    const io = new P.IntersectionObserver((list) => {
+      for (const { target: m, isIntersecting } of list) {
+        if (isIntersecting) m.classList.remove('xfs-away');
+        else if (m.getAnimations?.({ subtree: true }).length) m.classList.add('xfs-away'); // 只管真有动画的（状态栏、小剧场之类）
+      }
+    }, { root: chat, rootMargin: '60% 0px' });
+    const mo = new P.MutationObserver((list) => {
+      for (const r of list) for (const n of r.addedNodes) if (n.classList?.contains('mes')) io.observe(n);
+      soon();
+    });
+    mo.observe(chat, { childList: true });
+    for (const m of chat.querySelectorAll(':scope > .mes')) io.observe(m);
+    place();
+    live.off.push(() => { mo.disconnect(); io.disconnect(); b.remove(); chat.querySelectorAll('.xfs-away').forEach((x) => x.classList.remove('xfs-away')); });
+  }
+
+  // ---------- 点一下小兔 ----------
+  function closeSheet() {
+    live?.sheet?.remove();
+    if (live) live.sheet = null;
+  }
+  function openSheet() {
+    closeSheet();
+    closeMore();
+    const box = el('div', { id: 'xfs-sheet', className: 'wbm-root' });
+    const dim = hold(el('div', { id: 'xfs-dim', onclick: (ev) => { if (ev.target === dim) closeSheet(); } }, [el('style', { textContent: THEME_CSS }), box]));
+    for (const [k, v] of Object.entries({ '--wbm-on-accent': 'on', '--wbm-btn': 'btn', '--wbm-input': 'input', '--xfw-soft': 'soft' })) dim.style.setProperty(k, `var(--xfs-${v})`);
+    live.sheet = dim;
+    root.append(dim);
+    const alive = () => live?.sheet === dim;
+    const info = nowInfo();
+    const go = (title, fill) => {
+      const body = el('div', { className: 'xfs-scroll' });
+      box.replaceChildren(el('div', { className: 'xfs-hd' }, [role(el('span', { onclick: home }, [ico('back')]), '返回'), el('span', { textContent: title })]), body);
+      Promise.resolve().then(() => fill(body)).catch((e) => body.append(muted('没读出来：' + errText(e), { padding: '14px 0' })));
+    };
+    const line = ({ img: src, title, sub, right, on: lit, fn }) => role(el('div', { className: 'xfs-ln' + (lit ? ' on' : ''), onclick: fn }, [
+      src ? el('img', { src, alt: '', loading: 'lazy' }) : null,
+      el('div', { className: 'xfs-lt' }, [el('b', { textContent: title }), sub ? el('small', { textContent: sub }) : null].filter(Boolean)),
+      el('span', { textContent: right || '' }),
+    ].filter(Boolean)), title);
+    // 做一件事：成了就收起来，没成就说一声
+    const act = async (fn, ok) => {
+      try {
+        const rs = await fn();
+        if (rs === false) return;
+        if (ok) toast('success', ok);
+        if (alive()) closeSheet();
+        live?.paintBar?.();
+      } catch (e) {
+        toast('error', errText(e));
+      }
+    };
+    const finder = (body, hint, list, paint) => {
+      const out = el('div');
+      const fill = (w) => {
+        const ws = w.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const hit = list.filter((x) => ws.every((k) => x.key.toLowerCase().includes(k)));
+        out.replaceChildren(...(hit.length ? hit.map(paint) : [muted('没有找到', { padding: '14px 0' })]));
+      };
+      if (list.length > 6) {
+        const q = el('input', { className: 'text_pole', type: 'search', placeholder: hint, style: { width: '100%', boxSizing: 'border-box', margin: '0 0 4px', fontSize: '16px' } });
+        q.addEventListener('input', () => fill(q.value));
+        body.append(q);
+      }
+      fill('');
+      body.append(out);
+    };
+    const bookPage = (name) => go(name, (body) => {
+      body.append(Books.entryPeek(name, () => showTab('now'), {
+        entry: (uid) => bench(() => jumpTo('books', (pane, b) => Books.openEntry(pane, name, uid, b), () => showTab('now'))),
+        whole: () => bench(() => jumpBook(name, () => showTab('now'))),
+      }));
+    });
+    function home() {
+      if (!info.av) {
+        box.replaceChildren(bunSay('现在没开着单人聊天，去工作台挑一张卡吧～', { padding: '6px 0' }), el('div', { className: 'xfs-main', textContent: '打开工作台', onclick: () => bench() }));
+        return;
+      }
+      const me = el('small');
+      const books = el('div');
+      const cell = (icon, t, fn) => role(el('div', { onclick: fn }, [ico(icon), el('span', { textContent: t })]), t);
+      box.replaceChildren(
+        el('div', { className: 'xfs-top' }, [el('img', { src: info.face, alt: '' }), el('div', { style: { minWidth: '0', flex: '1' } }, [el('b', { textContent: info.name }), el('small', { textContent: info.title }), me])]),
+        el('div', { className: 'xfs-grid' }, [
+          cell('pen', '记一笔', () => go(`记一笔 · ${info.title}`, async (body) => { body.append(await Cards.quick.review(info.av, closeSheet)); })),
+          cell('clock', '换存档', () => go('换存档', savesPage)),
+          cell('user', '换人设', () => go('换人设', personaPage)),
+          cell('slide', '换预设', () => go('换预设', presetPage)),
+        ]),
+        books,
+        el('div', { className: 'xfs-main', textContent: '打开工作台', onclick: () => bench() }),
+      );
+      Promise.resolve(Personas.currentAvatar?.()).then((a) => {
+        const p = (Personas.personaList?.() || []).find((x) => x.avatar === a);
+        me.textContent = [p ? `人设 ${p.name}` : '', info.preset ? `预设 ${info.preset}` : ''].filter(Boolean).join(' · ');
+      }, () => {});
+      Cards.quick.books(info.av).then((wb) => {
+        if (!alive() || !books.isConnected) return;
+        const list = [wb?.primary, ...(wb?.additional || [])].filter(Boolean);
+        books.replaceChildren(...list.map((n, i) => line({ title: n, right: i || !wb.primary ? '附加世界书 ›' : '世界书 ›', fn: () => bookPage(n) })));
+      }, () => {});
+    }
+    async function savesPage(body) {
+      body.append(muted('小兔在找…', { padding: '14px 0' }));
+      const list = await Cards.quick.saves(info.av);
+      if (!alive()) return;
+      body.replaceChildren(
+        line({ title: '新开一段', right: '＋', fn: () => act(() => Cards.quick.fresh(info.av)) }),
+        ...list.map((s) => line({ title: s.title, sub: s.sub, right: s.cur ? '正在聊' : '', on: s.cur, fn: () => (s.cur ? closeSheet() : act(() => Cards.enterSave(s))) })),
+      );
+    }
+    async function personaPage(body) {
+      const now = await Personas.currentAvatar?.();
+      const mine = new Set(Cards.quick.personas(info.av).map((p) => p.avatar));
+      const rank = (p) => (p.avatar === now ? 0 : mine.has(p.avatar) ? 1 : 2);
+      const list = (Personas.personaList?.() || []).map((p) => ({ ...p, key: p.name + ' ' + (p.title || '') })).sort((a, b) => rank(a) - rank(b));
+      finder(body, '找一个人设', list, (p) => line({
+        img: Personas.thumbUrl('persona', p.avatar), title: p.name, sub: p.title, right: p.avatar === now ? '正在用' : mine.has(p.avatar) ? '挂在这张卡' : '', on: p.avatar === now,
+        fn: () => (p.avatar === now ? closeSheet() : act(() => Personas.switchTo(p.avatar, false), `换上啦：${p.name}`)),
+      }));
+    }
+    function presetPage(body) {
+      if (!Presets.usable?.()) return void body.append(muted('现在用的不是聊天补全，预设换不了。', { padding: '14px 0' }));
+      const now = Presets.nowName();
+      const list = Presets.allNames().map((n) => ({ n, key: n })).sort((a, b) => (b.n === now) - (a.n === now));
+      finder(body, '找一个预设', list, ({ n }) => line({
+        title: n, right: n === now ? '正在用' : '', on: n === now,
+        fn: () => (n === now ? closeSheet() : act(async () => { const rs = await Presets.applySnap({ preset: n, e: new Map(), g: new Map() }); if (rs.kept) return false; if (rs.missing) throw new Error('这个预设找不到了'); }, `换上啦：${n}`)),
+      }));
+    }
+    home();
+  }
+
+  // ---------- 开 / 关 ----------
+  function flags() {
+    const c = cfg();
+    root.setAttribute('data-xfs', c.top);
+    root.setAttribute('data-xfs-head', c.head);
+    root.setAttribute('data-xfs-acts', c.acts);
+    root.toggleAttribute('data-xfs-plus', !!c.plus);
+    root.toggleAttribute('data-xfs-indent', !!c.indent);
+    if (!c.hide) show();
+  }
+  function start() {
+    if (live) return;
+    const chat = $id('chat');
+    const form = $id('form_sheld');
+    if (!chat || !form || !$id('top-settings-holder') || !$id('leftSendForm') || !$id('rightSendForm')) throw new Error('这个版本的酒馆界面小兔不认识');
+    live = { off: [], more: null, sheet: null };
+    const style = el('style', { id: 'xfs-style', textContent: css() });
+    doc.head.append(style);
+    live.off.push(() => style.remove());
+    // 美化自带的 CSS 先不生效（内容不动，关掉布局就回来）
+    const rest = () => { const s = $id('custom-style'); if (s && s.media !== 'not all') s.media = 'not all'; };
+    rest();
+    const headMo = new P.MutationObserver(rest);
+    headMo.observe(doc.head, { childList: true });
+    live.off.push(() => { headMo.disconnect(); $id('custom-style')?.removeAttribute('media'); });
+    const atEnd = chat.scrollHeight - chat.clientHeight - chat.scrollTop < 80;
+    flags();
+    paintColors();
+    buildBar();
+    live.off.push(() => { closeMore(); closeSheet(); live.bar.remove(); });
+    const fab = role(hold(el('div', { id: 'xfs-fab', onclick: () => openSheet() }, [bunny()])), '小兔');
+    root.append(fab);
+    live.off.push(() => fab.remove());
+    watchForm(chat, form);
+    watchScroll(chat);
+    buildPlus();
+    buildRedo(chat);
+    // 抽屉开合：顶栏跟着变
+    const drawerMo = new P.MutationObserver(() => live?.paintBar());
+    const eye = () => { for (const p of doc.querySelectorAll('#top-settings-holder > .drawer > .drawer-content, #top-settings-holder > .drawer > .drawer-toggle .drawer-icon')) drawerMo.observe(p, { attributes: true, attributeFilter: ['class'] }); };
+    eye();
+    const holderMo = new P.MutationObserver(eye); // 有的扩展晚一点才把自己的面板加进来
+    holderMo.observe($id('top-settings-holder'), { childList: true });
+    live.off.push(() => { drawerMo.disconnect(); holderMo.disconnect(); });
+    // 换聊天、换预设、改名：顶栏重画
+    const es = ctx().eventSource;
+    const T = ctx().eventTypes || ctx().event_types || {};
+    const fresh = () => { show(); setTimeout(() => live?.paintBar(), 60); };
+    for (const t of [T.CHAT_CHANGED, T.OAI_PRESET_CHANGED_AFTER, T.PRESET_CHANGED, T.CHARACTER_EDITED, T.CHARACTER_RENAMED, T.CHATCOMPLETION_MODEL_CHANGED].filter(Boolean)) {
+      es?.on?.(t, fresh);
+      live.off.push(() => (es?.removeListener || es?.off)?.call(es, t, fresh));
+    }
+    live.paintBar();
+    if (atEnd) P.requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+  }
+  function stop() {
+    if (!live) return;
+    const chat = $id('chat');
+    const atEnd = chat && chat.scrollHeight - chat.clientHeight - chat.scrollTop < 80;
+    for (const f of live.off.reverse()) {
+      try {
+        f();
+      } catch (e) {
+        console.warn('[工作台] 收布局', e);
+      }
+    }
+    live = null;
+    for (const a of [...root.attributes]) if (/^data-xfs/.test(a.name)) root.removeAttribute(a.name);
+    for (const k of [...root.style]) if (k.startsWith('--xfs-')) root.style.removeProperty(k);
+    backdrop();
+    if (atEnd) P.requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+  }
+  // 换不过去就退回原版，别把聊天界面弄坏
+  function safeStart() {
+    try {
+      start();
+      return true;
+    } catch (e) {
+      console.error('[工作台] 小兔布局', e);
+      try {
+        stop();
+      } catch (e2) { /* 尽量收干净 */ }
+      live = null;
+      return errText(e);
+    }
+  }
+  function set(patch) {
+    const next = { ...cfg(), ...patch };
+    lsSet(KEY, next);
+    if ('on' in patch) {
+      if (!next.on) stop();
+      else {
+        const ok = safeStart();
+        if (ok !== true) {
+          lsSet(KEY, { ...next, on: false });
+          toast('error', '布局没换成，还是原版：' + ok);
+        }
+      }
+    } else if (live) {
+      closeMore();
+      flags();
+      paintColors();
+    }
+  }
+  function init() {
+    if (!cfg().on) return;
+    const died = Number(lsGet(BOOT, 0)) || 0;
+    if (died >= 2) {
+      lsSet(BOOT, 0);
+      lsSet(KEY, { ...cfg(), on: false });
+      return toast('warning', '小兔布局连着两次没起来，先换回原版了。想再试就去 工作台 → 设置 → 聊天布局');
+    }
+    lsSet(BOOT, died + 1);
+    const ok = safeStart();
+    if (ok !== true) toast('warning', '小兔布局没起来，先用原版：' + ok);
+    setTimeout(() => lsSet(BOOT, 0), 2500);
+    Promise.resolve(Skins.load()).then(() => { loaded = true; sync(); }, () => {});
+  }
+  // 工作台里换了皮肤、改了存档名：跟着变
+  const sync = () => {
+    if (!live) return;
+    paintColors();
+    live.paintBar();
+  };
+  const learn = () => {
+    const card = overlay?.querySelector('.wbm-card');
+    if (!card) return;
+    const f = P.getComputedStyle(card).fontFamily;
+    if (f && lsGet(FONT, {})?.[loadTheme()] !== f) lsSet(FONT, { [loadTheme()]: f });
+  };
+  // ---------- 设置 → 聊天布局 ----------
+  function page(pane, back) {
+    pane.innerHTML = '';
+    wbHeader(pane, '聊天布局', back);
+    const box = el('div', { className: 'xfw-scroll xfw-layout', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '4px 0 14px' } });
+    pane.append(box);
+    const c = cfg();
+    const again = () => {
+      const y = box.scrollTop;
+      page(pane, back);
+      const n = pane.querySelector('.xfw-layout');
+      if (n) n.scrollTop = y;
+    };
+    const put = (patch) => { set(patch); again(); };
+    box.append(capsule([[false, '酒馆原版'], [true, '小兔布局']], c.on, (v) => put({ on: v }), { fill: true, size: '0.95em', pad: '9px 12px' }));
+    if (!c.on) {
+      box.append(bunSay('换上以后，聊天界面就是小兔这套了：颜色跟着工作台现在的皮肤走，酒馆的美化先歇着。不喜欢随时换回来，原来的样子一点不动。', { padding: '4px 2px', lineHeight: '1.75' }));
+      return;
+    }
+    const row = (label, items, key) => el('div', { className: 'xfw-layrow' }, [el('span', { textContent: label }), capsule(items, c[key], (v) => put({ [key]: v }))]);
+    const step = (label, key, by, min, max, show2) => el('div', { className: 'xfw-layrow' }, [el('span', { textContent: label }), el('div', { className: 'xfw-laystep' }, [
+      role(el('span', { textContent: '−', onclick: () => put({ [key]: Math.max(min, Math.round((c[key] - by) * 100) / 100) }) }), label + '小一点'),
+      el('b', { textContent: show2(c[key]) }),
+      role(el('span', { textContent: '＋', onclick: () => put({ [key]: Math.min(max, Math.round((c[key] + by) * 100) / 100) }) }), label + '大一点'),
+    ])]);
+    const part = (title, rows) => box.append(el('div', { className: 'xfw-label', textContent: title }), el('div', { className: 'xfw-laybox' }, rows.filter(Boolean)));
+    part('上面和下面', [
+      row('顶栏', [['mini', '简约'], ['native', '酒馆原生']], 'top'),
+      c.top === 'mini' ? row('点「···」', [['col', '竖着一列'], ['row', '横着一排']], 'more') : null,
+      row('往下读时', [[true, '全屏'], [false, '栏都留着']], 'hide'),
+      row('输入框左边', [[true, '合成一个＋'], [false, '原来两个']], 'plus'),
+    ]);
+    part('楼层', [
+      row('正文上面', [['none', '不放'], ['name', '名字'], ['avatar', '带头像']], 'head'),
+      row('按钮', [['bottom', '正文下面'], ['native', '右上角']], 'acts'),
+    ]);
+    part('正文', [
+      row('字体', [['skin', '跟着皮肤'], ['serif', '宋体'], ['sans', '黑体']], 'font'),
+      step('字号', 'size', 1, 12, 24, (v) => String(v)),
+      step('行距', 'lh', 0.1, 1.4, 2.6, (v) => v.toFixed(1)),
+      row('段首空两格', [[true, '空'], [false, '不空']], 'indent'),
+    ]);
+    const input = $id('chat_truncation');
+    if (input) {
+      const now = Number(ctx().powerUserSettings?.chat_truncation ?? input.value);
+      const pick = (v) => {
+        input.value = v;
+        const $ = P.jQuery || P.$;
+        if ($) $(input).trigger('input');
+        else input.dispatchEvent(new P.Event('input', { bubbles: true }));
+        again();
+        toast('success', '下次打开聊天时生效');
+      };
+      part('省力', [el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '一次读几楼' }), capsule([...new Set([20, 50, 100, now])].filter((n) => n > 0).sort((a, b) => a - b).map((n) => [n, String(n)]).concat([[0, '全部']]), now, pick)])]);
+      box.append(muted('存档很长、翻起来卡的时候，少读几楼最管用；往上翻到头点一下，前面的还会出来。这是酒馆自己的设置，原版布局里也算数。', { lineHeight: '1.7', padding: '0 2px' }));
+    }
+    box.append(el('div', { className: 'xfw-main', textContent: '去聊天里看看', style: { flex: 'none' }, onclick: closePanel }));
+  }
+  // 从聊天界面直接来这一页
+  const openPage = async () => {
+    await openSettings();
+    page(Hub.panes.settings, () => showTab('now'));
+  };
+  return { init, learn, cfg, set, sync, page, openPage, on: () => !!live };
+})();
+//  小兔布局 · 完
+
 function hideOptionsMenu() {
   const o = doc.getElementById('options');
   if (!o) return;
@@ -17200,6 +18054,7 @@ async function init() {
     else toast('warning', '☰ 菜单里没找到位置，可以在 扩展 → 工作台 里点「打开工作台」');
   };
   attempt();
+  Shell.init();
   try {
     Cards.init?.();
   } catch (e) { /* 只影响版本夹跟着改名 */ }
