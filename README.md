@@ -123,6 +123,9 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **3.9.1**：绑定提醒列出差的是哪几条；展开时标题行不再弹。
+  - `Presets.diff()` 多返回一份 `list`（哪一条、在哪组、现在和记下时各是什么样），`Bind.bar` 直接画成一行一个开关，三条以内默认摊开。`Presets.flipOne()` 单独拨一条或一整组。
+  - `Feel.grow` 改用 `overflow: clip`。原来的 `hidden` 会变成滚动框，里面 `position: sticky` 的标题行展开时先掉 60px 再弹回来。
 - **3.9.0**：预设页，加上预设的分组和版本。
   - `openPresets()`（`shellsrc/presets.js`）：页头是正在用的预设，数值四个一排、点了在原地调，下面是条目。点名字换预设。设置里「「···」里点开 → 预设」能切回酒馆原生。
   - `Presets.shelf`：只在 `extensionSettings.preset_shelf_xf` 里记名字，不动预设文件。`splitVer()` 从名字里认版本（模型自己的版本号不算），`guessModel()` 先看名字、再看预设文件里存的模型。认错了能拆开、能手动收一起。

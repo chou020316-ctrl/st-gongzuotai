@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.9.1': '跟这张卡记下的预设不一样时，会直接列出是哪几条，记下时开着还是关着，也能单独拨回去。还有，预设和世界书展开的时候，标题行不会再先掉下去、再弹回来啦～',
   '3.9.0': '预设有自己的页面啦：条目直接拨，温度那几个数值点一下就在原地调。点预设名字能换，按模型分好了组，同一个预设的几个版本也收成一行。还有，柏宝绘二创盲盒背后那圈光晕，在 iPhone 上应该不会再一直闪了～',
   '3.8.4': '从世界书点「···」去角色卡没反应的毛病修好啦。世界书条目前面多了个小圆点：蓝的是常驻，绿的是提到关键词才生效，条目关掉就淡下去～',
   '3.8.3': '封面墙的标签单独做成一个按钮啦：跟工作台一样按性向、规模、题材、元素分开，能一起选好几个，每个词后面写着再选它还剩几张。长按封面进聊天也不会再顺手选中底下的字了～',
@@ -406,13 +407,14 @@ const Feel = (() => {
       return null;
     }
   };
-  // 高度变了：从原来的高度慢慢过去
+  // 高度变了：从原来的高度慢慢过去。用 clip 裁，不用 hidden：hidden 会让里面贴顶的标题行改认它当滚动框，展开时先掉下去再弹回来
+  const cut = P.CSS?.supports?.('overflow', 'clip') ? 'clip' : 'hidden';
   const grow = (node, change, ms = 340) => {
     const a = node.offsetHeight;
     change();
     const b = node.offsetHeight;
     if (Math.abs(a - b) < 2 || !a) return;
-    play(node, [{ height: a + 'px', overflow: 'hidden' }, { height: b + 'px', overflow: 'hidden' }], ms, smooth);
+    play(node, [{ height: a + 'px', overflow: cut }, { height: b + 'px', overflow: cut }], ms, smooth);
   };
   // 轻轻震一下。iPhone 的网页没有震动接口，借系统开关控件自带的那一下（系统不给就当没这回事）
   let buzzer = null;
@@ -701,11 +703,20 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-sec > i { flex: 1; }
 .wbm-root .xfw-sec + .xfw-line { border-top: 0; }
 .wbm-root .xfw-state { font-size: 0.76em; flex-shrink: 0; white-space: nowrap; color: var(--SmartThemeQuoteColor); font-weight: 600; }
-.wbm-root .xfw-bindbar { display: flex; align-items: center; gap: 8px; padding: 2px 3px 0; font-size: 0.86em; flex-shrink: 0; }
-.wbm-root .xfw-bindbar > .xfw-ico { width: 1.1em; height: 1.1em; opacity: 0.5; }
-.wbm-root .xfw-bindbar > span { font-size: 1em !important; padding: 3px 0; }
-.wbm-root .xfw-bindbar > span:first-of-type { flex: 1; min-width: 0; opacity: 0.65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wbm-root .xfw-bindbar > span + span { padding: 3px 4px; }
+.wbm-root .xfw-bindbar { padding: 2px 3px 0; font-size: 0.86em; flex-shrink: 0; }
+.wbm-root .xfw-bindrow { display: flex; align-items: center; gap: 8px; }
+.wbm-root .xfw-bindrow > .xfw-ico { width: 1.1em; height: 1.1em; opacity: 0.5; }
+.wbm-root .xfw-bindrow > span { font-size: 1em !important; padding: 3px 0; }
+.wbm-root .xfw-bindrow > span:first-of-type { flex: 1; min-width: 0; opacity: 0.65; display: flex; align-items: center; gap: 5px; }
+.wbm-root .xfw-bindrow > span > em { font-style: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbm-root .xfw-bindrow > span > .xfw-ico { flex: none; width: 1.1em; height: 1.1em; opacity: 0.7; transition: rotate 0.3s ease; }
+.wbm-root .xfw-bindrow > span.on > .xfw-ico { rotate: 180deg; }
+.wbm-root .xfw-bindrow > span + span { padding: 3px 4px; }
+.wbm-root .xfw-binddiff { max-height: 42dvh; overflow-y: auto; padding: 0 0 4px; }
+.wbm-root .xfw-bdrow { display: flex; align-items: center; min-height: 48px; border-top: 1px solid var(--SmartThemeBorderColor); }
+.wbm-root .xfw-bdrow > div { flex: 1; min-width: 0; }
+.wbm-root .xfw-bdrow b { display: block; font-size: 1.08em; font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbm-root .xfw-bdrow small { display: block; font-size: 0.92em; line-height: 1.4; opacity: 0.55; }
 .wbm-root .xfw-tabline { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 12px 0 6px; flex-shrink: 0; }
 .wbm-root .xfw-tabline::-webkit-scrollbar { display: none; }
 .wbm-root .xfw-foot { display: flex; align-items: center; gap: 14px; flex-shrink: 0; padding: 8px 2px 16px; }
@@ -11879,22 +11890,26 @@ const Presets = safeModule('预设', () => {
     const same = [...map.values()].filter((x) => x.n && x.n === name);
     return same.length === 1 ? same[0].on : undefined;
   }
-  // 现在和快照差在哪：预设不一样，或者有几处开关不一样
+  // 现在和快照差在哪：预设不一样，或者有几处开关不一样（list 里是哪几条、现在什么样、记下时什么样）
   async function diff(snap) {
     if (!usable()) return null;
-    if (nowName() !== snap.preset) return { preset: true, n: 0 };
+    if (nowName() !== snap.preset) return { preset: true, n: 0, list: [] };
     const entries = (await readEntries()) || [];
-    let n = 0;
+    const G = readGroups();
+    const nameOfGroup = new Map((G?.groups || []).map((g) => [g.id, g.name]));
+    const list = [];
+    for (const g of G?.groups || []) {
+      const was = wantOf(snap.g, g.id, g.name);
+      if (was !== undefined && was !== g.powered) list.push({ group: true, id: g.id, name: g.name, in: '一整组', now: g.powered, was });
+    }
     for (const e of entries) {
-      const w = e.locked ? undefined : wantOf(snap.e, e.id, e.name);
-      if (w !== undefined && w !== e.enabled) n++;
+      const was = e.locked ? undefined : wantOf(snap.e, e.id, e.name);
+      if (was !== undefined && was !== e.enabled) list.push({ id: e.id, name: e.name, in: nameOfGroup.get(G?.of[e.id]) || '', now: e.enabled, was });
     }
-    for (const g of readGroups()?.groups || []) {
-      const w = wantOf(snap.g, g.id, g.name);
-      if (w !== undefined && w !== g.powered) n++;
-    }
-    return { preset: false, n };
+    return { preset: false, n: list.length, list };
   }
+  // 单独拨一条，或者一整组
+  const flipOne = (x, v) => (x.group ? toggleGroupPower(x.id) : applyEntries(new Map([[x.id, v]])));
   // 正在用的预设里，有没有改了内容却没点保存的条目（换预设会丢）
   let okToLose = '';
   function unsavedEdits() {
@@ -12432,7 +12447,7 @@ const Presets = safeModule('预设', () => {
     },
   };
 
-  return { mount, usable, nowName, allNames, snapshot, diff, applySnap, schemes, entryPeek, openEntry, shelf, nums, init };
+  return { mount, usable, nowName, allNames, snapshot, diff, flipOne, applySnap, schemes, entryPeek, openEntry, shelf, nums, init };
 });
 
 // ==========================================================
@@ -13305,6 +13320,7 @@ const Bind = (() => {
   // calm：一切照旧时不占地方（小兔面板用）——绑过的，跟记下的不一样才出来；没绑过的，动过才出来
   function bar(redraw, { calm = null, tell = null } = {}) {
     const node = el('div', { className: 'xfw-bindbar', style: { display: 'none' } });
+    let spread = null; // 差的那几条摊不摊开：点过就照点的来，没点过三条以内直接摊开
     const paint = async () => {
       const av = curAv();
       if (!calm || !av) node.style.display = av ? '' : 'none';
@@ -13320,10 +13336,28 @@ const Bind = (() => {
         else await paint();
       });
       node.style.display = '';
-      const line2 = (text, acts) => node.replaceChildren(ico('link'), el('span', { textContent: text }), ...acts.map(([t, fn]) => linkText(t, fn)));
+      const line2 = (text, acts, list = []) => {
+        const draw = () => {
+          const open = list.length > 0 && (spread ?? list.length <= 3);
+          const head = el('span', { className: open ? 'on' : '' }, [el('em', { textContent: text }), list.length ? ico('down') : null].filter(Boolean));
+          if (list.length) {
+            head.setAttribute('role', 'button');
+            head.style.cursor = 'pointer';
+            head.onclick = () => { spread = !open; Feel.grow(node, draw); };
+          }
+          node.replaceChildren(...[el('div', { className: 'xfw-bindrow' }, [ico('link'), head, ...acts.map(([t, fn]) => linkText(t, fn))]), open ? el('div', { className: 'xfw-binddiff' }, list.map(one)) : null].filter(Boolean));
+        };
+        draw();
+      };
+      // 差的一条：开关是现在的样子，小字写记下时什么样；拨回去就跟记下的一样了
+      const one = (x) => {
+        const box = el('input', { type: 'checkbox', className: 'xfw-switch', checked: x.now });
+        box.addEventListener('change', () => { Feel.tick(); go(() => Presets.flipOne(x, box.checked), true)(); });
+        return el('div', { className: 'xfw-bdrow' }, [el('label', { className: 'xfw-entrytick' }, [box]), el('div', {}, [el('b', { textContent: x.name }), el('small', { textContent: [x.in, `记下时${x.was ? '开着' : '关着'}`].filter(Boolean).join(' · ') })])]);
+      };
       if (!snap) line2(`${nameOf(av)}还没绑预设`, [['记下现在这套', go(async () => { const x = await put(av); toast('success', `绑好啦：以后进「${nameOf(av)}」就自动换成现在这样（开着 ${count(x)} 条）`); })]]);
       else if (same(d)) line2(`已经记给${nameOf(av)}`, []);
-      else line2(d?.preset ? `${nameOf(av)}绑的是「${snap.preset}」` : `和${nameOf(av)}记下的差 ${d?.n ?? '几'} 处`, [['更新', go(async () => { await put(av); toast('success', '记下新的样子啦'); })], ['换回去', go(() => wear(av), true)]]);
+      else line2(d?.preset ? `${nameOf(av)}绑的是「${snap.preset}」` : `和${nameOf(av)}记下的差 ${d?.n ?? '几'} 处`, [['更新', go(async () => { await put(av); toast('success', '记下新的样子啦'); })], ['换回去', go(() => wear(av), true)]], d?.list);
     };
     paint();
     return { node, paint };
@@ -18425,7 +18459,7 @@ html[data-xfs-wall] #xfs-fab { opacity: 0 !important; pointer-events: none !impo
 #xfs-wall .xfs-bent { padding-top: 16px; } #xfs-wall .xfs-bent .xfw-peeklist { max-height: none; overflow: visible; } #xfs-wall .xfs-bent .xfw-peekinfo { gap: 16px; font-size: 13px; opacity: 1; padding-bottom: 10px; } #xfs-wall .xfs-bent .xfw-peekinfo > span:first-child { margin-right: auto; padding: 0; opacity: .55; } #xfs-wall .xfs-bent .xfw-peekinfo > u { padding: 6px 0; opacity: .62; }
 #xfs-wall .xfs-ptags small { color: inherit; }
 
-#xfs-sheet .xfw-bindbar { font-size: 13px; padding: 8px 12px; margin: 0 0 8px; border-radius: 14px; background: var(--xfs-t05); } #xfs-sheet .xfw-bindbar > span + span { font-weight: 600; padding: 3px 5px; }
+#xfs-sheet .xfw-bindbar { font-size: 13px; padding: 8px 12px; margin: 0 0 8px; border-radius: 14px; background: var(--xfs-t05); } #xfs-sheet .xfw-bindrow > span + span { font-weight: 600; padding: 3px 5px; }
 
 /* 输入框升到上面：占满整宽，按钮在下面一排 */
 html[data-xfs-tall] #nonQRFormItems { flex-wrap: wrap; align-items: center; padding: 6px 6px 3px; } html[data-xfs-tall] #nonQRFormItems::after { content: ''; order: 4; flex: 1 1 0; min-width: 0; height: 1px; }
@@ -18457,7 +18491,7 @@ html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden])
 #xfs-wall .xfs-pset { padding-top: 4px; } #xfs-wall .xfs-pset.batch { padding-bottom: 130px; }
 #xfs-wall .xfs-phero { padding: 0 3px 16px; } #xfs-wall .xfs-phero > b { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; cursor: pointer; font: 600 27px/1.36 var(--xfs-font); } #xfs-wall .xfs-phero.long > b { font-size: 21px; } #xfs-wall .xfs-phero > b > span { min-width: 0; overflow-wrap: anywhere; } #xfs-wall .xfs-phero > b > .xfw-ico { display: flex; align-items: center; justify-content: center; flex: none; width: 19px; height: 19px; opacity: .42; position: relative; top: 1px; } #xfs-wall .xfs-phero svg { width: 19px; height: 19px; } #xfs-wall .xfs-phero.on > b > .xfw-ico { rotate: 180deg; }
 #xfs-wall .xfs-phero small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 24px; font-size: 12.5px; line-height: 24px; } #xfs-wall .xfs-phero small > span { opacity: .5; } #xfs-wall .xfs-phero small > span:empty { display: none; } #xfs-wall .xfs-phero small > u { text-decoration: none; font-weight: 600; cursor: pointer; padding: 4px 0; }
-#xfs-wall .xfs-pset .xfw-bindbar { display: flex; align-items: center; gap: 14px; min-height: 42px; box-sizing: border-box; margin: 0 0 12px; padding: 0 16px; border: 0; border-radius: 21px; background: var(--xfs-soft); font-size: 13px; } #xfs-wall .xfs-pset .xfw-bindbar > .xfw-ico { display: none; } #xfs-wall .xfs-pset .xfw-bindbar > span { flex: 1; min-width: 0; opacity: .62; padding: 8px 0; } #xfs-wall .xfs-pset .xfw-bindbar > span + span { flex: none; opacity: 1; font-weight: 600; font-size: 13px !important; color: inherit; cursor: pointer; }
+#xfs-wall .xfs-pset .xfw-bindbar { margin: 0 0 12px; padding: 0 16px; border: 0; border-radius: 21px; background: var(--xfs-soft); font-size: 13px; } #xfs-wall .xfs-pset .xfw-bindrow { gap: 14px; min-height: 42px; } #xfs-wall .xfs-pset .xfw-bindrow > .xfw-ico { display: none; } #xfs-wall .xfs-pset .xfw-bindrow > span { padding: 8px 0; } #xfs-wall .xfs-pset .xfw-bindrow > span + span { flex: none; opacity: 1; font-weight: 600; font-size: 13px !important; color: inherit; cursor: pointer; }
 #xfs-wall .xfs-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--xfs-soft); border-radius: 22px; padding: 6px; margin: 0 0 14px; }
 #xfs-wall .xfs-nc { text-align: center; padding: 10px 2px 9px; border-radius: 17px; cursor: pointer; transition: background-color .22s, box-shadow .22s; } #xfs-wall .xfs-nc.on { background: var(--xfs-bg); box-shadow: 0 1px 3px rgba(0,0,0,.07); } #xfs-wall .xfs-nc small { display: block; font-size: 11.5px; line-height: 16px; opacity: .5; white-space: nowrap; } #xfs-wall .xfs-nc b { display: block; font: 400 20px/28px var(--xfs-font); white-space: nowrap; }
 #xfs-wall .xfs-tune { grid-column: 1 / -1; padding: 14px 12px 8px; } #xfs-wall .xfs-tr { display: flex; align-items: center; gap: 14px; } #xfs-wall .xfs-ts { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 6px; } #xfs-wall .xfs-ts .xfs-pill { background: var(--xfs-bg); padding: 0 10.5px; } #xfs-wall .xfs-ts .xfs-pill.solid { background: var(--xfs-accent); }
