@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.10.0': '正文能调颜色啦：旁白、双引号里的、单星号里的、双星号里的，四种字各挑各的，浅色和深色皮肤分开记。字体也多了二十二款，宋体、楷体、仿宋、黑体都有，滑着看，点一下就换。都在 设置 → 聊天布局 → 正文～',
   '3.9.1': '跟这张卡记下的预设不一样时，会直接列出是哪几条，记下时开着还是关着，也能单独拨回去。还有，预设和世界书展开的时候，标题行不会再先掉下去、再弹回来啦～',
   '3.9.0': '预设有自己的页面啦：条目直接拨，温度那几个数值点一下就在原地调。点预设名字能换，按模型分好了组，同一个预设的几个版本也收成一行。还有，柏宝绘二创盲盒背后那圈光晕，在 iPhone 上应该不会再一直闪了～',
   '3.8.4': '从世界书点「···」去角色卡没反应的毛病修好啦。世界书条目前面多了个小圆点：蓝的是常驻，绿的是提到关键词才生效，条目关掉就淡下去～',
@@ -556,6 +557,17 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .xfw-laystep { display: flex; align-items: center; gap: 4px; }
 .wbm-root .xfw-laystep > span { width: 38px; height: 34px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--SmartThemeBorderColor); border-radius: 999px; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .wbm-root .xfw-laystep > b { min-width: 42px; text-align: center; font-weight: 600; font-size: 0.95em; }
+.wbm-root .xfw-inklook { padding: 14px 2px 15px; font-family: var(--xfs-font); font-size: var(--xfs-size); line-height: var(--xfs-lh); color: var(--xfs-ink); letter-spacing: 0.01em; }
+.wbm-root .xfw-inklook q { quotes: none; color: var(--xfs-inkq); } .wbm-root .xfw-inklook q::before, .wbm-root .xfw-inklook q::after { content: none; } .wbm-root .xfw-inklook em { font-style: normal; color: var(--xfs-inke); } .wbm-root .xfw-inklook strong { color: var(--xfs-inks); }
+.wbm-root .xfw-inklook.stay { flex: none; margin: 2px 0 4px; padding: 12px 14px; border: 1px solid var(--SmartThemeBorderColor); border-radius: calc(var(--xfw-radius, 8px) + 4px); }
+.wbm-root .xfw-inkbox { border-top: 1px solid var(--SmartThemeBorderColor); padding: 8px 0; } .wbm-root .xfw-inkbox + .xfw-layrow { border-top: 1px solid var(--SmartThemeBorderColor); }
+.wbm-root .xfw-inks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .wbm-root .xfw-inks > div { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 0 8px; border-radius: 14px; cursor: pointer; } .wbm-root .xfw-inks > div.on { background: var(--SmartThemeBlurTintColor, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+.wbm-root .xfw-inks i { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(128,128,128,.25); } .wbm-root .xfw-inks small { font-size: 0.78em; opacity: 0.62; }
+.wbm-root .xfw-inkbox { overflow: hidden; } .wbm-root .xfw-inkpal { padding: 12px 5px 6px; } .wbm-root .xfw-inkpal > div:first-child { display: grid; grid-template-columns: repeat(10, 25px); justify-content: space-between; padding: 5px 0 14px; }
+.wbm-root .xfw-inkpal :is(span, label) { position: relative; width: 25px; height: 25px; box-sizing: border-box; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(128,128,128,.25); } .wbm-root .xfw-inkpal :is(span, label).on { outline: 2px solid var(--SmartThemeBodyColor); outline-offset: 2.5px; }
+.wbm-root .xfw-inkpal span::before { content: ''; position: absolute; inset: -9px -4px; } .wbm-root .xfw-inkpal .auto::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--SmartThemeBlurTintColor, #fff); }
+.wbm-root .xfw-inkpal .own { background: conic-gradient(#e5574f, #e0a43c, #5fae62, #3f9fb5, #5a78d6, #a45fc4, #e5574f); } .wbm-root .xfw-inkpal .own input { position: absolute; left: -4px; top: -9px; width: calc(100% + 8px); height: calc(100% + 18px); margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.wbm-root .xfw-facerow { display: flex; align-items: center; gap: 10px; min-height: 54px; cursor: pointer; } .wbm-root .xfw-facerow + .xfw-facerow { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-facerow > span { flex: 1; min-width: 0; font-size: 1.12em; } .wbm-root .xfw-facerow > small { font-size: 0.78em; opacity: 0.5; } .wbm-root .xfw-facerow > .xfw-ico { width: 1.1em; height: 1.1em; visibility: hidden; } .wbm-root .xfw-facerow.on > .xfw-ico { visibility: visible; } .wbm-root .xfw-facerow.on > span { font-weight: 600; }
 .wbm-root .xfw-label { font-size: 0.78em; opacity: 0.55; letter-spacing: 1px; padding: 0 2px; }
 .wbm-root .xfw-boxrow { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; cursor: pointer;
   background: var(--xfw-soft, transparent); border: 1px solid var(--SmartThemeBorderColor, #555); }
@@ -18268,10 +18280,11 @@ html[data-xfs-fabside="l"] #xfs-fab { right: auto; left: 14px; } #xfs-fab.drag {
 html[data-xfs] #chat .mes { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 auto !important; padding: 0 0 8px !important; width: 100%; max-width: 720px; box-sizing: border-box; display: block; color: var(--xfs-text); }
 html[data-xfs] #chat .mes.selected { background: color-mix(in srgb, #d8453e 14%, transparent) !important; border-radius: 12px !important; }
 html[data-xfs] #chat .mes_block { width: 100%; padding: 0 !important; margin: 0; overflow: visible; display: flex; flex-direction: column; align-items: stretch; box-sizing: border-box; }
-html[data-xfs] #chat .mes_text { font-family: var(--xfs-font) !important; font-size: var(--xfs-size) !important; line-height: var(--xfs-lh) !important; color: var(--xfs-text) !important; padding: 0 !important; margin: 0; max-width: 100%; min-height: 0; letter-spacing: .01em; }
+html[data-xfs] #chat .mes_text { font-family: var(--xfs-font) !important; font-size: var(--xfs-size) !important; line-height: var(--xfs-lh) !important; color: var(--xfs-ink) !important; --SmartThemeQuoteColor: var(--xfs-inkq) !important; --SmartThemeEmColor: var(--xfs-inke) !important; padding: 0 !important; margin: 0; max-width: 100%; min-height: 0; letter-spacing: .01em; }
 html[data-xfs] #chat .mes_text > p { margin: 0 0 .62em; } html[data-xfs] #chat .mes_text > p:last-child { margin-bottom: 0; }
 html[data-xfs-indent] #chat .mes_text > p { text-indent: 2em; } html[data-xfs-indent] #chat .mes_text > p:has(> :is(img, video, iframe, div)) { text-indent: 0; }
 html[data-xfs] #chat .mes_text :is(em, i) { font-style: normal; }
+:where(html[data-xfs] #chat .mes_text :is(p, li, blockquote)) > strong:where(:not(q *, [class], [style])) { color: var(--xfs-inks); }
 html[data-xfs] #chat .mes[is_system="true"] .mes_text { opacity: .5; }
 html[data-xfs] #chat .mes[is_user="true"] .mes_text:not(:has(textarea)) { align-self: flex-end; width: fit-content; max-width: 86%; padding: 9px 14px !important; background: var(--xfs-soft); border: 1px solid var(--xfs-line); border-radius: 18px 18px 5px 18px; line-height: 1.75 !important; }
 html[data-xfs-indent] #chat .mes[is_user="true"] .mes_text > p { text-indent: 0; }
@@ -18516,7 +18529,7 @@ const Shell = (() => {
   const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
   // 酒馆和 TT 自带的菜单项（固定的编号），别的都算自己装的
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
-  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, bar: 'auto', size: 16, lh: 1.9, font: 'skin', indent: false };
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, bar: 'auto', size: 16, lh: 1.9, font: 'skin', ink: {}, indent: false };
   const root = doc.documentElement;
   const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
   const $id = (x) => doc.getElementById(x);
@@ -18543,6 +18556,76 @@ const Shell = (() => {
   const lum = (c) => rgb(c).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
   const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   const SERIF = '"Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "STSong", "SimSun", serif';
+  // 正文的字体：系统里的三种，和从 ZeoSeven Fonts 在线拉的。名单参考「嘎嘎字体 · PuppyType」的内置字体；字体文件不放进扩展，选了才去拉
+  const FACES = [
+    ['宋体、明朝体', [[285, '思源宋体', 'Noto Serif CJK'], [256, '汇文明朝体', 'Huiwen-mincho'], [309, '京华老宋体', 'KingHwaOldSong'], [522, '致一宋体', '致一宋體'], [201, '萌神明朝', 'Mengshen-Regular']]],
+    ['楷体、仿宋', [[292, '霞鹜文楷', 'LXGW WenKai'], [7, '朱雀仿宋', 'Zhuque Fangsong (technical preview)'], [5, '寒蝉正楷体', 'ChillKai'], [871, '寒蝉活仿宋', 'ChillHuoFangSong'], [583, '仲春仿宋', 'Sotyr Fangsong'], [438, '汇文正楷', 'Huiwen-ZhengKai'], [582, '文鼎PL简中楷', 'gkai00mp'], [577, '文鼎PL UKai', 'AR PL UKai CN'], [36, '全字库正楷体', 'TW-Kai'], [774, '千菅书体', 'ChisugaShotai'], [600, '澳声通拼音文楷', 'ToneOZ-Pinyin-WenKai-Regular']]],
+    ['黑体', [[136, '句读黑体', 'Judou Sans Hans'], [161, '更纱黑体', 'Sarasa Gothic SC'], [277, '秋空黑体', 'ChiuKong Gothic MN'], [304, '源石黑体', 'GenSekiGothic2 TC R'], [776, '檎风黑体', 'Qyn Flavor Grotesk CHS'], [2243, '梦圆黑体', 'Dream Han Sans CN W4']]],
+  ];
+  const HOME_FACES = [['skin', '跟着皮肤'], ['serif', '宋体'], ['sans', '黑体']];
+  const webFace = (k) => Number(/^z(\d+)$/.exec(String(k || ''))?.[1]) || 0;
+  const faceOf = (n) => FACES.flatMap((g) => g[1]).find((x) => x[0] === n);
+  const faceName = (k) => HOME_FACES.find((x) => x[0] === k)?.[1] || faceOf(webFace(k))?.[1] || '跟着皮肤';
+  const inTime = (p, ms) => Promise.race([p, new Promise((r, no) => setTimeout(() => no(new Error('等太久了')), ms))]);
+  // 字体站给的是一张清单：一款字切成几百小片，每片管一批字。这里把清单读成我们自己的名字，不会跟别的字体扩展撞上
+  async function faceSheet(n) {
+    const read = async (url, deep = 0) => {
+      const res = await P.fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!res.ok) throw new Error(`字体站回了 ${res.status}`);
+      let css = (await res.text()).replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\(\s*(['"]?)(?!data:)([^'")]+)\1\s*\)/g, (m, q, u) => `url("${new URL(u.trim(), res.url || url).href}")`);
+      for (const m of deep < 2 ? [...css.matchAll(/@import\s+(?:url\("([^"]+)"\)|["']([^"']+)["'])[^;]*;/g)] : []) css = css.replace(m[0], await read(new URL(m[1] || m[2], url).href, deep + 1));
+      return css;
+    };
+    const groups = new Map();
+    for (const x of (await read(`https://fontsapi.zeoseven.com/${n}/main/result.css`)).match(/@font-face\s*\{[^}]*\}/g) || []) {
+      const name = (/font-family\s*:\s*([^;}]+)/.exec(x)?.[1] || '').trim().replace(/^(['"])(.*)\1$/, '$2');
+      groups.set(name, (groups.get(name) || []).concat(x));
+    }
+    const mine = groups.get(faceOf(n)?.[2]) || [...groups.values()].sort((a, b) => b.length - a.length)[0];
+    if (!mine) throw new Error('字体站没给这款');
+    return mine.map((x) => x.replace(/font-(?:family|display)\s*:[^;}]*;?/g, '').replace('{', `{font-family:"xfs-z${n}";font-display:swap;`)).join('\n');
+  }
+  const faceJobs = new Map();
+  function loadFace(n) {
+    if (faceJobs.has(n)) return faceJobs.get(n);
+    const key = `face:${n}`;
+    const node = el('style');
+    node.dataset.xfsFace = n;
+    const put = async (css) => { // 先拉一片试试：真能用才算数
+      node.textContent = css;
+      doc.head.append(node);
+      for (let i = 0; !(await inTime(doc.fonts.load(`16px "xfs-z${n}"`, '永'), 20000)).length; i++) { // 刚放进页面，浏览器可能还没认出来
+        if (i > 4) throw new Error('字体没下载下来');
+        await new Promise((r) => setTimeout(r, 120));
+      }
+    };
+    const job = (async () => {
+      const kept = await IDB.get(key).catch(() => '');
+      if (kept) try { return await put(kept); } catch (e) { /* 存着的清单过期了：重新要一张 */ }
+      const css = await inTime(faceSheet(n), 15000);
+      await put(css);
+      IDB.set(key, css).catch(() => {});
+    })();
+    faceJobs.set(n, job);
+    job.catch(() => { // 没拉下来：下次再试
+      faceJobs.delete(n);
+      node.remove();
+    });
+    return job;
+  }
+  // 挑完字体：没选上的那些从页面里拿掉
+  function dropFaces() {
+    const keep = webFace(cfg().font);
+    for (const node of doc.querySelectorAll('style[data-xfs-face]')) {
+      const n = Number(node.dataset.xfsFace);
+      if (n === keep) continue;
+      node.remove();
+      faceJobs.delete(n);
+    }
+  }
+  // 正文四种字的颜色：t 旁白、q 双引号里、e 单星号里、s 双星号里。浅色和深色皮肤各记一份
+  const INKS = [['t', '旁白'], ['q', '双引号'], ['e', '单星号'], ['s', '双星号']];
+  let inkNow = { kind: 'light', bg: '#fff', base: {}, on: {} };
   function paintColors() {
     const c = cfg();
     const mode = loaded ? loadTheme() : lsRaw(THEME_KEY) || loadTheme();
@@ -18554,10 +18637,16 @@ const Shell = (() => {
     let quote = accent; // 引号里的话用皮肤的主色，太浅看不清就往正文颜色靠一靠
     for (let t = 0.15; t <= 0.9 && contrast(quote, bg) < 4.5; t += 0.15) quote = mix(accent, text, t);
     const ui = lsGet(FONT, {})?.[mode] || (skin && skin.font) || SANS;
+    const kind = lum(bg) > 0.3 ? 'light' : 'dark';
+    const mine = c.ink?.[kind] || {};
+    inkNow = { kind, bg, on: mine, base: { t: text, q: quote, e: mix(text, bg, 0.38), s: mine.t || text } };
+    const web = webFace(c.font);
+    if (web && c.on) loadFace(web).catch((e) => console.warn('[工作台] 正文字体没拉下来，先用皮肤的', e));
     const V = {
       bg: mix(bg, bg, 0), text, line: p['--SmartThemeBorderColor'], accent, on: p['--wbm-on-accent'], btn: p['--wbm-btn'], input: p['--wbm-input'], soft: p['--xfw-soft'],
       dim: mix(text, bg, 0.38), quote, t05: veil(text, 0.05), t08: veil(text, 0.08), t12: veil(text, 0.14), t40: veil(text, 0.4),
-      scheme: lum(bg) > 0.3 ? 'light' : 'dark', ui, font: c.font === 'serif' ? SERIF : c.font === 'sans' ? SANS : ui, size: `${c.size}px`, lh: String(c.lh), spring: Feel.spring, smooth: Feel.smooth,
+      ink: mine.t || text, inkq: mine.q || quote, inke: mine.e || inkNow.base.e, inks: mine.s || 'inherit',
+      scheme: kind, ui, font: web ? `"xfs-z${web}", ${ui}` : c.font === 'serif' ? SERIF : c.font === 'sans' ? SANS : ui, size: `${c.size}px`, lh: String(c.lh), spring: Feel.spring, smooth: Feel.smooth,
       bunny: `url("${new URL('assets/bunny-head-line.png', EXT_URL).href}")`,
     };
     // 刚打开酒馆时皮肤还在读：先用上次的颜色顶着，免得闪一下
@@ -21055,6 +21144,14 @@ const Shell = (() => {
       if (n) n.scrollTop = y;
     };
     const put = (patch) => { set(patch); again(); };
+    const leave = (go) => { // 去下一层，回来还停在原来的地方
+      const y = box.scrollTop;
+      go(pane, () => {
+        page(pane, back);
+        const n = pane.querySelector('.xfw-layout');
+        if (n) n.scrollTop = y;
+      });
+    };
     box.append(capsule([[false, '酒馆原版'], [true, '小兔布局']], c.on, (v) => put({ on: v }), { fill: true, size: '0.95em', pad: '9px 12px' }));
     if (!c.on) {
       box.append(bunSay('换上以后，聊天界面就是小兔这套了：颜色跟着工作台现在的皮肤走，酒馆的美化先歇着。不喜欢随时换回来，原来的样子一点不动。', { padding: '4px 2px', lineHeight: '1.75' }));
@@ -21076,7 +21173,7 @@ const Shell = (() => {
       row('输入框左边', [[true, '合成一个＋'], [false, '原来两个']], 'plus'),
       row('输入框', [['auto', '字多时升上去'], ['tall', '一直在上面'], ['line', '并排']], 'bar'),
       row('快捷键那行', [['slide', '左右滑'], ['wrap', '居中换行']], 'helper'),
-      menuItems().length ? role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => boxPage(pane, again) }, [el('span', { textContent: '扩展收纳箱' }), el('span', { className: 'xfw-linego', textContent: `收着 ${menuItems().filter(inBox).length} 个 ›` })]), '选哪些扩展放进收纳箱') : null,
+      menuItems().length ? role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave(boxPage) }, [el('span', { textContent: '扩展收纳箱' }), el('span', { className: 'xfw-linego', textContent: `收着 ${menuItems().filter(inBox).length} 个 ›` })]), '选哪些扩展放进收纳箱') : null,
     ]);
     if (c.top === 'mini') part('「···」里点开', [
       row('角色卡', [[true, '封面墙'], [false, '酒馆原生']], 'wall'),
@@ -21090,7 +21187,9 @@ const Shell = (() => {
       row('连点三下', [[true, '改这一楼'], [false, '不管']], 'tap3'),
     ]);
     part('正文', [
-      row('字体', [['skin', '跟着皮肤'], ['serif', '宋体'], ['sans', '黑体']], 'font'),
+      inkLook(),
+      inkBox(),
+      role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave(facePage) }, [el('span', { textContent: '字体' }), el('span', { className: 'xfw-linego', textContent: `${faceName(c.font)} ›` })]), '换正文的字体'),
       step('字号', 'size', 1, 12, 24, (v) => String(v)),
       step('行距', 'lh', 0.1, 1.4, 2.6, (v) => v.toFixed(1)),
       row('段首空两格', [[true, '空'], [false, '不空']], 'indent'),
@@ -21111,6 +21210,113 @@ const Shell = (() => {
       box.append(muted('存档很长、翻起来卡的时候，少读几楼最管用；往上翻到头点一下，前面的还会出来。这是酒馆自己的设置，原版布局里也算数。', { lineHeight: '1.7', padding: '0 2px' }));
     }
     box.append(el('div', { className: 'xfw-main', textContent: '去聊天里看看', style: { flex: 'none' }, onclick: closePanel }));
+  }
+  // 正文现在长什么样：调颜色、字体、字号的时候不用来回切
+  const inkLook = () => el('div', { className: 'xfw-inklook' }, ['旁白是这样的，', el('q', { textContent: '“双引号里的话是这样的。”' }), el('em', { textContent: '单星号里的是这样的，' }), el('strong', { textContent: '双星号里的是这样的。' })]);
+  const PALETTE = {
+    light: [['墨', '#1f2024'], ['灰', '#6b6e78'], ['蓝', '#3b6ea5'], ['绿', '#3c7d55'], ['赭', '#94631f'], ['红', '#b4473d'], ['梅', '#a2456f'], ['紫', '#7156a6']],
+    dark: [['白', '#ece9e4'], ['灰', '#a5a7b0'], ['蓝', '#8fb6e6'], ['绿', '#93cba5'], ['赭', '#e0b878'], ['红', '#ee9a8f'], ['梅', '#e99bbf'], ['紫', '#bda6ec']],
+  };
+  const hex = (c) => '#' + rgb(c).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+  // 四种字各一个色块，点开在下面挑；挑的时候只改自己，不重画整页
+  function inkBox() {
+    const node = el('div', { className: 'xfw-inkbox' });
+    let open = '';
+    const kind = inkNow.kind;
+    const shown = (k) => inkNow.on[k] || inkNow.base[k];
+    const save = (k, v) => {
+      const all = cfg().ink || {};
+      const next = { ...(all[kind] || {}) };
+      if (v) next[k] = v;
+      else delete next[k];
+      set({ ink: { ...all, [kind]: next } });
+    };
+    const paint = () => {
+      const face = {};
+      const cells = el('div', { className: 'xfw-inks' }, INKS.map(([k, name]) => {
+        face[k] = el('i');
+        return role(el('div', { className: k === open ? 'on' : '', onclick: () => { Feel.tick(); open = open === k ? '' : k; Feel.grow(node, paint); } }, [face[k], el('small', { textContent: name })]), `${name}的颜色`);
+      }));
+      const colors = () => { for (const [k] of INKS) face[k].style.background = shown(k); };
+      colors();
+      node.replaceChildren(cells);
+      if (!open) return;
+      const k = open;
+      const note = muted('', { lineHeight: '1.6' });
+      const own = el('input', { type: 'color', value: hex(shown(k)) });
+      own.setAttribute('aria-label', '自己挑一个颜色');
+      const ownDot = el('label', { className: 'own', title: '自己挑' }, [own]);
+      const dots = [['跟着皮肤', ''], ...PALETTE[kind]].map(([name, v]) => {
+        const d = role(el('span', { className: v ? '' : 'auto', title: name, onclick: () => { Feel.tick(); save(k, v); own.value = hex(shown(k)); mark(); } }), name);
+        d.style.background = v || inkNow.base[k];
+        return [d, v];
+      });
+      const mark = () => {
+        const now = inkNow.on[k] ? hex(inkNow.on[k]) : '';
+        let hit = false;
+        for (const [d, v] of dots) {
+          const on = v === now;
+          hit = hit || on;
+          d.classList.toggle('on', on);
+        }
+        ownDot.classList.toggle('on', !hit);
+        note.textContent = contrast(shown(k), inkNow.bg) < 3 ? `这个颜色在现在的底色上有点看不清，再${kind === 'dark' ? '亮' : '深'}一点会好认些。` : `第一个是跟着皮肤，最后一个可以自己挑。${kind === 'dark' ? '深色' : '浅色'}皮肤的颜色单独记。`;
+        colors();
+      };
+      own.addEventListener('input', () => { save(k, own.value); mark(); });
+      node.append(el('div', { className: 'xfw-inkpal' }, [el('div', {}, [...dots.map((x) => x[0]), ownDot]), note]));
+      mark();
+    };
+    paint();
+    return node;
+  }
+  // 挑字体：滑到哪儿，哪儿的字体才去下载
+  function facePage(pane, back) {
+    pane.innerHTML = '';
+    wbHeader(pane, '正文字体', () => { dropFaces(); back(); });
+    const old = overlay?.__cleanup;
+    if (overlay) overlay.__cleanup = () => { dropFaces(); old?.(); };
+    const box = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', padding: '4px 0 14px' } });
+    const look = inkLook();
+    look.classList.add('stay');
+    pane.append(look, box);
+    const eye = new P.IntersectionObserver((all) => { for (const x of all) if (x.isIntersecting) { eye.unobserve(x.target); x.target.wake?.(); } }, { root: box, rootMargin: '80px' });
+    const rows = [];
+    const paint = () => { for (const r of rows) r.classList.toggle('on', r.dataset.k === cfg().font); };
+    const line = (k, name) => {
+      const n = webFace(k);
+      const state = el('small');
+      const r = role(el('div', { className: 'xfw-facerow', onclick: async () => {
+        try {
+          if (n) {
+            state.textContent = '下载中…';
+            await loadFace(n);
+            state.textContent = '';
+          }
+          Feel.tick();
+          set({ font: k });
+          paint();
+        } catch (e) {
+          state.textContent = '没下载下来';
+          toast('warning', `「${name}」现在拉不下来：${errText(e)}。先用原来的`);
+        }
+      } }, [el('span', { textContent: name }), state, ico('check')]), `用${name}`);
+      r.dataset.k = k;
+      if (k !== 'skin') r.firstChild.style.fontFamily = n ? `"xfs-z${n}", var(--xfs-ui)` : k === 'serif' ? SERIF : SANS;
+      if (n) {
+        r.wake = () => {
+          state.textContent = '下载中…';
+          loadFace(n).then(() => { state.textContent = ''; }, () => { state.textContent = '没下载下来'; });
+        };
+        eye.observe(r);
+      }
+      rows.push(r);
+      return r;
+    };
+    const part = (title, list) => [el('div', { className: 'xfw-label', textContent: title, style: { padding: '14px 2px 6px' } }), el('div', { className: 'xfw-laybox' }, list)];
+    box.append(...part('系统里的', HOME_FACES.map(([k, name]) => line(k, name))), ...FACES.flatMap(([title, list]) => part(title, list.map(([n, name]) => line('z' + n, name)))),
+      muted('除了「系统里的」，别的都由 ZeoSeven Fonts 在线提供，要联网才看得到。没网的时候先用皮肤的字体顶着。', { lineHeight: '1.7', padding: '12px 2px 0' }));
+    paint();
   }
   // 收纳箱：扩展菜单里哪些收起来
   function boxPage(pane, back) {

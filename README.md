@@ -123,6 +123,9 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **3.10.0**：正文的颜色和字体。
+  - 颜色分四种：旁白、双引号、单星号、双星号，浅色和深色皮肤各记一份（`xfw_shell.ink`）。前三种走酒馆自己的颜色变量，只在正文里改，卡里自带样式的状态栏、上了色的字不受影响。
+  - 字体多了二十二款，由 [ZeoSeven Fonts](https://fonts.zeoseven.com/) 在线提供，名单参考了 [嘎嘎字体 · PuppyType](https://github.com/puppyyoho/PuppyType)，代码是自己写的。扩展里不带字体文件：选了才去拉，清单存在本机 IndexedDB，没网时先用皮肤的字体。每款都换成自己的名字挂上，不跟别的字体扩展撞。
 - **3.9.1**：绑定提醒列出差的是哪几条；展开时标题行不再弹。
   - `Presets.diff()` 多返回一份 `list`（哪一条、在哪组、现在和记下时各是什么样），`Bind.bar` 直接画成一行一个开关，三条以内默认摊开。`Presets.flipOne()` 单独拨一条或一整组。
   - `Feel.grow` 改用 `overflow: clip`。原来的 `hidden` 会变成滚动框，里面 `position: sticky` 的标题行展开时先掉 60px 再弹回来。
