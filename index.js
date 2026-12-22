@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.2.0': '新功能「绑定预设」：卡片档案田字格的第三格（换下了聊天世界书）。把这张卡要的条目调好，点「记下现在这套」，预设、每一条的开关、柏宝箱的分组供电就一起记下来；以后进这张卡自动换上，切到没绑的卡再换回平时的样子。预设页里也能直接记给正在聊的卡。之后又动过开关不会偷偷记进去，点「更新」才算；也能直接用存过的方案，或者照抄别的卡～',
   '3.1.0': '里面几页也收拾清爽啦：卡片档案里，主世界书、附加世界书、聊天世界书、本卡的人设排成田字格，点一格就能换，下面是能折叠的开场白（点数字换一条）；存档改成一行一条，点开才有按钮。人设、世界书、预设、美化、全部存档也是一样的样子：世界书平时只写绑在哪，点小链条才铺开开关；预设和世界书条目有改动时，底下才出现「应用」～',
   '3.0.0': '工作台大改版！底栏换成「今天 · 挑卡 · 小兔 · 手账 · 整理」：今天能接着上次的故事聊，也能看小兔的纸条；挑卡上面是抽卡、问小兔、给灵感，下面是封面书架（右边的小图标能筛选、换排序、换回列表、导入）；小兔有自己的位置啦，来信了会亮红点；手账里有陪伴小结和成就；人设、世界书、预设、美化都在整理里。原来的功能一个都没少～',
   '2.15.0': '小纸条丰富多啦：聊得最久的卡、几月几日住进来却还没翻开的、上个月的今天在和谁聊、你写过的玩后感、贴过的生气小兔……十几种轮着来，整句都看得见，右上角能「换一张」，点开是那张卡的封面。批量写存档时，每条都写着标签、进度、停在哪一句，还能「翻一翻」看开头和最后几段，不会想不起来是哪条啦～',
@@ -538,6 +539,11 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-sec > i { flex: 1; }
 .wbm-root .xfw-sec + .xfw-line { border-top: 0; }
 .wbm-root .xfw-state { font-size: 0.76em; flex-shrink: 0; white-space: nowrap; color: var(--SmartThemeQuoteColor); font-weight: 600; }
+.wbm-root .xfw-bindbar { display: flex; align-items: center; gap: 8px; padding: 2px 3px 0; font-size: 0.86em; flex-shrink: 0; }
+.wbm-root .xfw-bindbar > .xfw-ico { width: 1.1em; height: 1.1em; opacity: 0.5; }
+.wbm-root .xfw-bindbar > span { font-size: 1em !important; padding: 3px 0; }
+.wbm-root .xfw-bindbar > span:first-of-type { flex: 1; min-width: 0; opacity: 0.65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbm-root .xfw-bindbar > span + span { padding: 3px 4px; }
 .wbm-root .xfw-tabline { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 12px 0 6px; flex-shrink: 0; }
 .wbm-root .xfw-tabline::-webkit-scrollbar { display: none; }
 .wbm-root .xfw-foot { display: flex; align-items: center; gap: 14px; flex-shrink: 0; padding: 8px 2px 16px; }
@@ -1424,14 +1430,14 @@ function quadCell(icon, label, value, none, onClick) {
   return c;
 }
 // 挑一本世界书：搜索框 + 能滚动的名单
-function bookPickList(books, skip, onPick, hint) {
+function bookPickList(books, skip, onPick, hint, none = '没有别的世界书了') {
   const q = el('input', { className: 'text_pole', type: 'search', placeholder: hint });
   const list = el('div', { className: 'xfw-picklist' });
   const paint = () => {
     const w = q.value.trim().toLowerCase();
     const hit = books.filter((n) => !skip.includes(n) && (!w || n.toLowerCase().includes(w)));
     list.replaceChildren(...hit.slice(0, 60).map((n) => el('div', { className: 'xfw-line', onclick: () => onPick(n) }, [el('span', { className: 'xfw-linev', textContent: n }), el('span', { className: 'xfw-liner', textContent: '＋' })])),
-      ...(hit.length > 60 ? [muted(`还有 ${hit.length - 60} 本，打几个字找`, { padding: '8px 0' })] : hit.length ? [] : [muted('没有别的世界书了', { padding: '8px 0' })]));
+      ...(hit.length > 60 ? [muted(`还有 ${hit.length - 60} 个，打几个字找`, { padding: '8px 0' })] : hit.length ? [] : [muted(none, { padding: '8px 0' })]));
   };
   q.addEventListener('input', paint);
   paint();
@@ -1721,6 +1727,7 @@ function closePanel() {
   Hub.active = null;
   Hub.nav = 'now';
   Hub.from = {};
+  Hub.backs = {};
   Hub.jumped = {};
   Hub.note = null;
 }
@@ -1835,7 +1842,7 @@ async function openSettings() {
 // 每一页顶上的一行：‹ 返回 / 标题 / 页面自己的按钮 / ☀ / ✕
 function wbHeader(container, titleText, backFn, extra) {
   const at = container.dataset?.k || container.closest?.('.xfw-pane')?.dataset.k;
-  if (!backFn && SUBS.some(([k]) => k === at)) backFn = () => showTab(Hub.from[at] || 'tidy');
+  if (!backFn && SUBS.some(([k]) => k === at)) backFn = () => (Hub.backs[at] ? Hub.backs[at]() : showTab(Hub.from[at] || 'tidy'));
   container.append(
     el('div', { className: 'xfw-head', style: { display: 'flex', alignItems: 'center', gap: '8px', flexShrink: '0' } }, [
       backFn ? btn('‹ 返回', backFn, { padding: '4px 10px' }) : null,
@@ -1869,7 +1876,7 @@ const SUBS = [
   ['looks', '美化', 'brush'],
 ];
 // nav：底栏亮着哪一个；from：里面的页是从哪个底栏页进来的；jumped：这一页现在是从别处跳进来的样子，再点底栏要重新画
-const Hub = { panes: {}, mounted: {}, tabs: {}, active: null, nav: 'now', from: {}, jumped: {}, note: null };
+const Hub = { panes: {}, mounted: {}, tabs: {}, active: null, nav: 'now', from: {}, backs: {}, jumped: {}, note: null };
 const bookMark = (n) => (/^《.*》$/.test(String(n || '').trim()) ? String(n).trim() : `《${n}》`); // 卡名自己带书名号的不再套一层
 const MODS = {}; // 各页签的 mount(pane)，在下面各自的模块里登记
 
@@ -1903,7 +1910,10 @@ async function showTab(key, { fresh = false, from = '' } = {}) {
   syncPad();
   if (!overlay) return;
   const isNav = !!Hub.tabs[key];
-  if (!isNav && key !== 'settings') Hub.from[key] = from || Hub.from[key] || 'tidy';
+  if (!isNav && key !== 'settings') {
+    Hub.from[key] = from || Hub.from[key] || 'tidy';
+    delete Hub.backs[key];
+  }
   selectTab(key, isNav ? key : Hub.from[key]);
   paintMail();
   if (key === 'now' || key === 'tidy' || fresh || Hub.jumped[key] || !Hub.mounted[key]) {
@@ -1934,6 +1944,7 @@ async function jumpTo(key, render, back) {
   const goBack = async () => {
     Hub.mounted[key] = false;
     Hub.jumped[key] = false;
+    delete Hub.backs[key];
     await back();
     const box = scrollOf(Hub.panes[from]);
     if (box) box.scrollTop = y;
@@ -2568,6 +2579,7 @@ const Cards = safeModule('角色卡', () => {
   // 卡改名后头像文件名会变：把版本夹和人设管理里挂的卡一起改过来
   function onCharacterRenamed(oldAvatar, newAvatar) {
     if (!oldAvatar || !newAvatar || oldAvatar === newAvatar) return;
+    Bind.rename(oldAvatar, newAvatar);
     const store = loadStore();
     let changed = false;
     for (const g of store.groups) {
@@ -5037,6 +5049,7 @@ const Cards = safeModule('角色卡', () => {
   // ==========================================================
   //  卡片档案
   // ==========================================================
+  let quadOpen = { av: '', k: '' }; // 档案页田字格展开着哪一格（去别的页再回来还开着）
   async function showProfile(card, avatar, back) {
     card.innerHTML = '';
     const goBack = back || (() => showHome(card));
@@ -5150,22 +5163,21 @@ const Cards = safeModule('角色卡', () => {
     // 田字格：这张卡身上挂着什么。点一格，下面展开来换
     const quad = el('div', { className: 'xfw-quad' });
     const panel = el('div', { className: 'xfw-quadpanel', style: { display: 'none' } });
-    let cell = '';
+    if (quadOpen.av !== avatar) quadOpen = { av: avatar, k: '' };
     let wb = null;
     let books = [];
     const ps = personasOfCard(avatar);
-    const chatBook = () => (isCur ? String(ctx().chatMetadata?.world_info || '') : '');
     const some = (list, unit) => (list.length > 1 ? `${list[0]} 等 ${list.length} ${unit}` : list[0] || '');
     const paintQuad = () => {
-      const pick = (k) => () => { cell = cell === k ? '' : k; paintQuad(); };
+      const pick = (k) => () => { quadOpen.k = quadOpen.k === k ? '' : k; paintQuad(); };
       const wait = wb === null ? '小兔在看…' : wb ? '没有' : '读不到';
       const cells = [
         ['main', quadCell('book', '主世界书', wb?.primary || '', wait, pick('main'))],
         ['more', quadCell('books', '附加世界书', some(wb?.additional || [], '本'), wait, pick('more'))],
-        ['chat', quadCell('chat', '聊天世界书', chatBook(), isCur ? '没有' : '进了聊天再绑', pick('chat'))],
+        ['preset', quadCell('slide', '绑定预设', Bind.get(avatar)?.preset || '', '跟着平时的', pick('preset'))],
         ['user', quadCell('user', '本卡的人设', some(ps.map((p) => p.title || p.name), '个'), '还没挂', pick('user'))],
       ];
-      for (const [k, c2] of cells) c2.classList.toggle('on', cell === k);
+      for (const [k, c2] of cells) c2.classList.toggle('on', quadOpen.k === k);
       quad.replaceChildren(...cells.map(([, c2]) => c2));
       paintPanel();
     };
@@ -5179,23 +5191,10 @@ const Cards = safeModule('角色卡', () => {
       }
       paintQuad();
     };
-    // 聊天世界书跟着存档走：写在这条聊天的信息里，和酒馆聊天菜单里的「聊天世界书」是同一个
-    const bindChat = async (n) => {
-      const c2 = ctx();
-      try {
-        if (n) c2.chatMetadata.world_info = n;
-        else delete c2.chatMetadata.world_info;
-        await (c2.saveMetadata?.() ?? c2.saveMetadataDebounced?.());
-        doc.querySelectorAll('.chat_lorebook_button').forEach((b) => b.classList.toggle('world_set', !!n));
-        toast('success', n ? `这条聊天绑上了：${n}` : '这条聊天不绑世界书了');
-      } catch (e) {
-        toast('error', '保存失败：' + errText(e));
-      }
-      paintQuad();
-    };
     const boundLine = (n, off) => boundRow(n, () => jumpBook(n, comeBack), off);
     const bookPicker = (skip, onPick, hint) => bookPickList(books, skip, onPick, hint);
     function paintPanel() {
+      const cell = quadOpen.k;
       panel.style.display = cell ? '' : 'none';
       panel.innerHTML = '';
       if (!cell) return;
@@ -5208,11 +5207,11 @@ const Cards = safeModule('角色卡', () => {
         panel.append(muted(ps.length ? '想再挂一个：去「整理 → 人设」点开它，选「挂到当前卡」。' : '去「整理 → 人设」点开一个，选「挂到当前卡」，以后在这里就能找到。', { padding: '9px 0 0', lineHeight: '1.6' }));
         return;
       }
-      if (cell === 'chat') {
-        if (!isCur) return panel.append(muted('聊天世界书是跟着某一条存档走的。先打开这张卡的聊天，再回来绑。', { padding: '9px 0 0', lineHeight: '1.6' }));
-        const now = chatBook();
-        if (now) panel.append(boundLine(now, () => bindChat('')));
-        panel.append(...bookPicker([now], bindChat, now ? '换成别的…' : '找一本绑上…'));
+      if (cell === 'preset') {
+        Bind.panel(panel, avatar, paintQuad, () => jumpTo('presets', async (p, b) => {
+          Hub.backs.presets = b;
+          await Presets.mount(p);
+        }, comeBack));
         return;
       }
       if (!wb) return panel.append(muted(wb === null ? '小兔还在看…' : '读不到这张卡的世界书，看看酒馆助手开着没有。', { padding: '9px 0 0' }));
@@ -5355,7 +5354,8 @@ const Cards = safeModule('角色卡', () => {
       else if (typeof ctx().getCharacters === 'function') await ctx().getCharacters();
     }
 
-    // 收尾：附加世界书的记录、版本夹、人设挂卡
+    // 收尾：附加世界书的记录、版本夹、人设挂卡、绑定的预设
+    Bind.drop(avatar);
     try {
       if (typeof wi?.charSetAuxWorlds === 'function') wi.charSetAuxWorlds(charaFile(avatar), []);
     } catch (e) { /* 不影响 */ }
@@ -10678,7 +10678,8 @@ const Presets = safeModule('预设', () => {
       const name = sel.value;
       const others = (pmgr.getAllPresets?.() || []).filter((n) => n !== name);
       if (!others.length) return toast('warning', '只剩这一个预设了，留着吧');
-      const ok = await askConfirm(`删除预设：${name}`, [`这个预设文件会从酒馆里删掉，删完换到「${escHtml(others[0])}」。`, '<b>删了就找不回来了。</b>']);
+      const tied = Bind.usersOf(name);
+      const ok = await askConfirm(`删除预设：${name}`, [`这个预设文件会从酒馆里删掉，删完换到「${escHtml(others[0])}」。`, tied ? `有 ${tied} 张卡绑着它，删了以后要给它们改绑。` : '', '<b>删了就找不回来了。</b>']);
       if (!ok) return;
       try {
         // 先换到别的预设再删：酒馆删「正在用的」预设时界面和设置会对不上
@@ -10780,7 +10781,8 @@ const Presets = safeModule('预设', () => {
       moreBox.style.display = moreOn ? 'flex' : 'none';
       moreBtn.classList.toggle('on', moreOn);
     });
-    page.append(cells, toolBar(search, [moreBtn]), moreBox);
+    const bindBar = Bind.bar(() => showPage(pane));
+    page.append(cells, bindBar.node, toolBar(search, [moreBtn]), moreBox);
     refreshSchemes();
 
     const info = el('span');
@@ -10805,6 +10807,7 @@ const Presets = safeModule('预设', () => {
       desired = new Map(entries.map((e) => [e.id, e.enabled]));
       desiredPower = new Map((grouping?.groups || []).map((g) => [g.id, g.powered]));
       render();
+      bindBar.paint();
     } });
     const visible = () => entries.filter((e) => !ui.query || e.name.toLowerCase().includes(ui.query.toLowerCase()));
     const setMany = (items, on) => {
@@ -10933,7 +10936,135 @@ const Presets = safeModule('预设', () => {
   let pending = () => new Map();
   let pendingPower = () => new Map();
 
-  return { mount };
+  // ---------- 条目快照：绑定预设用 ----------
+  // 快照 = { preset, e: Map(条目 id → { n: 名字, on }), g: Map(柏宝箱分组 id → { n, on }) }
+  const usable = () => isChatCompletion() && !!mgr();
+  const nowName = () => String(mgr()?.getSelectedPresetName?.() || oai()?.preset_settings_openai || '');
+  const allNames = () => (mgr()?.getAllPresets?.() || []).map(String);
+  async function snapshot() {
+    if (!usable()) return null;
+    const entries = await readEntries();
+    const preset = nowName();
+    if (!entries || !entries.length || !preset) return null;
+    return {
+      preset,
+      e: new Map(entries.filter((x) => !x.locked).map((x) => [x.id, { n: x.name, on: x.enabled }])),
+      g: new Map((readGroups()?.groups || []).map((x) => [x.id, { n: x.name, on: x.powered }])),
+    };
+  }
+  // 快照里这一条该开还是关：先按 id 找，找不到（预设更新过，id 换了）再按名字找；名字重复的不猜
+  function wantOf(map, id, name) {
+    const hit = map.get(id);
+    if (hit) return hit.on;
+    const same = [...map.values()].filter((x) => x.n && x.n === name);
+    return same.length === 1 ? same[0].on : undefined;
+  }
+  // 现在和快照差在哪：预设不一样，或者有几处开关不一样
+  async function diff(snap) {
+    if (!usable()) return null;
+    if (nowName() !== snap.preset) return { preset: true, n: 0 };
+    const entries = (await readEntries()) || [];
+    let n = 0;
+    for (const e of entries) {
+      const w = e.locked ? undefined : wantOf(snap.e, e.id, e.name);
+      if (w !== undefined && w !== e.enabled) n++;
+    }
+    for (const g of readGroups()?.groups || []) {
+      const w = wantOf(snap.g, g.id, g.name);
+      if (w !== undefined && w !== g.powered) n++;
+    }
+    return { preset: false, n };
+  }
+  // 正在用的预设里，有没有改了内容却没点保存的条目（换预设会丢）
+  let okToLose = '';
+  function unsavedEdits() {
+    try {
+      const file = mgr().getCompletionPresetByName?.(nowName());
+      if (!Array.isArray(file?.prompts) || !Array.isArray(oai()?.prompts)) return [];
+      const was = new Map(file.prompts.filter((p) => p && typeof p.content === 'string').map((p) => [p.identifier, p.content]));
+      return oai().prompts.filter((p) => p && typeof p.content === 'string' && was.has(p.identifier) && was.get(p.identifier) !== p.content);
+    } catch (e) {
+      return [];
+    }
+  }
+  // 换预设，并且等酒馆真的换完（它换完会发一个事件；没等到就看名字）
+  async function switchPreset(name) {
+    const es = ctx().eventSource;
+    const type = ctx().eventTypes?.OAI_PRESET_CHANGED_AFTER || ctx().event_types?.OAI_PRESET_CHANGED_AFTER || 'oai_preset_changed_after';
+    let done = false;
+    const heard = () => { done = true; };
+    try {
+      es?.on?.(type, heard);
+    } catch (e) { /* 听不到就靠等 */ }
+    try {
+      await mgr().selectPreset(mgr().findPreset(name));
+      for (let i = 0; i < 40 && !done; i++) {
+        await sleep(50);
+        if (i > 12 && nowName() === name) break;
+      }
+      await sleep(120);
+    } finally {
+      try {
+        (es?.removeListener || es?.off)?.call(es, type, heard);
+      } catch (e) { /* 忽略 */ }
+    }
+    if (nowName() !== name) throw new Error(`酒馆没换到「${name}」`);
+  }
+  // 照快照换回去。返回 { missing } 找不到预设 / { kept } 用户不想丢没保存的内容 / { switched, n } 换了什么
+  async function applySnap(snap) {
+    if (!usable()) return { skip: true };
+    if (!allNames().includes(snap.preset)) return { missing: true };
+    let switched = false;
+    if (nowName() !== snap.preset) {
+      const lost = unsavedEdits();
+      const mark = nowName() + lost.map((p) => p.identifier + p.content.length).join();
+      if (lost.length && okToLose !== mark) {
+        const ok = await askConfirm(`要换到预设「${snap.preset}」吗？`, [
+          `「${escHtml(nowName())}」里有 ${lost.length} 条改了内容还没保存：${lost.slice(0, 3).map((p) => `「${escHtml(p.name || p.identifier)}」`).join('、')}。`,
+          '<b>现在换过去，没保存的内容会丢。</b>想留着就点取消，去预设里保存一下。',
+        ]);
+        if (!ok) return { kept: true };
+        okToLose = mark;
+      }
+      await switchPreset(snap.preset);
+      switched = true;
+    }
+    const m = new Map();
+    for (const e of (await readEntries()) || []) {
+      const w = e.locked ? undefined : wantOf(snap.e, e.id, e.name);
+      if (w !== undefined && w !== e.enabled) m.set(e.id, w);
+    }
+    if (m.size) await applyEntries(m);
+    let n = m.size;
+    let power = '';
+    if (switched && readGroups()) await sleep(350); // 柏宝箱换完预设要重画分组
+    for (const g of readGroups()?.groups || []) {
+      const w = wantOf(snap.g, g.id, g.name);
+      if (w === undefined || w === g.powered) continue;
+      for (let i = 0; i < 10 && !doc.querySelector(`li.bai-bai-preset-group[data-preset-group-id="${cssId(g.id)}"]`); i++) await sleep(200);
+      try {
+        await toggleGroupPower(g.id);
+        n++;
+      } catch (e) {
+        power = errText(e);
+      }
+    }
+    return { switched, n, power };
+  }
+  // 存过的开关方案：{ 预设, 名字, 快照 }，绑定时可以直接拿来用
+  function schemes() {
+    const out = [];
+    for (const [preset, all] of Object.entries(store().presetSchemes)) {
+      if (!allNames().includes(preset)) continue;
+      for (const [name, sc] of Object.entries(all || {})) {
+        const map = (o) => new Map(Object.entries(o || {}).map(([k, v]) => [k, { n: '', on: !!v }]));
+        out.push({ preset, name, snap: { preset, e: map(sc.entries), g: map(sc.groups) } });
+      }
+    }
+    return out;
+  }
+
+  return { mount, usable, nowName, allNames, snapshot, diff, applySnap, schemes };
 });
 
 // ==========================================================
@@ -11477,6 +11608,329 @@ const Looks = safeModule('美化', () => {
 
   return { mount, loadLooks, currentName, swatch, settings: (pane, back) => settingsHome(pane, back) };
 });
+
+// ==========================================================
+//  绑定预设：一张卡记一套「预设 + 每一条的开关 + 柏宝箱分组供电」，进这张卡就照着换回去
+//  · 进没绑的卡、群聊：换回「平时的样子」（进绑定卡之前的那套）
+//  · 绑了以后手动动过开关，不会自动记进去；下次进来还是绑定时的样子。离开时的样子另外留一份（l），档案里点一下就能换成它
+//  存在 extensionSettings.xf_workbench.presetBind：
+//  { cards: { 头像: { p: 预设, e: '10-1…', g: '10', at, l: 离开时动过的样子 } }, dict: { 预设: { e: [[id, 名字]…], g: [[id, 名字]…] } }, base: 平时的样子, on: 正照着哪张卡 }
+//  开关按 dict 里的顺序压成一串 1 / 0（- 是当时没有这条），几百张卡也不占地方
+// ==========================================================
+const Bind = (() => {
+  const data = () => {
+    const c = ctx();
+    if (!c.extensionSettings) return { cards: {}, dict: {}, base: null, on: '' };
+    const s = c.extensionSettings.xf_workbench && typeof c.extensionSettings.xf_workbench === 'object' ? c.extensionSettings.xf_workbench : (c.extensionSettings.xf_workbench = {});
+    const b = s.presetBind && typeof s.presetBind === 'object' ? s.presetBind : (s.presetBind = {});
+    for (const k of ['cards', 'dict']) if (!b[k] || typeof b[k] !== 'object') b[k] = {};
+    if (b.base === undefined) b.base = null;
+    if (typeof b.on !== 'string') b.on = '';
+    return b;
+  };
+  const save = () => ctx().saveSettingsDebounced?.();
+  const pack = (B, snap) => {
+    const d = B.dict[snap.preset] || (B.dict[snap.preset] = { e: [], g: [] });
+    const line = (list, map) => {
+      const at = new Map(list.map(([id], i) => [id, i]));
+      for (const [id, x] of map) {
+        if (!at.has(id)) {
+          at.set(id, list.length);
+          list.push([id, x.n]);
+        } else if (x.n) list[at.get(id)][1] = x.n;
+      }
+      return list.map(([id]) => (map.has(id) ? (map.get(id).on ? '1' : '0') : '-')).join('').replace(/-+$/, '');
+    };
+    return { p: snap.preset, e: line(d.e, snap.e), g: line(d.g, snap.g), at: Date.now() };
+  };
+  const unpack = (B, x) => {
+    const d = B.dict[x.p] || { e: [], g: [] };
+    const map = (list, str) => new Map(list.map(([id, n], i) => [id, { n, on: str[i] === '1', has: str[i] === '1' || str[i] === '0' }]).filter(([, v]) => v.has));
+    return { preset: x.p, e: map(d.e, String(x.e || '')), g: map(d.g, String(x.g || '')) };
+  };
+  // 没有卡再用的预设，名单也不留
+  const tidy = (B) => {
+    const used = new Set(Object.values(B.cards).flatMap((x) => [x.p, x.l?.p]));
+    if (B.base) used.add(B.base.p);
+    for (const k of Object.keys(B.dict)) if (!used.has(k)) delete B.dict[k];
+  };
+  const curAv = () => (ctx().groupId ? null : Cards.currentCardAvatar?.() || null);
+  const nameOf = (av) => (ctx().characters || []).find((x) => x && x.avatar === av)?.name || '这张卡';
+  const count = (snap) => [...snap.e.values()].filter((x) => x.on).length;
+  const get = (av) => {
+    const B = data();
+    const x = B.cards[av];
+    return x ? { ...unpack(B, x), at: x.at, left: x.l ? unpack(B, x.l) : null } : null;
+  };
+  const same = (d) => !!d && !d.preset && !d.n;
+
+  let usual = null; // 进这张没绑的卡时的样子：第一次绑的时候，它就是「平时的样子」
+  let last = null; // 这次打开酒馆期间，上一次处理过的是哪张卡
+  let line = Promise.resolve(); // 一件件来，换到一半又切卡也不会打架
+  const queue = (fn) => (line = line.then(fn, fn).catch((e) => {
+    console.warn('[工作台] 绑定预设', e);
+    toast('error', '换预设没成功：' + errText(e));
+  }));
+
+  async function wear(av, quiet) {
+    const snap = get(av);
+    if (!snap) return null;
+    const rs = await Presets.applySnap(snap);
+    const B = data();
+    if (rs.missing || rs.kept) { // 没换成：现在不算「照着这张卡」，离开时也就不用比
+      B.on = '';
+      save();
+    } else if (av === curAv()) B.on = av;
+    if (rs.missing) {
+      if (B.base) await Presets.applySnap(unpack(B, B.base)).catch(() => null); // 找不到就当没绑，用平时的
+      toast('warning', `「${nameOf(av)}」绑的预设「${snap.preset}」找不到了，先用平时的。去它的档案里改绑一下吧`);
+    }
+    else if (rs.kept) toast('info', '没换预设。去预设里点「保存」以后，再进来就会换');
+    else if (rs.power) toast('warning', '条目换好了，柏宝箱的分组供电没换成：' + rs.power);
+    else if (!quiet && (rs.switched || rs.n)) toast('success', `换上「${nameOf(av)}」绑的预设：${snap.preset}${rs.n ? `（调了 ${rs.n} 处开关）` : ''}`);
+    return rs;
+  }
+  // 离开一张绑定的卡：在里面动过开关、又没更新快照的，留一份离开时的样子
+  async function leave(B) {
+    const x = B.cards[B.on];
+    if (!x) return;
+    const snap = unpack(B, x);
+    const d = await Presets.diff(snap);
+    if (!d || !Presets.allNames().includes(x.p)) return;
+    const had = !!x.l;
+    delete x.l;
+    if (same(d)) return had && save();
+    const now = await Presets.snapshot();
+    if (!now) return;
+    const { p, e, g } = pack(B, now);
+    x.l = { p, e, g };
+    save();
+    toast('info', `「${nameOf(B.on)}」里动过的${d.preset ? '预设' : ` ${d.n} 处开关`}没有记进绑定。想留着，去它的档案「绑定预设」里点一下`);
+  }
+  async function goUsual(B, why) {
+    const base = unpack(B, B.base);
+    const rs = await Presets.applySnap(base);
+    if (rs.kept) return toast('info', '没换预设。去预设里点「保存」以后，再切一次卡就会换回平时的');
+    B.base = null;
+    B.on = '';
+    tidy(B);
+    save();
+    if (!rs.missing && (rs.switched || rs.n)) toast('info', `${why}换回平时的预设：${base.preset}`);
+    else if (why) toast('success', '拿掉啦');
+  }
+  let timer = 0;
+  let tries = 0;
+  const soon = (ms = 250) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => queue(onChat), ms);
+  };
+  // 酒馆刚打开时预设可能还没读好：等一等再来，最多等十几秒
+  const later = () => { if (++tries < 9) soon(1500); };
+  async function onChat() {
+    const c = ctx();
+    const av = curAv();
+    if (!av && !c.groupId) return; // 关掉聊天、在首页：不动
+    const key = av || 'group:' + c.groupId;
+    if (key === last || !Presets.usable?.()) return;
+    const B = data();
+    if (B.on && B.base && (B.on !== av || !last)) await leave(B);
+    if (av && B.cards[av]) {
+      if (!B.base) {
+        const now = await Presets.snapshot();
+        if (!now) return later();
+        tries = 0;
+        B.base = pack(B, now);
+      }
+      B.on = av;
+      last = key;
+      save();
+      await wear(av);
+    } else {
+      last = key;
+      if (B.base) {
+        // 在绑定的卡里自己换过预设：那就按你换的来，不再换回去
+        const was = B.on && B.cards[B.on];
+        if (was && Presets.nowName() !== was.p && Presets.allNames().includes(was.p)) {
+          B.base = null;
+          B.on = '';
+          tidy(B);
+          save();
+        } else await goUsual(B, '');
+      }
+      usual = await Presets.snapshot();
+      if (!usual) {
+        last = null;
+        later();
+      } else tries = 0;
+    }
+  }
+  // 绑：不给快照就是把现在这样子记下来
+  async function put(av, snap) {
+    const now = await Presets.snapshot();
+    const use = snap || now;
+    if (!use) throw new Error('读不到现在的预设');
+    const B = data();
+    const here = av === curAv();
+    if (here && !B.base) B.base = pack(B, usual || now || use);
+    if (here) B.on = av;
+    B.cards[av] = pack(B, use);
+    tidy(B);
+    save();
+    if (here && snap) await wear(av, true);
+    return use;
+  }
+  async function off(av) {
+    const B = data();
+    delete B.cards[av];
+    save();
+    if (av === curAv() && B.base) {
+      await goUsual(B, '拿掉啦，');
+      usual = await Presets.snapshot();
+    } else {
+      tidy(B);
+      toast('success', '拿掉啦');
+    }
+  }
+  const usersOf = (preset) => Object.values(data().cards).filter((x) => x.p === preset).length;
+  // 预设更新换了名字：绑着旧名字的卡一起改过来，开关照旧（条目 id 变了就按名字对）
+  function move(from, to) {
+    const B = data();
+    let n = 0;
+    for (const [av, x] of Object.entries(B.cards)) {
+      if (x.p !== from) continue;
+      const left = x.l && x.l.p === from ? { ...pack(B, { ...unpack(B, x.l), preset: to }) } : x.l;
+      B.cards[av] = { ...pack(B, { ...unpack(B, x), preset: to }), at: x.at, ...(left ? { l: left } : {}) };
+      n++;
+    }
+    if (B.base?.p === from) B.base = pack(B, { ...unpack(B, B.base), preset: to });
+    tidy(B);
+    save();
+    return n;
+  }
+  function rename(a, b) {
+    const B = data();
+    if (last === a) last = b;
+    if (B.on === a) B.on = b;
+    if (!B.cards[a]) return;
+    B.cards[b] = B.cards[a];
+    delete B.cards[a];
+    save();
+  }
+  function drop(av) {
+    const B = data();
+    if (!B.cards[av]) return;
+    delete B.cards[av];
+    tidy(B);
+    save();
+  }
+  function init() {
+    const c = ctx();
+    const type = c.eventTypes?.CHAT_CHANGED || c.event_types?.CHAT_CHANGED || 'chat_id_changed';
+    c.eventSource?.on?.(type, () => soon());
+    soon(); // 工作台装上之前就开着聊天的，也看一眼
+  }
+
+  // ---------- 档案页：展开「绑定预设」那一格 ----------
+  // repaint：绑定变了，田字格要重画；tune：去预设页调条目
+  function panel(box, av, repaint, tune) {
+    const here = av === curAv();
+    const act = (fn) => () => queue(async () => {
+      await fn();
+      if (box.isConnected) repaint();
+    });
+    const link = (t, fn) => el('span', { className: 'xfw-linego', textContent: t, onclick: (ev) => { ev.stopPropagation(); fn(); } });
+    const say = (t) => muted(t, { padding: '9px 0 0', lineHeight: '1.65', opacity: '0.7' });
+    if (!Presets.usable?.()) return box.append(say('绑定预设管的是「聊天补全」的预设，现在用的 API 不是这一类。'));
+    const snap = get(av);
+    const now = Presets.nowName();
+    const mainBtn = (t, fn) => el('div', { className: 'xfw-main', textContent: t, style: { flex: 'none', marginTop: '10px' }, onclick: act(fn) });
+    const bindNow = async () => {
+      const x = await put(av);
+      toast('success', `绑好啦：${x.preset}，开着 ${count(x)} 条。以后进这张卡会自动换上`);
+    };
+    if (!snap) {
+      box.append(say(here ? `现在用的是「${now}」。调好这张卡要的条目，点一下，预设和每一条的开关就都记下来，以后进这张卡自动换上；切到别的卡，再换回平时的样子。` : `把现在用的「${now}」和条目开关记给它，以后进这张卡就自动换上。`));
+      box.append(mainBtn('记下现在这套', bindNow));
+    } else {
+      const gone = !Presets.allNames().includes(snap.preset);
+      box.append(el('div', { className: 'xfw-line' }, [
+        el('div', { style: { flex: '1', minWidth: '0', padding: '8px 0' } }, [
+          el('div', { className: 'xfw-linev', textContent: snap.preset, style: { fontWeight: '600' } }),
+          el('div', { className: 'xfw-quiet', textContent: `开着 ${count(snap)} 条 · ${new Date(snap.at).getMonth() + 1} 月 ${new Date(snap.at).getDate()} 日记的`, style: { marginTop: '3px' } }),
+        ]),
+        link('拿掉', act(() => off(av))),
+      ]));
+      const state = el('div');
+      box.append(state);
+      if (snap.left && Presets.allNames().includes(snap.left.preset)) {
+        let n = 0;
+        for (const k of ['e', 'g']) for (const [id, v] of snap.left[k]) if (snap[k].has(id) && snap[k].get(id).on !== v.on) n++;
+        box.append(el('div', { className: 'xfw-line' }, [
+          el('span', { className: 'xfw-linev', textContent: snap.left.preset !== snap.preset ? `上次离开时用的是「${snap.left.preset}」` : `上次在这里动过 ${n} 处，没记下来`, style: { opacity: '0.75' } }),
+          link('记成那样', act(async () => { await put(av, snap.left); toast('success', '记下啦，以后进来就是那个样子'); })),
+        ]));
+      }
+      if (gone) {
+        const n = usersOf(snap.preset);
+        state.append(say(`酒馆里找不到「${snap.preset}」了，是不是更新后换了名字？可以改绑到现在用的「${now}」，开关照旧，名字对得上的条目都会照着开关。`));
+        state.append(mainBtn(n > 1 ? `${n} 张绑着它的卡一起改绑` : '改绑到现在这个', async () => {
+          move(snap.preset, now);
+          toast('success', n > 1 ? `${n} 张卡都改绑到「${now}」啦` : `改绑到「${now}」啦`);
+          if (av === curAv()) await wear(av);
+        }));
+      } else if (here) {
+        Presets.diff(snap).then((d) => {
+          if (!state.isConnected || !d) return;
+          if (same(d)) return state.append(say('现在就是这个样子。'));
+          state.append(say(d.preset ? `现在用的是「${now}」，和绑的不一样。` : `现在有 ${d.n} 处开关和记下的不一样。`));
+          state.append(el('div', { className: 'xfw-contbtns', style: { marginTop: '10px' } }, [
+            el('div', { className: 'xfw-main', textContent: '更新成现在这样', onclick: act(async () => { await put(av); toast('success', '记下新的样子啦'); }) }),
+            el('div', { className: 'xfw-side', textContent: '换回记下的', style: { padding: '0 16px' }, onclick: act(() => wear(av)) }),
+          ]));
+        }, () => {});
+      } else state.append(el('div', { className: 'xfw-line', onclick: act(async () => { await put(av); toast('success', `换成现在这套啦：${now}`); }) }, [el('span', { className: 'xfw-linev', textContent: `换成现在用的这套（${now}）` })]));
+    }
+    if (here && tune) box.append(el('div', { className: 'xfw-line', onclick: tune, style: { marginTop: '6px' } }, [el('span', { className: 'xfw-linev', textContent: '去调条目' }), el('span', { className: 'xfw-liner', textContent: '›' })]));
+    // 从别处抄一份：存过的开关方案、别的卡绑的那套
+    const from = new Map();
+    for (const x of Presets.schemes()) from.set(`方案 · ${x.name}（${x.preset}）`, x.snap);
+    const B = data();
+    for (const [k, x] of Object.entries(B.cards).sort((a, b) => b[1].at - a[1].at)) if (k !== av && Presets.allNames().includes(x.p)) from.set(`${nameOf(k)} 那套（${x.p}）`, unpack(B, x));
+    if (from.size) {
+      const list = el('div', { style: { display: 'none' } });
+      const head = el('div', { className: 'xfw-line', onclick: () => { list.style.display = list.style.display === 'none' ? '' : 'none'; } }, [el('span', { className: 'xfw-linev', textContent: '用存过的方案，或者照抄别的卡' }), el('span', { className: 'xfw-liner', textContent: `${from.size} ›` })]);
+      list.append(...bookPickList([...from.keys()], [], (k) => act(async () => {
+        await put(av, from.get(k));
+        toast('success', '绑好啦：' + k);
+      })(), '找一套…', '没找到'));
+      box.append(head, list);
+    }
+  }
+  // ---------- 预设页：给正在聊的卡绑 ----------
+  function bar(redraw) {
+    const node = el('div', { className: 'xfw-bindbar', style: { display: 'none' } });
+    const paint = async () => {
+      const av = curAv();
+      node.style.display = av ? '' : 'none';
+      if (!av) return;
+      const snap = get(av);
+      const d = snap ? await Presets.diff(snap).catch(() => null) : null;
+      const go = (fn, again) => () => queue(async () => {
+        await fn();
+        if (!node.isConnected) return;
+        if (again) redraw();
+        else await paint();
+      });
+      const line2 = (text, acts) => node.replaceChildren(ico('link'), el('span', { textContent: text }), ...acts.map(([t, fn]) => linkText(t, fn)));
+      if (!snap) line2(`${nameOf(av)}还没绑预设`, [['记下现在这套', go(async () => { const x = await put(av); toast('success', `绑好啦：以后进「${nameOf(av)}」就自动换成现在这样（开着 ${count(x)} 条）`); })]]);
+      else if (same(d)) line2(`已经记给${nameOf(av)}`, []);
+      else line2(d?.preset ? `${nameOf(av)}绑的是「${snap.preset}」` : `和${nameOf(av)}记下的差 ${d?.n ?? '几'} 处`, [['更新', go(async () => { await put(av); toast('success', '记下新的样子啦'); })], ['换回去', go(() => wear(av), true)]]);
+    };
+    paint();
+    return { node, paint };
+  }
+  return { init, get, count, panel, bar, usersOf, rename, drop, move, put, off };
+})();
 
 // ==========================================================
 //  「当前」：这个聊天正在用什么
@@ -12548,7 +13002,7 @@ async function showNow(pane) {
     lineRow('人设', p ? (p.title ? `${p.name} · ${p.title}` : p.name) : '还没选', () => showTab('personas', { fresh: true, from: 'now' }), locked ? '已锁定 ›' : '换 ›'),
     ...books.slice(0, 8).map((b, i) => lineRow(i ? ' ' : '世界书', b.name, () => jumpBook(b.name, back), b.roles[0] + ' ›')),
     books.length ? '' : lineRow('世界书', '现在没有生效的', () => showTab('books', { fresh: true, from: 'now' })),
-    lineRow('预设', preset || '读不到', () => showTab('presets', { fresh: true, from: 'now' })),
+    lineRow('预设', preset || '读不到', () => showTab('presets', { fresh: true, from: 'now' }), curAv && Bind.get(curAv)?.preset === preset ? '这张卡绑的 ›' : '›'),
     lineRow('美化', look || '酒馆默认样子', () => showTab('looks', { fresh: true, from: 'now' })),
   );
 }
@@ -16053,6 +16507,7 @@ async function init() {
   } catch (e) { /* 只影响版本夹跟着改名 */ }
   try {
     hookCompanion();
+    Bind.init();
   } catch (e) {
     console.warn('[工作台] 陪伴统计没挂上', e);
   }
