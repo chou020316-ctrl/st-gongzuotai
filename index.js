@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.6.1': '修好了拨预设分组时说「找不到柏宝箱的分组开关」，现在不用先打开预设面板也能拨。人设页可以切换按角色分、按名字分；哪些扩展放进收纳箱可以自己勾，在 设置 → 聊天布局 → 扩展收纳箱～',
   '3.6.0': '改正文固定在一个框里啦：连点三下直接停在那一句，改完还在刚才读的地方。点小兔：人设按卡分好，点开能看能改；预设条目直接拨开关。开关都换成了小胶囊，面板跟着手走、往下一拖就收，悬浮小兔可以拖到左边或右边。输入框放大也居中了～',
   '3.5.2': '小兔布局顺手多了：「···」和正文的更多按钮只留图标；扩展菜单里酒馆自带的折成一条；点空白就收起来；正文连点三下直接改，光标落在你点的地方；世界书改完设置回到聊天里那一页。悬浮小兔、快捷键那行怎么放，都能在 设置 → 聊天布局 里选～',
   '3.5.1': '修好了「给灵感」页点什么都没反应的问题，「问小兔」想好以后也会马上显示出来。对不起呀，是之前拆页面时漏了一句～',
@@ -537,6 +538,9 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .xfw-block { display: flex; flex-direction: column; gap: 6px; }
 .wbm-root .xfw-laybox { border: 1px solid var(--SmartThemeBorderColor); border-radius: calc(var(--xfw-radius, 8px) + 4px); background: var(--xfw-soft, transparent); padding: 2px 13px; flex-shrink: 0; }
 .wbm-root .xfw-layrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; }
+.wbm-root .xfw-foldrow { display: flex; align-items: center; gap: 12px; min-height: 50px; margin: 0; padding: 0 2px; cursor: pointer; border-top: 1px solid var(--SmartThemeBorderColor); font-size: 0.95em; }
+.wbm-root .xfw-foldrow > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wbm-root .xfw-foldrow > small { opacity: 0.5; flex: none; } .wbm-root .xfw-foldrow > input { flex: none; margin: 0; }
+.wbm-root .xfw-foldico { width: 22px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden; opacity: 0.75; font-size: 16px; } .wbm-root .xfw-foldico > * { max-width: 22px; max-height: 22px; margin: 0 !important; padding: 0 !important; background-color: transparent !important; border: 0 !important; }
 .wbm-root .xfw-layrow + .xfw-layrow { border-top: 1px solid var(--SmartThemeBorderColor); }
 .wbm-root .xfw-layrow > span { font-size: 0.92em; flex-shrink: 0; }
 .wbm-root .xfw-laystep { display: flex; align-items: center; gap: 4px; }
@@ -11036,11 +11040,37 @@ const Presets = safeModule('预设', () => {
     return { groups, of };
   }
   // 分组供电：点柏宝箱自己的开关，让它自己记、自己存
+  const powerBtn = (id) => doc.querySelector(`li.bai-bai-preset-group[data-preset-group-id="${cssId(id)}"] .bai-bai-preset-group-enable-toggle`);
+  // TT 要等预设面板露过脸才画条目列表，柏宝箱的开关就长在那上面。没画过就让面板悄悄露一下：看不见、也点不着
+  async function wakeList(ready) {
+    const panel = doc.getElementById('completion_prompt_manager')?.closest('.drawer-content');
+    if (!panel) return () => {};
+    const was = panel.getAttribute('style');
+    for (const [k, v] of Object.entries({ display: 'block', visibility: 'hidden', opacity: '0', 'pointer-events': 'none', position: 'fixed', inset: '0', width: '100vw', height: '100dvh', transform: 'none', transition: 'none', animation: 'none', 'z-index': '-1' })) panel.style.setProperty(k, v, 'important');
+    const pm = await promptManager();
+    for (let i = 0; i < 60 && !ready(); i++) {
+      if (i === 2 || i === 14) await pm?.render?.(false);
+      await sleep(70);
+    }
+    return () => {
+      if (was === null) panel.removeAttribute('style');
+      else panel.setAttribute('style', was);
+    };
+  }
   async function toggleGroupPower(id) {
-    const b = doc.querySelector(`li.bai-bai-preset-group[data-preset-group-id="${cssId(id)}"] .bai-bai-preset-group-enable-toggle`);
-    if (!b) throw new Error('找不到柏宝箱的分组开关（柏宝箱的「预设分组」要开着）');
-    b.click();
-    await sleep(200);
+    let hide = () => {};
+    if (!powerBtn(id)) hide = await wakeList(() => powerBtn(id));
+    try {
+      const b = powerBtn(id);
+      if (!b) {
+        const plain = doc.querySelector('#completion_prompt_manager li.completion_prompt_manager_prompt') && !doc.querySelector('li.bai-bai-preset-group');
+        throw new Error(plain ? '柏宝箱的「预设分组」没有开着，分组开关用不了' : '酒馆的预设列表还没画出来，先去「···」→ 预设 看一眼，再回来拨');
+      }
+      b.click();
+      await sleep(200);
+    } finally {
+      hide();
+    }
   }
 
   async function applyEntries(map) {
@@ -17647,8 +17677,8 @@ html[data-xfs] #options a > i, html[data-xfs] #extensionsMenu .extensionsMenuExt
 /* 扩展菜单：自带的折成一条 */
 html[data-xfs] #extensionsMenu { display: flex; flex-direction: column; } html[data-xfs] #extensionsMenu > *, html[data-xfs] #extensionsMenu > .extension_container > * { order: 5; flex: none; } html[data-xfs] #tauritavern_extensions_menu_shortcuts { display: contents; } html[data-xfs] #tauritavern_extensions_menu_shortcuts > * { order: 5; }
 html[data-xfs] #extensionsMenu #xfs-native { order: 1; cursor: pointer; } #xfs-native > .xfw-ico { display: flex; width: 18px; height: 18px; flex: none; opacity: .6; } #xfs-native > .xfw-ico svg { width: 100%; height: 100%; } #xfs-native > span { flex: 1; } #xfs-native > small { opacity: .5; font-size: 12px; } #xfs-native > .xfw-ico:last-child { width: 14px; height: 14px; transition: transform .18s; } html[data-xfs-native] #xfs-native > .xfw-ico:last-child { transform: rotate(180deg); }
-html[data-xfs] #extensionsMenu :is(%NATIVE%):not([id="tauritavern_shortcut_llm-api-logs"]), html[data-xfs] #extensionsMenu .extension_container:is(%NATIVE%) > * { order: 2; } html[data-xfs]:not([data-xfs-native]) #extensionsMenu :is(%NATIVE%):not([id="tauritavern_shortcut_llm-api-logs"]) { display: none !important; }
-html[data-xfs-native] #extensionsMenu .list-group-item:is(%NATIVE%):not([id="tauritavern_shortcut_llm-api-logs"]), html[data-xfs-native] #extensionsMenu .extension_container:is(%NATIVE%) > * { background: var(--xfs-soft); } html[data-xfs] #extensionsMenu [id="tauritavern_shortcut_llm-api-logs"] { order: 4; }
+html[data-xfs] #extensionsMenu [data-xfs-box], html[data-xfs] #extensionsMenu > .extension_container > [data-xfs-box] { order: 2; } html[data-xfs]:not([data-xfs-native]) #extensionsMenu [data-xfs-box] { display: none !important; }
+html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-soft); } html[data-xfs] #extensionsMenu [id="tauritavern_shortcut_llm-api-logs"]:not([data-xfs-box]) { order: 4; }
 
 /* ---------- 点一下小兔 ---------- */
 #xfs-dim { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.24); display: flex; align-items: flex-end; justify-content: center; font-family: var(--xfs-ui); color: var(--xfs-text); }
@@ -17663,6 +17693,7 @@ html[data-xfs-native] #extensionsMenu .list-group-item:is(%NATIVE%):not([id="tau
 #xfs-sheet .xfs-ln img { width: 32px; height: 42px; border-radius: 7px; object-fit: cover; flex: none; } #xfs-sheet .xfs-ln .xfs-lt { min-width: 0; flex: 1; } #xfs-sheet .xfs-ln .xfs-lt small { display: block; opacity: .55; font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-sheet .xfs-ln .xfs-lt b { font-weight: 500; overflow-wrap: anywhere; } #xfs-sheet .xfs-ln.on b { font-weight: 650; }
 #xfs-sheet .xfs-pill { flex: none; font-size: 13px; line-height: 1; padding: 8px 14px; border-radius: 999px; background: var(--xfs-t05); cursor: pointer; white-space: nowrap; } #xfs-sheet .xfs-pill.solid { background: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfs-ln > span.xfs-now:last-child, #xfs-sheet .xfs-ln > span.xfs-pill:last-child { margin-left: auto; opacity: 1; max-width: none; } #xfs-sheet .xfs-ln > span.xfs-now:last-child { opacity: .5; font-size: 13px; }
 #xfs-sheet .xfs-gh { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; border-top: 1px solid var(--xfs-line); font-size: 14.5px; } #xfs-sheet .xfs-gh.first { border-top: 0; min-height: 34px; font-size: 13px; cursor: default; } #xfs-sheet .xfs-gh.first > span { opacity: .55; } #xfs-sheet .xfs-gh > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-sheet .xfs-gh > small { opacity: .5; } #xfs-sheet .xfs-gh > img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex: none; } #xfs-sheet .xfs-gh > .xfw-ico { width: 14px; height: 14px; opacity: .45; transition: transform .34s var(--xfs-spring); } #xfs-sheet .xfs-gh.on > .xfw-ico { transform: rotate(180deg); }
+#xfs-sheet .xfs-by { padding: 6px 0 4px; }
 #xfs-sheet .xfs-who1 { border-top: 1px solid var(--xfs-line); } #xfs-sheet .xfs-gh.first + .xfs-who1 { border-top: 0; } #xfs-sheet .xfs-who1 > .xfs-ln { border-bottom: 0; padding: 10px 0; }
 #xfs-sheet .xfs-desc { padding: 0 0 14px; } #xfs-sheet .xfs-ta { position: relative; } #xfs-sheet .xfs-ta textarea { display: block; min-height: 92px; max-height: 44vh; resize: none; border-radius: 18px; background: var(--xfs-soft); border-color: transparent; padding: 12px 44px 12px 15px; font-size: 16px; line-height: 1.75; } #xfs-sheet .xfs-ta textarea:focus { border-color: var(--xfs-t40); outline: 0; } #xfs-sheet .xfs-zoom { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--xfs-bg); border: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfs-zoom .xfw-ico { width: 17px; height: 17px; }
 #xfs-sheet .xfs-descbar { display: flex; align-items: center; gap: 8px; padding: 9px 2px 0; } #xfs-sheet .xfs-descbar > small { opacity: .5; font-size: 12px; } #xfs-sheet .xfs-descbar > i { flex: 1; } #xfs-sheet .xfs-hd + .xfs-scroll > .xfw-peekhead { min-height: 40px; }
@@ -17679,7 +17710,7 @@ const Shell = (() => {
   const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
   // 酒馆和 TT 自带的菜单项（固定的编号），别的都算自己装的
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
-  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, size: 16, lh: 1.9, font: 'skin', indent: false };
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, size: 16, lh: 1.9, font: 'skin', indent: false };
   const root = doc.documentElement;
   const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
   const $id = (x) => doc.getElementById(x);
@@ -17742,7 +17773,7 @@ const Shell = (() => {
     const labels = Object.entries(names).map(([k, t]) => `html[data-xfs-acttext] #chat .extraMesButtons.visible > .${k}::after { content: '${t}'; }`).join('\n');
     const mask = (sel, name, size) => `html[data-xfs] ${sel}::before { content: ''; display: block; width: ${size}px; height: ${size}px; background: currentColor; -webkit-mask: ${icoUrl(name)} center / contain no-repeat; mask: ${icoUrl(name)} center / contain no-repeat; }`;
     const icons = [['#chat .mes_buttons .mes_copy', 'copy', 18], ['#chat .mes_buttons .mes_edit', 'pen', 19], ['#chat .extraMesButtonsHint', 'dots', 21], ['#chat .xfs-re', 'redo', 18], ['#send_but', 'send', 22]].map((x) => mask(...x)).join('\n');
-    return SHELL_CSS.replace('%LABELS%', labels).replace('%ICONS%', icons).replaceAll('%NATIVE%', NATIVE_MENU);
+    return SHELL_CSS.replace('%LABELS%', labels).replace('%ICONS%', icons);
   };
 
   // ---------- 小元件 ----------
@@ -18023,20 +18054,52 @@ const Shell = (() => {
   }
 
   // ---------- 扩展菜单：酒馆自带的那些折成一条，放最上面；请求查看器（提示词查看器）留在外面 ----------
+  // 扩展菜单里的每一项：{ node, key, name, native }
+  function menuItems() {
+    const menu = $id('extensionsMenu');
+    const out = [];
+    const seen = new Set();
+    const add = (node, holder) => {
+      const name = node.textContent.replace(/\s+/g, ' ').trim();
+      if (!name || node.id === 'xfs-native') return;
+      const many = holder && holder.childElementCount > 1;
+      let key = node.id || (holder?.id ? holder.id + (many ? '/' + name : '') : 't:' + name);
+      if (seen.has(key)) key += '/' + name;
+      seen.add(key);
+      const native = (node.matches(NATIVE_MENU) || !!holder?.matches(NATIVE_MENU)) && node.id !== 'tauritavern_shortcut_llm-api-logs';
+      out.push({ node, key, name, native });
+    };
+    for (const x of menu?.children || []) {
+      if (x.matches('.extension_container') || (!x.matches('.list-group-item') && P.getComputedStyle(x).display === 'contents')) for (const y of x.children) add(y, x);
+      else add(x, null);
+    }
+    return out;
+  }
+  const inBox = (x) => cfg().box?.[x.key] ?? x.native; // 没动过的：酒馆自带的收进去，自己装的留在外面
   function buildNative() {
     const menu = $id('extensionsMenu');
     if (!menu) return;
     const n = el('small');
-    const head = role(el('div', { id: 'xfs-native', className: 'list-group-item' }, [ico('box'), el('span', { textContent: '酒馆原生' }), n, ico('down')]), '酒馆自带的功能');
+    const head = role(el('div', { id: 'xfs-native', className: 'list-group-item' }, [ico('box'), el('span', { textContent: '收纳箱' }), n, ico('down')]), '收纳箱：收起来的扩展');
     menu.prepend(head);
-    const count = () => {
-      const k = [...menu.querySelectorAll(NATIVE_MENU)].filter((x) => x.childElementCount && !x.matches('[id="tauritavern_shortcut_llm-api-logs"]')).length;
+    const sort = () => {
+      let k = 0;
+      for (const x of menuItems()) {
+        const yes = inBox(x);
+        if (yes) k++;
+        if (x.node.hasAttribute('data-xfs-box') !== yes) x.node.toggleAttribute('data-xfs-box', yes);
+      }
       n.textContent = k ? String(k) : '';
       head.style.display = k ? '' : 'none';
     };
-    count();
-    const mo = new P.MutationObserver(count); // 自带的那几个扩展晚一点才把按钮放进来
-    for (const x of [menu, ...menu.querySelectorAll(NATIVE_MENU)]) mo.observe(x, { childList: true });
+    sort();
+    live.sortMenu = sort;
+    let t = 0;
+    const mo = new P.MutationObserver(() => { // 有的扩展晚一点才把按钮放进来
+      clearTimeout(t);
+      t = setTimeout(sort, 60);
+    });
+    mo.observe(menu, { childList: true, subtree: true });
     // 酒馆在菜单上先一步收到点击就会把菜单收掉，所以在最外面拦下来
     const flip = (ev) => {
       if (!ev.target?.closest?.('#xfs-native')) return;
@@ -18045,7 +18108,13 @@ const Shell = (() => {
       root.toggleAttribute('data-xfs-native');
     };
     P.addEventListener('click', flip, true);
-    live.off.push(() => { mo.disconnect(); P.removeEventListener('click', flip, true); head.remove(); });
+    live.off.push(() => {
+      clearTimeout(t);
+      mo.disconnect();
+      P.removeEventListener('click', flip, true);
+      head.remove();
+      for (const x of doc.querySelectorAll('[data-xfs-box]')) x.removeAttribute('data-xfs-box');
+    });
   }
 
   // ---------- 正文连点三下：进入修改，光标落在点的那个地方 ----------
@@ -18441,7 +18510,7 @@ const Shell = (() => {
   }
   let bookAt = { name: '', y: 0 }; // 条目看到哪了
   let presetAt = { name: '', y: 0 };
-  const whoAt = { q: '', open: new Set(), folds: new Set() }; // 人设页：搜的字、展开着的
+  const whoAt = { q: '', open: new Set(), folds: new Set(), by: lsGet('xfw_shell_who', 'card') === 'name' ? 'name' : 'card' }; // 人设页：搜的字、展开着的
   function openSheet(at = {}) {
     live.closePlus?.();
     closeSheet();
@@ -18620,6 +18689,19 @@ const Shell = (() => {
         g.at = Math.max(g.at, best ? best[1].at : 0);
       }
       groups.push(...[...rest.values()].sort((x, y) => !x.av - !y.av || y.at - x.at));
+      // 按名字：同名的一组，正在用的那个名字在最上面；只有一个的合成一组
+      const names = new Map();
+      for (const p of all) names.set(p.name, [...(names.get(p.name) || []), p]);
+      const hot = byId.get(now)?.name;
+      const lastAt = (p) => Math.max(0, ...[...(use.get(p.avatar)?.values() || [])].map((u) => u.at));
+      const sorted = [...names].sort((x, y) => (y[0] === hot) - (x[0] === hot) || y[1].length - x[1].length || x[0].localeCompare(y[0], 'zh'));
+      const named = sorted.filter(([k, l]) => k === hot || l.length > 1).map(([k, l]) => ({ key: 'n:' + k, name: k, same: true, list: [...l].sort((p, r) => (r.avatar === now) - (p.avatar === now) || lastAt(r) - lastAt(p)) }));
+      const solo = sorted.filter(([k, l]) => k !== hot && l.length === 1).map(([, l]) => l[0]);
+      if (solo.length) named.push({ key: 'n:', name: '只有一个的名字', list: solo });
+      const cardsOf = (p) => {
+        const l = [...(use.get(p.avatar) || [])].sort((x, y) => y[1].at - x[1].at).map(([av]) => cards.get(av));
+        return l.length > 2 ? `${l.slice(0, 2).join('、')} 等 ${l.length} 张卡` : l.join('、');
+      };
       const saveNames = (p, av) => {
         const u = use.get(p.avatar)?.get(av);
         const names = [...new Set((u?.saves || []).sort((x, y) => y.at - x.at).map((x) => String(Cards.saveTitle({ av, id: x.id })).replace(/ · 未命名$/, '')))];
@@ -18627,10 +18709,11 @@ const Shell = (() => {
       };
       const q = all.length > 6 ? el('input', { className: 'text_pole', type: 'search', placeholder: '找一个人设', value: whoAt.q, style: { width: '100%', boxSizing: 'border-box', margin: '0 0 4px', fontSize: '16px' } }) : null;
       const out = el('div');
-      const row = (p, av) => {
+      const row = (p, g) => {
         const on = p.avatar === now;
         const wrap = el('div', { className: 'xfs-who1' });
-        const sub = [p.title, saveNames(p, av)].filter(Boolean).join(' · ') || p.desc.replace(/\s+/g, ' ').slice(0, 40);
+        const main = g.same && p.title ? p.title : p.name; // 一组都同名：标题用备注才分得出来
+        const sub = [main === p.title ? '' : p.title, g.key ? cardsOf(p) : saveNames(p, g.av)].filter(Boolean).join(' · ') || p.desc.replace(/\s+/g, ' ').slice(0, 40);
         const swap = on ? el('span', { className: 'xfs-now', textContent: '正在用' }) : role(el('span', { className: 'xfs-pill', textContent: '换上', onclick: (ev) => {
           ev.stopPropagation();
           Feel.tick();
@@ -18640,7 +18723,7 @@ const Shell = (() => {
           if (whoAt.open.has(p.avatar)) whoAt.open.delete(p.avatar);
           else whoAt.open.add(p.avatar);
           Feel.grow(wrap, paint);
-        } }, [el('img', { src: Personas.thumbUrl('persona', p.avatar), alt: '', loading: 'lazy' }), el('div', { className: 'xfs-lt' }, [el('b', { textContent: p.name }), sub ? el('small', { textContent: sub }) : null].filter(Boolean)), swap]), p.name);
+        } }, [el('img', { src: Personas.thumbUrl('persona', p.avatar), alt: '', loading: 'lazy' }), el('div', { className: 'xfs-lt' }, [el('b', { textContent: main }), sub ? el('small', { textContent: sub }) : null].filter(Boolean)), swap]), p.name);
         const paint = () => {
           wrap.replaceChildren(head);
           if (!whoAt.open.has(p.avatar)) return;
@@ -18684,25 +18767,34 @@ const Shell = (() => {
         const ws = whoAt.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
         const hit = (p, g) => ws.every((w) => `${p.name} ${p.title} ${g.name}`.toLowerCase().includes(w));
         const nodes = [];
-        groups.forEach((g, i) => {
+        (whoAt.by === 'name' ? named : groups).forEach((g, i) => {
           const list = g.list.filter((p) => hit(p, g));
           if (!list.length) return;
-          const open = !i || ws.length > 0 || whoAt.folds.has(g.av);
+          const key = g.key || g.av;
+          const open = !i || ws.length > 0 || whoAt.folds.has(key);
           const flip = () => {
-            if (whoAt.folds.has(g.av)) whoAt.folds.delete(g.av);
-            else whoAt.folds.add(g.av);
+            if (whoAt.folds.has(key)) whoAt.folds.delete(key);
+            else whoAt.folds.add(key);
             Feel.grow(out, fill);
           };
           nodes.push(role(el('div', { className: 'xfs-gh' + (open ? ' on' : '') + (i ? '' : ' first'), onclick: i ? flip : null }, [
-            g.av && i ? el('img', { src: Personas.thumbUrl('avatar', g.av), alt: '', loading: 'lazy' }) : null, el('span', { textContent: i ? g.name : `${g.name} 在用的` }), el('small', { textContent: String(list.length) }), i ? ico('down') : null,
+            g.av && i ? el('img', { src: Personas.thumbUrl('avatar', g.av), alt: '', loading: 'lazy' }) : null, el('span', { textContent: i || g.key ? g.name : `${g.name} 在用的` }), el('small', { textContent: String(list.length) }), i ? ico('down') : null,
           ].filter(Boolean)), g.name));
-          if (open) nodes.push(...list.map((p) => row(p, g.av)));
+          if (open) nodes.push(...list.map((p) => row(p, g)));
         });
         out.replaceChildren(...(nodes.length ? nodes : [muted('没有找到', { padding: '14px 0' })]));
       };
+      const by = el('div', { className: 'xfs-by' });
+      const paintBy = () => by.replaceChildren(capsule([['card', '按角色'], ['name', '按名字']], whoAt.by, (v) => {
+        whoAt.by = v;
+        lsSet('xfw_shell_who', v);
+        paintBy();
+        Feel.grow(out, fill);
+      }, { fill: true, pad: '7px 12px' }));
+      paintBy();
       q?.addEventListener('input', () => { whoAt.q = q.value; fill(); });
       fill();
-      body.append(...[q, out].filter(Boolean));
+      body.append(...[q, by, out].filter(Boolean));
     }
     // 预设：点名字换预设；下面的条目直接拨开关
     function presetPage(body, head) {
@@ -18925,6 +19017,7 @@ const Shell = (() => {
       row('悬浮小兔', [['scroll', '滑动时'], ['always', '一直在'], ['none', '不用']], 'fab'),
       row('输入框左边', [[true, '合成一个＋'], [false, '原来两个']], 'plus'),
       row('快捷键那行', [['slide', '左右滑'], ['wrap', '居中换行']], 'helper'),
+      menuItems().length ? role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => boxPage(pane, again) }, [el('span', { textContent: '扩展收纳箱' }), el('span', { className: 'xfw-linego', textContent: `收着 ${menuItems().filter(inBox).length} 个 ›` })]), '选哪些扩展放进收纳箱') : null,
     ]);
     part('楼层', [
       row('正文上面', [['none', '不放'], ['name', '名字'], ['avatar', '带头像']], 'head'),
@@ -18954,6 +19047,48 @@ const Shell = (() => {
       box.append(muted('存档很长、翻起来卡的时候，少读几楼最管用；往上翻到头点一下，前面的还会出来。这是酒馆自己的设置，原版布局里也算数。', { lineHeight: '1.7', padding: '0 2px' }));
     }
     box.append(el('div', { className: 'xfw-main', textContent: '去聊天里看看', style: { flex: 'none' }, onclick: closePanel }));
+  }
+  // 收纳箱：扩展菜单里哪些收起来
+  function boxPage(pane, back) {
+    pane.innerHTML = '';
+    wbHeader(pane, '扩展收纳箱', back);
+    const box = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', padding: '4px 0 14px' } });
+    pane.append(box);
+    const face = (x) => {
+      const src = x.node.querySelector('.extensionsMenuExtensionButton, svg, img, i, [class*="fa-"]');
+      const k = src?.cloneNode(true);
+      for (const y of k ? [k, ...k.querySelectorAll('[id]')] : []) y.removeAttribute('id');
+      return el('span', { className: 'xfw-foldico' }, k ? [k] : []);
+    };
+    const paint = () => {
+      const all = menuItems();
+      const list = all.filter(inBox).concat(all.filter((x) => !inBox(x)));
+      const n = el('span');
+      const count = () => { n.textContent = `收着 ${all.filter(inBox).length} / ${all.length} 个`; };
+      count();
+      box.replaceChildren(
+        bunSay('打了勾的收进输入框左边 ＋ 里的「收纳箱」，点开才看得到；没打勾的直接露在外面。', { padding: '2px 2px 10px', lineHeight: '1.75' }),
+        el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 2px 8px', fontSize: '0.88em' } }, [n, linkText('恢复成默认的', () => {
+          set({ box: {} });
+          live?.sortMenu?.();
+          paint();
+        })]),
+        ...list.map((x) => {
+          const tick = el('input', { type: 'checkbox', checked: inBox(x) });
+          tick.addEventListener('change', () => {
+            const next = { ...(cfg().box || {}) };
+            if (tick.checked === x.native) delete next[x.key]; // 跟默认一样的不用记
+            else next[x.key] = tick.checked;
+            Feel.tick();
+            set({ box: next });
+            live?.sortMenu?.();
+            count();
+          });
+          return el('label', { className: 'xfw-foldrow' }, [face(x), el('span', { textContent: x.name }), x.native ? el('small', { textContent: '酒馆自带' }) : null, tick].filter(Boolean));
+        }),
+      );
+    };
+    paint();
   }
   // 从聊天界面直接来这一页
   const openPage = async () => {
