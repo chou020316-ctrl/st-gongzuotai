@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.3.1': '小兔猜口味会跟着时间走啦：很久没聊的卡，比重慢慢变轻，每过两个月减一半（一个月剩七成，半年剩一成多），喜欢的和不喜欢的一样褪；重新聊起来马上回到足分。「关于你」的书架和书房推荐一起变；点到久没碰的那本，小兔会告诉你隔了多久～',
   '3.3.0': '小兔的空间里「关于你」做好啦：小兔把猜你口味的分数摆成两层书架，书越高越合你胃口，点一本，它告诉你为什么；原来那几件小事收进「小兔的手记」。抽卡、问小兔、给灵感各是各的页，两边选的标签也不再混在一起；整理角色卡先进一页目录，一张张分、小兔分类、标签方案、版本归组、写简介和悬念各进各的。手账里存档的玩后感点一下就在原地展开，多于三篇的也能在这儿看全。从整理进批量写玩后感，返回或存好都回到整理～',
   '3.2.0': '新功能「绑定预设」：卡片档案田字格的第三格（换下了聊天世界书）。把这张卡要的条目调好，点「记下现在这套」，预设、每一条的开关、柏宝箱的分组供电就一起记下来；以后进这张卡自动换上，切到没绑的卡再换回平时的样子。预设页里也能直接记给正在聊的卡。之后又动过开关不会偷偷记进去，点「更新」才算；也能直接用存过的方案，或者照抄别的卡～',
   '3.1.0': '里面几页也收拾清爽啦：卡片档案里，主世界书、附加世界书、聊天世界书、本卡的人设排成田字格，点一格就能换，下面是能折叠的开场白（点数字换一条）；存档改成一行一条，点开才有按钮。人设、世界书、预设、美化、全部存档也是一样的样子：世界书平时只写绑在哪，点小链条才铺开开关；预设和世界书条目有改动时，底下才出现「应用」～',
@@ -7446,6 +7447,7 @@ const Cards = safeModule('角色卡', () => {
     if (!Array.isArray(b.recent)) b.recent = [];
     if (!b.fb || typeof b.fb !== 'object') b.fb = {};
     for (const k of ['tags', 'cards']) if (!b.fb[k] || typeof b.fb[k] !== 'object') b.fb[k] = {};
+    if (!b.fb.at) b.fb.at = Date.now(); // 标签上攒的「好玩」从什么时候开始褪
     return b;
   };
   const tagNamesOf = (store, av) => shownTagsOf(store, av).map((e) => e.it.n);
@@ -7454,10 +7456,24 @@ const Cards = safeModule('角色卡', () => {
     return cardList().filter((c) => T[c.avatar]?.t);
   };
   // 口味：玩过的卡里，聊得越多（酒馆记的聊天大小）、星星越高，它身上的标签越加分（三星不加不减，没打分只看聊了多少）；
-  // 每本书的分 = 它的标签的平均分 + 她回答「好玩 / 不好玩」攒下来的分
-  // 每个标签攒了多少：sum 加的分，n 玩过几张，stars 打过的星，top 聊得最多的那张
+  // 隔得越久没聊的卡比重越轻（见 fade）；每本书的分 = 它的标签的平均分 + 她回答「好玩 / 不好玩」攒下来的分
+  // 口味会变：隔得越久，比重越轻，每过 60 天减半（一个月剩七成，两个月剩一半，半年剩一成多）。
+  // 喜欢的、不喜欢的一样褪；又聊起来就马上回到足分
+  const TASTE_HALF = 60;
+  const fade = (t, now = Date.now()) => (t ? Math.pow(0.5, Math.max(0, now - t) / 864e5 / TASTE_HALF) : 1);
+  // 上次聊是什么时候：优先用聊天记录里最后一条消息的时间（换手机、搬文件会把文件日期改成当天），没翻过才用酒馆记的；
+  // 只打过星、没有聊天的，看玩后感是什么时候写的
+  function lastPlayed(store, c, times) {
+    const real = Stats.scanned?.(chars()[c.idx]) ? times.get(c.avatar) : 0;
+    if (real || c.last) return real || c.last;
+    const R = rvOf(store);
+    return Math.max(0, ...[R.c[c.avatar], ...Object.values(R.s[c.avatar] || {})].map((r) => Number(r?.up || r?.at) || 0));
+  }
+  // 每个标签攒了多少：sum 加的分，k 折过的张数（越久没聊越不算数），n 玩过几张，last 最近一次，stars 打过的星，top 聊得最多的那张
   function tasteTags(store) {
     const T = new Map();
+    const times = Stats.lastTimes?.() || new Map();
+    const now = Date.now();
     let played = 0;
     for (const c of cardList()) {
       const size = Number(chars()[c.idx]?.chat_size) || 0;
@@ -7466,11 +7482,15 @@ const Cards = safeModule('角色卡', () => {
       played++;
       let w = Math.min(1.5, Math.log10(1 + size / 1000) / 2.5);
       if (sc.v) w += (sc.v - 3) * (sc.auto ? 0.4 : 0.8);
+      const last = lastPlayed(store, c, times);
+      const d = fade(last, now);
       for (const e of shownTagsOf(store, c.avatar)) {
         let x = T.get(e.it.n);
-        if (!x) T.set(e.it.n, x = { tag: e.it.n, g: e.g, root: e.parent?.n || e.it.n, sum: 0, n: 0, stars: [], top: '', topSize: -1 });
-        x.sum += w;
+        if (!x) T.set(e.it.n, x = { tag: e.it.n, g: e.g, root: e.parent?.n || e.it.n, sum: 0, k: 0, n: 0, last: 0, stars: [], top: '', topSize: -1 });
+        x.sum += w * d;
+        x.k += d;
         x.n++;
+        x.last = Math.max(x.last, last);
         if (sc.v) x.stars.push(sc.v);
         if (size > x.topSize) {
           x.topSize = size;
@@ -7480,7 +7500,8 @@ const Cards = safeModule('角色卡', () => {
     }
     return { T, played };
   }
-  const affOf = (T, b, t) => (T.get(t)?.sum || 0) / ((T.get(t)?.n || 0) + 2) + (b.fb.tags[t] || 0);
+  const saidOf = (b, t) => (b.fb.tags[t] || 0) * fade(b.fb.at);
+  const affOf = (T, b, t) => (T.get(t)?.sum || 0) / ((T.get(t)?.k || 0) + 2) + saidOf(b, t);
   function tasteScores(store, avs) {
     const b = bookOf(store);
     const { T } = tasteTags(store);
@@ -7498,7 +7519,7 @@ const Cards = safeModule('角色卡', () => {
     const b = bookOf(store);
     const { T, played } = tasteTags(store);
     const all = [...T.values()].map((x) => ({
-      tag: x.tag, g: x.g, root: x.root, n: x.n, top: x.topSize > 0 ? x.top : '', score: affOf(T, b, x.tag), said: b.fb.tags[x.tag] || 0,
+      tag: x.tag, g: x.g, root: x.root, n: x.n, top: x.topSize > 0 ? x.top : '', score: affOf(T, b, x.tag), said: saidOf(b, x.tag), last: x.last,
       stars: x.stars.length ? x.stars.reduce((p, v) => p + v, 0) / x.stars.length : 0,
     }));
     const kinds = (g) => all.filter((x) => x.g === g).length;
@@ -7607,7 +7628,16 @@ const Cards = safeModule('角色卡', () => {
     if (!t) return null;
     const [card, tag] = { good: [1.5, 0.3], ok: [0.8, 0.15], bad: [-3, 0] }[ans] || [0, 0];
     if (card) b.fb.cards[t.av] = Math.max(-6, Math.min(6, (b.fb.cards[t.av] || 0) + card));
-    if (tag) for (const g of tagNamesOf(store, t.av)) b.fb.tags[g] = Math.max(-3, Math.min(3, (b.fb.tags[g] || 0) + tag));
+    if (tag) {
+      // 先把以前攒的按时间褪一褪，再加这次的
+      const k = fade(b.fb.at);
+      for (const g of Object.keys(b.fb.tags)) {
+        b.fb.tags[g] = Math.round(b.fb.tags[g] * k * 1000) / 1000;
+        if (Math.abs(b.fb.tags[g]) < 0.01) delete b.fb.tags[g];
+      }
+      b.fb.at = Date.now();
+      for (const g of tagNamesOf(store, t.av)) b.fb.tags[g] = Math.max(-3, Math.min(3, (b.fb.tags[g] || 0) + tag));
+    }
     if (card) b.log = [{ av: t.av, name: t.name || '', ans, at: Date.now() }, ...(Array.isArray(b.log) ? b.log : [])].slice(0, 20);
     delete b.taken;
     saveStore(store);
@@ -12692,8 +12722,9 @@ const BunnyNook = (() => {
     }
     const clip = (n, k) => ([...n].length > k ? [...n].slice(0, k).join('') + '…' : n);
     const why = (x, inner) => {
-      const said = '玩过 ' + x.n + ' 张' + (x.stars ? '，平均 ' + (Math.round(x.stars * 10) / 10) + ' 星' : '，还没打过星') + (!inner && x.said > 0 ? '，你还说过好玩' : '');
-      const more = inner ? '就先放在最里面啦。' : x.top ? '聊得最多的是' + bookMark(clip(x.top, 10)) + '。' : '';
+      const said = '玩过 ' + x.n + ' 张' + (x.stars ? '，平均 ' + (Math.round(x.stars * 10) / 10) + ' 星' : '，还没打过星') + (!inner && x.said > 0.05 ? '，你还说过好玩' : '');
+      const days = x.last ? Math.floor((Date.now() - x.last) / 864e5) : 0;
+      const more = inner ? '就先放在最里面啦。' : days >= 30 ? '不过 ' + (days < 60 ? days + ' 天' : days < 365 ? Math.floor(days / 30) + ' 个多月' : '一年多') + '没碰了，会慢慢往里挪。' : x.top ? '聊得最多的是' + bookMark(clip(x.top, 10)) + '。' : '';
       return said + '。' + (more ? '\n' + more : '');
     };
     function paintCase(t) {
@@ -13870,7 +13901,18 @@ const Stats = (() => {
     if (!agg) agg = lastAgg = build();
     return agg;
   }
-  return { ready, scan, autoScan, reset, live, get, peek: () => agg || lastAgg, rec: (k) => mem?.get(k) || null, on, touch: notify, state: () => st, lastScan: () => meta.last };
+  // 每张卡最后一条消息是什么时候（按消息里写的时间，不看文件日期）；scanned = 上次翻完以后这张卡没再变过
+  function lastTimes() {
+    const out = new Map();
+    for (const r of mem?.values?.() || []) {
+      let i = (r.t?.length || 0) - 1;
+      while (i >= 0 && !r.t[i]) i--;
+      if (i >= 0 && r.t[i] > (out.get(r.av) || 0)) out.set(r.av, r.t[i]);
+    }
+    return out;
+  }
+  const scanned = (ch) => !!ch && meta?.chars?.[ch.avatar] === `${ch.date_last_chat || 0}|${ch.chat_size || 0}`;
+  return { ready, scan, autoScan, reset, live, get, lastTimes, scanned, peek: () => agg || lastAgg, rec: (k) => mem?.get(k) || null, on, touch: notify, state: () => st, lastScan: () => meta.last };
 })();
 
 // 那一刻正在和谁聊
