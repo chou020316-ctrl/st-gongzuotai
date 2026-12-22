@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.8.2': '条目很多的世界书改成 25 条一页啦：点中间的页码能直接跳，每页从哪条到哪条都写着。摊开的书名一直贴在上面，看到哪儿都能收。搜索会翻遍整本，关键词和内容里提到的也找得到～',
   '3.8.1': '输入框写到第二行就会自己升到上面、占满整宽，加号和发送在下面一排；放大键也挪下来了，不再压着字。想一直这样或者不要，在 设置 → 聊天布局 → 输入框～',
   '3.8.0': '世界书页也换成小兔的啦（「···」→ 世界书）：全局的单独放最上面，这张卡的写清楚是主还是附加，点一下条目就在原地摊开，不用再跳一页。小兔面板里动过预设条目，会提醒你更新绑定还是换回去；人设的第一组也能折起来了～',
   '3.7.1': '聊天页左上角的「‹」现在回到角色卡的封面墙啦，像从聊天退回列表一样。想去工作台挑卡，点小兔 → 打开工作台～',
@@ -733,6 +734,9 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-peekinfo > u { text-decoration: none; cursor: pointer; padding: 4px 2px 10px 16px; }
 .wbm-root .xfw-peekinfo > span { padding: 0 0 6px; }
 .wbm-root .xfw-peekinfo:empty { display: none; }
+.wbm-root .xfw-pager { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 0 4px; border-top: 1px solid var(--SmartThemeBorderColor); }
+.wbm-root .xfw-pagego { width: 44px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 20px; } .wbm-root .xfw-pagego .xfw-ico { width: 20px; height: 20px; } .wbm-root .xfw-pagego:last-child .xfw-ico { transform: scaleX(-1); } .wbm-root .xfw-pagego.off { opacity: 0.2; cursor: default; }
+.wbm-root .xfw-pagemid { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 118px; margin: 0; padding: 5px 16px; border-radius: 18px; background: color-mix(in srgb, var(--SmartThemeBodyColor) 6%, transparent); cursor: pointer; line-height: 1.3; } .wbm-root .xfw-pagemid b { font-size: 0.92em; font-weight: 600; } .wbm-root .xfw-pagemid small { font-size: 0.74em; opacity: 0.55; } .wbm-root .xfw-pagemid select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .wbm-root .xfw-peeklist { max-height: 56vh; overflow-y: auto; }
 .wbm-root .xfw-peekgroup { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; border-top: 1px solid var(--SmartThemeBorderColor); font-size: 0.92em; font-weight: 600; }
 .wbm-root .xfw-peekgroup > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -9964,7 +9968,7 @@ const Books = safeModule('世界书', () => {
   // 卡片档案、人设详情里点开世界书那一格：直接看这本书的条目，开关当场生效
   const peeks = new Map(); // 每本书看到哪儿了（进去改设置再回来还在原处）
   function entryPeek(book, back, go = null) {
-    if (!peeks.has(book)) peeks.set(book, { seen: new Set(), folds: new Set(), q: '', y: 0, sort: '' });
+    if (!peeks.has(book)) peeks.set(book, { seen: new Set(), folds: new Set(), q: '', y: 0, sort: '', pages: {} });
     const at = peeks.get(book);
     const info = el('div', { className: 'xfw-peekinfo' });
     const list = el('div', { className: 'xfw-peeklist' }, [bunSay('小兔在翻…', { opacity: '0.6', padding: '8px 0' })]);
@@ -10011,21 +10015,57 @@ const Books = safeModule('世界书', () => {
         const items = [...all].sort(at.sort === 'name' ? (a, b) => a.title.localeCompare(b.title, 'zh') : (a, b) => b.enabled - a.enabled);
         return { flat: true, groups: [{ name: '', items }] };
       };
-      const paint = () => {
+      // 世界书页里一页 25 条：条目上百的书摊开也就这么长
+      const PER = go?.sort ? 25 : Infinity;
+      const paged = (key, items) => {
+        const n = Math.ceil(items.length / PER);
+        if (!(n > 1)) return items.map(line);
+        const p = Math.min(at.pages[key] || 0, n - 1);
+        const to = (k) => {
+          at.pages[key] = k;
+          Feel.tick();
+          paint(true);
+          go?.flipped?.();
+        };
+        const arrow = (k, label) => {
+          const x = el('span', { className: 'xfw-pagego' + (k < 0 || k >= n ? ' off' : ''), onclick: () => { if (k >= 0 && k < n) to(k); } }, [ico('back')]);
+          x.setAttribute('role', 'button');
+          x.setAttribute('aria-label', label);
+          return x;
+        };
+        // 中间那格盖着系统的选择框：每一页从哪条到哪条都写着，直接跳
+        const sel = el('select', { onchange: () => to(Number(sel.value)) }, Array.from({ length: n }, (_, k) => {
+          const l = items.slice(k * PER, (k + 1) * PER);
+          return el('option', { value: String(k), selected: k === p, textContent: `${k + 1} · ${l[0].title || '没起名字'} ～ ${l[l.length - 1].title || '没起名字'}` });
+        }));
+        sel.setAttribute('aria-label', '跳到哪一页');
+        const mid = el('label', { className: 'xfw-pagemid' }, [el('b', { textContent: `${p + 1} / ${n}` }), el('small', { textContent: `第 ${p * PER + 1}～${Math.min(items.length, (p + 1) * PER)} 条` }), sel]);
+        return [...items.slice(p * PER, (p + 1) * PER).map(line), el('div', { className: 'xfw-pager' }, [arrow(p - 1, '上一页'), mid, arrow(p + 1, '下一页')])];
+      };
+      const has = (i, w) => i.title.toLowerCase().includes(w);
+      const inside = (i, w) => !!go?.sort && !has(i, w) && ((i.keys || []).some((k) => k.toLowerCase().includes(w)) || String(i.text || '').toLowerCase().includes(w));
+      const paint = (still) => {
         const w = at.q.trim().toLowerCase();
         const rows = [];
         const now = laid();
-        for (const g of now.groups) {
-          const items = g.items.filter((i) => !w || i.title.toLowerCase().includes(w));
+        if (w && go?.sort) { // 找的时候翻遍整本：标题里有的在前，关键词和内容里有的在后
+          const a = all.filter((i) => has(i, w));
+          const b = all.filter((i) => inside(i, w));
+          rows.push(...paged('q:' + w, [...a, ...b]));
+          if (b.length) rows.unshift(muted(a.length ? `标题里有 ${a.length} 条，内容里提到 ${b.length} 条` : `标题里没有，内容里提到的有 ${b.length} 条`, { padding: '6px 0 8px' }));
+        } else for (const g of now.groups) {
+          const items = g.items.filter((i) => !w || has(i, w));
           if (w && !items.length) continue;
           const open = now.flat || w || at.folds.has(g.name);
           if (!now.flat) {
             rows.push(el('div', { className: 'xfw-peekgroup' + (open ? ' on' : ''), onclick: () => { if (at.folds.has(g.name)) at.folds.delete(g.name); else at.folds.add(g.name); paint(); } },
               [el('span', { textContent: g.name }), el('small', { textContent: `${g.items.filter((i) => i.enabled).length}/${g.items.length}` }), ico('down')]));
           }
-          if (open) rows.push(...items.map(line));
+          if (open) rows.push(...paged(at.sort + '|' + g.name, items));
         }
-        Feel.grow(list, () => list.replaceChildren(...(rows.length ? rows : [muted(w ? '没有这一条' : '这本书里还没有条目', { padding: '8px 0' })])));
+        const put = () => list.replaceChildren(...(rows.length ? rows : [muted(w ? '没有这一条' : '这本书里还没有条目', { padding: '8px 0' })]));
+        if (still) put();
+        else Feel.grow(list, put);
       };
       paintCount();
       const whole = el('u', { textContent: '整本 ›', onclick: () => (go ? go.whole() : jumpBook(book, back)) });
@@ -10042,7 +10082,7 @@ const Books = safeModule('世界书', () => {
         info.append(count, by, ...[go.extra].filter(Boolean), whole);
       } else info.append(count, whole);
       if (all.length > 12) {
-        const q = el('input', { className: 'text_pole', type: 'search', placeholder: '找一条', value: at.q });
+        const q = el('input', { className: 'text_pole', type: 'search', placeholder: go?.sort ? `在 ${all.length} 条里找` : '找一条', value: at.q });
         q.addEventListener('input', () => { at.q = q.value; paint(); });
         info.after(q);
       }
@@ -17960,7 +18000,7 @@ html[data-xfs-wall] #xfs-fab { opacity: 0 !important; pointer-events: none !impo
 #xfs-wall .xfs-shelf { padding: 2px 18px 60px; } #xfs-wall .xfs-bnum { padding: 6px 3px 18px; } #xfs-wall .xfs-bnum b { display: block; font: 400 40px/46px var(--xfs-font); } #xfs-wall .xfs-bnum span { font-size: 12.5px; opacity: .5; }
 #xfs-wall .xfs-bsec { margin: 0 0 20px; } #xfs-wall .xfs-bh { display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 0 3px 8px; } #xfs-wall .xfs-bh b { font-size: 15px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-bh small { flex: 1; font-size: 12px; opacity: .5; white-space: nowrap; }
 #xfs-wall .xfs-bplus { width: 32px; height: 32px; border-radius: 50%; background: var(--xfs-soft); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; } #xfs-wall .xfs-bplus .xfw-ico { display: flex; transition: rotate .34s var(--xfs-spring); } #xfs-wall .xfs-bplus svg { width: 17px; height: 17px; } #xfs-wall .xfs-bplus.on .xfw-ico { rotate: 45deg; }
-#xfs-wall .xfs-bbox { background: var(--xfs-soft); border-radius: 22px; padding: 0 16px; overflow: hidden; } #xfs-wall .xfs-bbox:empty { display: none; }
+#xfs-wall .xfs-bbox { background: var(--xfs-soft); border-radius: 22px; padding: 0 16px; overflow: hidden; overflow: clip; } #xfs-wall .xfs-bbox:empty { display: none; }
 #xfs-wall .xfs-br { display: flex; align-items: center; gap: 12px; min-height: 58px; cursor: pointer; } #xfs-wall .xfs-bk + .xfs-br, #xfs-wall .xfs-br + .xfs-bk, #xfs-wall .xfs-badd { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-br.gone { cursor: default; } #xfs-wall .xfs-blist > .xfs-br { min-height: 68px; padding: 0 3px; }
 #xfs-wall .xfs-btag { flex: none; width: 76px; box-sizing: border-box; text-align: center; font-size: 11.5px; line-height: 23px; border-radius: 12px; background: color-mix(in srgb, var(--xfs-text) 8%, transparent); }
 #xfs-wall .xfs-bt { flex: 1; min-width: 0; } #xfs-wall .xfs-bt b { display: block; font-size: 15px; font-weight: 600; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-bt small { display: block; font-size: 12px; line-height: 18px; opacity: .52; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-br.gone small { white-space: normal; }
@@ -17985,6 +18025,9 @@ html[data-xfs-tall] #nonQRFormItems { flex-wrap: wrap; align-items: center; padd
 html[data-xfs-tall] #send_textarea { order: -1; flex: 1 0 100%; width: 100%; padding: 7px 12px 5px !important; max-height: 40dvh; }
 html[data-xfs-tall] #send_form :is(#leftSendForm, #rightSendForm) { flex: none; animation: xfs-rise .34s var(--xfs-smooth); } @keyframes xfs-rise { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden]) { position: relative; inset: auto; order: 8; flex: none; width: 38px; height: 40px; justify-content: center; }
+
+/* 摊开的书：书名一直贴在搜索框底下，看到哪儿都能收 */
+#xfs-wall .xfs-bk.on > .xfs-br { position: sticky; top: 60px; z-index: 3; background: linear-gradient(var(--xfs-soft), var(--xfs-soft)), var(--xfs-bg); } #xfs-wall .xfs-blist > .xfs-bk.on > .xfs-br { background: var(--xfs-bg); }
 `;
 const Shell = (() => {
   const KEY = 'xfw_shell';
@@ -19413,6 +19456,20 @@ const Shell = (() => {
       Books.shelf.count(name).then((c) => { if (node.isConnected || alive()) node.textContent = c ? `${c.on}/${c.all}` : ''; }, () => {});
       return node;
     };
+    // 翻了页：把这本书的书名对到搜索框底下，从新的一页开头看起
+    const align = (node) => {
+      const d2 = node.getBoundingClientRect().top - page.getBoundingClientRect().top - 62;
+      if (Math.abs(d2) > 2) page.scrollTop += d2;
+    };
+    // 从别处回来：条目是一本本读出来的，等高度撑够了再滚回原来的地方
+    let wantY = -1;
+    let wantT = 0;
+    const settle = () => {
+      if (wantY < 0) return;
+      if (Date.now() - wantT > 2500) return void (wantY = -1);
+      page.scrollTop = wantY;
+    };
+    for (const t of ['touchstart', 'wheel']) page.addEventListener(t, () => { wantY = -1; }, { passive: true });
     // 一本书一行，点一下条目就在下面摊开；要改绑、贴标签、删掉，点「管理」
     const line = (name, { tag = '', sub = '', face = null, end = [], count = false, where = '', auto = false } = {}) => {
       const key = where + '|' + name;
@@ -19429,7 +19486,7 @@ const Shell = (() => {
             toast('error', '没加成：' + errText(e));
           }
         } }), '加一个新条目');
-        return el('div', { className: 'xfs-bin' }, [Books.entryPeek(name, home, { entry: jump, whole: () => openOne(name), wholeText: '管理 ›', sort: true, extra: add, changed: () => { if (n) countOf(name, n); } })]);
+        return el('div', { className: 'xfs-bin' }, [Books.entryPeek(name, home, { entry: jump, whole: () => openOne(name), wholeText: '管理 ›', sort: true, extra: add, changed: () => { if (n) countOf(name, n); }, flipped: () => align(wrap), done: settle })]);
       };
       const head = role(el('div', { className: 'xfs-br', onclick: () => {
         const v = !isOpen();
@@ -19553,7 +19610,9 @@ const Shell = (() => {
       if (!alive()) return;
       if (!num.isConnected) body.replaceChildren(num, glob, mine, rest);
       paint();
-      page.scrollTop = y;
+      wantY = y;
+      wantT = Date.now();
+      settle();
     }
     page.addEventListener('scroll', () => {
       if (d && page.scrollHeight - page.scrollTop - page.clientHeight < 700 && rest.querySelectorAll('.xfs-bk').length >= shown) {
@@ -19675,7 +19734,7 @@ const Shell = (() => {
             toast('error', '没加成：' + errText(e));
           }
         } }), '加一个新条目');
-        list.replaceChildren(Books.entryPeek(name, home, { entry: jump, whole: () => bench(() => jumpBook(name, home)), sort: true, extra: add }));
+        list.replaceChildren(Books.entryPeek(name, home, { entry: jump, whole: () => bench(() => jumpBook(name, home)), sort: true, extra: add, flipped: () => { scroll.scrollTop += list.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 8; } }));
       };
       wall.append(pageD);
       paintTitle();
