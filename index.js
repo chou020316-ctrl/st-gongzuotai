@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.4.0': '小兔问「玩得怎么样」的时候，选一般般或不好玩，它会多问一句：是不喜欢这几样，还是这张卡差点意思？这张卡的标签变成气泡和卡一起飘着，点不喜欢的那几个（能多选），小兔就只把那几个往里收；直接点「是这张卡差点意思」，就只放低这一张，不连累标签。答过的会写进「小兔的手记」～',
   '3.3.1': '小兔猜口味会跟着时间走啦：很久没聊的卡，比重慢慢变轻，每过两个月减一半（一个月剩七成，半年剩一成多），喜欢的和不喜欢的一样褪；重新聊起来马上回到足分。「关于你」的书架和书房推荐一起变；点到久没碰的那本，小兔会告诉你隔了多久～',
   '3.3.0': '小兔的空间里「关于你」做好啦：小兔把猜你口味的分数摆成两层书架，书越高越合你胃口，点一本，它告诉你为什么；原来那几件小事收进「小兔的手记」。抽卡、问小兔、给灵感各是各的页，两边选的标签也不再混在一起；整理角色卡先进一页目录，一张张分、小兔分类、标签方案、版本归组、写简介和悬念各进各的。手账里存档的玩后感点一下就在原地展开，多于三篇的也能在这儿看全。从整理进批量写玩后感，返回或存好都回到整理～',
   '3.2.0': '新功能「绑定预设」：卡片档案田字格的第三格（换下了聊天世界书）。把这张卡要的条目调好，点「记下现在这套」，预设、每一条的开关、柏宝箱的分组供电就一起记下来；以后进这张卡自动换上，切到没绑的卡再换回平时的样子。预设页里也能直接记给正在聊的卡。之后又动过开关不会偷偷记进去，点「更新」才算；也能直接用存过的方案，或者照抄别的卡～',
@@ -7550,14 +7551,14 @@ const Cards = safeModule('角色卡', () => {
     const log = Array.isArray(b.log) ? b.log : [];
     const seen = new Set();
     const out = [];
-    const add = (av, ans, name) => {
+    const add = (av, ans, name, tags) => {
       const c = chars()[charIndex(av)];
       if (seen.has(av) || !(c?.name || name)) return;
       seen.add(av);
-      out.push({ av, ans, name: c?.name || name });
+      out.push({ av, ans, name: c?.name || name, tags: Array.isArray(tags) ? tags : [] });
     };
-    for (const x of log) add(x.av, x.ans, x.name);
-    for (const [av, v] of Object.entries(b.fb.cards)) if (v) add(av, v < 0 ? 'bad' : v >= 1.5 ? 'good' : 'ok');
+    for (const x of log) add(x.av, x.ans, x.name, x.tags);
+    for (const [av, v] of Object.entries(b.fb.cards)) if (v) add(av, v <= -2 ? 'bad' : v < 0 ? 'meh' : v >= 1.5 ? 'good' : 'ok');
     return out;
   }
   // 挑下一本：最近 20 本不再出现（全看过了就从头来）；rank = 这本在小兔的口味排名里排前一半还是后一半
@@ -7620,7 +7621,39 @@ const Cards = safeModule('角色卡', () => {
     if (!t || charIndex(t.av) < 0) return null;
     return { ...t, name: chars()[charIndex(t.av)]?.name || t.name, thumb: thumbUrl('avatar', t.av) };
   }
-  // 好玩 / 不赖嘛：这本和它的标签都加分；不好玩：只把这一本往里放（可能只是这本没写好）；一般般不动；还没玩呢：直接消掉
+  // 好玩 / 不赖嘛：这本和它的标签都加分；不好玩：只把这一本往里放（可能只是这本没写好）；一般般先不动；还没玩呢：直接消掉。
+  // 一般般、不好玩会接着问是标签还是这张卡，见 bookReason
+  // 给几个标签加减分：先把以前攒的按时间褪一褪，再加这次的
+  function markTags(b, names, by) {
+    const k = fade(b.fb.at);
+    for (const g of Object.keys(b.fb.tags)) {
+      b.fb.tags[g] = Math.round(b.fb.tags[g] * k * 1000) / 1000;
+      if (Math.abs(b.fb.tags[g]) < 0.01) delete b.fb.tags[g];
+    }
+    b.fb.at = Date.now();
+    for (const g of names) b.fb.tags[g] = Math.max(-3, Math.min(3, (b.fb.tags[g] || 0) + by));
+  }
+  // 「一般般 / 不好玩」之后多问一句用的：这张卡的标签（题材、元素在前），score = 现在小兔觉得她多喜欢
+  function bookTags(av) {
+    const store = loadStore();
+    const b = bookOf(store);
+    const { T } = tasteTags(store);
+    const es = shownTagsOf(store, av);
+    const many = (g) => g.items.reduce((n, it) => n + 1 + (it.kids || []).length, 0);
+    return es.sort((p, q) => many(q.g) - many(p.g)).slice(0, 9).map((e) => ({ n: e.it.n, score: affOf(T, b, e.it.n) }));
+  }
+  // 问出来的原因：挑了标签 → 只扣那几个标签；没挑 = 这张卡差点意思 → 只扣这张卡（「不好玩」答的时候已经扣过了）
+  function bookReason(av, ans, tags) {
+    const store = loadStore();
+    const b = bookOf(store);
+    if (tags.length) markTags(b, tags, ans === 'bad' ? -0.6 : -0.3);
+    else if (ans === 'meh') b.fb.cards[av] = Math.max(-6, Math.min(6, (b.fb.cards[av] || 0) - 0.8));
+    if (!Array.isArray(b.log)) b.log = [];
+    let x = b.log[0]?.av === av && b.log[0]?.ans === ans ? b.log[0] : null;
+    if (!x) b.log = [x = { av, name: chars()[charIndex(av)]?.name || '', ans, at: Date.now() }, ...b.log].slice(0, 20);
+    if (tags.length) x.tags = tags;
+    saveStore(store);
+  }
   function bookAnswer(ans) {
     const store = loadStore();
     const b = bookOf(store);
@@ -7628,16 +7661,7 @@ const Cards = safeModule('角色卡', () => {
     if (!t) return null;
     const [card, tag] = { good: [1.5, 0.3], ok: [0.8, 0.15], bad: [-3, 0] }[ans] || [0, 0];
     if (card) b.fb.cards[t.av] = Math.max(-6, Math.min(6, (b.fb.cards[t.av] || 0) + card));
-    if (tag) {
-      // 先把以前攒的按时间褪一褪，再加这次的
-      const k = fade(b.fb.at);
-      for (const g of Object.keys(b.fb.tags)) {
-        b.fb.tags[g] = Math.round(b.fb.tags[g] * k * 1000) / 1000;
-        if (Math.abs(b.fb.tags[g]) < 0.01) delete b.fb.tags[g];
-      }
-      b.fb.at = Date.now();
-      for (const g of tagNamesOf(store, t.av)) b.fb.tags[g] = Math.max(-3, Math.min(3, (b.fb.tags[g] || 0) + tag));
-    }
+    if (tag) markTags(b, tagNamesOf(store, t.av), tag);
     if (card) b.log = [{ av: t.av, name: t.name || '', ans, at: Date.now() }, ...(Array.isArray(b.log) ? b.log : [])].slice(0, 20);
     delete b.taken;
     saveStore(store);
@@ -8003,7 +8027,7 @@ const Cards = safeModule('角色卡', () => {
   const notesApi = { pick: notePick, card: noteCard, open: (av) => openCard(av) };
   const bookApi = {
     modes: BOOK_MODES, mode: () => bookOf(loadStore()).mode, count: () => bookPool(loadStore()).length,
-    next: bookNext, take: bookTake, taken: bookTaken, answer: bookAnswer, taste: bookTaste, said: bookSaid,
+    next: bookNext, take: bookTake, taken: bookTaken, answer: bookAnswer, tagsOf: bookTags, reason: bookReason, taste: bookTaste, said: bookSaid,
   };
   // 给这张卡新开一个存档
   async function newSave(av) {
@@ -12241,6 +12265,13 @@ const BunnyNook = (() => {
 #xfw-root .xfw-bunroom .br-answers button:nth-child(3) {animation-delay:.9s}
 #xfw-root .xfw-bunroom .br-answers button:nth-child(4) {animation-delay:.25s}
 #xfw-root .xfw-bunroom .br-answers button:nth-child(5) {animation-delay:.7s; opacity:.7}
+#xfw-root .xfw-bunroom .br-asktags {max-width:344px}
+#xfw-root .xfw-bunroom .br-asktags i {flex-basis:100%; height:0}
+#xfw-root .xfw-bunroom .br-asktags button[data-on="yes"] {background:var(--ruby); border-color:var(--ruby); color:#fffefa}
+#xfw-root .xfw-bunroom .br-asktags button:nth-child(n) {opacity:1}
+#xfw-root .xfw-bunroom .br-asktags .br-askdone {border-color:var(--ink); padding:0 16px}
+#xfw-root .xfw-bunroom .br-asktags .br-askdone:nth-child(n) {animation:none}
+#xfw-root .xfw-bunroom .br-asktags .br-askdone[data-ready="yes"] {background:var(--ink); color:var(--base)}
 #xfw-root .xfw-bunroom .br-answers .br-good {border-color:color-mix(in srgb,var(--ruby) 45%,var(--line)); color:var(--ruby)}
 @keyframes br-float {0%,100% {transform:translateY(0)} 50% {transform:translateY(-4px)}}
 #xfw-root .xfw-bunroom .br-shelves {width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
@@ -12382,6 +12413,7 @@ const BunnyNook = (() => {
       <button type="button" data-a="bad">不好玩</button>
       <button type="button" data-a="not">还没玩呢</button>
     </div>
+    <div class="br-answers br-asktags" hidden></div>
     <div class="br-rail">
       <button type="button" class="br-gift"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d='M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4Z'/></svg><span class="br-giftlabel">送她一枚书签</span></button>
       <i class="br-div" aria-hidden="true"></i>
@@ -12682,6 +12714,7 @@ const BunnyNook = (() => {
       put('bookn',n ? n + ' 本书' : '书架还空着');
       const asked = B?.taken();
       const welcome = asked ? ['curious','玩得怎么样呀？','你上回从书房挑走的《' + asked.name + '》。'] :
+        follow ? askWhy() :
         LT?.unread() ? ['mail','有你的信！','是很久没见的人寄来的。'] : night ? ['smile','这么晚还没睡呀？','那就分你一半毯子吧。'] :
         !m.mark ? ['hello',hour < 11 ? '早呀，你来啦。' : '你来啦。','等我一下，耳朵还夹在书里。'] :
         giftHere ? ['hello','坐我旁边吧。','我有一页想念给你听。'] : ['hello','你又来啦。','等我把耳朵从书里抽出来。'];
@@ -12722,7 +12755,7 @@ const BunnyNook = (() => {
     }
     const clip = (n, k) => ([...n].length > k ? [...n].slice(0, k).join('') + '…' : n);
     const why = (x, inner) => {
-      const said = '玩过 ' + x.n + ' 张' + (x.stars ? '，平均 ' + (Math.round(x.stars * 10) / 10) + ' 星' : '，还没打过星') + (!inner && x.said > 0.05 ? '，你还说过好玩' : '');
+      const said = '玩过 ' + x.n + ' 张' + (x.stars ? '，平均 ' + (Math.round(x.stars * 10) / 10) + ' 星' : '，还没打过星') + (!inner && x.said > 0.05 ? '，你还说过好玩' : x.said < -0.05 ? '，你说过不太喜欢' : '');
       const days = x.last ? Math.floor((Date.now() - x.last) / 864e5) : 0;
       const more = inner ? '就先放在最里面啦。' : days >= 30 ? '不过 ' + (days < 60 ? days + ' 天' : days < 365 ? Math.floor(days / 30) + ' 个多月' : '一年多') + '没碰了，会慢慢往里挪。' : x.top ? '聊得最多的是' + bookMark(clip(x.top, 10)) + '。' : '';
       return said + '。' + (more ? '\n' + more : '');
@@ -12781,8 +12814,12 @@ const BunnyNook = (() => {
     }
     // 小兔的手记：她说过好不好玩的，和一起做过的小事
     function diary() {
-      const said = { good:(n) => '你说' + n + '好玩，这一类我多往外摆了。', ok:(n) => n + '你说还不赖，我往外挪了一点。', bad:(n) => '你说' + n + '不好玩，我把它收进最里面了。' };
-      const learnt = (B?.said?.() || []).filter((x) => said[x.ans]).slice(0, 2).map((x) => said[x.ans](bookMark(x.name)));
+      const said = {
+        good:(n) => '你说' + n + '好玩，这一类我多往外摆了。', ok:(n) => n + '你说还不赖，我往外挪了一点。',
+        meh:(n, t) => t ? n + '你说一般般，是' + t + '的缘故。' : n + '你说差点意思，我往里放了一点。',
+        bad:(n, t) => t ? '你说' + n + '不好玩，因为不喜欢' + t + '，我记下了。' : '你说' + n + '不好玩，我把它收进最里面了。',
+      };
+      const learnt = (B?.said?.() || []).filter((x) => said[x.ans]).slice(0, 2).map((x) => said[x.ans](bookMark(x.name), quoteTags(x.tags)));
       const notes = [...learnt,m.mark && '你送了我一枚' + marks.get(m.mark) + '书签。',m.letter && '你拆开了我写的第一封信。',m.story && '我们并排坐着，一起翻开过一本书。'].filter(Boolean);
       panel({id:'diary',say:['pat','关于你，','我记得这些小事。'],
         paper:['小兔的手记',notes.length ? notes.join('\n') : '今天，有人特地来找我。\n明天去买坐垫，挑两个一样软的。'],
@@ -12847,32 +12884,98 @@ const BunnyNook = (() => {
         back: [['surprise','早知道你喜欢这本，','我就把它靠外放啦～'],['surprise','原来你喜欢这种！','我这就把它挪到最外面。']] },
       ok: { front: [['pat','嘿嘿，没挑错吧～','下次还给你找这样的。'],['giggle','我就说嘛，','这一类不会出错。']],
         back: [['curious','看来得把它','往外挪一挪了。'],['surprise','咦，还不错呀？','那我把它往前放放。']] },
-      meh: { front: [['think','咦？','按理说这类你会喜欢的……'],['think','奇怪，','明明是你常看的那一类。']],
-        back: [['think','嗯，','我也觉得它不太合你胃口。'],['curious','那就先放着，','哪天想起来再翻。']] },
-      bad: { front: [['pout','怎么会！','你明明最爱这一类……那就是这本没写好，我记住它了。'],['pout','哼，','这本辜负了这一类，我把它挪开。']],
+      meh: { front: [['think','那就是它没写好。','我往里放一点，下次挑本好的。'],['pat','我就说嘛，','你还是爱看这一类的。']],
+        back: [['think','嗯，','那我把它往里放一点。'],['curious','那就先放着，','哪天想起来再翻。']] },
+      bad: { front: [['pout','那就是这本没写好！','我记住它了。'],['pout','哼，','这本辜负了这一类，我把它挪开。']],
         back: [['comfort','我就说嘛……','那我把它放回最里面。'],['comfort','辛苦你啦，','这本我收回最里面去。']] },
       not: { any: [['hello','那等你玩了','再告诉我～'],['pat','不急不急，','玩完了再来找我。']] },
     };
+    // 一般般、不好玩：多问一句，是不喜欢这几样，还是这张卡差点意思。卡的标签变成气泡，和卡一起飘着，能点好几个
+    let follow = null; // { av, name, thumb, ans, rank, tags: [{ n, score }], on: Set }
+    const ASK_WHY = {
+      meh: { front: ['think','咦，哪里不对劲？'], back: ['think','嗯……'] },
+      bad: { front: ['pout','怎么会！'], back: ['comfort','我就说嘛……'] },
+    };
+    const askWhy = () => [...ASK_WHY[follow.ans][follow.rank], '是不喜欢' + (follow.tags.length > 1 ? '这几样' : '这个') + '，还是这张卡差点意思？'];
+    const quoteTags = (list) => (list?.length > 3 ? list.slice(0, 3).map((x) => '「' + x + '」').join('') + '这几样' : (list || []).map((x) => '「' + x + '」').join(''));
+    function paintWhy() {
+      const kids = follow.tags.map((x) => {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.textContent = x.n;
+        const on = follow.on.has(x.n);
+        b.dataset.on = on ? 'yes' : 'no';
+        b.setAttribute('aria-pressed', String(on));
+        b.onclick = () => {
+          if (follow.on.has(x.n)) follow.on.delete(x.n);
+          else follow.on.add(x.n);
+          b.dataset.on = follow.on.has(x.n) ? 'yes' : 'no';
+          b.setAttribute('aria-pressed', String(follow.on.has(x.n)));
+          label();
+        };
+        return b;
+      });
+      const line = doc.createElement('i');
+      const done = doc.createElement('button');
+      done.type = 'button';
+      done.className = 'br-askdone';
+      const label = () => {
+        done.textContent = follow.on.size ? '不喜欢' + (follow.on.size > 1 ? '这几样' : '这个') : '是这张卡差点意思';
+        done.dataset.ready = follow.on.size ? 'yes' : 'no';
+      };
+      label();
+      done.onclick = answerWhy;
+      get('asktags').replaceChildren(...kids, line, done);
+    }
+    function answerWhy() {
+      const f = follow;
+      follow = null;
+      const picked = f.tags.filter((x) => f.on.has(x.n));
+      const names = picked.map((x) => x.n);
+      B.reason(f.av, f.ans, names);
+      const loved = picked.find((x) => x.score > 0.8);
+      const pool = !names.length ? ANSWERS[f.ans][f.rank] :
+        loved ? [['surprise','咦，「' + loved.n + '」？','你以前明明很爱看的……好，我记下了。']] :
+        f.ans === 'bad' ? [['comfort','记住啦，',quoteTags(names) + '以后我少往外摆。'],['pat','好，',quoteTags(names) + (names.length > 1 ? '我都往里收一收。' : '我往里收一收。')]] :
+        [['pat','这样呀，',quoteTags(names) + '我先往里放一点。']];
+      paintAsk();
+      say(...pool[Math.floor(Math.random() * pool.length)]);
+      fit();
+    }
     function paintAsk() {
-      const t = page?.id === 'home' && B ? B.taken() : null;
+      const asking = page?.id === 'home' && B ? B.taken() : null;
+      if (asking) follow = null; // 又挑了新的一本：上一本没答完就算了
+      const t = asking || (page?.id === 'home' ? follow : null);
       show('askimg',!!t);
       show('askname',!!t);
-      show('answers',!!t);
+      show('answers',!!asking);
+      show('asktags',!!t && !asking);
+      if (t && !asking) paintWhy();
       if (t) {
         get('askimg').src = t.thumb;
         put('askname',bookMark(t.name) + '');
       }
     }
     function answer(a) {
+      const t = B?.taken();
       const rank = B?.answer(a);
       if (!rank) return paintAsk();
+      const tags = ASK_WHY[a] && t ? B.tagsOf(t.av) : [];
+      if (tags.length) {
+        follow = { ...t, ans: a, rank, tags, on: new Set() };
+        paintAsk();
+        say(...askWhy());
+        fit();
+        return;
+      }
+      if (ASK_WHY[a] && t) B.reason(t.av, a, []); // 没贴标签的卡：只能是这张卡的事
       const pool = ANSWERS[a][a === 'not' ? 'any' : rank];
       const row = pool[Math.floor(Math.random() * pool.length)];
       paintAsk();
       say(...row);
       fit();
     }
-    for (const bt of box.querySelectorAll('.br-answers button')) bt.onclick = () => answer(bt.dataset.a);
+    for (const bt of box.querySelectorAll('.br-answers button[data-a]')) bt.onclick = () => answer(bt.dataset.a);
     // ---------- 信箱：久别的角色写来的信（还有小兔自己写的那封） ----------
     const dateText = (t) => { const d = new Date(t); return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'; };
     function mailBits() {
@@ -13040,7 +13143,7 @@ const BunnyNook = (() => {
         if (!box.isConnected || !page) return;
         if (page.id === 'home') {
           mailBits();
-          if (!LT.busy() && LT.unread() && !B?.taken()) say('mail','信送到啦！','是很久没见的人寄来的。');
+          if (!LT.busy() && LT.unread() && !B?.taken() && !follow) say('mail','信送到啦！','是很久没见的人寄来的。');
           fit();
         } else if (page.id === 'mailbox') mail();
         else if (page.id === 'mailhist') mailHistory();
