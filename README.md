@@ -123,6 +123,12 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **3.5.2**：小兔布局第一批调整。
+  - 新选项 `moreText / actText / helper / fab / tap3`；`data-xfs-read` 表示正在往下读（悬浮小兔用），`data-xfs-hide` 才是收栏。
+  - 扩展菜单：`#xfs-native` 折叠条 + `NATIVE_MENU` 里的固定编号，用 `order` 排，不挪节点；点击在 `window` 捕获阶段拦下，不然酒馆会先把菜单收掉。TT 的请求查看器留在外面。
+  - `tapOut()`：点空白收起，抬手也算（iPhone 空白处有时没有 click）。＋ 菜单多一层 `#xfs-veil-plus`，要放在 body 里才跟菜单同一层。
+  - 连点三下改正文：`watchTaps()`，记下点的那几个字，去原文里找同一处放光标。
+  - 抽屉锁死左右滑；`openSheet({ book })` 直接打开某本书的条目，从工作台返回用它。
 - **3.5.1**：修「给灵感」页点了没反应、「问小兔」想好不显示：3.3.0 拆页后 `gacha.redraw` 一直没赋值。
 - **3.5.0**：小兔布局（设置 → 聊天布局）。模块 `Shell`，样式 `SHELL_CSS`，只在 `<html>` 上挂 `data-xfs*` 和 `--xfs-*`，加 `#xfs-style / #xfs-bar / #xfs-more / #xfs-fab / #xfs-plus / #xfs-dim / .xfs-re` 这几个自己的元件，关掉就全部拿走。
   - 盖过酒馆美化：`#custom-style` 设成 `media="not all"`（内容不动），`--SmartTheme*` 用 `!important` 指到 `--xfs-*`，颜色从工作台当前皮肤算；TT 的状态栏颜色用 `applyWindowBackdrop()` 刷新。
