@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.4.3': '卡片档案的「本卡的人设」能直接挂啦：点开那一格，正在用的人设排在最前面，点一下就挂上；想挂别的，在下面打字找；挂着的也能直接拿掉，不用再跑去人设页～',
   '3.4.2': '手账里只打了 1～2 星的卡，抽卡时也会少出现：1 星当不好玩，2 星当一般般，跟在小兔那儿答的一样，过阵子慢慢回来。批量写完玩后感，不用再跟小兔说一遍。两边说得不一样的，听你最近一次说的。修好两处：美化页的 ＋ 点了没反应（现在还能一次选好几个）；小兔房间里的小纸条换了一张，再点小兔又变回第一张～',
   '3.4.1': '你说过一般般或不好玩的卡，抽卡时也会少出现（一般般 4 折、不好玩 1.5 折），之后每过两个月补回差的一半，不会彻底积灰；书房「落灰的书架」和「书架大扫除」也一样。真抽到了，小兔会问要不要再给它一次机会～',
   '3.4.0': '小兔问「玩得怎么样」的时候，选一般般或不好玩，它会多问一句：是不喜欢这几样，还是这张卡差点意思？这张卡的标签变成气泡和卡一起飘着，点不喜欢的那几个（能多选），小兔就只把那几个往里收；直接点「是这张卡差点意思」，就只放低这一张，不连累标签。答过的会写进「小兔的手记」～',
@@ -5206,7 +5207,8 @@ const Cards = safeModule('角色卡', () => {
     if (quadOpen.av !== avatar) quadOpen = { av: avatar, k: '' };
     let wb = null;
     let books = [];
-    const ps = personasOfCard(avatar);
+    let ps = personasOfCard(avatar);
+    let nowPersona = ''; // 正在用的人设
     const some = (list, unit) => (list.length > 1 ? `${list[0]} 等 ${list.length} ${unit}` : list[0] || '');
     const paintQuad = () => {
       const pick = (k) => () => { quadOpen.k = quadOpen.k === k ? '' : k; paintQuad(); };
@@ -5239,12 +5241,52 @@ const Cards = safeModule('角色卡', () => {
       panel.innerHTML = '';
       if (!cell) return;
       if (cell === 'user') {
+        const label = (p) => (p.title ? `${p.name} · ${p.title}` : p.name);
+        const now = nowPersona;
+        const link = (p, on) => {
+          try {
+            Personas.linkCard(p.avatar, { avatar, name: String(c.name || '') }, on);
+            toast('success', on ? `挂上啦：${label(p)}` : `已拿掉：${label(p)}`);
+          } catch (e) {
+            toast('error', '保存失败：' + errText(e));
+          }
+          ps = personasOfCard(avatar);
+          paintQuad();
+        };
+        const face = (p) => Object.assign(img(thumbUrl('persona', p.avatar), '34px'), { style: 'width:34px;height:44px;object-fit:cover;border-radius:6px;flex-shrink:0' });
         for (const p of ps) panel.append(el('div', { className: 'xfw-line pm-row', onclick: () => jumpPersona(p.avatar, comeBack), style: { padding: '7px 0' } }, [
-          Object.assign(img(thumbUrl('persona', p.avatar), '34px'), { style: 'width:34px;height:44px;object-fit:cover;border-radius:6px;flex-shrink:0' }),
-          el('span', { className: 'xfw-linev', textContent: p.title ? `${p.name} · ${p.title}` : p.name }),
+          face(p),
+          el('span', { className: 'xfw-linev', textContent: label(p) + (p.avatar === now ? '（正在用）' : ''), style: { fontWeight: '600' } }),
+          el('span', { className: 'xfw-linego', textContent: '拿掉', onclick: (ev) => { ev.stopPropagation(); link(p, false); } }),
           el('span', { className: 'xfw-liner', textContent: '›' }),
         ]));
-        panel.append(muted(ps.length ? '想再挂一个：去「整理 → 人设」点开它，选「挂到当前卡」。' : '去「整理 → 人设」点开一个，选「挂到当前卡」，以后在这里就能找到。', { padding: '9px 0 0', lineHeight: '1.6' }));
+        // 没挂的：正在用的那个排最前面，点一下就挂；其余的打字找
+        const rest = (Personas.personaList?.() || []).filter((p) => !ps.some((x) => x.avatar === p.avatar)).map((p) => ({ avatar: p.avatar, name: p.name, title: p.title === p.name ? '' : p.title || '' }));
+        const cur = rest.find((p) => p.avatar === now);
+        const addRow = (p, small) => el('div', { className: 'xfw-line pm-row', onclick: () => link(p, true), style: { padding: '7px 0' } }, [
+          face(p),
+          el('span', { className: 'xfw-linev' }, [el('span', { textContent: label(p) }), small ? el('small', { textContent: small, style: { display: 'block', opacity: '0.6', fontSize: '0.8em' } }) : null].filter(Boolean)),
+          el('span', { className: 'xfw-liner', textContent: small ? '挂上 ＋' : '＋' }),
+        ]);
+        if (cur) {
+          const row = addRow(cur, '正在用的人设');
+          row.classList.add('xfw-nowpersona');
+          panel.append(row);
+        }
+        const others = rest.filter((p) => p !== cur);
+        if (others.length) {
+          const q = el('input', { className: 'text_pole', type: 'search', placeholder: '挂别的人设…' });
+          const list = el('div', { className: 'xfw-picklist' });
+          const fillList = () => {
+            const ws = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+            const hit = others.filter((p) => ws.every((w) => label(p).toLowerCase().includes(w)));
+            list.replaceChildren(...(hit.length ? hit.map((p) => addRow(p)) : [muted('没有这个人设', { padding: '8px 0' })]));
+          };
+          q.addEventListener('input', fillList);
+          fillList();
+          panel.append(q, list);
+        }
+        if (!panel.childElementCount) panel.append(muted('还没有人设，先去「整理 → 人设」建一个吧。', { padding: '9px 0 0' }));
         return;
       }
       if (cell === 'preset') {
@@ -5266,6 +5308,10 @@ const Cards = safeModule('角色卡', () => {
     }
     box.append(el('div', {}, [quad, panel]));
     paintQuad();
+    Promise.resolve(Personas.currentAvatar?.()).then((a) => {
+      nowPersona = a || '';
+      if (nowPersona && quad.isConnected && quadOpen.k === 'user') paintQuad();
+    }, () => {});
     (async () => {
       try {
         wb = (await readCardBooks(avatar)) || false;
@@ -9333,7 +9379,17 @@ const Personas = safeModule('人设', () => {
     render();
   }
 
-  return { mount, detail: (card, avatar, back) => showDetail(card, avatar, back), personaList, currentAvatar, lockedAvatar, chatOpen, thumbUrl };
+  // 给卡片档案用：把人设挂到一张卡上 / 拿下来
+  function linkCard(avatar, ref, on) {
+    const store = loadStore();
+    const rest = cardsOf(store, avatar).filter((r) => r.avatar !== ref.avatar);
+    const list = on ? [...rest, { avatar: ref.avatar, name: ref.name }] : rest;
+    store.personas[avatar] = { ...(store.personas[avatar] || {}), cards: list };
+    if (!list.length) delete store.personas[avatar];
+    markSeen(store, avatar);
+    saveStore(store);
+  }
+  return { mount, detail: (card, avatar, back) => showDetail(card, avatar, back), linkCard, personaList, currentAvatar, lockedAvatar, chatOpen, thumbUrl };
 });
 
 // ==========================================================
