@@ -114,6 +114,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.8.4': '从世界书点「···」去角色卡没反应的毛病修好啦。世界书条目前面多了个小圆点：蓝的是常驻，绿的是提到关键词才生效，条目关掉就淡下去～',
   '3.8.3': '封面墙的标签单独做成一个按钮啦：跟工作台一样按性向、规模、题材、元素分开，能一起选好几个，每个词后面写着再选它还剩几张。长按封面进聊天也不会再顺手选中底下的字了～',
   '3.8.2': '条目很多的世界书改成 25 条一页啦：点中间的页码能直接跳，每页从哪条到哪条都写着。摊开的书名一直贴在上面，看到哪儿都能收。搜索会翻遍整本，关键词和内容里提到的也找得到～',
   '3.8.1': '输入框写到第二行就会自己升到上面、占满整宽，加号和发送在下面一排；放大键也挪下来了，不再压着字。想一直这样或者不要，在 设置 → 聊天布局 → 输入框～',
@@ -764,6 +765,9 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-entryname > span { min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
 .wbm-root .xfw-entryname > small { flex-shrink: 0; font-size: 0.82em; opacity: 0.55; }
 .wbm-root .xfw-entryname > b { color: var(--SmartThemeQuoteColor); }
+.wbm-root .xfw-spot { flex: none; width: 7px; height: 7px; margin: 0 1px 0 2px; border-radius: 50%; background: #45a36b; transition: opacity 0.24s ease; }
+.wbm-root .xfw-spot.blue { background: #4a8bd6; } .wbm-root .xfw-spot.violet { background: #8f7cc9; }
+.wbm-root .xfw-entrytick:has(input:not(:checked)) + .xfw-entryname .xfw-spot { opacity: 0.4; }
 .wbm-root .xfw-entry.on .xfw-entryname > span { font-weight: 600; }
 .wbm-root .xfw-entryset { flex-shrink: 0; align-self: stretch; display: flex; align-items: center; padding: 0 3px 0 14px; cursor: pointer; opacity: 0.5; }
 .wbm-root .xfw-entryset > .xfw-ico { width: 1.2em; height: 1.2em; }
@@ -9728,7 +9732,7 @@ const Books = safeModule('世界书', () => {
         read: async (book) =>
           (await TH.getWorldbook(book)).map((e, i) => ({
             uid: e.uid, title: String(e.name ?? ''), enabled: !!e.enabled,
-            constant: e.strategy?.type === 'constant', order: i, // 新版已按世界书里的顺序排好
+            constant: e.strategy?.type === 'constant', kind: e.strategy?.type || 'selective', order: i, // 新版已按世界书里的顺序排好
             text: String(e.content ?? ''), keys: (e.strategy?.keys || []).map(String),
           })),
         setEnabled: async (book, uidMap) => {
@@ -9756,7 +9760,7 @@ const Books = safeModule('世界书', () => {
         read: async (book) =>
           (await TH.getLorebookEntries(book)).map((e) => ({
             uid: e.uid, title: String(e.comment ?? ''), enabled: !!e.enabled,
-            constant: e.type === 'constant', order: e.display_index ?? e.uid,
+            constant: e.type === 'constant', kind: e.type || 'selective', order: e.display_index ?? e.uid,
             text: String(e.content ?? ''), keys: (e.keys || []).map(String),
           })),
         setEnabled: async (book, uidMap) => {
@@ -9998,8 +10002,13 @@ const Books = safeModule('世界书', () => {
       else seen.add(i.uid);
       Feel.grow(wrap, paint);
     };
+    // 标题前的小圆点，跟工作台分组的圆点一个画法：蓝的常驻，绿的提到关键词才触发，紫的走向量；条目关着就淡下去（预设条目没有这个，不带点）
+    const [tone, says] = { constant: ['blue', '常驻'], selective: ['green', '关键词触发'], vectorized: ['violet', '向量化'] }[i.kind] || [];
+    const spot = tone ? el('i', { className: 'xfw-spot ' + tone, title: says }) : null;
+    spot?.setAttribute('role', 'img');
+    spot?.setAttribute('aria-label', says);
     const name = el('div', { className: 'xfw-entryname', onclick: flip }, [
-      el('span', { textContent: i.title || `（无标题 #${i.uid}）` }),
+      spot, el('span', { textContent: i.title || `（无标题 #${i.uid}）` }),
       i.constant || i.tag ? el('small', { textContent: i.tag || '常驻' }) : null,
       changed ? el('b', { textContent: '•', title: '有未应用的改动' }) : null,
     ].filter(Boolean));
@@ -10057,8 +10066,8 @@ const Books = safeModule('世界书', () => {
           else jumpTo('books', (pane, b) => openEntry(pane, book, i.uid, b), back);
         },
       });
-      // 排序：默认照书里的顺序（有分类就分类），也能按名字、开着的在前
-      const SORTS = [['', '书里的顺序'], ['name', '按名字'], ['on', '开着的在前']];
+      // 排序：默认照作者在酒馆里拖好的先后（就是酒馆的「自定义」，不是一开始选中的「优先级」；有分类就分类），也能按名字、开着的在前
+      const SORTS = [['', '作者排的顺序'], ['name', '按名字'], ['on', '开着的在前']];
       const laid = () => {
         if (!go?.sort || !at.sort) return grouped;
         const items = [...all].sort(at.sort === 'name' ? (a, b) => a.title.localeCompare(b.title, 'zh') : (a, b) => b.enabled - a.enabled);
@@ -19476,7 +19485,8 @@ const Shell = (() => {
     closeSheet();
     live.closePlus?.();
     opened()?.open();
-    live.wall?.close();
+    if (live.wall?.kind === 'books') return live.wall.top();
+    leaveWall();
     const at = { tab: 'card', ...lsGet(SHELF, {}) };
     let d = null; // Books.shelf() 给的名单
     let q = '';
@@ -19497,6 +19507,12 @@ const Shell = (() => {
     const alive = () => live?.wall?.node === wall;
     const paintTitle = () => live?.paintBar?.();
     live.wall = {
+      kind: 'books',
+      top: () => {
+        pop.close();
+        if (detail) detail.close();
+        else page.scrollTo({ top: 0, behavior: 'smooth' });
+      },
       node: wall,
       title: () => (detail ? (detail.past ? detail.name : '') : '世界书'),
       back: () => { if (pop.on()) pop.close(); else if (detail) detail.close(); else leaveWall(); },
@@ -19841,7 +19857,8 @@ const Shell = (() => {
     closeSheet();
     live.closePlus?.();
     opened()?.open();
-    if (live.wall) return;
+    if (live.wall?.kind === 'cards') return live.wall.top(); // 已经在这页：收掉详情，回到开头
+    leaveWall(); // 开着的是别的页（比如世界书）：先收掉它
     const at = wallCfg();
     const put = (patch) => {
       Object.assign(at, patch);
@@ -20143,6 +20160,13 @@ const Shell = (() => {
       page.scrollTop = y;
     };
     live.wall = {
+      kind: 'cards',
+      top: () => {
+        pop.close();
+        tagOpen?.();
+        if (detail) detail.close();
+        else page.scrollTo({ top: 0, behavior: 'smooth' });
+      },
       title: () => (detail ? (detail.past ? detail.name : '') : '角色卡'),
       back: () => { if (pop.on()) pop.close(); else if (tagOpen) tagOpen(); else if (detail) detail.close(); else leaveWall(); },
       again,
