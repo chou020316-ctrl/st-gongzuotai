@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.15.0': '正则和脚本能直接排顺序啦：开关前面多了三条杠，按住就能拖，松手当场存好。脚本还能拖进、拖出文件夹，文件夹收着的时候，停在它上面松手就放进去了。脚本页多了世界书带的脚本，跟全局、这张卡、预设的排在一起；哪一组空着也会写一声，不再藏起来。想看别的世界书，点最底下那行～',
   '3.14.1': '预设条目的分组看得清啦：子条目装进母条目底下的小框里，开关和字小一号；往下滑，母条目那行一直贴在最上面，不用滑回去就能收起来或者关掉。关了母条目，整组一起变灰，每条自己开没开还记着，再打开跟原来一样。小兔面板、世界书的分类、脚本的文件夹也是同一个画法～',
   '3.14.0': '换接口不用再去翻原来那页啦：API 页最上面，模型名字旁边多了个小圈，点一下就露出「地址」和「密钥」两格，填好按「连接」，下面的名单马上变成新接口的，挑好模型再起个名字存下来。没连上也不怕，一下就能换回原来那套。密钥还是酒馆自己在存。正文字体那页，每一款都用自己的样子写名字了，看过一次就记住，不会每回都重新下载～',
   '3.13.2': '别的插件弹出来的窗口，现在都浮在最上面，标题和 ✕ 不会再被顶栏盖住。人设页点「用生成器改」，就在这一页上打开；装了两个生成器，会先问你用哪个。酒馆设置页空白修好了。正则和酒馆助手的分组，点标题就能折起来，下次来还折着。小兔这几页上弹的提示，也看得见了～',
@@ -4310,9 +4311,9 @@ const Cards = safeModule('角色卡', () => {
     if (wbCache.has(name)) return wbCache.get(name);
     let list;
     if (hasTH('getWorldbook')) {
-      list = ((await TH.getWorldbook(name)) || []).map((e) => ({ id: String(e.uid), title: e.name, keys: e.strategy?.keys, content: e.content, on: e.enabled !== false, constant: e.strategy?.type === 'constant' }));
+      list = ((await TH.getWorldbook(name)) || []).filter(notStash).map((e) => ({ id: String(e.uid), title: e.name, keys: e.strategy?.keys, content: e.content, on: e.enabled !== false, constant: e.strategy?.type === 'constant' }));
     } else if (hasTH('getLorebookEntries')) {
-      list = ((await TH.getLorebookEntries(name)) || []).map((e) => ({ id: String(e.uid), title: e.comment, keys: e.keys, content: e.content, on: e.enabled !== false, constant: e.type === 'constant' }));
+      list = ((await TH.getLorebookEntries(name)) || []).filter(notStash).map((e) => ({ id: String(e.uid), title: e.comment, keys: e.keys, content: e.content, on: e.enabled !== false, constant: e.type === 'constant' }));
     } else {
       const r = await P.fetch(stUrl('api/worldinfo/get'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ name }) });
       const j = r.ok ? await r.json() : {};
@@ -5942,10 +5943,10 @@ const Cards = safeModule('角色卡', () => {
   const bookMode = (store) => (BOOK_OPTS.some(([k]) => k === store.ai.book) ? store.ai.book : 'thin');
   async function bookEntries(name) {
     if (hasTH('getWorldbook')) {
-      return ((await TH.getWorldbook(name)) || []).map((e) => ({ title: e.name, content: e.content, on: e.enabled !== false, constant: e.strategy?.type === 'constant' }));
+      return ((await TH.getWorldbook(name)) || []).filter(notStash).map((e) => ({ title: e.name, content: e.content, on: e.enabled !== false, constant: e.strategy?.type === 'constant' }));
     }
     if (hasTH('getLorebookEntries')) {
-      return ((await TH.getLorebookEntries(name)) || []).map((e) => ({ title: e.comment, content: e.content, on: e.enabled !== false, constant: e.type === 'constant' }));
+      return ((await TH.getLorebookEntries(name)) || []).filter(notStash).map((e) => ({ title: e.comment, content: e.content, on: e.enabled !== false, constant: e.type === 'constant' }));
     }
     const r = await P.fetch(stUrl('api/worldinfo/get'), { method: 'POST', headers: reqHeaders(), body: JSON.stringify({ name }) });
     if (!r.ok) return [];
@@ -9874,6 +9875,8 @@ const Personas = safeModule('人设', () => {
 // ==========================================================
 //  页签：世界书（原「世界书管家」）
 // ==========================================================
+// 酒馆助手把世界书脚本存在一条关着的条目上，写着「勿删」：不当条目列出来，免得手滑
+const notStash = (e) => !e?.extra?.tavern_helper && !/^酒馆助手绑定数据/.test(e?.name || e?.comment || '');
 const Books = safeModule('世界书', () => {
   const DEFAULT_MARK = '↓↓↓'; // 默认的分隔标记
   const STORE_KEY = 'wb_category_toggle_v2'; // 设置和方案存在浏览器本地（沿用 v2 的存档）
@@ -9884,7 +9887,7 @@ const Books = safeModule('世界书', () => {
       return {
         names: async () => (hasTH('getWorldbookNames') ? await TH.getWorldbookNames() : []),
         read: async (book) =>
-          (await TH.getWorldbook(book)).map((e, i) => ({
+          (await TH.getWorldbook(book)).filter(notStash).map((e, i) => ({
             uid: e.uid, title: String(e.name ?? ''), enabled: !!e.enabled,
             constant: e.strategy?.type === 'constant', kind: e.strategy?.type || 'selective', order: i, // 新版已按世界书里的顺序排好
             text: String(e.content ?? ''), keys: (e.strategy?.keys || []).map(String),
@@ -9912,7 +9915,7 @@ const Books = safeModule('世界书', () => {
       return {
         names: async () => (hasTH('getLorebooks') ? await TH.getLorebooks() : []),
         read: async (book) =>
-          (await TH.getLorebookEntries(book)).map((e) => ({
+          (await TH.getLorebookEntries(book)).filter(notStash).map((e) => ({
             uid: e.uid, title: String(e.comment ?? ''), enabled: !!e.enabled,
             constant: e.type === 'constant', kind: e.type || 'selective', order: e.display_index ?? e.uid,
             text: String(e.content ?? ''), keys: (e.keys || []).map(String),
@@ -18675,10 +18678,23 @@ const Exts = safeModule('扩展', () => {
       }));
       const ok = (k) => (RX[k][3] ? $id(RX[k][3])?.checked !== false : true);
       return [
-        { k: 'global', name: '全局', tip: '每个聊天都用', ok: true, list: list('global') },
-        ch ? { k: 'scoped', name: ch.name, tip: '只跟着这张卡', ok: ok('scoped'), list: list('scoped') } : null,
-        preset ? { k: 'preset', name: preset, tip: '预设带的', ok: ok('preset'), list: list('preset') } : null,
+        { k: 'global', name: '全局', tip: '每个聊天都用', none: '还没有正则', ok: true, list: list('global') },
+        ch ? { k: 'scoped', name: ch.name, tip: '只跟着这张卡', none: '这张卡没带正则', ok: ok('scoped'), list: list('scoped') } : null,
+        preset ? { k: 'preset', name: preset, tip: '预设带的', none: '这个预设没带正则', ok: ok('preset'), list: list('preset') } : null,
       ].filter(Boolean);
+    },
+    // 排顺序：把酒馆自己那份名单里的行照着摆好，再叫它一声「拖完了」，由它自己存、自己刷新
+    order: async (k, tree) => {
+      const host = $id(RX[k][1]);
+      const ids = tree.map((x) => x.id);
+      const rows = new Map([...(host?.children || [])].map((x) => [x.id, x]));
+      let stop = null;
+      try {
+        stop = P.jQuery(host).sortable('option', 'stop');
+      } catch (e) { /* 下面一起说 */ }
+      if (typeof stop !== 'function' || ids.length !== rows.size || ids.some((id) => !rows.has(id))) throw new Error('酒馆那边的名单对不上，去它原来那页排');
+      for (const id of ids) host.append(rows.get(id));
+      await stop.call(host);
     },
     flip: (k, id, on) => {
       const t = rxRow(k, id)?.querySelector('.disable_regex');
@@ -18706,10 +18722,57 @@ const Exts = safeModule('扩展', () => {
   };
 
   // ---------- 酒馆助手：脚本名单走它的接口，开关和编辑按它面板上的按钮 ----------
-  const TT = { global: '全局', character: '', preset: '' };
+  // 哪一组：global / character / preset，世界书带的写成「wb:书名」
   const lib = (type) => $id('tavern_helper')?.querySelector(`[data-container-type="${type}"]`);
   const libSwitch = (type) => lib(type)?.parentElement?.previousElementSibling?.querySelector('input[type="checkbox"]') || null;
   const unit = (type, id) => [...(lib(type)?.querySelectorAll('[data-script-id], [data-folder-id]') || [])].find((x) => (x.dataset.scriptId || x.dataset.folderId) === id);
+  // 世界书脚本：存在书里一条关着的条目上，酒馆助手没给别人用的接口；它的面板一次只摆一本，由一个下拉框挑
+  const bookPick = () => {
+    let n = lib('preset')?.parentElement;
+    while ((n = n?.nextElementSibling)) {
+      const s = n.matches('select') ? n : n.querySelector('select');
+      if (s) return s;
+    }
+    return null;
+  };
+  const optOf = (name) => [...(bookPick()?.options || [])].find((o) => o.hasAttribute('value') && o.value === name);
+  const counted = (o) => /\((\d+)\/(\d+)\)(?:\s*\([^()]*\))?\s*$/.exec(o?.textContent || ''); // 「书名 (2/3)」：读过的才写着有几个
+  const seated = () => { const o = bookPick()?.selectedOptions?.[0]; return o?.hasAttribute('value') ? o.value : ''; };
+  const held = new Map(); // 刚从它面板上换下来的那本：它隔一秒才写进书里，这会儿先记着
+  const trees = (type) => {
+    try {
+      return TH.getScriptTrees({ type }) || [];
+    } catch (e) {
+      return [];
+    }
+  };
+  async function seat(name) { // 让它的面板摆上这一本
+    if (seated() !== name) {
+      const o = optOf(name);
+      if (!o) throw new Error('酒馆助手那边没有这本书');
+      if (seated()) held.set(seated(), { t: Date.now(), l: trees('worldbook') });
+      o.selected = true;
+      bookPick().dispatchEvent(new P.Event('change', { bubbles: true }));
+    }
+    for (let i = 0; i < 100; i++) {
+      await wait(i ? 50 : 20);
+      if (seated() === name && lib('worldbook') && counted(optOf(name))) return;
+    }
+    throw new Error('酒馆助手没把这本书摆出来');
+  }
+  const part = async (k) => { // 动手之前：是世界书的就先摆上
+    if (!k.startsWith('wb:')) return k;
+    await seat(k.slice(3));
+    return 'worldbook';
+  };
+  async function bookTrees(name) {
+    if (seated() === name && lib('worldbook')) return trees('worldbook');
+    const h = held.get(name);
+    if (h && Date.now() - h.t < 4000) return h.l;
+    const data = await (ctx().loadWorldInfo || (await stModule('scripts/world-info.js'))?.loadWorldInfo)?.(name);
+    const seenId = new Set();
+    return Object.values(data?.entries || {}).map((e) => e?.extra?.tavern_helper?.scripts).filter(Array.isArray).flat().filter((x) => x?.id && !seenId.has(x.id) && seenId.add(x.id));
+  }
   const nav = () => { // 它面板最上面那排：渲染 / 脚本 / 工具 / 优化 / 开发
     const root = $id('tavern_helper');
     let n = root?.querySelector('.fa-dice-d6');
@@ -18720,7 +18783,8 @@ const Exts = safeModule('扩展', () => {
     here: () => $id('tavern_helper')?.querySelector('.inline-drawer') || null,
     nav,
     tabs: () => [...(nav()?.children || [])].map((node) => ({ node, name: clean(node.textContent), script: !!node.querySelector('.fa-dice-d6') })).filter((t) => t.name),
-    read: () => {
+    // picked：她自己挑出来看的那本世界书
+    read: async (picked) => {
       if (!hasTH('getScriptTrees')) return null;
       const c = ctx();
       const ch = c.groupId ? null : (c.characters || [])[c.characterId];
@@ -18728,23 +18792,47 @@ const Exts = safeModule('扩展', () => {
       try {
         preset = Presets.nowName();
       } catch (x) { /* 同上 */ }
-      const tree = (type) => {
-        try {
-          return TH.getScriptTrees({ type }) || [];
-        } catch (e) {
-          return [];
-        }
-      };
       const one = (x) => ({ id: x.id, name: clean(x.name) || '没起名字', on: !!x.enabled, info: String(x.info || '').trim(), keys: (x.button?.enabled === false ? [] : x.button?.buttons || []).filter((b) => b.visible !== false).map((b) => b.name) });
-      const list = (type) => tree(type).map((x) => (x.type === 'folder' ? { ...one(x), kids: (x.scripts || []).map(one) } : one(x)));
+      const list = (l) => l.map((x) => (x.type === 'folder' ? { ...one(x), kids: (x.scripts || []).map(one) } : one(x)));
       const ok = (type) => libSwitch(type)?.checked !== false;
-      return [
-        { k: 'global', name: TT.global, tip: '每个聊天都用', ok: ok('global'), list: list('global') },
-        ch ? { k: 'character', name: ch.name, tip: '只跟着这张卡', ok: ok('character'), list: list('character') } : null,
-        preset ? { k: 'preset', name: preset, tip: '预设带的', ok: ok('preset'), list: list('preset') } : null,
+      const out = [
+        { k: 'global', name: '全局', tip: '每个聊天都用', none: '还没有脚本', ok: ok('global'), list: list(trees('global')) },
+        ch ? { k: 'character', name: ch.name, tip: '只跟着这张卡', none: '这张卡没带脚本', ok: ok('character'), list: list(trees('character')) } : null,
+        preset ? { k: 'preset', name: preset, tip: '预设带的', none: '这个预设没带脚本', ok: ok('preset'), list: list(trees('preset')) } : null,
       ].filter(Boolean);
+      if (!bookPick()) return out; // 老一点的版本还没有世界书脚本
+      const live = new Set((await activeBooks()).map((b) => b.name));
+      const names = [...live].filter((n) => Number(counted(optOf(n))?.[2]) > 0);
+      if (picked && optOf(picked) && !names.includes(picked)) names.push(picked);
+      const on = c.extensionSettings?.tavern_helper?.script?.enabled?.worldbooks || [];
+      for (const n of names) out.push({ k: 'wb:' + n, name: n, tip: live.has(n) ? '这本世界书带的' : '这本世界书没在用，开着也不跑', none: '这本世界书没带脚本', ok: seated() === n && libSwitch('worldbook') ? ok('worldbook') : on.includes(n), list: list(await bookTrees(n)) });
+      if (!names.length) out.push({ k: 'wb', name: '世界书', tip: '', none: live.size ? '用着的几本都没带脚本' : '现在没有用着的世界书', ok: true, list: [] });
+      return out;
     },
-    flip: async (type, id, on) => {
+    books: bookPick, // 挑别的世界书：借它那个下拉框里的名单
+    seat,
+    // 排顺序：tree = [{ id, kids: [id…] 或 null }]。对不上号的一个都不丢，补在最后
+    order: async (k, tree) => {
+      const type = await part(k);
+      TH.updateScriptTreesWith((l) => {
+        const all = new Map(l.flatMap((x) => [x, ...(x.scripts || [])]).map((x) => [x.id, x]));
+        const used = new Set();
+        const take = (id) => {
+          const x = all.get(id);
+          if (!x || used.has(id)) return null;
+          used.add(id);
+          return x;
+        };
+        const out = tree.map((t) => {
+          const x = take(t.id);
+          return x && x.type === 'folder' ? { ...x, scripts: (t.kids || (x.scripts || []).map((y) => y.id)).map(take).filter(Boolean) } : x;
+        }).filter(Boolean);
+        for (const [id, x] of all) if (!used.has(id)) out.push(x);
+        return out;
+      }, { type });
+    },
+    flip: async (k, id, on) => {
+      const type = await part(k);
       const t = unit(type, id)?.querySelector('.fa-toggle-on, .fa-toggle-off');
       if (t && t.matches('.fa-toggle-on') !== on) t.parentElement.click();
       await wait(30);
@@ -18756,15 +18844,19 @@ const Exts = safeModule('扩展', () => {
         return l;
       }, { type });
     },
-    allow: (type) => libSwitch(type)?.click(),
-    act: (type, id, what) => {
-      const u = unit(type, id);
+    allow: async (k) => libSwitch(await part(k))?.click(),
+    act: async (k, id, what) => {
+      const u = unit(await part(k), id);
       const head = u?.dataset.folderId ? u.firstElementChild : u;
       const i = head?.querySelector({ info: '.fa-info-circle', edit: '.fa-pencil', copy: '.fa-copy', move: '.fa-arrow-right-arrow-left', out: '.fa-file-export', del: '.fa-trash' }[what]);
       (i?.closest('.menu_button') || i?.parentElement)?.click();
     },
-    create: (what) => $id('tavern_helper')?.querySelector({ script: '.fa-scroll', folder: '.fa-folder-plus', store: '.fa-archive' }[what])?.closest('.menu_button, button, [role="button"]')?.click(),
-    take: async (files, type) => { // iPhone 上它自己的导入框点了没反应，所以这里替它读：新编号、先关着，跟它的规矩一样
+    // 新建：它会问放到哪一组。先摆上一本世界书，那里面才有「世界书脚本库」可以选
+    create: async (what, book) => {
+      if (book && what !== 'store' && !seated()) await seat(book).catch(() => {});
+      $id('tavern_helper')?.querySelector({ script: '.fa-scroll', folder: '.fa-folder-plus', store: '.fa-archive' }[what])?.closest('.menu_button, button, [role="button"]')?.click();
+    },
+    take: async (files, k) => { // iPhone 上它自己的导入框点了没反应，所以这里替它读：新编号、先关着，跟它的规矩一样
       const id = () => P.crypto?.randomUUID?.() || 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
       const got = [];
       for (const f of files) {
@@ -18773,6 +18865,7 @@ const Exts = safeModule('扩展', () => {
         const one = (s) => ({ ...s, type: 'script', id: id(), ...(Array.isArray(s.buttons) && !s.button ? { button: { enabled: true, buttons: s.buttons } } : {}) });
         got.push(x.type === 'folder' ? { ...x, id: id(), enabled: false, scripts: (x.scripts || []).map(one) } : { ...one(x), enabled: false });
       }
+      const type = await part(k);
       await TH.updateScriptTreesWith((l) => [...l, ...got], { type });
       return got.map((x) => x.name);
     },
@@ -19382,7 +19475,13 @@ html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden])
 #xfs-wall .xfs-xhead { position: sticky; top: 0; z-index: 4; background: linear-gradient(var(--xfs-bg) 90%, transparent); } #xfs-wall .xfs-xhead .xfs-walltop { position: static; background: none; padding: 10px 18px 14px; } #xfs-wall .xfs-xhead .xfs-xface { display: flex; }
 .xfs-xseg .xfw-capsule { border: 0 !important; background: var(--xfs-soft) !important; border-radius: 22px !important; } .xfs-xseg .xfw-segitem { line-height: 21px; } #xfs-wall .xfs-xseg { padding: 12px 18px 0; }
 .xfs-xsubs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .xfs-xsubs::-webkit-scrollbar, .xfs-xsubs:empty { display: none; } .xfs-xsubs > span { flex: none; font-size: 14.5px; line-height: 40px; padding: 0 9px; opacity: .45; cursor: pointer; transition: opacity .2s; } .xfs-xsubs > span.on { opacity: 1; font-weight: 600; } #xfs-wall .xfs-xsubs { padding: 6px 13px 0; } #xfs-wall .xfs-xsubs:not(:empty) + .xfs-walltop { padding-top: 4px; }
-#xfs-wall .xfs-xbody.batch { padding-bottom: 130px; } #xfs-wall .xfs-xlist { display: flow-root; margin: 0 0 14px; } #xfs-wall .xfs-bsec > .xfs-xlist { margin: 0; }
+#xfs-wall .xfs-xbody.batch { padding-bottom: 130px; } #xfs-wall .xfs-xlist { display: flow-root; margin: 0 0 14px; }
+/* 按住三条杠拖着排顺序 */
+#xfs-wall .xfs-grip { flex: none; align-self: stretch; display: flex; align-items: center; width: 30px; margin: 0 2px 0 -5px; padding: 0 0 0 4px; opacity: .3; cursor: grab; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } #xfs-wall .xfs-grip .xfw-ico { display: flex; width: 18px; height: 18px; pointer-events: none; } #xfs-wall .xfs-grip svg { width: 100%; height: 100%; }
+#xfs-wall .xfs-xlist .xfw-entry.xfs-held { position: absolute !important; left: 0; height: 0; overflow: hidden; border: 0; opacity: 0 !important; } #xfs-wall .xfs-sorting > .xfs-held:first-child + .xfw-entry { border-top-color: transparent; } #xfs-wall .xfs-gap { position: relative; } #xfs-wall .xfs-gap::before { content: ""; position: absolute; inset: 5px -6px; border-radius: 14px; background: color-mix(in srgb, var(--xfs-text) 5%, transparent); }
+#xfs-wall .xfs-sorting { -webkit-user-select: none; user-select: none; } #xfs-wall .xfs-xlist .xfs-into { margin: 0 -10px; padding: 0 10px; border-radius: 18px; border-top-color: transparent; box-shadow: inset 0 0 0 1.5px var(--xfs-accent); } #xfs-wall .xfs-xlist .xfs-into > .xfw-entryrow .xfw-entryname > small { font-size: 0; } #xfs-wall .xfs-xlist .xfs-into > .xfw-entryrow .xfw-entryname > small::after { content: "松手放进去"; font-size: 12px; }
+#xfs-wall .xfs-ghost { position: absolute; z-index: 30; margin: 0 !important; box-sizing: border-box; pointer-events: none; border-radius: 18px; background: linear-gradient(var(--xfs-soft) 0 0) var(--xfs-bg); box-shadow: 0 0 0 1px var(--xfs-line), 0 12px 34px rgba(0, 0, 0, .16), 0 1px 4px rgba(0, 0, 0, .08); scale: 1.02; transform-origin: 100% 50%; will-change: translate; transition: scale .2s ease, opacity .2s ease; } #xfs-wall .xfs-ghost.in { scale: .44; } #xfs-wall .xfs-ghost .xfw-entry { border-top: 0; } #xfs-wall .xfs-ghost .xfs-xin.kids { margin: 0 !important; background: none; box-shadow: none; } #xfs-wall .xfs-ghost:has(> .kids) { padding: 0; }
+#xfs-wall .xfs-xsec.bare .xfs-bh { padding-bottom: 0; } #xfs-wall .xfs-xends { display: flex; flex-wrap: wrap; justify-content: space-between; } #xfs-wall .xfs-xends .xfs-xmore { position: relative; } #xfs-wall .xfs-xends .xfs-over { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: .001; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; } #xfs-wall .xfs-bsec > .xfs-xlist { margin: 0; }
 #xfs-wall .xfs-xline { display: flex; align-items: center; min-height: 36px; padding: 0 3px 8px; font-size: 12.5px; } #xfs-wall .xfs-xline span { flex: 1; opacity: .5; } #xfs-wall .xfs-xline u { text-decoration: none; font-weight: 600; padding: 8px 0 8px 16px; cursor: pointer; }
 #xfs-wall .xfs-xr { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; } #xfs-wall .xfs-xr + .xfs-xr { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-xr b { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 20px; padding: 8px 0; overflow-wrap: anywhere; } #xfs-wall .xfs-xr.off b { opacity: .45; } #xfs-wall .xfs-xr small { flex: none; font-size: 12px; opacity: .52; } #xfs-wall .xfs-xr small.up { opacity: 1; color: color-mix(in srgb, var(--xfs-text) 62%, transparent); } #xfs-wall .xfs-xr small.up::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d8534f; margin-right: 8px; vertical-align: 1px; } #xfs-wall .xfs-xr > .xfw-ico { display: flex; flex: none; width: 15px; height: 15px; opacity: .36; rotate: -90deg; } #xfs-wall .xfs-xr > .xfw-ico svg { width: 100%; height: 100%; }
 #xfs-wall .xfs-xbox { flex: none; display: flex; opacity: .5; } #xfs-wall .xfs-xbox .xfw-ico { display: flex; width: 20px; height: 20px; } #xfs-wall .xfs-xbox svg { width: 100%; height: 100%; } #xfs-wall .xfs-xdot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #d8534f; } #xfs-wall .xfs-xlist .xfs-br { gap: 11px; } #xfs-wall .xfs-xlist .xfs-vm { display: none; flex: none; align-items: center; justify-content: center; margin-right: -8px; } #xfs-wall .xfs-xlist .xfs-vm .xfw-ico { display: flex; } #xfs-wall .xfs-bk.on > .xfs-br > .xfs-vm { display: flex; } #xfs-wall .xfs-xlist .xfs-bk.on > .xfs-br { top: 112px; border-bottom: 1px solid var(--xfs-line); } #xfs-wall .xfs-xlist .xfs-bin { padding: 0; } #xfs-wall .xfs-xlist .xfs-bin > :not(.xfs-xr) { padding: 16px 0 !important; }
@@ -22255,6 +22354,157 @@ const Shell = (() => {
     }, { passive: true });
     paint();
   }
+  // ---------- 按住三条杠拖着排顺序 ----------
+  // 拖的时候：原来那一行先藏在原地占着手指，一张一样的浮在手指底下，空出来的格子跟着走；松手才真的挪，挪完交给 done 去存。
+  // page 会滚的那一页；list 装着一行行的框；item(row) 这一行是谁；folder(row) 是文件夹就给 { box: 摊开着的框或 null }，不是给 null；
+  // fold(row) 拖之前先把这一行收起来；done(shape, into)：shape = [{ it, kids: 摊开的文件夹里现在是哪几个，没摊开给 null }]，into = 放进了哪个收着的文件夹
+  function sorter({ page, list, item, folder, fold, done }) {
+    let on = null;
+    const isRow = (n) => n !== on?.row && n !== on?.gap && n.classList.contains('xfw-entry');
+    const rowsIn = (box) => [...box.children].filter(isRow);
+    const topOf = (n) => { // 在这一页里的位置，不算正在滑的动画
+      let y = 0;
+      for (let x = n; x && x !== page; x = x.offsetParent) y += x.offsetTop;
+      return y;
+    };
+    // 别的行让位：从刚才看到的地方滑到新的地方
+    function shift(change) {
+      const tops = rowsIn(list);
+      const kids = tops.flatMap((n) => { const b = folder(n)?.box; return b ? rowsIn(b).map((k) => [k, n]) : []; });
+      const y = (n) => n.getBoundingClientRect().top;
+      const a = tops.map((n) => [n, y(n), () => 0]).concat(kids.map(([k, n]) => [k, y(k) - y(n), () => y(n)]));
+      change();
+      const moves = a.map(([n, was, base]) => [n, was - (y(n) - base())]).filter(([, d]) => Math.abs(d) > 1);
+      for (const [n, d] of moves) Feel.play(n, [{ translate: `0 ${d}px` }, { translate: '0 0' }], 240, Feel.smooth);
+    }
+    function put(box, before) {
+      let next = on.gap.nextElementSibling;
+      while (next && !isRow(next)) next = next.nextElementSibling;
+      if (on.gap.parentElement === box && next === before) return;
+      shift(() => box.insertBefore(on.gap, before));
+      Feel.tick();
+    }
+    function light(n) {
+      if (on.into === n) return;
+      on.into?.classList.remove('xfs-into');
+      on.into = n;
+      on.ghost.classList.toggle('in', !!n); // 缩一点，露出底下那个文件夹
+      n?.classList.add('xfs-into');
+      if (n) Feel.tick();
+    }
+    // 浮着的那张中间落在哪儿，空格就挪到哪儿
+    function place() {
+      const y = on.y - on.grab + on.h / 2 - page.getBoundingClientRect().top + page.scrollTop;
+      for (const n of rowsIn(list)) {
+        const t = topOf(n);
+        const f = on.bin ? null : folder(n); // 文件夹里不能再放文件夹
+        if (!f) {
+          if (y < t + n.offsetHeight / 2) return light(null), put(list, n);
+          continue;
+        }
+        const h = n.firstElementChild.offsetHeight;
+        if (f.box) {
+          if (y < t + h / 2) return light(null), put(list, n);
+          if (y < t + n.offsetHeight) return light(null), put(f.box, rowsIn(f.box).find((k) => y < topOf(k) + k.offsetHeight / 2) || null);
+        } else {
+          if (y < t + h * 0.26) return light(null), put(list, n);
+          if (y < t + h * 0.74) return light(n); // 停在收着的文件夹上：松手就放进去
+        }
+      }
+      light(null);
+      put(list, null);
+    }
+    function step() {
+      if (!on) return;
+      on.raf = 0;
+      const r = page.getBoundingClientRect();
+      const up = on.y - r.top - on.head;
+      const down = r.bottom - on.y;
+      const v = up < 64 ? Math.max(-13, (up - 64) / 6) : down < 84 ? Math.min(13, (84 - down) / 6) : 0;
+      const s = page.scrollTop;
+      if (v) page.scrollTop = s + v; // 拖到边上，自己往那边滚
+      on.ghost.style.translate = `0 ${on.y - on.grab - on.top}px`;
+      place();
+      if (v && page.scrollTop !== s) on.raf = P.requestAnimationFrame(step);
+    }
+    const ask = () => { if (on && !on.raf) on.raf = P.requestAnimationFrame(step); };
+    const move = (ev) => {
+      if (ev.pointerId !== on?.id) return;
+      on.y = ev.clientY;
+      ask();
+    };
+    const up = (ev) => { if (ev.pointerId === on?.id) end(ev.type === 'pointercancel'); };
+    const still = (ev) => ev.preventDefault();
+    const listen = (yes) => {
+      const f = yes ? 'addEventListener' : 'removeEventListener';
+      P[f]('pointermove', move, true);
+      P[f]('pointerup', up, true);
+      P[f]('pointercancel', up, true);
+      P[f]('touchmove', still, { capture: true, passive: false });
+    };
+    function end(drop) {
+      const { row, gap, ghost, into, at, top } = on;
+      P.cancelAnimationFrame(on.raf);
+      listen(false);
+      into?.classList.remove('xfs-into');
+      const moved = !drop && (!!into || gap.previousElementSibling !== row);
+      if (drop || into) gap.remove();
+      else gap.replaceWith(row);
+      row.classList.remove('xfs-held');
+      list.classList.remove('xfs-sorting');
+      const to = (into?.firstElementChild || row).getBoundingClientRect();
+      row.style.visibility = 'hidden';
+      on = null;
+      const fin = () => {
+        ghost.remove();
+        row.style.visibility = '';
+        if (!moved) return;
+        if (into) row.remove();
+        done(rowsIn(list).map((n) => { const f = folder(n); return { it: item(n), kids: f?.box ? rowsIn(f.box).map(item) : null }; }), into ? { it: item(into), add: item(row) } : null);
+      };
+      const now = { translate: ghost.style.translate, scale: into ? '0.44' : '1.02', opacity: 1 };
+      const a = Feel.play(ghost, [now, into ? { translate: `0 ${to.top - top}px`, scale: '0.3', opacity: 0 } : { translate: `0 ${to.top - top}px`, scale: '1', opacity: 1 }], 220, Feel.smooth, { fill: 'forwards' });
+      if (a) a.finished.then(fin, fin);
+      else fin();
+    }
+    const start = (row) => (ev) => {
+      if (on || ev.button > 0) return;
+      ev.preventDefault();
+      fold(row);
+      const box = row.parentElement;
+      const r = row.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      const wall = page.parentElement;
+      const w = wall.getBoundingClientRect();
+      const copy = row.cloneNode(true);
+      const inside = box !== list;
+      const ghost = el('div', { className: 'xfs-bbox xfs-xlist xfs-ghost', style: { left: b.left - w.left + 'px', top: r.top - w.top + 'px', width: b.width + 'px' } }, [inside ? el('div', { className: 'xfs-xin kids xfw-pkbox' }, [copy]) : copy]);
+      ghost.setAttribute('aria-hidden', 'true');
+      wall.append(ghost);
+      const gap = el('div', { className: 'xfs-gap', style: { height: row.offsetHeight + 'px' } });
+      row.after(gap);
+      row.classList.add('xfs-held');
+      list.classList.add('xfs-sorting');
+      const head = page.querySelector('.xfs-xhead, .xfs-walltop');
+      on = { row, gap, ghost, id: ev.pointerId, y: ev.clientY, grab: ev.clientY - r.top, top: r.top, h: r.height, bin: !!folder(row), into: null, raf: 0, head: head?.offsetHeight || 0 };
+      Feel.play(ghost, [{ scale: 1 }, { scale: 1.02 }], 180, 'ease-out');
+      Feel.tick();
+      listen(true);
+      ask();
+    };
+    return {
+      busy: () => !!on,
+      grip: (row, name) => {
+        const n = el('i', { className: 'xfs-grip' }, [ico('grip')]);
+        n.setAttribute('role', 'button');
+        n.setAttribute('aria-label', `按住拖动，给「${name}」排顺序`);
+        n.addEventListener('pointerdown', start(row));
+        n.addEventListener('contextmenu', still);
+        return n;
+      },
+    };
+  }
+
   // ---------- 扩展页：正则、酒馆助手、扩展，三个胶囊来回切；点开一个扩展，里面是它自己原来的设置 ----------
   const XT = 'xfw_shell_ext'; // { tab, sub: 酒馆助手看到哪一页, open: 摊开着的箱子, fold: 折起来的组 }
   const XTABS = [['regex', '正则'], ['helper', '酒馆助手'], ['ext', '扩展']];
@@ -22332,7 +22582,7 @@ const Shell = (() => {
     opened()?.open();
     if (live.wall?.kind === 'ext') return live.wall.top();
     leaveWall();
-    const at = { tab: 'ext', sub: '', open: [], fold: [], ...lsGet(XT, {}) };
+    const at = { tab: 'ext', sub: '', open: [], fold: [], ...lsGet(XT, {}), book: '' }; // book：自己挑出来看的那本世界书
     const keep = () => lsSet(XT, { tab: at.tab, sub: at.sub, open: at.open, fold: at.fold });
     const seen = new Set(); // 点开看着的正则、脚本、文件夹
     let d = null; // 扩展名单
@@ -22452,7 +22702,7 @@ const Shell = (() => {
         drawExt();
         if (!Exts.busy() && Date.now() - d.checkedAt > 3 * 3600e3) recheck();
       } else {
-        const got = at.tab === 'regex' ? await Exts.regex.read() : Exts.helper.read();
+        const got = at.tab === 'regex' ? await Exts.regex.read() : await Exts.helper.read(at.book);
         if (me !== no || !alive()) return;
         model = got;
         drawList();
@@ -22469,8 +22719,8 @@ const Shell = (() => {
         clearTimeout(t);
         t = setTimeout(async () => {
           if (!alive() || at.tab !== tab || live.one) return;
-          const got = tab === 'regex' ? await Exts.regex.read() : Exts.helper.read();
-          if (!alive() || at.tab !== tab || JSON.stringify(got) === sig) return; // 是我们自己刚拨的那下，不用重画
+          const got = tab === 'regex' ? await Exts.regex.read() : await Exts.helper.read(at.book);
+          if (!alive() || at.tab !== tab || sort?.busy() || JSON.stringify(got) === sig) return; // 是我们自己刚拨的那下，不用重画；手上正拖着，等松了手再说
           model = got;
           drawList();
         }, 120);
@@ -22498,8 +22748,13 @@ const Shell = (() => {
       return t;
     };
     const note = () => { sig = JSON.stringify(model); };
-    function swRow(x, { sub = '', flip, edit, inside, kids = null }) {
+    let sort = null; // 正在用的那个「拖着排」
+    const itemOf = new WeakMap(); // 哪一行是谁
+    const closeRow = new WeakMap(); // 怎么把这一行收起来
+    function swRow(x, { sub = '', flip, edit, inside, kids = null, drag = null }) {
       const wrap = el('div', { className: 'xfw-entry' + (x.on ? '' : ' off') });
+      itemOf.set(wrap, x);
+      closeRow.set(wrap, () => { if (seen.delete(x.id)) fill(); });
       const fill = () => {
         const open = seen.has(x.id);
         wrap.classList.toggle('on', open);
@@ -22512,6 +22767,7 @@ const Shell = (() => {
         Feel.grow(wrap, fill);
       };
       wrap.append(el('div', { className: 'xfw-entryrow' }, [
+        drag?.grip(wrap, x.name) || null,
         el('label', { className: 'xfw-entrytick' }, [swNode(x.on, x.name, async (on) => {
           x.on = on;
           note();
@@ -22527,7 +22783,7 @@ const Shell = (() => {
         })]),
         role(el('div', { className: 'xfw-entryname', onclick: turn }, [el('span', { textContent: x.name }), sub ? el('small', { textContent: sub }) : null].filter(Boolean)), x.name),
         kids ? role(el('div', { className: 'xfw-entryset fold', onclick: turn }, [ico('down')]), '摊开') : role(el('div', { className: 'xfw-entryset', onclick: () => { Feel.tick(); edit(); } }, [ico('slide')]), `改「${x.name}」`),
-      ]));
+      ].filter(Boolean)));
       fill();
       return wrap;
     }
@@ -22555,37 +22811,42 @@ const Shell = (() => {
       const rx = at.tab === 'regex';
       if (!model) return body.replaceChildren(muted(rx ? '酒馆自带的「正则」现在关着。去「扩展」的「酒馆自带」里打开，刷新一下就有了。' : '没有找到酒馆助手，可能没装，或者关着。装好、打开以后刷新一下就有了。', { padding: '18px 3px', lineHeight: '1.75' }));
       const w = q.trim().toLowerCase();
-      const row = (k, x) => (rx
-        ? swRow(x, { flip: (on) => Exts.regex.flip(k, x.id, on), edit: () => Exts.regex.act(k, x.id, 'edit'), inside: () => rxIn(k, x) })
-        : swRow(x, { sub: x.kids ? `${x.kids.length} 个` : '', kids: x.kids, flip: (on) => Exts.helper.flip(k, x.id, on), edit: () => Exts.helper.act(k, x.id, 'edit'), inside: () => (x.kids ? (x.kids.length ? x.kids.map((y) => row(k, y)) : [muted('这个文件夹还空着', { padding: '4px 0 12px' })]) : thIn(k, x)) }));
+      const row = (k, x, drag) => (rx
+        ? swRow(x, { drag, flip: (on) => Exts.regex.flip(k, x.id, on), edit: () => Exts.regex.act(k, x.id, 'edit'), inside: () => rxIn(k, x) })
+        : swRow(x, { drag, sub: x.kids ? `${x.kids.length} 个` : '', kids: x.kids, flip: (on) => Exts.helper.flip(k, x.id, on), edit: () => Exts.helper.act(k, x.id, 'edit'), inside: () => (x.kids ? (x.kids.length ? x.kids.map((y) => row(k, y, drag)) : [muted('这个文件夹还空着', { padding: '4px 0 12px' })]) : thIn(k, x)) }));
       const hits = (l) => (w ? l.flatMap((x) => (x.kids ? x.kids : [x])).filter((x) => x.name.toLowerCase().includes(w) || (rx && (x.find + x.put).toLowerCase().includes(w))) : l);
       const kids = [];
       for (const g of model) {
         const l = hits(g.list);
-        if (!l.length && (w || g.k !== 'global')) continue;
+        if (!l.length && w) continue;
+        const bare = !g.list.length; // 一条都没有：也留个名字在这儿，说一声没有
         // 点标题折起来，下次来还折着；折着的时候写有几条。正在搜就都摊开
         const key = `${at.tab}:${g.k}`;
         const shut = () => !w && !!g.list.length && at.fold.includes(key);
         const tip = el('small');
         const say = () => {
           const all = g.list.flatMap((x) => x.kids || [x]);
-          tip.textContent = shut() ? `${all.length} ${rx ? '条' : '个'} · ${g.ok ? `开着 ${all.filter((x) => x.on).length}` : rx ? '没放行' : '关着'}` : g.ok ? g.tip : rx ? '没放行，开着的也不生效' : '这一组关着，开着的也不跑';
+          tip.textContent = bare ? g.none : shut() ? `${all.length} ${rx ? '条' : '个'} · ${g.ok ? `开着 ${all.filter((x) => x.on).length}` : rx ? '没放行' : '关着'}` : g.ok ? g.tip : rx ? '没放行，开着的也不生效' : '这一组关着，开着的也不跑';
         };
-        const sw = (rx ? g.k !== 'global' : true) && g.list.length ? swNode(g.ok, g.name, (on) => {
+        const sw = (rx ? g.k !== 'global' : true) && !bare ? swNode(g.ok, g.name, (on) => {
           g.ok = on;
           note();
           say();
           sec.querySelector('.xfs-xlist')?.classList.toggle('mute', !on);
-          if (rx) Exts.regex.allow(g.k, on);
-          else Exts.helper.allow(g.k);
+          return rx ? Exts.regex.allow(g.k, on) : Exts.helper.allow(g.k);
         }) : null;
-        const sec = el('div', { className: 'xfs-bsec xfs-xsec' });
+        const sec = el('div', { className: 'xfs-bsec xfs-xsec' + (bare ? ' bare' : '') });
         const name = el('div', { className: 'xfs-xh' }, [el('b', { textContent: g.name }), tip]);
-        const arrow = w || !g.list.length ? null : el('i', { className: 'xfs-xarr' }, [ico('down')]);
+        const arrow = w || bare ? null : el('i', { className: 'xfs-xarr' }, [ico('down')]);
         const fill = () => {
           sec.classList.toggle('shut', shut());
           sec.querySelector('.xfs-xlist')?.remove();
-          if (!shut()) sec.append(el('div', { className: 'xfs-bbox xfs-xlist' + (g.ok ? '' : ' mute') }, l.length ? l.map((x) => row(g.k, x)) : [muted(rx ? '还没有正则' : '还没有脚本', { padding: '15px 0' })]));
+          if (!shut() && !bare) {
+            const list = el('div', { className: 'xfs-bbox xfs-xlist' + (g.ok ? '' : ' mute') });
+            const drag = w ? null : dragIn(g, list, rx); // 正在找的时候名单不全，不给排
+            list.append(...l.map((x) => row(g.k, x, drag)));
+            sec.append(list);
+          }
           say();
         };
         if (arrow) {
@@ -22602,9 +22863,65 @@ const Shell = (() => {
         kids.push(sec);
       }
       if (!kids.length) kids.push(muted(rx ? '没有找到这样的正则' : '没有找到这个脚本', { padding: '18px 3px' }));
-      if (!w) kids.push(role(el('div', { className: 'xfs-xmore', onclick: () => plainPage(rx) }, [rx ? '排顺序、批量改、正则预设，在它原来那页 ›' : '排顺序、世界书脚本，在它原来那页 ›']), '它原来那页'));
+      if (!w) {
+        kids.push(el('div', { className: 'xfs-xends' }, [
+          rx ? null : otherBook(),
+          role(el('div', { className: 'xfs-xmore', onclick: () => plainPage(rx) }, [rx ? '批量改、正则预设，在它原来那页 ›' : '它原来那页 ›']), '它原来那页'),
+        ].filter(Boolean)));
+      }
       body.replaceChildren(...kids);
       paintFoot();
+    }
+    // 拖着排：一组一个。松手以后先照新的样子记下，再让酒馆那边存
+    function dragIn(g, list, rx) {
+      const s = sorter({
+        page, list, item: (n) => itemOf.get(n), fold: (n) => closeRow.get(n)?.(),
+        folder: (n) => (itemOf.get(n)?.kids ? { box: n.querySelector(':scope > .xfs-xin.kids') } : null),
+        done: async (shape, into) => {
+          const was = JSON.stringify(g.list.map((x) => [x.id, x.kids?.map((y) => y.id)]));
+          g.list = shape.map(({ it, kids }) => {
+            if (!it.kids) return it;
+            const l = [...(kids || it.kids)];
+            if (into?.it === it) l.push(into.add);
+            return Object.assign(it, { kids: l });
+          });
+          const tree = g.list.map((x) => ({ id: x.id, kids: x.kids?.map((y) => y.id) || null }));
+          if (was === JSON.stringify(tree.map((x) => [x.id, x.kids || undefined]))) return;
+          note();
+          drawList();
+          if (into) toast('success', `放进「${into.it.name}」啦`);
+          try {
+            await (rx ? Exts.regex : Exts.helper).order(g.k, tree);
+          } catch (e) {
+            toast('error', '没排成：' + errText(e));
+            paint();
+          }
+        },
+      });
+      return { ...s, grip: (...a) => { sort = s; return s.grip(...a); } };
+    }
+    // 看别的世界书带的脚本：盖着系统的选择框，名单就是酒馆助手自己那份
+    function otherBook() {
+      const from = Exts.helper.books();
+      if (!from) return null;
+      const sel = from.cloneNode(true);
+      sel.removeAttribute('class');
+      sel.className = 'xfs-over';
+      sel.value = '';
+      sel.setAttribute('aria-label', '看别的世界书带的脚本');
+      sel.addEventListener('change', async () => {
+        const name = sel.selectedOptions[0]?.hasAttribute('value') ? sel.value : '';
+        if (!name) return;
+        at.book = name;
+        at.fold = at.fold.filter((x) => x !== `helper:wb:${name}`);
+        try {
+          await Exts.helper.seat(name);
+        } catch (e) {
+          toast('error', errText(e));
+        }
+        paint();
+      });
+      return el('label', { className: 'xfs-xmore' }, ['看别的世界书 ›', sel]);
     }
     // 它原来的那一块，原样露出来
     function plainPage(rx) {
@@ -22856,6 +23173,7 @@ const Shell = (() => {
       return x;
     };
     const has = (k) => model?.some((g) => g.k === k);
+    const bookFor = () => model?.find((g) => g.k.startsWith('wb:'))?.name || '';
     const native = () => pop.mi('酒馆原来那页', () => { leaveWall(); nativeExts()?.open(); }, { side: '›' });
     const menus = {
       regex: (m) => m.append(...(model ? [
@@ -22865,8 +23183,8 @@ const Shell = (() => {
       helper: (m) => {
         const take = (k) => async (f) => { const n = await Exts.helper.take(f, k); toast('success', `导进来啦：${n.join('、')}，先关着，要用再打开`); paint(); };
         m.append(...(model ? [
-          pop.mi('新建脚本', () => Exts.helper.create('script')), pop.mi('新建文件夹', () => Exts.helper.create('folder')), pop.mi('内置库', () => Exts.helper.create('store')), pop.hr(),
-          fileItem('导入到全局', take('global')), has('character') ? fileItem('导入到这张卡', take('character')) : null, has('preset') ? fileItem('导入到这个预设', take('preset')) : null, pop.hr(),
+          pop.mi('新建脚本', () => Exts.helper.create('script', bookFor())), pop.mi('新建文件夹', () => Exts.helper.create('folder', bookFor())), pop.mi('内置库', () => Exts.helper.create('store')), pop.hr(),
+          fileItem('导入到全局', take('global')), has('character') ? fileItem('导入到这张卡', take('character')) : null, has('preset') ? fileItem('导入到这个预设', take('preset')) : null, ...model.filter((g) => g.k.startsWith('wb:')).map((g) => fileItem(`导入到「${g.name}」`, take(g.k))), pop.hr(),
         ].filter(Boolean) : []), native());
       },
       ext: (m) => m.append(...[
