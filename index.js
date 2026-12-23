@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.14.1': '预设条目的分组看得清啦：子条目装进母条目底下的小框里，开关和字小一号；往下滑，母条目那行一直贴在最上面，不用滑回去就能收起来或者关掉。关了母条目，整组一起变灰，每条自己开没开还记着，再打开跟原来一样。小兔面板、世界书的分类、脚本的文件夹也是同一个画法～',
   '3.14.0': '换接口不用再去翻原来那页啦：API 页最上面，模型名字旁边多了个小圈，点一下就露出「地址」和「密钥」两格，填好按「连接」，下面的名单马上变成新接口的，挑好模型再起个名字存下来。没连上也不怕，一下就能换回原来那套。密钥还是酒馆自己在存。正文字体那页，每一款都用自己的样子写名字了，看过一次就记住，不会每回都重新下载～',
   '3.13.2': '别的插件弹出来的窗口，现在都浮在最上面，标题和 ✕ 不会再被顶栏盖住。人设页点「用生成器改」，就在这一页上打开；装了两个生成器，会先问你用哪个。酒馆设置页空白修好了。正则和酒馆助手的分组，点标题就能折起来，下次来还折着。小兔这几页上弹的提示，也看得见了～',
   '3.13.1': '从首页点进一张没有开场白的卡，首页不会再挡在上面了。更新说明也能翻啦：设置最底下点「更新了什么」，一口气跨了好几版也看得全～',
@@ -840,7 +841,19 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root:is(#xfw-root, #xfs-sheet, #xfs-wall) input[type="checkbox"].xfw-switch.xfw-switch:indeterminate { background: color-mix(in srgb, var(--SmartThemeQuoteColor) 45%, transparent) !important; }
 .wbm-root:is(#xfw-root, #xfs-sheet, #xfs-wall) input[type="checkbox"].xfw-switch.xfw-switch:indeterminate::before { translate: 8px 0; }
 .wbm-root:is(#xfw-root, #xfs-sheet, #xfs-wall) input[type="checkbox"].xfw-switch.xfw-switch:disabled { opacity: 0.45; cursor: default; }
-.wbm-root .xfw-peekgroup.off > span, .wbm-root .xfw-peekgroup.off > small { opacity: 0.45; }
+/* 预设条目的分组：子条目装在母条目底下的框里，开关和字小一号；往下滑母条目贴在最上面；关了母条目，整框一起变灰（每条自己开没开还看得出来） */
+.wbm-root .xfw-pkgrp { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-pkgrp:first-child, .wbm-root .xfw-pkgrp > .xfw-peekgroup { border-top: 0; } .wbm-root .xfw-pkgrp.on { padding-bottom: 14px; } .wbm-root .xfw-pkgrp.on + .xfw-pkgrp { border-top-color: transparent; }
+.wbm-root .xfw-pkgrp > .xfw-peekgroup { font-size: 0.97em; } .wbm-root .xfw-pkgrp > .xfw-peekgroup > small { font-size: 0.86em; } .wbm-root .xfw-pkgrp > .xfw-peekgroup > :is(span, small) { transition: opacity 0.24s ease; } .wbm-root .xfw-pkgrp.off > .xfw-peekgroup > :is(span, small) { opacity: 0.4; }
+.wbm-root .xfw-pkgrp.pin.on > .xfw-peekgroup { position: sticky; top: var(--pk-top, 0px); z-index: 2; background: linear-gradient(var(--pk-bg, transparent) 0 0) var(--SmartThemeBlurTintColor); }
+.wbm-root .xfw-pkbox { padding: 0 12px; border-radius: 16px; background: var(--pk-box, var(--xfw-soft)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--SmartThemeBorderColor) 80%, transparent); } .wbm-root .xfw-pkbox > .xfw-entry:first-child { border-top: 0; }
+.wbm-root .xfw-pkbox .xfw-entryrow { min-height: 43px; font-size: 0.87em; }
+.wbm-root .xfw-pkbox :is(.xfw-entryname, .xfw-entryset, .xfw-entrytext) { transition: opacity 0.24s ease; } .wbm-root .off > .xfw-pkbox :is(.xfw-entryname, .xfw-entrytext) { opacity: 0.38; } .wbm-root .off > .xfw-pkbox .xfw-entryset { opacity: 0.22; }
+.wbm-root:is(#xfw-root, #xfs-sheet, #xfs-wall) .xfw-pkbox input[type="checkbox"].xfw-switch.xfw-switch { width: 34px !important; min-width: 34px; height: 20px !important; }
+.wbm-root:is(#xfw-root, #xfs-sheet, #xfs-wall) .xfw-pkbox input[type="checkbox"].xfw-switch.xfw-switch::before { width: 16px !important; height: 16px !important; }
+.wbm-root:is(#xfw-root, #xfs-sheet, #xfs-wall) .xfw-pkbox input[type="checkbox"].xfw-switch.xfw-switch:checked::before { translate: 14px 0; }
+.wbm-root:is(#xfw-root, #xfs-sheet, #xfs-wall) .xfw-pkbox input[type="checkbox"].xfw-switch.xfw-switch:active::before { width: 19px !important; }
+.wbm-root:is(#xfw-root, #xfs-sheet, #xfs-wall) .xfw-pkbox input[type="checkbox"].xfw-switch.xfw-switch:checked:active::before { translate: 11px 0; }
+.wbm-root:is(#xfw-root, #xfs-sheet, #xfs-wall) .off > .xfw-pkbox input[type="checkbox"].xfw-switch.xfw-switch:checked { background: color-mix(in srgb, var(--SmartThemeBodyColor) 32%, transparent) !important; }
 .wbm-root .xfw-entry.locked .xfw-entryname { opacity: 0.6; }
 .wbm-root .xfw-entrytick { display: flex; align-items: center; align-self: stretch; padding: 0 12px 0 2px; margin: 0; cursor: pointer; flex-shrink: 0; }
 .wbm-root .xfw-entryname { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 8px; padding: 9px 0; cursor: pointer; }
@@ -1710,6 +1723,7 @@ const ICO = {
   swap: 'M20 11a8 8 0 0 0-14-4.600L4 8.500M4 4v4.500h4.500M4 13a8 8 0 0 0 14 4.600l2-2.100M20 20v-4.500h-4.500',
   tag: 'M4 5v6l8.500 8.500 7-7L11 4H5a1 1 0 0 0-1 1ZM8 8h.01',
   down: 'm6 9.500 6 6 6-6',
+  grip: 'M5 8h14M5 12h14M5 16h14',
   link: 'M10 14a4 4 0 0 0 6 .4l2.600-2.600a4 4 0 0 0-5.700-5.700L11.500 7.500M14 10a4 4 0 0 0-6-.4l-2.600 2.600a4 4 0 0 0 5.700 5.700l1.400-1.400',
   chat: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.500V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z',
   books: 'M5 4h4v16H5ZM9 6h4v14H9ZM14 7.500l3.800-1 3.200 12.500-3.800 1Z',
@@ -10199,7 +10213,7 @@ const Books = safeModule('世界书', () => {
         });
       };
       const line = (i) => entryRow(i, {
-        on: i.enabled, seen: at.seen, indent: !grouped.flat, onSwitch: (v, box) => turn(i, v, box),
+        on: i.enabled, seen: at.seen, onSwitch: (v, box) => turn(i, v, box),
         onDetail: async () => {
           await writing;
           if (go) go.entry(i.uid);
@@ -10255,11 +10269,15 @@ const Books = safeModule('世界书', () => {
           const items = g.items.filter((i) => !w || has(i, w));
           if (w && !items.length) continue;
           const open = now.flat || w || at.folds.has(g.name);
-          if (!now.flat) {
-            rows.push(el('div', { className: 'xfw-peekgroup' + (open ? ' on' : ''), onclick: () => { if (at.folds.has(g.name)) at.folds.delete(g.name); else at.folds.add(g.name); paint(); } },
-              [el('span', { textContent: g.name }), el('small', { textContent: `${g.items.filter((i) => i.enabled).length}/${g.items.length}` }), ico('down')]));
+          if (now.flat) {
+            rows.push(...paged(at.sort + '|' + g.name, items));
+            continue;
           }
-          if (open) rows.push(...paged(at.sort + '|' + g.name, items));
+          rows.push(el('div', { className: 'xfw-pkgrp' + (open ? ' on' : '') }, [
+            el('div', { className: 'xfw-peekgroup' + (open ? ' on' : ''), onclick: () => { if (at.folds.has(g.name)) at.folds.delete(g.name); else at.folds.add(g.name); paint(); } },
+              [el('span', { textContent: g.name }), el('small', { textContent: `${g.items.filter((i) => i.enabled).length}/${g.items.length}` }), ico('down')]),
+            open ? el('div', { className: 'xfw-pkbox' }, paged(at.sort + '|' + g.name, items)) : null,
+          ].filter(Boolean)));
         }
         const put = () => list.replaceChildren(...(rows.length ? rows : [muted(w ? '没有这一条' : '这本书里还没有条目', { padding: '8px 0' })]));
         if (still) put();
@@ -11895,7 +11913,7 @@ const Presets = safeModule('预设', () => {
       const on = can.filter((e) => desired.get(e.id)).length;
       return !can.length ? false : on === 0 ? false : on === can.length ? true : 'mixed';
     };
-    function entryRow(e, indent) {
+    function entryRow(e, indent, dark) {
       const box = checkbox(!!desired.get(e.id), e.locked);
       box.classList.add('xfw-switch');
       box.addEventListener('change', () => {
@@ -11908,7 +11926,7 @@ const Presets = safeModule('预设', () => {
       return el('div', {
         className: 'xfw-entryrow xfw-presetrow',
         style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.92em',
-          padding: '9px 0 9px ' + (indent ? '30px' : '0'), borderTop: '1px solid var(--SmartThemeBorderColor, #444)', opacity: e.locked ? '0.55' : '1' },
+          padding: '9px 0 9px ' + (indent ? '30px' : '0'), borderTop: '1px solid var(--SmartThemeBorderColor, #444)', opacity: dark ? '0.4' : e.locked ? '0.55' : '1' },
       }, [
         el('label', { className: 'xfw-entrytick', style: { cursor: e.locked ? 'default' : 'pointer' } }, [box]),
         el('span', { textContent: e.name, onclick: open, style: { flex: '1', minWidth: '0', wordBreak: 'break-word', cursor: 'pointer' } }),
@@ -11983,7 +12001,7 @@ const Presets = safeModule('预设', () => {
           ]));
           if (!open) continue;
         }
-        for (const e of vis) list.append(entryRow(e, !!g));
+        for (const e of vis) list.append(entryRow(e, !!g, !!g && !g.loose && !desiredPower.get(g.id)));
       }
       if (!list.childElementCount) list.append(asEmpty(el('div', { textContent: q ? '没有匹配的条目' : '这个预设里没有条目', style: { opacity: '0.7', padding: '8px 2px' } })));
       const n = pending().size + pendingPower().size;
@@ -12157,7 +12175,8 @@ const Presets = safeModule('预设', () => {
     let entries = [];
     let grouping = null;
     const paintInfo = () => {
-      count.textContent = entries.length ? `开着 ${entries.filter((e) => e.enabled).length} / ${entries.length} 条` : '';
+      const dark = new Set((grouping?.groups || []).filter((g) => !g.powered).map((g) => g.id)); // 整组关着的，里面开着也不发，不算数
+      count.textContent = entries.length ? `开着 ${entries.filter((e) => e.enabled && !dark.has(grouping?.of[e.id])).length} / ${entries.length} 条` : '';
       keep.style.display = at.dirty || at.nums ? '' : 'none';
     };
     // 连着拨好几个：攒一小会儿一起写
@@ -12186,12 +12205,18 @@ const Presets = safeModule('预设', () => {
       paintGroups();
     };
     const heads = new Map();
-    const paintGroups = () => { for (const [items, small] of heads) small.textContent = `${items.filter((e) => e.enabled).length}/${items.length}`; };
-    const row = (e, indent) => Books.entryRow({
+    const paintGroups = () => { for (const [items, { small, g }] of heads) small.textContent = `${g.powered ? items.filter((e) => e.enabled).length : 0}/${items.length}`; };
+    // 收起一组的时候，母条目多半正贴在顶上：让它留在原地，别一下子跳到别的组去
+    const stay = (node, y) => {
+      let s = list.parentElement;
+      while (s && !/auto|scroll/.test(P.getComputedStyle(s).overflowY)) s = s.parentElement;
+      if (s && node) s.scrollTop += Math.round(node.getBoundingClientRect().top - y);
+    };
+    const row = (e) => Books.entryRow({
       uid: e.id, title: e.name, text: e.text, keys: [], constant: false, locked: e.locked, tag: e.marker ? '占位' : '',
       empty: e.marker ? '占位条目，自己没有内容：酒馆会把「' + e.name + '」填在这个位置。' : '',
     }, {
-      on: e.enabled, indent, seen: at.seen, onSwitch: (v) => turn(e, v),
+      on: e.enabled, seen: at.seen, onSwitch: (v) => turn(e, v),
       onDetail: async () => {
         await flush();
         go.entry(e.id);
@@ -12206,11 +12231,23 @@ const Presets = safeModule('预设', () => {
       for (const { g, items } of secs) {
         const vis = items.filter((e) => !w || e.name.toLowerCase().includes(w));
         if (!vis.length) continue;
-        const open = !g || !!w || at.folds.has(g.id);
-        if (g) {
+        if (!g) {
+          rows.push(...vis.map(row));
+          continue;
+        }
+        {
+          const open = !!w || at.folds.has(g.id);
           const small = el('small');
-          heads.set(items, small);
-          const flip = () => { if (at.folds.has(g.id)) at.folds.delete(g.id); else at.folds.add(g.id); Feel.grow(list, paint); };
+          heads.set(items, { small, g });
+          const flip = () => {
+            const y = head.getBoundingClientRect().top;
+            if (at.folds.has(g.id)) at.folds.delete(g.id);
+            else at.folds.add(g.id);
+            Feel.grow(list, () => {
+              paint();
+              stay([...list.children].find((x) => x.dataset.g === g.id), y);
+            });
+          };
           const power = g.loose ? null : el('input', { type: 'checkbox', className: 'xfw-switch', checked: g.powered, title: '柏宝箱的分组供电：断电时这一组都不发' });
           power?.addEventListener('change', async () => {
             Feel.tick();
@@ -12218,20 +12255,23 @@ const Presets = safeModule('预设', () => {
               await toggleGroupPower(g.id);
               g.powered = power.checked;
               at.dirty = true;
-              head.classList.toggle('off', !g.powered);
+              box.classList.toggle('off', !g.powered);
               paintInfo();
+              paintGroups();
               bind.paint();
             } catch (e) {
               power.checked = !power.checked;
               toast('error', errText(e));
             }
           });
-          const head = el('div', { className: 'xfw-peekgroup' + (open ? ' on' : '') + (g.powered ? '' : ' off') }, [
+          const head = el('div', { className: 'xfw-peekgroup' + (open ? ' on' : '') }, [
             power ? el('label', { className: 'xfw-entrytick' }, [power]) : null, el('span', { textContent: g.name, onclick: flip }), small, Object.assign(ico('down'), { onclick: flip }),
           ].filter(Boolean));
-          rows.push(head);
+          // 子条目装在母条目底下的框里
+          const box = el('div', { className: 'xfw-pkgrp pin' + (open ? ' on' : '') + (g.powered ? '' : ' off') }, [head, open ? el('div', { className: 'xfw-pkbox' }, vis.map(row)) : null].filter(Boolean));
+          box.dataset.g = g.id;
+          rows.push(box);
         }
-        if (open) rows.push(...vis.map((e) => row(e, !!g)));
       }
       list.replaceChildren(...(rows.length ? rows : [muted(w ? '没有这一条' : '这个预设里没有条目', { padding: '8px 0' })]));
       paintGroups();
@@ -19233,7 +19273,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfs-main { background: var(--xfs-accent); color: var(--xfs-on); border-radius: 22px; padding: 12px; text-align: center; font-size: 14.5px; cursor: pointer; flex: none; } #xfs-sheet .xfs-main.off { opacity: .4; }
 #xfs-sheet .xfs-hd { display: flex; align-items: center; gap: 6px; font-size: 15.5px; font-weight: 600; min-height: 30px; } #xfs-sheet .xfs-hd > span:first-child { padding: 4px 10px 4px 0; cursor: pointer; display: flex; } #xfs-sheet .xfs-hd svg { width: 20px; height: 20px; }
 #xfs-sheet .xfs-hd > span:first-child { margin-left: -5px; } #xfs-sheet .xfs-hd > u { margin-left: auto; padding: 6px 0; text-decoration: none; font-size: 13px; font-weight: 400; opacity: .6; cursor: pointer; } #xfs-sheet input[type="search"] { height: 40px; padding: 0 16px; border-radius: 999px; background: var(--xfs-input); border: 1px solid var(--xfs-line); color: var(--xfs-text); font-family: var(--xfs-ui); }
-#xfs-sheet .xfw-rvedit { border: 0 !important; padding: 0 !important; } #xfs-sheet .xfw-rvedit > div:first-child { display: none; } #xfs-sheet .xfw-peeklist { max-height: none; }
+#xfs-sheet .xfw-rvedit { border: 0 !important; padding: 0 !important; } #xfs-sheet .xfw-rvedit > div:first-child { display: none; } #xfs-sheet .xfw-peeklist { max-height: none; overflow: visible; --pk-box: var(--xfs-soft); } #xfs-sheet .xfw-pkgrp.on > .xfw-peekgroup { margin: 0 -4px; padding: 0 4px; }
 #xfs-sheet textarea { width: 100%; box-sizing: border-box; min-height: 116px; background: var(--xfs-input); color: var(--xfs-text); border: 1px solid var(--xfs-line); border-radius: 14px; padding: 11px 13px; font: 400 16px/1.7 var(--xfs-ui); resize: vertical; margin: 0; }
 
 /* 角色卡页：封面墙 */
@@ -19329,7 +19369,7 @@ html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden])
 #xfs-wall .xfs-slide::-webkit-slider-runnable-track { height: 4px; border: 0; border-radius: 2px; box-shadow: none; background: linear-gradient(90deg, var(--xfs-accent) var(--at), color-mix(in srgb, var(--xfs-text) 13%, transparent) var(--at)); }
 #xfs-wall .xfs-slide::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px !important; height: 26px !important; margin-top: -11px !important; border: 0 !important; border-radius: 50% !important; background: #fff !important; box-shadow: 0 1px 3px rgba(0,0,0,.2), 0 3px 10px rgba(0,0,0,.13) !important; filter: none !important; opacity: 1 !important; }
 #xfs-wall .xfs-tn { display: flex; align-items: center; gap: 12px; min-height: 30px; margin-top: 8px; font-size: 12px; line-height: 17px; } #xfs-wall .xfs-tn > span { flex: 1; opacity: .5; } #xfs-wall .xfs-tn > u { flex: none; text-decoration: none; opacity: .68; cursor: pointer; padding: 6px 0; }
-#xfs-wall .xfs-pent .xfw-peeklist { max-height: none; overflow: visible; } #xfs-wall .xfs-pent .xfw-peekgroup { min-height: 52px; } #xfs-wall .xfs-pent .xfw-peeklist > :first-child { border-top: 0; }
+#xfs-wall .xfs-pent .xfw-peeklist { max-height: none; overflow: visible; --pk-top: 54px; --pk-bg: var(--xfs-soft); --pk-box: var(--xfs-bg); } #xfs-wall .xfs-pent .xfw-peekgroup { min-height: 52px; } #xfs-wall .xfs-pent .xfw-peeklist > :first-child { border-top: 0; } #xfs-wall .xfs-pent .xfw-pkgrp.on > .xfw-peekgroup { margin: 0 -16px; padding: 0 16px; } #xfs-wall .xfs-bin { --pk-box: var(--xfs-bg); }
 #xfs-wall .xfs-plist .xfs-bt b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; } #xfs-wall .xfs-plist .xfs-br { min-height: 62px; } #xfs-wall .xfs-plist .xfs-bt { padding: 8px 0; } #xfs-wall .xfs-plist :is(.xfs-bk, .xfs-v).busy { opacity: .45; }
 #xfs-wall .xfs-pr { flex: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding-left: 14px; margin-right: -4px; cursor: pointer; } #xfs-wall .xfs-pr em { font-style: normal; font-size: 12px; line-height: 24px; padding: 0 10px; border-radius: 12px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in srgb, var(--xfs-text) 6%, transparent); }
 #xfs-wall .xfs-plist i:not(.xfw-ico) { display: flex; align-items: center; justify-content: center; font-style: normal; } #xfs-wall .xfs-plist i .xfw-ico { display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; } #xfs-wall .xfs-pok svg, #xfs-wall .xfs-pgo svg { width: 16px; height: 16px; } #xfs-wall .xfs-pok { opacity: .9; } #xfs-wall .xfs-pgo { width: 24px; height: 32px; opacity: .4; transition: rotate .34s var(--xfs-spring); } #xfs-wall .xfs-bk.on > .xfs-br .xfs-pgo { rotate: 180deg; }
@@ -19342,12 +19382,12 @@ html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden])
 #xfs-wall .xfs-xhead { position: sticky; top: 0; z-index: 4; background: linear-gradient(var(--xfs-bg) 90%, transparent); } #xfs-wall .xfs-xhead .xfs-walltop { position: static; background: none; padding: 10px 18px 14px; } #xfs-wall .xfs-xhead .xfs-xface { display: flex; }
 .xfs-xseg .xfw-capsule { border: 0 !important; background: var(--xfs-soft) !important; border-radius: 22px !important; } .xfs-xseg .xfw-segitem { line-height: 21px; } #xfs-wall .xfs-xseg { padding: 12px 18px 0; }
 .xfs-xsubs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .xfs-xsubs::-webkit-scrollbar, .xfs-xsubs:empty { display: none; } .xfs-xsubs > span { flex: none; font-size: 14.5px; line-height: 40px; padding: 0 9px; opacity: .45; cursor: pointer; transition: opacity .2s; } .xfs-xsubs > span.on { opacity: 1; font-weight: 600; } #xfs-wall .xfs-xsubs { padding: 6px 13px 0; } #xfs-wall .xfs-xsubs:not(:empty) + .xfs-walltop { padding-top: 4px; }
-#xfs-wall .xfs-xbody.batch { padding-bottom: 130px; } #xfs-wall .xfs-xlist { margin: 0 0 14px; } #xfs-wall .xfs-bsec > .xfs-xlist { margin: 0; }
+#xfs-wall .xfs-xbody.batch { padding-bottom: 130px; } #xfs-wall .xfs-xlist { display: flow-root; margin: 0 0 14px; } #xfs-wall .xfs-bsec > .xfs-xlist { margin: 0; }
 #xfs-wall .xfs-xline { display: flex; align-items: center; min-height: 36px; padding: 0 3px 8px; font-size: 12.5px; } #xfs-wall .xfs-xline span { flex: 1; opacity: .5; } #xfs-wall .xfs-xline u { text-decoration: none; font-weight: 600; padding: 8px 0 8px 16px; cursor: pointer; }
 #xfs-wall .xfs-xr { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; } #xfs-wall .xfs-xr + .xfs-xr { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-xr b { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 20px; padding: 8px 0; overflow-wrap: anywhere; } #xfs-wall .xfs-xr.off b { opacity: .45; } #xfs-wall .xfs-xr small { flex: none; font-size: 12px; opacity: .52; } #xfs-wall .xfs-xr small.up { opacity: 1; color: color-mix(in srgb, var(--xfs-text) 62%, transparent); } #xfs-wall .xfs-xr small.up::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d8534f; margin-right: 8px; vertical-align: 1px; } #xfs-wall .xfs-xr > .xfw-ico { display: flex; flex: none; width: 15px; height: 15px; opacity: .36; rotate: -90deg; } #xfs-wall .xfs-xr > .xfw-ico svg { width: 100%; height: 100%; }
 #xfs-wall .xfs-xbox { flex: none; display: flex; opacity: .5; } #xfs-wall .xfs-xbox .xfw-ico { display: flex; width: 20px; height: 20px; } #xfs-wall .xfs-xbox svg { width: 100%; height: 100%; } #xfs-wall .xfs-xdot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #d8534f; } #xfs-wall .xfs-xlist .xfs-br { gap: 11px; } #xfs-wall .xfs-xlist .xfs-vm { display: none; flex: none; align-items: center; justify-content: center; margin-right: -8px; } #xfs-wall .xfs-xlist .xfs-vm .xfw-ico { display: flex; } #xfs-wall .xfs-bk.on > .xfs-br > .xfs-vm { display: flex; } #xfs-wall .xfs-xlist .xfs-bk.on > .xfs-br { top: 112px; border-bottom: 1px solid var(--xfs-line); } #xfs-wall .xfs-xlist .xfs-bin { padding: 0; } #xfs-wall .xfs-xlist .xfs-bin > :not(.xfs-xr) { padding: 16px 0 !important; }
 #xfs-wall .xfs-xlist .xfw-entry:first-child { border-top: 0; } #xfs-wall .xfs-xlist .xfw-entryrow { min-height: 52px; font-size: 14.5px; } #xfs-wall .xfs-xlist .xfw-entryname > span { font-weight: 600; } #xfs-wall .xfs-xlist .xfw-entry.off > .xfw-entryrow .xfw-entryname { opacity: .45; } #xfs-wall .xfs-xlist .xfw-entryset.fold .xfw-ico { width: 16px; height: 16px; transition: rotate .34s var(--xfs-spring); } #xfs-wall .xfs-xlist .xfw-entry.on > .xfw-entryrow .xfw-entryset.fold .xfw-ico { rotate: 180deg; } #xfs-wall .xfs-xlist.mute .xfw-entryrow { opacity: .5; }
-#xfs-wall .xfs-xin { padding: 0 0 16px; } #xfs-wall .xfs-xin.kids { padding: 0 0 6px 14px; } #xfs-wall .xfs-xf { padding: 0 0 10px; } #xfs-wall .xfs-xf small { display: block; font-size: 12px; opacity: .5; line-height: 20px; } #xfs-wall .xfs-xf p { margin: 0; font-size: 13.5px; line-height: 1.65; }
+#xfs-wall .xfs-xin { padding: 0 0 16px; } #xfs-wall .xfs-xin.kids { --pk-box: var(--xfs-bg); margin: 0 0 14px; padding: 0 12px; } #xfs-wall .xfs-xlist .xfs-xin.kids .xfw-entryrow { min-height: 44px; font-size: 13.5px; } #xfs-wall .xfs-xlist .xfs-xin.kids .xfw-entryname > span { font-weight: 400; } #xfs-wall .xfs-xf { padding: 0 0 10px; } #xfs-wall .xfs-xf small { display: block; font-size: 12px; opacity: .5; line-height: 20px; } #xfs-wall .xfs-xf p { margin: 0; font-size: 13.5px; line-height: 1.65; }
 #xfs-wall .xfs-xf :is(pre, .xfs-xtext) { margin: 2px 0 0; padding: 9px 12px; max-height: 34dvh; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border: 0; border-radius: 13px; background: var(--xfs-bg); color: inherit; font: 400 12.5px/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } #xfs-wall .xfs-xf .xfs-xtext { font: 400 13.5px/1.7 var(--xfs-ui); }
 #xfs-wall .xfs-xin .xfs-pacts { padding: 4px 0 0; } #xfs-wall .xfs-xmore { padding: 6px 3px 20px; font-size: 13px; opacity: .55; cursor: pointer; } #xfs-wall .xfs-bh > .xfw-switch { flex: none; }
 #xfs-wall .xfs-xh { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; min-height: 32px; cursor: pointer; } #xfs-wall .xfs-xarr { flex: none; width: 34px; height: 32px; margin: 0 6px 0 0; display: flex; align-items: center; justify-content: center; opacity: .45; cursor: pointer; } #xfs-wall .xfs-xarr .xfw-ico { display: flex; align-items: center; margin: 0; } #xfs-wall .xfs-xarr svg { transform: rotate(180deg); transition: transform .3s var(--xfs-smooth); } #xfs-wall .xfs-xsec.shut { margin-bottom: 6px; } #xfs-wall .xfs-xsec.shut .xfs-xarr svg { transform: none; }
@@ -22464,7 +22504,7 @@ const Shell = (() => {
         const open = seen.has(x.id);
         wrap.classList.toggle('on', open);
         wrap.querySelector(':scope > .xfs-xin')?.remove();
-        if (open) wrap.append(el('div', { className: 'xfs-xin' + (kids ? ' kids' : '') }, inside()));
+        if (open) wrap.append(el('div', { className: 'xfs-xin' + (kids ? ' kids xfw-pkbox' : '') }, inside()));
       };
       const turn = () => {
         if (seen.has(x.id)) seen.delete(x.id);
