@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.20.0': '导入重名的卡，能看到哪里不一样了：开场白加了几个、世界书多了哪几条、设定改了哪一句，一行一样，点开就是原文（绿的是新加的，划掉的是删掉的）。只差个版本号的、名字里带着原名的也认得出来。带 MVU 变量的卡，更新前会告诉你新加了哪些变量、旧存档要不要补。「找重复的卡」里同名的几张也能这样比。聊天布局里的「只留图标／带字」改叫「图标名称注释」，第一次换上小兔布局时默认开着。',
   '3.19.0': '能写大纲啦：「给灵感」那页上面多了一格「写大纲」，选好我演谁、从哪开始、想要什么味道，小兔读着正文和记忆（柏宝书、千千结都认得），写出一拍一拍的大纲。每一拍都能改、能单独重写；怕剧透就开着防剧透，后面的先盖住。写好可以悄悄注入，也可以放进世界书。有大纲在演，悬浮小兔底下就坠着一根萝卜：点它看这一拍、点完成，演完一拍啃一口。还有，长按小兔能跟他聊剧情，聊出好玩的直接写成大纲～',
   '3.18.0': '预设页 ＋ 里的两条合成一个「缝入条目」啦：一页三格，收藏、预设、世界书来回切。常用的条目点右边的书签就收藏起来，换哪个预设都能缝进去；自己预设里的，点开看内容的时候底下也能收藏。几个预设里各挑几条也行，换来换去选过的都还在，最后一起缝。收藏的能改名、改内容，按住三条杠排顺序；原来的预设改了、删了，收藏的那份不受影响～',
   '3.17.0': '预设条目能自己摆啦：按住前面的三条杠拖，组里组外都能放，停在收着的分组上松手就放进去，整组也能拖。设置键左边多了复制和删除：复制的就在它下面；删除可以只拿下来、内容留着。最上面多了个 ＋：写一条新的，或者从别的预设、世界书里挑几条拿过来，放在哪一条后面自己选。新来的都先关着，要用再打开。改完想留着，记得点「存进预设」～',
@@ -901,6 +902,14 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-plsave { padding: 13px 14px; border: 1px solid var(--SmartThemeBorderColor, #666); border-radius: 18px; } .wbm-root .xfw-plsave > small, .wbm-root .xfw-plways > small { font-size: 0.8em; line-height: 1.65; opacity: 0.62; }
 .wbm-root .xfw-plgo { flex: 1; text-align: center; font-size: 0.96em; font-weight: 600; padding: 11px 14px; border-radius: 22px; background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); cursor: pointer; } .wbm-root .xfw-plgo.ghost { flex: 0 1 30%; background: none; color: inherit; box-shadow: inset 0 0 0 1px var(--SmartThemeBorderColor, #666); font-weight: 400; } .wbm-root .xfw-plgo.dim { opacity: 0.45; } .wbm-root .xfw-pltwo { display: flex; gap: 8px; }
 .wbm-root .xfw-plways { display: flex; flex-direction: column; gap: 8px; } .wbm-root .xfw-plway { padding: 10px 13px; border: 1px solid var(--SmartThemeBorderColor, #666); border-radius: 15px; cursor: pointer; } .wbm-root .xfw-plway > b { display: block; font-size: 0.92em; font-weight: 600; line-height: 1.5; } .wbm-root .xfw-plway > small { display: block; font-size: 0.8em; line-height: 1.6; opacity: 0.6; }
+/* 比一比：哪里不一样 */
+.wbm-root .xfw-imdhead { display: flex; align-items: center; gap: 6px; min-height: 36px; font-size: 0.88em; font-weight: 600; cursor: pointer; } .wbm-root .xfw-imdhead > span { min-width: 0; overflow-wrap: anywhere; } .wbm-root .xfw-imdhead > .xfw-ico { flex: none; width: 1.1em; height: 1.1em; opacity: 0.45; transition: rotate 0.3s; } .wbm-root .xfw-imdiff.on > .xfw-imdhead > .xfw-ico { rotate: 180deg; } .wbm-root .xfw-imdiff { flex: none; }
+.wbm-root .xfw-imvars { padding: 10px 13px; border-radius: 13px; background: color-mix(in srgb, #46a374 11%, transparent); font-size: 0.84em; line-height: 1.75; } .wbm-root .xfw-imvars > b { display: block; font-weight: 600; } .wbm-root .xfw-imvars > span { opacity: 0.8; }
+.wbm-root .xfw-diff { border: 1px solid var(--SmartThemeBorderColor, #666); border-radius: 14px; padding: 0 13px; } .wbm-root .xfw-dfrow + .xfw-dfrow { border-top: 1px solid var(--SmartThemeBorderColor, #666); }
+.wbm-root .xfw-dfh { display: flex; align-items: center; gap: 10px; min-height: 42px; cursor: pointer; } .wbm-root .xfw-dfh > b { flex: none; font-size: 0.9em; font-weight: 600; } .wbm-root .xfw-dfh > small { flex: 1; min-width: 0; font-size: 0.8em; line-height: 1.5; opacity: 0.6; text-align: right; } .wbm-root .xfw-dfh > .xfw-ico { flex: none; width: 1em; height: 1em; opacity: 0.35; transition: rotate 0.3s; } .wbm-root :is(.xfw-dfrow, .xfw-dfitem).on > .xfw-dfh > .xfw-ico { rotate: 180deg; }
+.wbm-root .xfw-dfin { padding-bottom: 8px; } .wbm-root .xfw-dfitem > .xfw-dfh { min-height: 34px; gap: 8px; } .wbm-root .xfw-dfitem > .xfw-dfh > span { flex: 1; min-width: 0; font-size: 0.88em; line-height: 1.45; overflow-wrap: anywhere; } .wbm-root .xfw-dfitem > .xfw-dfh > small { flex: none; max-width: 46%; } .wbm-root .xfw-dfh > em { flex: none; font-style: normal; font-size: 0.72em; line-height: 1.6; padding: 0 6px; border-radius: 6px; background: rgba(127, 127, 127, 0.16); } .wbm-root .xfw-dfh > em.add { background: color-mix(in srgb, #46a374 22%, transparent); } .wbm-root .xfw-dfh > em.del { background: color-mix(in srgb, #d8534f 18%, transparent); }
+.wbm-root .xfw-dfvar { font-size: 0.86em; line-height: 1.8; overflow-wrap: anywhere; } .wbm-root .xfw-dfvar.del { opacity: 0.55; text-decoration: line-through; }
+.wbm-root .xfw-dftext { padding: 2px 0 12px; font-size: 0.86em; } .wbm-root .xfw-dftext > p { margin: 0; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } .wbm-root .xfw-dftext > p + p { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--SmartThemeBorderColor, #666); } .wbm-root .xfw-dftext i { font-style: normal; opacity: 0.45; } .wbm-root .xfw-dftext ins { text-decoration: none; background: color-mix(in srgb, #46a374 24%, transparent); border-radius: 4px; } .wbm-root .xfw-dftext del { opacity: 0.62; background: color-mix(in srgb, #d8534f 18%, transparent); border-radius: 4px; }
 /* 跟小兔聊剧情 */
 .wbm-root .xfw-tkhead { flex: none; display: flex; align-items: center; gap: 9px; min-height: 34px; } .wbm-root .xfw-tkhead > b { flex: 1; font-size: 1.04em; font-weight: 600; } .wbm-root .xfw-tkhead > u { text-decoration: none; font-size: 0.86em; opacity: 0.55; cursor: pointer; padding: 6px 0; }
 .wbm-root .xfw-tklist { display: flex; flex-direction: column; gap: 9px; } .wbm-root .xfw-tklist > :first-child { margin-top: auto; }
@@ -3593,13 +3602,12 @@ const Cards = safeModule('角色卡', () => {
       const d = j?.data && typeof j.data === 'object' ? j.data : j;
       if (!d || !d.name) return null;
       const parts = cardParts(d);
-      return { name: String(d.name), sig: parts.core, parts, full: partsKey(parts) };
+      return { name: String(d.name), sig: parts.core, parts, full: partsKey(parts), d };
     } catch (e) {
       return null;
     }
   }
-  // 设定一样，不代表整张卡一样：作者更新时常常只改世界书、备选开场白、作者备注或者正则，这些也要分开比
-  const PART_NAMES = { alt: '备选开场白', book: '世界书', notes: '作者备注 / 系统提示', regex: '正则' };
+  // 设定一样，不代表整张卡一样：作者更新时常常只改世界书、备选开场白、作者备注、正则或者脚本，这些也要算进去
   const squash = (t) => String(t ?? '').replace(/\s+/g, '');
   function cardParts(d) {
     const ext = d?.extensions && typeof d.extensions === 'object' ? d.extensions : {};
@@ -3609,56 +3617,61 @@ const Cards = safeModule('角色卡', () => {
     return {
       core: cardSig(d),
       alt: textHash(alt.map(squash).join('|')),
-      altN: alt.length,
       book: textHash(book.map((e) => [squash(e?.comment ?? e?.name), [].concat(e?.keys || e?.key || []).map(squash).sort().join(','), squash(e?.content)].join('~')).sort().join('|')),
       bookN: book.length,
-      notes: textHash([d?.creator_notes ?? d?.creatorcomment, d?.system_prompt, d?.post_history_instructions].map(squash).join('|')),
+      notes: textHash([d?.creator_notes ?? d?.creatorcomment, d?.system_prompt, d?.post_history_instructions, ext.depth_prompt?.prompt].map(squash).join('|')),
       regex: textHash(rx.map((x) => [squash(x?.scriptName), squash(x?.findRegex), squash(x?.replaceString)].join('~')).sort().join('|')),
-      rxN: rx.length,
+      script: textHash(Diff.scriptHash?.(d) || ''),
     };
   }
-  const partsKey = (p) => [p.core, p.alt, p.book, p.notes, p.regex].join('#');
-  // 文件和酒馆里那张比，哪几块不一样（设定一样的前提下）
-  function partDiff(a, b) {
-    const out = [];
-    if (a.book !== b.book) out.push({ k: 'book', t: a.bookN !== b.bookN ? `世界书（新文件 ${a.bookN} 条 · 原来的卡 ${b.bookN} 条）` : '世界书' });
-    if (a.alt !== b.alt) out.push({ k: 'alt', t: a.altN !== b.altN ? `备选开场白（新文件 ${a.altN} 个 · 原来的卡 ${b.altN} 个）` : '备选开场白' });
-    if (a.notes !== b.notes) out.push({ k: 'notes', t: PART_NAMES.notes });
-    if (a.regex !== b.regex) out.push({ k: 'regex', t: a.rxN !== b.rxN ? `正则（新文件 ${a.rxN} 条 · 原来的卡 ${b.rxN} 条）` : '正则' });
-    return out;
-  }
-  async function fullParts(avatar) {
-    try {
-      await ctx().unshallowCharacter?.(charIndex(avatar));
-    } catch (e) { /* 读不到就用现有的 */ }
-    const c = chars()[charIndex(avatar)];
-    return c ? cardParts(c.data && typeof c.data === 'object' ? { ...c, ...c.data } : c) : null;
-  }
+  const partsKey = (p) => [p.core, p.alt, p.book, p.notes, p.regex, p.script].join('#');
   // 酒馆里某张卡的完整内容（列表里只有简要信息，要先读出来）
-  async function fullSig(avatar) {
+  async function fullData(avatar) {
     try {
       await ctx().unshallowCharacter?.(charIndex(avatar));
     } catch (e) { /* 读不到就用现有的 */ }
     const c = chars()[charIndex(avatar)];
-    return c ? cardSig(c.data && typeof c.data === 'object' ? { ...c, ...c.data } : c) : '';
+    return c ? (c.data && typeof c.data === 'object' ? { ...c, ...c.data } : c) : null;
   }
+  const aboutOf = (d) => `${d?.description || ''}\n${d?.first_mes || ''}`; // 认是不是同一张卡：看设定和开场白像不像
+  const lastChat = (av) => Number(chars()[charIndex(av)]?.date_last_chat) || 0;
   async function checkFiles(files, onStep) {
     const out = [];
+    const stems = new Map(); // 名字去掉版本号剩下的，几百张卡别每个文件都重新算
+    const stem = (n) => { if (!stems.has(n)) stems.set(n, Diff.stem?.(n) || ''); return stems.get(n); };
     for (const f of files) {
       onStep?.();
       const meta = await fileCard(f);
-      const r = { file: f, meta, same: [], newer: [], similar: [] };
+      const d = meta?.d;
+      if (meta) delete meta.d; // 比完就不用了，不占地方
+      // same：一模一样；hits：同名或者名字像的，每张记着哪里不一样（list）、绑的是哪本世界书
+      // kind：soft 只有开关、位置不同；newer 设定和开场白一样、别的变了；similar 同名、设定也变了；kin 名字不同但是很像
+      const r = { file: f, meta, same: [], hits: [] };
       if (meta) {
-        for (const c of chars()) {
-          if (!c?.avatar || normName(c.name) !== normName(meta.name)) continue;
-          const p = await fullParts(c.avatar);
-          if (!p || p.core !== meta.sig) r.similar.push(c.avatar);
-          else {
-            const diff = partDiff(meta.parts, p);
-            if (diff.length) r.newer.push({ av: c.avatar, diff, world: cardWorld(chars()[charIndex(c.avatar)]) });
-            else r.same.push(c.avatar);
+        const mine = stem(meta.name);
+        let tries = 0;
+        for (const c of [...chars()]) {
+          if (!c?.avatar) continue;
+          const eq = normName(c.name) === normName(meta.name);
+          const s = eq || mine.length < 2 ? '' : stem(c.name);
+          const ver = !!s && s === mine; // 只差个版本号
+          if (!eq && !ver && !(s.length > 1 && (s.includes(mine) || mine.includes(s)) && tries++ < 12)) continue;
+          const old = await fullData(c.avatar);
+          if (!old) continue;
+          const [x, y] = [aboutOf(old), aboutOf(d)];
+          const like = Diff.alike?.(x, y) ?? 0;
+          const thin = Math.min(squash(x).length, squash(y).length) < 60; // 设定全写在世界书里的卡，看不出像不像
+          if (!eq && like < (!ver ? 0.5 : thin ? 0 : 0.2)) continue; // 只是重了几个字的别的卡
+          const list = old.shallow ? null : Diff.cards ? Diff.cards(old, d) : partsKey(cardParts(old)) === meta.full ? [] : null; // null：没读到，没法比
+          if (eq && list && !list.length) {
+            r.same.push(c.avatar);
+            continue;
           }
+          r.hits.push({ av: c.avatar, list, like, world: cardWorld(chars()[charIndex(c.avatar)]), kind: !eq ? 'kin' : list && Diff.soft(list) ? 'soft' : cardSig(old) === meta.sig ? 'newer' : 'similar' });
         }
+        const rank = ['soft', 'newer', 'similar', 'kin'];
+        r.hits.sort((m, n) => rank.indexOf(m.kind) - rank.indexOf(n.kind) || n.like - m.like || lastChat(n.av) - lastChat(m.av));
+        if (r.hits.length) r.mvu = !!Diff.varsOf?.(d);
       }
       out.push(r);
     }
@@ -3726,29 +3739,37 @@ const Cards = safeModule('角色卡', () => {
         if (importState.done % 5 === 0 || importState.done === files.length) paintImportBar();
       });
     } catch (e) {
-      checked = files.map((f) => ({ file: f, meta: null, same: [], newer: [], similar: [] })); // 检查出错就不查了，照常导
+      checked = files.map((f) => ({ file: f, meta: null, same: [], hits: [] })); // 检查出错就不查了，照常导
     }
     importState = null;
-    if (checked.some((r) => r.same.length || r.newer?.length || r.similar.length || r.twin)) {
+    if (checked.some((r) => r.same.length || r.hits.length || r.twin)) {
       if (card.isConnected) showImportCheck(card, checked);
-      else runImport(card, checked.filter((r) => !(r.same.length || r.newer?.length || r.twin)).map((r) => r.file)); // 没人拿主意：一样的、更新版都先不动
+      else runImport(card, checked.filter((r) => !(r.same.length || r.twin || r.hits.some((x) => x.kind === 'soft' || x.kind === 'newer'))).map((r) => r.file)); // 没人拿主意：一样的、更新版都先不动
     } else runImport(card, files);
   }
-  // 有重复：列出来，一模一样的默认不导，同名但内容不同的默认照常导
-  // 有同名的：只列要拿主意的那几个。一模一样的默认不导；同名但内容不一样的可以当新卡导入，也可以「更新」原来那张（聊天记录、标签都留着）
+  // 有同名的、名字像的：只列要拿主意的那几个，看得到哪里不一样。可以当新卡导入，也可以「更新」原来那张（聊天记录、标签都留着）
   function showImportCheck(card, checked) {
     card.innerHTML = '';
     header(card, '导入前看一眼', () => showHome(card));
     const box = scrollBox();
     box.style.gap = '10px';
     card.append(box);
-    const ask = checked.filter((r) => r.twin || r.same.length || r.newer?.length || r.similar.length);
+    const ask = checked.filter((r) => r.twin || r.same.length || r.hits.length);
     const plain = checked.filter((r) => !ask.includes(r));
-    // 默认：一模一样的不导；设定一样、只是世界书这些更新了的，更新原来那张（只有一张的时候）；内容不一样的当新卡
-    const choice = new Map(ask.map((r) => [r, r.twin || r.same.length ? { mode: 'skip' }
-      : r.newer?.length === 1 ? { mode: 'update', target: r.newer[0].av, lore: 'new' }
-        : r.newer?.length ? { mode: 'skip' } : { mode: 'new' }]));
-    const newerOf = (r, av) => (r.newer || []).find((x) => x.av === av);
+    // 默认：写的内容都一样的不导；设定一样、别处更新了的，更新原来那张（只有一张的时候）；内容不一样的当新卡
+    const first = (r) => {
+      const top = r.hits[0];
+      if (r.twin || r.same.length || top.kind === 'soft' || (top.kind === 'kin' && top.list && !top.list.length)) return { mode: 'skip' };
+      if (top.kind !== 'newer') return { mode: 'new' };
+      return r.hits.filter((h) => h.kind === 'newer').length === 1 ? { mode: 'update', target: top.av } : { mode: 'skip' };
+    };
+    const choice = new Map(ask.map((r) => [r, first(r)]));
+    const nameOf = (av) => chars()[charIndex(av)]?.name || '';
+    const whenOf = (av) => { const c = chars()[charIndex(av)]; return [addedAt(c) ? addedText(addedAt(c)) : '', Number(c?.date_last_chat) ? `上次聊天 ${ago(Number(c.date_last_chat))}` : '没聊过'].filter(Boolean).join(' · '); };
+    const hitOf = (r, av) => r.hits.find((h) => h.av === av) || null;
+    // 更新的时候世界书怎么放：新文件的世界书变了听她选的；没变、或者新文件没带，就接着用原来绑的那本
+    const bookNew = (r, h) => !!r.meta?.parts.bookN && !!h && (!h.list || h.list.some((d) => d.k === 'book'));
+    const loreOf = (r, v) => { const h = v.mode === 'update' ? hitOf(r, v.target) : null; return !h ? '' : bookNew(r, h) ? v.lore || 'new' : h.world ? 'keep' : ''; };
     const go = el('div');
     const paintGo = () => {
       go.innerHTML = '';
@@ -3759,15 +3780,14 @@ const Cards = safeModule('角色卡', () => {
       go.append(btn(label, async () => {
         const items = [...plain.map((r) => r.file), ...ask.filter((r) => choice.get(r).mode !== 'skip').map((r) => {
           const v = choice.get(r);
-          const nw = v.mode === 'update' ? newerOf(r, v.target) : null;
-        return v.mode === 'update' ? { file: r.file, update: v.target, lore: nw?.diff.some((d) => d.k === 'book') ? v.lore || 'new' : '', world: nw?.world || '' } : r.file;
+          return v.mode === 'update' ? { file: r.file, update: v.target, lore: loreOf(r, v), world: hitOf(r, v.target)?.world || '' } : r.file;
         })];
         if (!items.length) return showHome(card);
         if (nUp) {
-          const names = ask.filter((r) => choice.get(r).mode === 'update').map((r) => `「${escHtml(chars()[charIndex(choice.get(r).target)]?.name || '')}」`).slice(0, 8).join('、');
           const ups = ask.filter((r) => choice.get(r).mode === 'update');
-          const over = ups.filter((r) => choice.get(r).lore === 'over' && newerOf(r, choice.get(r).target)?.diff.some((d) => d.k === 'book')).length;
-          const neu = ups.filter((r) => (choice.get(r).lore || 'new') === 'new' && newerOf(r, choice.get(r).target)?.diff.some((d) => d.k === 'book')).length;
+          const names = ups.map((r) => `「${escHtml(nameOf(choice.get(r).target))}」`).slice(0, 8).join('、');
+          const over = ups.filter((r) => loreOf(r, choice.get(r)) === 'over').length;
+          const neu = ups.filter((r) => loreOf(r, choice.get(r)) === 'new').length;
           if (!(await askConfirm(`更新 ${nUp} 张卡？`, [
             `${names}${nUp > 8 ? ` 等 ${nUp} 张` : ''}会换成新文件里的内容（设定、开场白、世界书、头像等）。`,
             '聊天记录、标签、在追都会留着。',
@@ -3779,72 +3799,80 @@ const Cards = safeModule('角色卡', () => {
         runImport(card, items);
       }, { width: '100%', boxSizing: 'border-box', textAlign: 'center' }));
     };
-    box.append(muted(`这次选了 ${checked.length} 个文件${plain.length ? `，其中 ${plain.length} 个是新卡，会直接导入` : ''}。下面这几个酒馆里已经有同名的了，选一下怎么处理：`));
+    box.append(muted(`这次选了 ${checked.length} 个文件${plain.length ? `，其中 ${plain.length} 个是新卡，会直接导入` : ''}。下面${ask.length > 1 ? `这 ${ask.length} 个` : '这个'}，酒馆里已经有同名的或者很像的了：`));
     const sm = { fontSize: '0.85em', padding: '4px 11px' };
     for (const r of ask) {
+      const done = r.twin || !!r.same.length; // 已经有一模一样的，没什么好比
       const row = el('div', {
         style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', borderRadius: '10px',
-          border: `1px solid ${r.twin || r.same.length ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'var(--SmartThemeBorderColor, #555)'}` },
+          border: `1px solid ${done ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'var(--SmartThemeBorderColor, #555)'}` },
       });
+      // 跟哪张比：要更新哪张就跟哪张比，没选就跟最像的那张
+      const base = () => { const v = choice.get(r); return (v.mode === 'update' && v.target) || r.same[0] || r.hits[0]?.av; };
+      let open = ask.length < 4; // 就一两张的时候直接摊开
       const paintRow = () => {
         row.innerHTML = '';
         const v = choice.get(r);
-        let why;
-        if (r.twin) why = '和这次选的另一个文件一模一样';
-        else if (r.same.length) why = r.same.length > 1 ? `酒馆里已经有 ${r.same.length} 张一模一样的` : '酒馆里已经有一张一模一样的';
-        else if (r.newer?.length) why = `设定一样，但${r.newer[0].diff.map((d) => d.t).join('、')}不一样，可能是作者更新了`;
-        else why = `酒馆里有同名的 ${r.similar.length} 张，但内容不一样（可能是新版本）`;
+        const top = r.hits[0];
+        const kin = r.hits.filter((h) => h.kind === 'kin');
+        const n = r.hits.length - kin.length;
+        const why = r.twin ? '和这次选的另一个文件一模一样'
+          : r.same.length ? (r.same.length > 1 ? `酒馆里已经有 ${r.same.length} 张一模一样的` : '酒馆里已经有一张一模一样的')
+            : top.kind === 'soft' ? '酒馆里已经有了，写的内容都一样，只有开关、位置这些不同'
+              : top.kind === 'newer' ? '酒馆里有这张卡，设定没变，别的地方不一样，可能是作者更新了'
+                : n ? `酒馆里有同名的${n > 1 ? ` ${n} 张` : ''}，内容不一样`
+                  : `酒馆里有名字很像的：${kin.slice(0, 3).map((h) => `「${nameOf(h.av)}」`).join('、')}`;
         const set = (next) => {
           choice.set(r, next);
           paintRow();
           paintGo();
         };
-        const opts = [];
-        if (r.twin || r.same.length) {
-          opts.push(chip('不导', v.mode === 'skip', () => set({ mode: 'skip' }), sm), chip('仍然导入', v.mode === 'new', () => set({ mode: 'new' }), sm));
-        } else if (r.newer?.length) {
-          for (const nw of r.newer.slice(0, 3)) {
-            const c = chars()[charIndex(nw.av)];
-            const when = [addedAt(c) ? addedText(addedAt(c)) : '', Number(c?.date_last_chat) ? `上次聊天 ${ago(Number(c.date_last_chat))}` : '没聊过'].filter(Boolean).join(' · ');
-            opts.push(chip(r.newer.length > 1 ? `更新这张（${when}）` : '更新原来的卡', v.mode === 'update' && v.target === nw.av, () => set({ mode: 'update', target: nw.av, lore: v.lore || 'new' }), sm));
-          }
-          opts.push(chip('当新卡导入', v.mode === 'new', () => set({ mode: 'new' }), sm), chip('不导', v.mode === 'skip', () => set({ mode: 'skip' }), sm));
-        } else {
-          opts.push(chip('当新卡导入', v.mode === 'new', () => set({ mode: 'new' }), sm));
-          for (const av of r.similar.slice(0, 3)) {
-            const c = chars()[charIndex(av)];
-            // 同名有好几张时写上添加时间和上次聊天，好分清是哪张
-            const when = [addedAt(c) ? addedText(addedAt(c)) : '', Number(c?.date_last_chat) ? `上次聊天 ${ago(Number(c.date_last_chat))}` : '没聊过'].filter(Boolean).join(' · ');
-            opts.push(chip(r.similar.length > 1 ? `更新这张（${when}）` : '更新原来的卡', v.mode === 'update' && v.target === av, () => set({ mode: 'update', target: av }), sm));
-          }
-          opts.push(chip('不导', v.mode === 'skip', () => set({ mode: 'skip' }), sm));
-        }
+        const near = r.hits.slice(0, 3);
+        const ups = done ? [] : near.map((h) => {
+          const other = normName(nameOf(h.av)) !== normName(r.meta?.name);
+          // 有好几张时写上添加时间和上次聊天，好分清是哪张
+          return chip(near.length > 1 ? `更新${other ? `「${nameOf(h.av)}」` : '这张'}（${whenOf(h.av)}）` : other ? `更新「${nameOf(h.av)}」` : '更新原来的卡', v.mode === 'update' && v.target === h.av, () => set({ mode: 'update', target: h.av, lore: v.lore }), sm);
+        });
+        const neu = chip(done ? '仍然导入' : '当新卡导入', v.mode === 'new', () => set({ mode: 'new', lore: v.lore }), sm);
+        const no = chip('不导', v.mode === 'skip', () => set({ mode: 'skip', lore: v.lore }), sm);
         row.append(
           el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center' } }, [
-            r.similar.length || r.same.length || r.newer?.length ? img(thumbUrl('avatar', (v.mode === 'update' && v.target) || r.newer?.[0]?.av || r.similar[0] || r.same[0]), '36px') : null,
+            base() ? img(thumbUrl('avatar', base()), '36px') : null,
             el('div', { style: { flex: '1', minWidth: '0' } }, [
               el('b', { textContent: r.meta?.name || r.file.name, style: { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
               muted(why),
               muted(r.file.name, { fontSize: '0.72em' }),
             ]),
           ].filter(Boolean)),
-          el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, opts),
+          el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, done || top.kind === 'soft' ? [no, ...ups, neu] : top.kind === 'newer' ? [...ups, neu, no] : [neu, ...ups, no]),
         );
         if (v.mode === 'update') row.append(muted('会用新文件替换这张卡的内容，聊天记录、标签、在追都留着。', { fontSize: '0.75em' }));
+        if (done) return;
+        const h = hitOf(r, base());
+        const lore = loreOf(r, v);
+        const ask2 = v.mode === 'update' && bookNew(r, h);
+        if (h.list && Diff.peek) row.append(Diff.peek(near.length > 1 ? `跟「${nameOf(h.av)}」${addedAt(chars()[charIndex(h.av)]) ? `（${addedText(addedAt(chars()[charIndex(h.av)]))}）` : ''}哪里不一样` : '哪里不一样', () => h.list, { open, flip: (x) => { open = x; } }));
+        if (r.mvu && ask2) {
+          const vars = h.list?.find((d) => d.vars);
+          row.append(el('div', { className: 'xfw-imvars' }, [
+            el('b', { textContent: '这张卡带 MVU 变量' }),
+            el('span', { textContent: vars?.first ? '新版才开始用变量，旧存档里还没有：打开旧存档的时候，MVU 会自己把初始的数放进去。' : [
+              '旧存档里记着的数都接着用，不会因为换了世界书就没了。',
+              vars?.add.length ? `新加的 ${vars.add.length} 个旧存档里还没有：更新以后进聊天，点一下 MVU 的「重新读取初始变量」就补上，原来的数不动。` : '',
+              vars?.del.length ? `去掉或者改了名的 ${vars.del.length} 个，旧存档里那几个数就用不上了。` : '',
+              lore === 'keep' ? '不过变量怎么算是写在世界书里的，选了「世界书不动」，用的就还是旧规则。' : '',
+            ].filter(Boolean).join('') }),
+          ]));
+        }
         // 世界书变了：酒馆实际用的是绑着的那本世界书文件，只更新卡不会动它，所以问一句新世界书怎么放
-        const nw = v.mode === 'update' ? newerOf(r, v.target) : null;
-        if (nw?.diff.some((d) => d.k === 'book')) {
-          const lore = v.lore || 'new';
+        if (ask2) {
+          const opt = (k, t) => chip(t, lore === k, () => set({ ...v, lore: k }), { fontSize: '0.8em', padding: '3px 10px' });
           row.append(el('div', { className: 'xfw-implore', style: { display: 'flex', flexDirection: 'column', gap: '5px', padding: '8px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)' } }, [
-            el('div', { textContent: `新世界书怎么放？${nw.world ? `（现在绑的是「${nw.world}」）` : ''}`, style: { fontSize: '0.8em', opacity: '0.8' } }),
-            el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
-              chip('另存一本新的', lore === 'new', () => set({ ...v, lore: 'new' }), { fontSize: '0.8em', padding: '3px 10px' }),
-              chip('覆盖原来那本', lore === 'over', () => set({ ...v, lore: 'over' }), { fontSize: '0.8em', padding: '3px 10px' }),
-              chip('世界书不动', lore === 'keep', () => set({ ...v, lore: 'keep' }), { fontSize: '0.8em', padding: '3px 10px' }),
-            ]),
-            muted(lore === 'new' ? '新世界书存成一本新的、绑到这张卡上，原来那本留着，你在里面改过的也都在。'
+            el('div', { textContent: `新世界书怎么放？${h.world ? `（现在绑的是「${h.world}」）` : ''}`, style: { fontSize: '0.8em', opacity: '0.8' } }),
+            el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, h.world ? [opt('new', '另存一本新的'), opt('over', '覆盖原来那本'), opt('keep', '世界书不动')] : [opt('new', '存下来，绑到这张卡上'), opt('keep', '先不放')]),
+            muted(lore === 'new' ? (h.world ? '新世界书存成一本新的、绑到这张卡上，原来那本留着，你在里面改过的也都在。' : '这张卡现在没有绑世界书，存成一本新的给它绑上。')
               : lore === 'over' ? '用新世界书把原来那本整本换掉，你在里面改过、开关过的条目都会被盖掉。'
-                : '卡更新了，但继续用原来那本世界书，新世界书只存在卡里，不会生效。', { fontSize: '0.72em', lineHeight: '1.5' }),
+                : h.world ? '卡更新了，但继续用原来那本世界书，新世界书只存在卡里，不会生效。' : '新世界书只存在卡里，不会生效。', { fontSize: '0.72em', lineHeight: '1.5' }),
           ]));
         }
       };
@@ -5408,7 +5436,7 @@ const Cards = safeModule('角色卡', () => {
     paint();
   }
 
-  // 找酒馆里已经重复的卡：同名的放在一起，比一比内容
+  // 找酒馆里已经重复的卡：同名的、名字只差个版本号的放在一起，比一比内容
   async function showDupes(card, back = null) {
     card.innerHTML = '';
     header(card, '找重复的卡', () => (back ? back() : showHome(card)));
@@ -5420,49 +5448,59 @@ const Cards = safeModule('角色卡', () => {
     const groups = new Map();
     for (const c of chars()) {
       if (!c?.avatar) continue;
-      const k = normName(c.name);
+      const s = Diff.stem?.(c.name) || '';
+      const k = s.length > 1 ? s : normName(c.name);
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(c.avatar);
     }
     const found = [];
     for (const avs of groups.values()) {
       if (avs.length < 2) continue;
-      const sigs = new Map();
+      const packs = []; // 名字像、内容也沾边的才算一组（「古风·将军」和「现代·将军」不是一张）
       for (const av of avs) {
-        const sg = await fullSig(av);
-        if (!sigs.has(sg)) sigs.set(sg, []);
-        sigs.get(sg).push(av);
+        const d = await fullData(av);
+        if (!d) continue;
+        const x = { av, d, key: partsKey(cardParts(d)), at: addedAt(chars()[charIndex(av)]) || 0 };
+        const p = packs.find((q) => normName(q[0].d.name) === normName(d.name) || (Diff.alike?.(aboutOf(q[0].d), aboutOf(d)) ?? 0) >= 0.2);
+        if (p) p.push(x);
+        else packs.push([x]);
       }
-      found.push({ avs, sigs });
+      found.push(...packs.filter((p) => p.length > 1));
     }
     if (!card.isConnected) return;
     wait.remove();
     if (!found.length) {
-      box.append(asEmpty(bunSay('没有同名的卡，干干净净～', { padding: '8px 2px', opacity: '0.75' })));
+      box.append(asEmpty(bunSay('没有重复的卡，干干净净～', { padding: '8px 2px', opacity: '0.75' })));
       return;
     }
-    const same = found.filter((g) => [...g.sigs.values()].some((x) => x.length > 1));
-    box.append(bunSay(`小兔找到 ${found.length} 组同名的卡，${same.length} 组里有一模一样的。点进档案就能删掉多的那张。`, { opacity: '0.85' }));
-    found.sort((a, b) => Number([...b.sigs.values()].some((x) => x.length > 1)) - Number([...a.sigs.values()].some((x) => x.length > 1)));
+    const twins = (g) => g.some((x) => g.some((y) => y !== x && y.key === x.key));
+    const same = found.filter(twins).length;
+    box.append(bunSay(`小兔找到 ${found.length} 组同名或者名字很像的卡${same ? `，${same} 组里有一模一样的` : '，没有一模一样的'}。点进档案就能删掉多的那张。`, { opacity: '0.85' }));
+    found.sort((a, b) => Number(twins(b)) - Number(twins(a)));
     for (const g of found) {
-      const name = chars()[charIndex(g.avs[0])]?.name || '';
-      box.append(sectionTitle(`🎴 ${name}（${g.avs.length} 张）`));
-      for (const [, avs] of g.sigs) {
-        for (const av of avs) {
-          const c = chars()[charIndex(av)];
-          if (!c) continue;
-          box.append(el('div', {
-            className: 'pm-row', onclick: () => showProfile(card, av, () => showDupes(card, back)),
-            style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 2px', cursor: 'pointer', borderBottom: '1px solid var(--SmartThemeBorderColor, #444)' },
-          }, [
-            img(thumbUrl('avatar', av), '42px'),
-            el('div', { style: { flex: '1', minWidth: '0' } }, [
-              el('b', { textContent: c.name, style: { display: 'block' } }),
-              muted([avs.length > 1 ? `和另外 ${avs.length - 1} 张一模一样` : '内容和其他同名的不一样', addedAt(c) ? addedText(addedAt(c)) : '', Number(c.date_last_chat) ? `上次聊天 ${ago(Number(c.date_last_chat))}` : '还没聊过'].filter(Boolean).join(' · ')),
-            ]),
-            avs.length > 1 ? badge('重复') : null,
-          ]));
-        }
+      g.sort((a, b) => b.at - a.at); // 新加进来的放前面，别的都跟它比
+      const top = g[0];
+      box.append(sectionTitle(`🎴 ${chars()[charIndex(top.av)]?.name || ''}（${g.length} 张）`));
+      const told = new Set([top.key]);
+      for (const x of g) {
+        const c = chars()[charIndex(x.av)];
+        if (!c) continue;
+        const n = g.filter((y) => y.key === x.key).length;
+        box.append(el('div', {
+          className: 'pm-row', onclick: () => showProfile(card, x.av, () => showDupes(card, back)),
+          style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 2px', cursor: 'pointer', borderBottom: '1px solid var(--SmartThemeBorderColor, #444)' },
+        }, [
+          img(thumbUrl('avatar', x.av), '42px'),
+          el('div', { style: { flex: '1', minWidth: '0' } }, [
+            el('b', { textContent: c.name, style: { display: 'block' } }),
+            muted([n > 1 ? `有 ${n} 张一模一样` : '', x.at ? addedText(x.at) : '', Number(c.date_last_chat) ? `上次聊天 ${ago(Number(c.date_last_chat))}` : '没聊过'].filter(Boolean).join(' · '), { fontSize: '0.75em' }),
+          ]),
+          n > 1 ? badge('重复') : null,
+        ].filter(Boolean)));
+        if (told.has(x.key) || !Diff.peek) continue;
+        told.add(x.key);
+        let list = null;
+        box.append(Diff.peek(new Set(g.map((y) => y.key)).size > 2 ? '最新加的那张，跟这张哪里不一样' : '最新加的那张哪里不一样', () => (list ||= Diff.cards(x.d, top.d))));
       }
     }
   }
@@ -6005,7 +6043,7 @@ const Cards = safeModule('角色卡', () => {
 
   // ==========================================================
   //  AI 分类：副 API 只读卡本身的内容（名字、作者备注、设定、开场白，作者写在卡里的标签当参考），
-  //  不看小凡贴过的标签；只能从方案里挑词，方案里没有的单独列成「新词建议」，点头了才加
+  //  不看你贴过的标签；只能从方案里挑词，方案里没有的单独列成「新词建议」，点头了才加
   // ==========================================================
   // 每次请求带几张卡：按次收费的接口带得越多越省；带得多时每张卡摘得短一点，免得超出模型一次能读的长度
   const BATCH_OPTS = [4, 10, 20, 50, 0]; // 0 = 全部一次
@@ -20614,6 +20652,376 @@ const Plot = safeModule('大纲', () => {
 });
 
 // ==========================================================
+//  比一比：两张卡哪里不一样
+// ==========================================================
+// 只读不改：给两份卡的内容，列出设定、开场白、世界书、正则、脚本、变量各变了什么，点开能看到具体哪几句
+const Diff = safeModule('比一比', () => {
+  const squash = (t) => String(t ?? '').replace(/\s+/g, '');
+  const clean = (t) => String(t ?? '').replace(/\r/g, '').trim();
+
+  // ---------- 有多像：看两个字两个字的组合有多少是一样的（0～1），不相干的两段中文大概 0.1 ----------
+  const gramsOf = (t, cap = 4000) => {
+    const s = squash(t).slice(0, cap);
+    const m = new Map();
+    for (let i = 0; i + 1 < s.length; i++) { const k = s[i] + s[i + 1]; m.set(k, (m.get(k) || 0) + 1); }
+    return { m, n: Math.max(0, s.length - 1) };
+  };
+  const near = (p, q) => {
+    if (!p.n || !q.n) return 0;
+    if (p.n > q.n) [p, q] = [q, p];
+    let hit = 0;
+    for (const [k, n] of p.m) hit += Math.min(n, q.m.get(k) || 0);
+    return (2 * hit) / (p.n + q.n);
+  };
+  const alike = (a, b) => (squash(a) === squash(b) ? 1 : near(gramsOf(a), gramsOf(b)));
+
+  // ---------- 文字：先切成一句一句，两边都有的留着，剩下的就是加的、删的 ----------
+  const STOP = '。！？!?；;…';
+  const TAIL = '”’」』）)"\'';
+  function cutUp(t) {
+    const out = [];
+    let cur = '';
+    const s = clean(t);
+    for (let i = 0; i < s.length; i++) {
+      cur += s[i];
+      const next = s[i + 1] || ' ';
+      if (s[i] === '\n' || (STOP.includes(s[i]) && !(STOP + TAIL).includes(next)) || (TAIL.includes(s[i]) && STOP.includes(s[i - 1] || ' ') && !(STOP + TAIL).includes(next))) {
+        out.push(cur);
+        cur = '';
+      }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  // 两串东西对一对，返回 [['=' | '-' | '+', 东西]…]；太长对不动就当整段换了
+  function align(a, b, key = (x) => x, cap = 5e6) {
+    const A = a.map(key);
+    const B = b.map(key);
+    let s = 0;
+    while (s < A.length && s < B.length && A[s] === B[s]) s++;
+    let e = 0;
+    while (e < A.length - s && e < B.length - s && A[A.length - 1 - e] === B[B.length - 1 - e]) e++;
+    const n = A.length - s - e;
+    const m = B.length - s - e;
+    const out = b.slice(0, s).map((x) => ['=', x]);
+    if (n * m > cap) out.push(...a.slice(s, s + n).map((x) => ['-', x]), ...b.slice(s, s + m).map((x) => ['+', x]));
+    else {
+      const W = m + 1;
+      const L = new Uint32Array((n + 1) * W);
+      for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i * W + j] = A[s + i] === B[s + j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+      let i = 0;
+      let j = 0;
+      while (i < n || j < m) {
+        if (i < n && j < m && A[s + i] === B[s + j]) {
+          out.push(['=', b[s + j]]);
+          i++;
+          j++;
+        } else if (i < n && (j >= m || L[(i + 1) * W + j] >= L[i * W + j + 1])) out.push(['-', a[s + i++]]);
+        else out.push(['+', b[s + j++]]);
+      }
+    }
+    out.push(...b.slice(b.length - e).map((x) => ['=', x]));
+    return out;
+  }
+  // 改动合成一处一处：[{ before, runs: [['=' | '-' | '+', 文字]…], after }]，前后各带一句没变的，好知道是在哪儿
+  function hunks(a, b) {
+    const out = [];
+    let h = null;
+    let gap = []; // 这处改动后面、没变的
+    let last = ''; // 离得最近的、没变的那句
+    for (const [t, x] of align(cutUp(a), cutUp(b), squash)) {
+      const blank = !squash(x);
+      if (t === '=') {
+        if (h) gap.push(x);
+        if (!blank) last = x;
+        continue;
+      }
+      if (blank) continue;
+      if (h && squash(gap.join('')).length > 6) {
+        h.after = gap.find((g) => squash(g));
+        h.end = last === h.after; // 两处之间只隔着这一句：写过一遍，下一处就不再写
+        h = null;
+      } else if (h) h.runs.push(...gap.map((g) => ['=', g]));
+      gap = [];
+      if (!h) out.push(h = { before: out.at(-1)?.end ? '' : last, runs: [], after: '' });
+      h.runs.push([t, x]);
+    }
+    if (h) h.after = gap.find((g) => squash(g)) || '';
+    return out;
+  }
+  // 一换一：差不多的两句逐字对，差得远的先划掉旧的、再写新的
+  function pair(put, del, add) {
+    if (!del || !add) return put(del ? 'del' : 'ins', del || add);
+    if (del.length + add.length > 1600 || alike(del, add) < 0.45) {
+      put('del', del.trimEnd());
+      put('', '\n');
+      return put('ins', add);
+    }
+    const cut = (t) => t.match(/[A-Za-z0-9_]+|[^]/gu) || [];
+    const runs = [];
+    for (const [t, x] of align(cut(del), cut(add))) {
+      if (runs.at(-1)?.[0] === t) runs.at(-1)[1] += x;
+      else runs.push([t, x]);
+    }
+    for (let i = 1; i + 1 < runs.length; i++) if (runs[i][0] === '=' && [...runs[i][1]].length < 3) runs[i][0] = '~'; // 夹在改动中间的一两个字，拆出来反而看不清，一起算改动
+    let d = '';
+    let n = '';
+    const flush = () => { put('del', d); put('ins', n); d = n = ''; };
+    for (const [t, x] of runs) {
+      if (t === '=') { flush(); put('', x); } else {
+        if (t !== '+') d += x;
+        if (t !== '-') n += x;
+      }
+    }
+    flush();
+  }
+  function paintHunk(h) {
+    const box = el('p');
+    const put = (tag, t) => { if (t) box.append(tag ? el(tag, { textContent: t }) : doc.createTextNode(t)); };
+    put('i', h.before.trimStart());
+    let del = '';
+    let add = '';
+    const flush = () => { if (del || add) pair(put, del, add); del = add = ''; };
+    for (const [t, x] of h.runs) {
+      if (t === '=') { flush(); put('', x); } else if (t === '-') del += x;
+      else add += x;
+    }
+    flush();
+    put('i', h.after.trimEnd());
+    return box;
+  }
+
+  // ---------- 一串东西：开场白、世界书条目、正则、脚本 ----------
+  // 先找一模一样的，再按名字对，再按内容对，最后找长得像的；剩下的就是新加的、删掉的
+  function match(a, b, byName) {
+    const left = [...a];
+    let rest = [...b];
+    const pairs = [];
+    const pass = (find) => {
+      rest = rest.filter((y) => {
+        const i = find(y);
+        if (i >= 0) pairs.push([left.splice(i, 1)[0], y]);
+        return i < 0;
+      });
+    };
+    pass((y) => left.findIndex((x) => x.name === y.name && x.s === y.s));
+    if (byName) pass((y) => (y.name ? left.findIndex((x) => x.name === y.name) : -1));
+    pass((y) => (y.s ? left.findIndex((x) => x.s === y.s) : -1));
+    if (left.length && rest.length) {
+      const cap = left.length * rest.length > 3000 ? 500 : 4000; // 太多就只看开头几百字，不然手机要想很久
+      const L = left.map((x) => [x, gramsOf(x.text, cap)]);
+      const R = rest.map((y) => [y, gramsOf(y.text, cap)]);
+      const all = [];
+      for (const [y, q] of R) {
+        for (const [x, p] of L) {
+          if (2 * Math.min(p.n, q.n) < 0.45 * (p.n + q.n)) continue; // 长短差太多，不可能像
+          const s = near(p, q);
+          if (s > 0.45) all.push([s, x, y]);
+        }
+      }
+      for (const [, x, y] of all.sort((m, n) => n[0] - m[0])) {
+        if (!left.includes(x) || !rest.includes(y)) continue;
+        pairs.push([x, y]);
+        left.splice(left.indexOf(x), 1);
+        rest.splice(rest.indexOf(y), 1);
+      }
+    }
+    return { pairs: pairs.sort((m, n) => b.indexOf(m[1]) - b.indexOf(n[1])), add: rest, del: left };
+  }
+  const HARD = ['内容', '名字', '关键词'];
+  function lists(k, name, unit, a, b) {
+    const { pairs, add, del } = match(a, b, k !== 'alt');
+    const mod = pairs.map(([x, y]) => ({ a: x, b: y, why: [
+      x.s !== y.s ? '内容' : '', k !== 'alt' && x.name !== y.name ? '名字' : '', (x.keys || '') !== (y.keys || '') ? '关键词' : '',
+      x.on !== y.on ? (y.on ? '开了' : '关了') : '', !!x.constant !== !!y.constant ? (y.constant ? '改成常驻' : '改成关键词触发') : '', (x.pos || '') !== (y.pos || '') ? '位置' : '',
+    ].filter(Boolean) })).filter((x) => x.why.length);
+    return add.length || del.length || mod.length ? { k, name, unit, from: a.length, to: b.length, add, del, mod } : null;
+  }
+  const item = (name, text, more = {}) => ({ name: clean(name), text: clean(text), s: squash(text), on: true, ...more });
+  const entriesOf = (d) => (Array.isArray(d?.character_book?.entries) ? d.character_book.entries : []).map((e) => {
+    const p = e?.extensions?.position ?? (e?.position === 'after_char' ? 1 : 0); // 0 角色前 1 角色后 4 按深度
+    return item(e?.comment || e?.name, e?.content, {
+      keys: [].concat(e?.keys || e?.key || []).map((x) => String(x).trim()).filter(Boolean).sort().join('、'),
+      on: e?.enabled !== false, constant: !!e?.constant, pos: [p, p === 4 ? e?.extensions?.depth ?? 4 : '', e?.insertion_order ?? 100].join('/'),
+    });
+  });
+  const regexOf = (d) => (Array.isArray(d?.extensions?.regex_scripts) ? d.extensions.regex_scripts : []).map((x) => item(x?.scriptName, `${x?.findRegex || ''}\n${x?.replaceString || ''}`, { on: !x?.disabled }));
+  function scriptsOf(d) { // 酒馆助手的脚本：新旧两种存法，文件夹里的也算
+    const ext = d?.extensions || {};
+    const raw = ext.tavern_helper;
+    const list = Array.isArray(raw) ? Object.fromEntries(raw.filter((x) => Array.isArray(x)))?.scripts : raw?.scripts;
+    const out = [];
+    const walk = (l, on) => {
+      for (const x of Array.isArray(l) ? l : []) {
+        const v = x?.value && typeof x.value === 'object' && !Array.isArray(x.value) ? x.value : x;
+        const ok = on && v?.enabled !== false;
+        if (Array.isArray(x?.scripts)) walk(x.scripts, ok);
+        else if (Array.isArray(x?.value)) walk(x.value, ok);
+        else if (v?.name || v?.content) out.push(item(v.name, v.content, { on: ok }));
+      }
+    };
+    walk(list || ext.TavernHelper_scripts, true);
+    return out;
+  }
+  // MVU 的初始变量：把有哪些名字摊平，看多了哪些、少了哪些（没有初始变量的卡返回 null）
+  function varsOf(d) {
+    const out = new Set();
+    const deep = (v, p) => {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) return void (p && out.add(p));
+      const ks = Object.keys(v).filter((k) => !k.startsWith('$'));
+      if (!ks.length && p) out.add(p);
+      for (const k of ks) deep(v[k], p ? `${p}.${k}` : k);
+    };
+    let any = false;
+    for (const e of entriesOf(d)) {
+      if (!/\[initvar\]/i.test(e.name)) continue;
+      any = true;
+      let t = e.text;
+      const x = /<initvar>[^\n]*\n([\s\S]*?)\n[^\n]*<\/initvar>/i.exec(t);
+      if (x) t = x[1];
+      const c = /```[^\n]*\n([\s\S]*?)\n\s*```/.exec(t);
+      if (c) t = c[1];
+      let v = null;
+      try {
+        v = JSON.parse(t);
+      } catch (err) {
+        try {
+          v = P.SillyTavern?.libs?.yaml?.parse?.(t);
+        } catch (err2) { /* 下面按缩进自己读 */ }
+      }
+      if (v && typeof v === 'object') {
+        deep(v, '');
+        continue;
+      }
+      const stack = [];
+      let skip = -1; // 列表里面的不算
+      for (const l of t.split('\n')) {
+        const li = /^(\s*)-(\s|$)/.exec(l);
+        const m = !li && /^(\s*)(?!\s)["']?([^"':#\n]+?)["']?\s*:(?:\s+(.*))?$/.exec(l);
+        const n = (li || m)?.[1].replace(/\t/g, '  ').length;
+        if (li) skip = n;
+        if (!m || m[2].startsWith('$') || (skip >= 0 && n > skip)) continue;
+        skip = -1;
+        while (stack.length && stack.at(-1).n >= n) stack.pop();
+        const p = [...stack.map((s) => s.k), m[2].trim()].join('.');
+        for (const s of stack) out.delete(s.p);
+        out.add(p);
+        stack.push({ n, k: m[2].trim(), p });
+      }
+    }
+    return any ? out : null;
+  }
+
+  // ---------- 整张卡：a 是原来的，b 是新的 ----------
+  const FIELDS = [['description', '设定'], ['personality', '性格'], ['scenario', '场景'], ['first_mes', '开场白'], ['alt', '备选开场白'], ['mes_example', '对话示例'], ['note', '角色注释'], ['creator_notes', '作者备注'], ['system_prompt', '系统提示词'], ['post_history_instructions', '历史后提示词']];
+  function cards(a, b) {
+    const out = [];
+    const get = (d, k) => clean(k === 'note' ? d?.extensions?.depth_prompt?.prompt : d?.[k] ?? (k === 'creator_notes' ? d?.creatorcomment : ''));
+    const alt = (d) => (Array.isArray(d?.alternate_greetings) ? d.alternate_greetings : []).map((t, i) => item(`第 ${i + 1} 个`, t)).filter((x) => x.s);
+    for (const [k, name] of FIELDS) {
+      if (k === 'alt') {
+        out.push(lists('alt', name, '个', alt(a), alt(b)));
+        continue;
+      }
+      const x = get(a, k);
+      const y = get(b, k);
+      if (squash(x) !== squash(y)) out.push({ k, name, text: true, a: x, b: y });
+    }
+    out.push(lists('book', '世界书', '条', entriesOf(a), entriesOf(b)), lists('regex', '正则', '条', regexOf(a), regexOf(b)), lists('script', '脚本', '个', scriptsOf(a), scriptsOf(b)));
+    const vb = varsOf(b);
+    if (vb) {
+      const va = varsOf(a);
+      const add = [...vb].filter((x) => !va?.has(x));
+      const del = [...(va || [])].filter((x) => !vb.has(x));
+      if (add.length || del.length) out.push({ k: 'vars', name: '变量', vars: true, add, del, first: !va });
+    }
+    return out.filter(Boolean);
+  }
+  // 写的东西都一样，只有开关、位置这些不同
+  const soft = (list) => !!list?.length && list.every((d) => d.mod && !d.add.length && !d.del.length && d.mod.every((m) => !m.why.some((w) => HARD.includes(w))));
+  const scriptHash = (d) => scriptsOf(d).map((x) => `${x.name}~${x.s}`).sort().join('|');
+  const say = (d) => {
+    if (d.text) return !d.a ? '新写的' : !d.b ? '删掉了' : (d.like ??= alike(d.a, d.b)) < 0.3 ? '几乎重写了' : `改了 ${(d.hunks ||= hunks(d.a, d.b)).length} 处`;
+    const n = (l, t) => (l?.length ? `${t} ${l.length} ${d.unit || '个'}` : '');
+    const parts = [n(d.add, '加了'), n(d.mod, '改了'), n(d.del, '去掉')].filter(Boolean).join('，');
+    return d.vars || d.from === d.to ? parts : `${d.from} → ${d.to} ${d.unit}，${parts}`;
+  };
+
+  // ---------- 画出来：一行一样，点开看具体的 ----------
+  const fold = (cls, head, body) => { // 点一下摊开，再点收起
+    const wrap = el('div', { className: cls });
+    const h = el('div', { className: 'xfw-dfh', onclick: () => {
+      Feel.tick();
+      Feel.grow(wrap, () => {
+        const on = wrap.classList.toggle('on');
+        h.setAttribute('aria-expanded', String(on));
+        if (on) wrap.append(body());
+        else wrap.lastChild.remove();
+      });
+    } }, [...head, ico('down')]);
+    h.setAttribute('role', 'button');
+    h.setAttribute('aria-expanded', 'false');
+    wrap.append(h);
+    return wrap;
+  };
+  const textBox = (nodes) => el('div', { className: 'xfw-dftext' }, nodes);
+  const diffBox = (a, b, l = null) => {
+    if (!a || !b) return textBox([el('p', {}, [el(b ? 'ins' : 'del', { textContent: a || b })])]);
+    const list = l || hunks(a, b);
+    return textBox(list.length ? list.map(paintHunk) : [muted('只差几个空格、换行')]);
+  };
+  // 很多的时候一次列四十个，要看再往下列
+  function some(box, list, draw, unit) {
+    const put = (from) => {
+      box.append(...list.slice(from, from + 40).map(draw));
+      const left = list.length - from - 40;
+      if (left <= 0) return;
+      const more = linkText(`还有 ${left} ${unit}，接着看`, () => { more.remove(); put(from + 40); });
+      box.append(more);
+    };
+    put(0);
+  }
+  function inside(d) {
+    if (d.text) return diffBox(d.a, d.b, d.hunks);
+    const box = el('div', { className: 'xfw-dfin' });
+    if (d.vars) {
+      some(box, [...d.add.map((x) => ['add', `＋ ${x}`]), ...d.del.map((x) => ['del', `－ ${x}`])], ([cls, t]) => el('div', { className: `xfw-dfvar ${cls}`, textContent: t }), '个');
+      return box;
+    }
+    const one = (x, t, cls, body, note = '') => fold('xfw-dfitem', [el('em', { className: cls, textContent: t }), el('span', { textContent: x.name || '没起名字' }), note ? el('small', { textContent: note }) : null].filter(Boolean), body);
+    const whole = (x, tag) => textBox([el('p', {}, [x.text ? (tag ? el(tag, { textContent: x.text }) : x.text) : muted('这条里面没有写内容。')])]);
+    some(box, [...d.add.map((x) => ['新', x]), ...d.mod.map((x) => ['改', x]), ...d.del.map((x) => ['删', x])], ([t, x]) => (t === '新' ? one(x, t, 'add', () => whole(x))
+      : t === '删' ? one(x, t, 'del', () => whole(x, 'del'))
+        : one(x.b, t, 'mod', () => {
+          const more = [x.why.includes('名字') ? `原来叫「${x.a.name || '没起名字'}」` : '', x.why.includes('关键词') ? `关键词：${x.a.keys || '没有'} → ${x.b.keys || '没有'}` : ''].filter(Boolean);
+          return el('div', {}, [...more.map((s) => muted(s, { padding: '0 0 8px' })), x.why.includes('内容') ? diffBox(x.a.text, x.b.text) : more.length ? null : muted('里面写的没变')].filter(Boolean));
+        }, x.why.filter((w) => w !== '内容' || x.why.length > 1).join('、'))), d.unit);
+    return box;
+  }
+  const view = (list) => el('div', { className: 'xfw-diff' }, list.map((d) => fold('xfw-dfrow', [el('b', { textContent: d.name }), el('small', { textContent: say(d) })], () => inside(d))));
+  // 「哪里不一样」：一行字，点开是上面那张单子
+  function peek(title, get, { open = false, flip = null } = {}) {
+    const wrap = el('div', { className: 'xfw-imdiff' });
+    const head = el('div', { className: 'xfw-imdhead', onclick: () => { Feel.tick(); Feel.grow(wrap, () => { open = !open; paint(); }); flip?.(open); } }, [el('span', { textContent: title }), ico('down')]);
+    head.setAttribute('role', 'button');
+    const paint = () => {
+      wrap.classList.toggle('on', open);
+      head.setAttribute('aria-expanded', String(open));
+      const l = open ? get() : null;
+      wrap.replaceChildren(...[head, !l ? null : l.length ? view(l) : muted('里面写的都一样，只有名字不同', { padding: '0 0 6px' })].filter(Boolean));
+    };
+    paint();
+    return wrap;
+  }
+
+  // 名字像不像同一张：去掉版本号、括号、标点再比
+  const VER = /(?:v|ver\.?|version|版本)?\s*\d+(?:\.\d+)+[a-z]?|(?:v|ver\.?|version|版本)\s*\d+[a-z]?|第?[一二三四五六七八九十\d]+版|(?:正式|测试|修复|修正|更新|完整|精简|加强|增强|重制|重置|优化|自用|公开|最终|最新|新|旧|改)版?$|副本|copy|final/gi;
+  const stem = (n) => String(n || '').normalize('NFKC').toLowerCase().replace(/[(\[{【「『《<][^)\]}】」』》>]*[)\]}】」』》>]/g, ' ').replace(VER, ' ').replace(/[\s·・_\-—~～.,，、|:：+&/\\!！?？'"“”‘’★☆♡♥]+/g, '').replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '');
+
+  return { cards, soft, view, peek, say, alike, hunks, stem, varsOf, scriptHash };
+});
+
+// ==========================================================
 //  小兔布局：一个开关把酒馆的聊天界面整个换掉（设置 → 聊天布局）
 //  · 只加自己的一张样式表和几个小元件（顶栏、＋、小兔、重写），酒馆原来的东西都还在页面里，关掉就原样回来
 //  · 酒馆的美化先歇着：颜色、字体都用工作台现在这套皮肤的；不改她存着的美化和设置
@@ -22578,7 +22986,8 @@ const Shell = (() => {
     }
   }
   function set(patch) {
-    const next = { ...cfg(), ...patch };
+    const fresh = lsGet(KEY, null) ? null : { moreText: true, actText: true }; // 头一回用的人还不认识图标，名字先写着
+    const next = { ...cfg(), ...fresh, ...patch };
     lsSet(KEY, next);
     if ('on' in patch) {
       if (!next.on) stop();
@@ -27022,7 +27431,7 @@ const Shell = (() => {
     part('上面和下面', [
       el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '顶栏' }), capsule([['mini', '简约'], ['native', '酒馆原生']], c.top, (v) => put({ top: v, ...(v === 'native' && c.fab === 'scroll' ? { fab: 'always' } : {}) }))]), // 原生顶栏上没有小兔，悬浮的那只就一直放着
       c.top === 'mini' ? row('点「···」', [['col', '竖着一列'], ['row', '横着一排']], 'more') : null,
-      c.top === 'mini' ? row('「···」里的字', [[false, '只留图标'], [true, '带字']], 'moreText') : null,
+      c.top === 'mini' ? row('图标名称注释', [[true, '开启'], [false, '关闭']], 'moreText') : null,
       row('全屏模式', [[true, '开'], [false, '关']], 'hide'),
       row('悬浮小兔', [['scroll', '全屏时'], ['always', '常驻'], ['none', '不用']], 'fab'),
       row('输入框左边', [[true, '合成一个＋'], [false, '原来两个']], 'plus'),
@@ -27043,7 +27452,7 @@ const Shell = (() => {
     part('楼层', [
       row('正文上面', [['none', '不放'], ['name', '名字'], ['avatar', '带头像']], 'head'),
       row('按钮', [['bottom', '正文下面'], ['native', '右上角']], 'acts'),
-      row('更多按钮', [[false, '只留图标'], [true, '带字']], 'actText'),
+      row('图标名称注释', [[true, '开启'], [false, '关闭']], 'actText'),
       row('连点三下', [[true, '改这一楼'], [false, '不管']], 'tap3'),
     ]);
     part('正文', [
