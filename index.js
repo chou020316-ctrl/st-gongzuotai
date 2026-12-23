@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.20.1': '跟小兔聊剧情，右上角多了个 ⚙：可以单独配一个副 API（不设就还跟着原来的）；小兔的设定能自己改，也能换成你酒馆里正在用的那份预设。小兔要是只会道歉，那条下面直接就能换预设再试一次。从封面墙导入新卡以后，新来的排在最前面、写着「新」，不用再往下翻。',
   '3.20.0': '导入重名的卡，能看到哪里不一样了：开场白加了几个、世界书多了哪几条、设定改了哪一句，一行一样，点开就是原文（绿的是新加的，划掉的是删掉的）。只差个版本号的、名字里带着原名的也认得出来。带 MVU 变量的卡，更新前会告诉你新加了哪些变量、旧存档要不要补。「找重复的卡」里同名的几张也能这样比。聊天布局里的「只留图标／带字」改叫「图标名称注释」，第一次换上小兔布局时默认开着。',
   '3.19.0': '能写大纲啦：「给灵感」那页上面多了一格「写大纲」，选好我演谁、从哪开始、想要什么味道，小兔读着正文和记忆（柏宝书、千千结都认得），写出一拍一拍的大纲。每一拍都能改、能单独重写；怕剧透就开着防剧透，后面的先盖住。写好可以悄悄注入，也可以放进世界书。有大纲在演，悬浮小兔底下就坠着一根萝卜：点它看这一拍、点完成，演完一拍啃一口。还有，长按小兔能跟他聊剧情，聊出好玩的直接写成大纲～',
   '3.18.0': '预设页 ＋ 里的两条合成一个「缝入条目」啦：一页三格，收藏、预设、世界书来回切。常用的条目点右边的书签就收藏起来，换哪个预设都能缝进去；自己预设里的，点开看内容的时候底下也能收藏。几个预设里各挑几条也行，换来换去选过的都还在，最后一起缝。收藏的能改名、改内容，按住三条杠排顺序；原来的预设改了、删了，收藏的那份不受影响～',
@@ -911,12 +912,13 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-dfvar { font-size: 0.86em; line-height: 1.8; overflow-wrap: anywhere; } .wbm-root .xfw-dfvar.del { opacity: 0.55; text-decoration: line-through; }
 .wbm-root .xfw-dftext { padding: 2px 0 12px; font-size: 0.86em; } .wbm-root .xfw-dftext > p { margin: 0; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } .wbm-root .xfw-dftext > p + p { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--SmartThemeBorderColor, #666); } .wbm-root .xfw-dftext i { font-style: normal; opacity: 0.45; } .wbm-root .xfw-dftext ins { text-decoration: none; background: color-mix(in srgb, #46a374 24%, transparent); border-radius: 4px; } .wbm-root .xfw-dftext del { opacity: 0.62; background: color-mix(in srgb, #d8534f 18%, transparent); border-radius: 4px; }
 /* 跟小兔聊剧情 */
-.wbm-root .xfw-tkhead { flex: none; display: flex; align-items: center; gap: 9px; min-height: 34px; } .wbm-root .xfw-tkhead > b { flex: 1; font-size: 1.04em; font-weight: 600; } .wbm-root .xfw-tkhead > u { text-decoration: none; font-size: 0.86em; opacity: 0.55; cursor: pointer; padding: 6px 0; }
+.wbm-root .xfw-tkhead { flex: none; display: flex; align-items: center; gap: 9px; min-height: 34px; } .wbm-root .xfw-tkhead > b { flex: 1; font-size: 1.04em; font-weight: 600; } .wbm-root .xfw-tkhead > u { text-decoration: none; font-size: 0.86em; opacity: 0.55; cursor: pointer; padding: 6px 0; } .wbm-root .xfw-tkgear { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin-right: -7px; opacity: 0.55; cursor: pointer; } .wbm-root .xfw-tkgear .xfw-ico, .wbm-root .xfw-tkgear.xfw-tkgear svg { width: 19px; height: 19px; }
+.wbm-root .xfw-tkset { display: none; flex: 1; min-height: 0; overflow-y: auto; } .setting > .xfw-tkset { display: flex; flex-direction: column; gap: 22px; padding: 2px 2px 14px; } .setting > :is(.xfw-tklist, .xfw-tkfoot) { display: none !important; } .wbm-root .xfw-tksec { display: flex; flex-direction: column; gap: 10px; } .wbm-root .xfw-tksec > b { font-size: 0.92em; font-weight: 600; } .wbm-root .xfw-tksec > p { margin: 0; font-size: 0.8em; line-height: 1.7; opacity: 0.62; } .wbm-root .xfw-tksec > textarea.text_pole { width: 100%; height: 236px; margin: 0; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.75; resize: none; } .wbm-root .xfw-tksec > .xfw-placts { margin: -2px 0 0; }
 .wbm-root .xfw-tklist { display: flex; flex-direction: column; gap: 9px; } .wbm-root .xfw-tklist > :first-child { margin-top: auto; }
 .wbm-root .xfw-tkb { align-self: flex-start; max-width: 86%; box-sizing: border-box; padding: 9px 14px; border-radius: 18px 18px 18px 6px; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)); font-size: 0.95em; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } .wbm-root .xfw-tkb.me { align-self: flex-end; border-radius: 18px 18px 6px 18px; background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); }
 .wbm-root .xfw-tkb.wait { display: flex; gap: 5px; padding: 15px 16px; } .wbm-root .xfw-tkb.wait > i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.25; animation: xfw-tkwait 1.2s infinite; } .wbm-root .xfw-tkb.wait > i:nth-child(2) { animation-delay: 0.18s; } .wbm-root .xfw-tkb.wait > i:nth-child(3) { animation-delay: 0.36s; } @keyframes xfw-tkwait { 0%, 60%, 100% { opacity: 0.22; } 30% { opacity: 0.75; } }
 .wbm-root .xfw-tkidea { align-self: stretch; padding: 10px 14px; border: 1px solid var(--SmartThemeBorderColor, #666); border-radius: 16px; cursor: pointer; font-size: 0.93em; line-height: 1.7; -webkit-user-select: text; user-select: text; } .wbm-root .xfw-tkidea.on { border-color: var(--SmartThemeQuoteColor); } .wbm-root .xfw-tkidea > b { display: block; font-weight: 600; } .wbm-root .xfw-tkidea > span { opacity: 0.85; overflow-wrap: anywhere; } .wbm-root .xfw-tkacts { display: flex; gap: 20px; padding-top: 8px; } .wbm-root :is(.xfw-tkacts, .xfw-tkend, .xfw-tkerr) u { text-decoration: none; font-size: 0.92em; font-weight: 600; cursor: pointer; padding: 3px 0; white-space: nowrap; }
-.wbm-root .xfw-tkend { display: flex; padding: 0 4px; } .wbm-root .xfw-tkend > u { font-size: 0.82em; font-weight: 400; opacity: 0.55; } .wbm-root .xfw-tkerr { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border: 1px dashed var(--SmartThemeBorderColor, #666); border-radius: 15px; font-size: 0.88em; line-height: 1.6; } .wbm-root .xfw-tkerr > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wbm-root .xfw-tkend { display: flex; padding: 0 4px; } .wbm-root .xfw-tkend > u { font-size: 0.82em; font-weight: 400; opacity: 0.55; } .wbm-root .xfw-tkerr { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border: 1px dashed var(--SmartThemeBorderColor, #666); border-radius: 15px; font-size: 0.88em; line-height: 1.6; } .wbm-root .xfw-tkerr > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .wbm-root .xfw-tkerr.two { flex-wrap: wrap; row-gap: 4px; } .wbm-root .xfw-tkerr.two > span { flex: 1 1 100%; }
 .wbm-root .xfw-tkhi { padding: 0 6px 14px; text-align: center; } .wbm-root .xfw-tkhi > p { margin: 0 auto 16px; max-width: 22em; font-size: 0.9em; line-height: 1.8; opacity: 0.6; } .wbm-root .xfw-tkhi > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .wbm-root .xfw-tkhi > div > span { font-size: 0.9em; line-height: 1.5; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--SmartThemeBorderColor, #666); cursor: pointer; }
 .wbm-root .xfw-tkfoot { flex: none; display: flex; flex-direction: column; gap: 9px; } .wbm-root .xfw-tktools { display: flex; gap: 8px; } .wbm-root .xfw-tktools > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.84em; line-height: 1.5; padding: 5px 12px; border-radius: 999px; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)); cursor: pointer; } .wbm-root .xfw-tktools > span > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wbm-root .xfw-tktools > span:not(.strong) > * { opacity: 0.7; } .wbm-root .xfw-tktools > span.strong { flex: none; font-weight: 600; } .wbm-root .xfw-tktools .xfw-ico { flex: none; width: 1.15em; height: 1.15em; }
 .wbm-root .xfw-tkin { display: flex; align-items: flex-end; gap: 8px; } .wbm-root .xfw-tkin > textarea.text_pole { flex: 1; min-width: 0; min-height: 44px !important; height: 44px; max-height: 120px; margin: 0; box-sizing: border-box; resize: none; border-radius: 22px; padding: 10px 16px; font-size: 16px; line-height: 22px; } .wbm-root .xfw-tksend { flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); cursor: pointer; transition: opacity 0.2s; } .wbm-root .xfw-tksend.dim { opacity: 0.35; } .wbm-root .xfw-tksend > .xfw-ico { width: 20px; height: 20px; }
@@ -11642,6 +11644,22 @@ const Presets = safeModule('预设', () => {
     });
   }
 
+  // 现在这份预设真的会发出去的字：开着的、自己写了内容的条目，按顺序（占位的不算，柏宝箱里断了电的分组不算）
+  async function words() {
+    const pm = usable() ? await promptManager() : null;
+    if (!pm) return null;
+    const g = readGroups();
+    const off = new Set((g?.groups || []).filter((x) => !x.powered).map((x) => x.id));
+    const list = [];
+    for (const e of (await readEntries()) || []) {
+      if (!e.enabled || e.marker || (g && off.has(g.of[e.id]))) continue;
+      const pr = pm.getPromptById?.(e.id);
+      const text = String(pr?.content || '').trim();
+      if (text) list.push({ name: e.name, role: ['user', 'assistant'].includes(pr.role) ? pr.role : 'system', text });
+    }
+    return { name: nowName(), list };
+  }
+
   // ---------- 柏宝箱的分组 ----------
   // 分组存在预设的扩展字段里：baibaiToolkit.presetPromptGroups = { groups: [{ id, name, order, enabled }], prompts: { 条目: { groupId } } }
   function readGroups() {
@@ -13216,7 +13234,7 @@ const Presets = safeModule('预设', () => {
     },
   };
 
-  return { mount, usable, nowName, allNames, snapshot, diff, flipOne, applySnap, schemes, entryPeek, openEntry, shelf, nums, desk, keeps, init };
+  return { mount, usable, nowName, words, allNames, snapshot, diff, flipOne, applySnap, schemes, entryPeek, openEntry, shelf, nums, desk, keeps, init };
 });
 
 // ==========================================================
@@ -13536,7 +13554,7 @@ const Looks = safeModule('美化', () => {
       kind: 'api',
       face: el('span', { className: 'xfw-bun', style: { width: '28px', height: '28px', margin: '0 4px', verticalAlign: 'middle' } }),
       title: apiOk ? String(api.model || '').trim() + ((Ach.cfg().api2 || {}).same === false && Ach.cfg().api2?.model ? ` · 小兔用 ${String(Ach.cfg().api2.model).trim()}` : '') : '还没设置',
-      sub: apiOk ? (api.test ? (api.test.ok ? '连接正常' : '上次测试没连上') : '还没测试过') + ((Ach.cfg().api2 || {}).same === false ? ' · 问小兔单独设了一个' : ' · 小兔分类、写简介、问小兔、剧情成就都用它') : '填好以后，小兔才能帮你分类、写简介、挑卡',
+      sub: apiOk ? (api.test ? (api.test.ok ? '连接正常' : '上次测试没连上') : '还没测试过') + ((Ach.cfg().api2 || {}).same === false || Judge.talkOwn() ? ` · ${[(Ach.cfg().api2 || {}).same === false ? '问小兔' : '', Judge.talkOwn() ? '聊剧情' : ''].filter(Boolean).join('、')}单独设了一个` : ' · 小兔分类、写简介、问小兔、剧情成就都用它') : '填好以后，小兔才能帮你分类、写简介、挑卡',
       onClick: () => Comp.apiSettings(pane, () => settingsHome(pane)),
     }));
     box.append(el('div', { className: 'xfw-label', textContent: '聊天布局' }));
@@ -16956,13 +16974,14 @@ const Judge = (() => {
   const api = () => Ach.cfg().api || {};
   const configured = (a = api()) => !!(String(a.url || '').trim() && String(a.key || '').trim() && String(a.model || '').trim());
   // 小兔的副 API：单独设了、而且这个功能勾上了，就用它；不然用成就判定那个
-  const SMART_FEATS = [['pick', '挑张卡'], ['muse', '给灵感、写大纲'], ['letter', '写来信'], ['sort', '小兔分类'], ['sum', '写简介']];
+  const SMART_FEATS = [['pick', '挑张卡'], ['muse', '给灵感、写大纲'], ['talk', '聊剧情'], ['letter', '写来信'], ['sort', '小兔分类'], ['sum', '写简介']];
   const SMART_DEF = { pick: true, muse: true, letter: true, sort: false, sum: false };
-  const smartUse = () => ({ ...SMART_DEF, ...((Ach.cfg().api2 || {}).use || {}) });
-  const useSmart = (f) => (Ach.cfg().api2 || {}).same === false && !!smartUse()[f];
-  const apiFor = (f) => (useSmart(f) ? Ach.cfg().api2 || {} : api());
+  const smartUse = () => { const u = (Ach.cfg().api2 || {}).use || {}; return { ...SMART_DEF, talk: u.muse ?? true, ...u }; }; // 聊剧情没单独拨过，就跟着给灵感
+  const talkOwn = () => (Ach.cfg().api3 || {}).same === false; // 聊剧情自己有一套
+  const useSmart = (f) => !(f === 'talk' && talkOwn()) && (Ach.cfg().api2 || {}).same === false && !!smartUse()[f];
+  const apiFor = (f) => (f === 'talk' && talkOwn() ? Ach.cfg().api3 || {} : useSmart(f) ? Ach.cfg().api2 || {} : api());
   const configuredFor = (f) => configured(apiFor(f));
-  const missFor = (f) => (useSmart(f) ? '「小兔的副 API」还没填好：在右上角 ⚙ 设置 → 副 API 里填一下' : '先在右上角 ⚙ 设置里填好副 API，小兔才能帮忙');
+  const missFor = (f) => (f === 'talk' && talkOwn() ? '聊剧情单独的那个副 API 还没填好，点右上角的 ⚙ 填一下' : useSmart(f) ? '「小兔的副 API」还没填好：在右上角 ⚙ 设置 → 副 API 里填一下' : '先在右上角 ⚙ 设置里填好副 API，小兔才能帮忙');
   const enabled = () => configured() && api().on !== false;
   const every = () => Math.max(1, parseInt(api().every, 10) || 1);
   function endpoint(u) {
@@ -17384,7 +17403,7 @@ const Judge = (() => {
     }
     return out;
   }
-  return { kick, go, test, models, endpoint, configured, enabled, every, chat, log: () => log, busy: () => !!busy, bodyOf, notesFor, SMART_FEATS, smartUse, useSmart, apiFor, configuredFor, missFor };
+  return { kick, go, test, models, endpoint, configured, enabled, every, chat, log: () => log, busy: () => !!busy, bodyOf, notesFor, SMART_FEATS, smartUse, talkOwn, useSmart, apiFor, configuredFor, missFor };
 })();
 
 // ---------- 解锁提示音：直接借柏宝箱自带的那几段（文件在它自己的文件夹里），也能选自己的音频 ----------
@@ -18581,6 +18600,102 @@ const Comp = (() => {
       body.scrollTop = y;
     });
   }
+  // ---------- 填一套连接用的小零件 ----------
+  const input = (val, ph, type = 'text') => el('input', { className: 'text_pole', value: val || '', placeholder: ph, type, autocomplete: 'off', spellcheck: false, style: { margin: '0', width: '100%', minWidth: '0', boxSizing: 'border-box' } });
+  const hint = (t) => el('div', { textContent: t, style: { fontSize: '0.72em', opacity: '0.6', lineHeight: '1.45', wordBreak: 'break-all' } });
+  const label = (t) => el('div', { textContent: t, style: { fontSize: '0.82em', opacity: '0.75' } });
+  const dot = (ok) => el('span', { style: { width: '9px', height: '9px', borderRadius: '50%', background: ok ? '#4caf6a' : '#d9534f', flexShrink: '0', marginTop: '6px' } });
+  // 一套连接（地址、密钥、模型、测试）：api 是成就判定那个，api2 是小兔单独的那个，api3 是聊剧情单独的那个
+  function connBox(key, alive = () => true) {
+    let tmr = 0;
+    const a = { ...(Ach.cfg()[key] || {}) };
+    const save = (patch) => {
+      Object.assign(a, patch);
+      Ach.saveCfg((x) => { x[key] = { ...(x[key] || {}), ...patch }; });
+    };
+    const urlIn = input(a.url, '比如 https://api.deepseek.com/v1');
+    const keyIn = input(a.key, 'sk-……', 'password');
+    const modelIn = input(a.model, '比如 deepseek-chat');
+    const urlHint = hint('');
+    const paintUrl = () => {
+      const ep = Judge.endpoint(urlIn.value);
+      urlHint.textContent = ep ? `实际请求：${ep}` : '填 OpenAI 格式的接口地址（中转站一般以 /v1 结尾）';
+    };
+    paintUrl();
+    function flush() {
+      clearTimeout(tmr);
+      if (!alive() && !tmr) return;
+      save({ url: urlIn.value.trim(), key: keyIn.value.trim(), model: modelIn.value.trim() });
+    }
+    const later = () => {
+      clearTimeout(tmr);
+      tmr = setTimeout(flush, 500);
+    };
+    urlIn.oninput = () => {
+      paintUrl();
+      later();
+    };
+    keyIn.oninput = later;
+    modelIn.oninput = later;
+    const eye = el('span', { textContent: '👁', title: '显示 / 隐藏', onclick: () => { keyIn.type = keyIn.type === 'password' ? 'text' : 'password'; }, style: { cursor: 'pointer', padding: '0 4px', flexShrink: '0', opacity: '0.7' } });
+    const modelList = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap' } });
+    const showModels = async () => {
+      flush();
+      modelList.innerHTML = '';
+      modelList.append(muted('读取中…'));
+      try {
+        const list = await Judge.models(a);
+        modelList.innerHTML = '';
+        if (!list.length) modelList.append(muted('这个接口没给模型列表，手动填就好'));
+        for (const m of list.slice(0, 80)) {
+          modelList.append(chip(m, m === modelIn.value.trim(), () => {
+            modelIn.value = m;
+            flush();
+            for (const x of modelList.children) {
+              const on = x.textContent === m;
+              x.style.background = on ? ACC : 'transparent';
+              x.style.color = on ? ON_ACC : 'inherit';
+            }
+          }));
+        }
+      } catch (e) {
+        modelList.innerHTML = '';
+        modelList.append(muted(errText(e), { color: '#d9534f', opacity: '0.9' }));
+      }
+    };
+    const status = el('div', { style: { display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '0.85em', lineHeight: '1.5' } });
+    const paintStatus = (r) => {
+      status.innerHTML = '';
+      if (!r) return status.append(muted('还没测试过'));
+      status.append(dot(r.ok), el('div', { style: { flex: '1', minWidth: '0' } }, [
+        el('div', { textContent: r.msg, style: { fontWeight: r.ok ? 'bold' : 'normal', color: r.ok ? '' : '#d9534f', wordBreak: 'break-word' } }),
+        muted(`测试于 ${fmtStamp(r.at)}`),
+      ]));
+    };
+    paintStatus(a.test);
+    const testBtn = btn('测试连接', async () => {
+      flush();
+      if (!Judge.configured(a)) return paintStatus({ ok: false, msg: '接口地址、密钥、模型名都要填好', at: Date.now() });
+      testBtn.textContent = '测试中…';
+      testBtn.style.pointerEvents = 'none';
+      const r = await Judge.test(a);
+      save({ test: r });
+      if (!alive()) return;
+      paintStatus(r);
+      testBtn.textContent = '测试连接';
+      testBtn.style.pointerEvents = '';
+    }, { alignSelf: 'flex-start' });
+    const node = box([
+      label('接口地址'), urlIn, urlHint,
+      label('密钥'), el('div', { style: { display: 'flex', alignItems: 'center', gap: '4px' } }, [keyIn, eye]),
+      hint('只存在这台设备的酒馆设置里，不会放进扩展，也不会发给别人。'),
+      el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [el('span', { textContent: '模型名', style: { fontSize: '0.82em', opacity: '0.75', flex: '1' } }), linkText('读取模型列表', showModels)]),
+      modelIn, modelList,
+      el('div', { style: { borderTop: `1px dashed ${BD}`, paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' } }, [testBtn, status]),
+    ]);
+    const c = { node, flush, a, save };
+    return c;
+  }
   // 从设置页、小兔分类页进：占满那一页，返回时回到来的地方
   async function apiSettings(pane, back) {
     try {
@@ -18600,108 +18715,13 @@ const Comp = (() => {
     wbHeader(dp, '副 API 设置', back);
     const scroll = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '12px', padding: '4px 2px 10px' } });
     dp.append(scroll);
-    const input = (val, ph, type = 'text') => el('input', { className: 'text_pole', value: val || '', placeholder: ph, type, autocomplete: 'off', spellcheck: false, style: { margin: '0', width: '100%', minWidth: '0', boxSizing: 'border-box' } });
-    const hint = (t) => el('div', { textContent: t, style: { fontSize: '0.72em', opacity: '0.6', lineHeight: '1.45', wordBreak: 'break-all' } });
-    const label = (t) => el('div', { textContent: t, style: { fontSize: '0.82em', opacity: '0.75' } });
-    const dot = (ok) => el('span', { style: { width: '9px', height: '9px', borderRadius: '50%', background: ok ? '#4caf6a' : '#d9534f', flexShrink: '0', marginTop: '6px' } });
-    // 一套连接（地址、密钥、模型、测试）：api 是成就判定那个，api2 是小兔单独的那个
-    function connBox(key) {
-      let tmr = 0;
-      const a = { ...(Ach.cfg()[key] || {}) };
-      const save = (patch) => {
-        Object.assign(a, patch);
-        Ach.saveCfg((x) => { x[key] = { ...(x[key] || {}), ...patch }; });
-      };
-      const urlIn = input(a.url, '比如 https://api.deepseek.com/v1');
-      const keyIn = input(a.key, 'sk-……', 'password');
-      const modelIn = input(a.model, '比如 deepseek-chat');
-      const urlHint = hint('');
-      const paintUrl = () => {
-        const ep = Judge.endpoint(urlIn.value);
-        urlHint.textContent = ep ? `实际请求：${ep}` : '填 OpenAI 格式的接口地址（中转站一般以 /v1 结尾）';
-      };
-      paintUrl();
-      function flush() {
-        clearTimeout(tmr);
-        if (!dp.isConnected && !tmr) return;
-        save({ url: urlIn.value.trim(), key: keyIn.value.trim(), model: modelIn.value.trim() });
-      }
-      const later = () => {
-        clearTimeout(tmr);
-        tmr = setTimeout(flush, 500);
-      };
-      urlIn.oninput = () => {
-        paintUrl();
-        later();
-      };
-      keyIn.oninput = later;
-      modelIn.oninput = later;
-      const eye = el('span', { textContent: '👁', title: '显示 / 隐藏', onclick: () => { keyIn.type = keyIn.type === 'password' ? 'text' : 'password'; }, style: { cursor: 'pointer', padding: '0 4px', flexShrink: '0', opacity: '0.7' } });
-      const modelList = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap' } });
-      const showModels = async () => {
-        flush();
-        modelList.innerHTML = '';
-        modelList.append(muted('读取中…'));
-        try {
-          const list = await Judge.models(a);
-          modelList.innerHTML = '';
-          if (!list.length) modelList.append(muted('这个接口没给模型列表，手动填就好'));
-          for (const m of list.slice(0, 80)) {
-            modelList.append(chip(m, m === modelIn.value.trim(), () => {
-              modelIn.value = m;
-              flush();
-              for (const x of modelList.children) {
-                const on = x.textContent === m;
-                x.style.background = on ? ACC : 'transparent';
-                x.style.color = on ? ON_ACC : 'inherit';
-              }
-            }));
-          }
-        } catch (e) {
-          modelList.innerHTML = '';
-          modelList.append(muted(errText(e), { color: '#d9534f', opacity: '0.9' }));
-        }
-      };
-      const status = el('div', { style: { display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '0.85em', lineHeight: '1.5' } });
-      const paintStatus = (r) => {
-        status.innerHTML = '';
-        if (!r) return status.append(muted('还没测试过'));
-        status.append(dot(r.ok), el('div', { style: { flex: '1', minWidth: '0' } }, [
-          el('div', { textContent: r.msg, style: { fontWeight: r.ok ? 'bold' : 'normal', color: r.ok ? '' : '#d9534f', wordBreak: 'break-word' } }),
-          muted(`测试于 ${fmtStamp(r.at)}`),
-        ]));
-      };
-      paintStatus(a.test);
-      const testBtn = btn('测试连接', async () => {
-        flush();
-        if (!Judge.configured(a)) return paintStatus({ ok: false, msg: '接口地址、密钥、模型名都要填好', at: Date.now() });
-        testBtn.textContent = '测试中…';
-        testBtn.style.pointerEvents = 'none';
-        const r = await Judge.test(a);
-        save({ test: r });
-        if (!dp.isConnected) return;
-        paintStatus(r);
-        testBtn.textContent = '测试连接';
-        testBtn.style.pointerEvents = '';
-      }, { alignSelf: 'flex-start' });
-      const node = box([
-        label('接口地址'), urlIn, urlHint,
-        label('密钥'), el('div', { style: { display: 'flex', alignItems: 'center', gap: '4px' } }, [keyIn, eye]),
-        hint('只存在这台设备的酒馆设置里，不会放进扩展，也不会发给别人。'),
-        el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [el('span', { textContent: '模型名', style: { fontSize: '0.82em', opacity: '0.75', flex: '1' } }), linkText('读取模型列表', showModels)]),
-        modelIn, modelList,
-        el('div', { style: { borderTop: `1px dashed ${BD}`, paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' } }, [testBtn, status]),
-      ]);
-      const c = { node, flush, a, save };
-      conns.push(c);
-      return c;
-    }
-    const main = connBox('api');
+    const connOf = (key) => { const c = connBox(key, () => dp.isConnected); conns.push(c); return c; };
+    const main = connOf('api');
     const a = main.a;
     const save = main.save;
     const flush = main.flush;
     // 小兔的副 API：跟上面用同一个，或者单独设一个更聪明的；勾上的功能才用它
-    const smart = connBox('api2');
+    const smart = connOf('api2');
     const smartWrap = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
     const paintSmart = () => {
       const b = Ach.cfg().api2 || {};
@@ -18714,17 +18734,17 @@ const Comp = (() => {
         paintSmart();
       }, { cls: 'xfw-apismart', fill: true, pad: '5px 0' }));
       if (!own) {
-        smartWrap.append(hint('问小兔、小兔分类、写简介都用上面那个连接。想给问小兔换个更聪明的模型，点「单独设一个」。'));
+        smartWrap.append(hint('问小兔、小兔分类、写简介都用上面那个连接。想给问小兔换个更聪明的模型，点「单独设一个」。跟小兔聊剧情也能单独配：长按小兔，点右上角的 ⚙。'));
         return;
       }
       smartWrap.append(
         el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } }, [
           label('用在哪（没勾的继续用上面那个）'),
-          el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, Judge.SMART_FEATS.map(([k, t]) => chip(t, !!use[k], () => {
+          el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, Judge.SMART_FEATS.filter(([k]) => k !== 'talk' || !Judge.talkOwn()).map(([k, t]) => chip(t, !!use[k], () => {
             smart.save({ use: { ...use, [k]: !use[k] } });
             paintSmart();
           }, { fontSize: '0.85em', padding: '4px 11px' }))),
-          hint('给灵感最吃脑子，挑卡也会好一些；分类和写简介一次要过很多张卡，聪明模型会慢、也更贵。顶尖模型有的审核更严，换了以后先试一次。'),
+          hint('给灵感最吃脑子，挑卡也会好一些；分类和写简介一次要过很多张卡，聪明模型会慢、也更贵。顶尖模型有的审核更严，换了以后先试一次。聊剧情还能单独配：长按小兔，点右上角的 ⚙。'),
         ]),
         smart.node,
       );
@@ -18929,7 +18949,7 @@ const Comp = (() => {
     })().catch((e) => console.warn('[工作台] 陪伴统计', e));
   }
 
-  return { mount, brief, open: openCompanion, openAchDetail, openApiPage, apiSettings };
+  return { mount, brief, open: openCompanion, openAchDetail, openApiPage, apiSettings, connBox };
 })();
 
 // ==========================================================
@@ -19802,11 +19822,11 @@ const Plot = safeModule('大纲', () => {
   const beatName = (i) => `第${cn(i + 1)}拍`;
 
   // ---------- 存着的东西 ----------
-  // { draft: { 卡: 还没放进去的那份 }, ask: { 卡: 这次的要求 }, opt: 选项, pre: 小兔的设定, book: { 卡: 放大纲的那本附加世界书 } }
+  // { draft: { 卡: 还没放进去的那份 }, ask: { 卡: 这次的要求 }, opt: 选项, pre: 小兔的设定, book: { 卡: 放大纲的那本附加世界书 }, say: 聊剧情时 { mine: 用她现在的预设, text: 她改过的小兔设定 } }
   function desk() {
     const es = ctx().extensionSettings || {};
     const s = es[KEY] && typeof es[KEY] === 'object' ? es[KEY] : (es[KEY] = {});
-    for (const k of ['draft', 'ask', 'opt', 'pre', 'book']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+    for (const k of ['draft', 'ask', 'opt', 'pre', 'book', 'say']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
     if (!s.pre.mods || typeof s.pre.mods !== 'object') s.pre.mods = {};
     if (typeof s.pre.add !== 'string') s.pre.add = '';
     return s;
@@ -20489,27 +20509,92 @@ const Plot = safeModule('大纲', () => {
     else delete m[TALK];
     (ctx().saveMetadataDebounced || ctx().saveMetadata)?.();
   }
-  const TALK_SYS = `你是「小兔」，一位编剧搭子，也是懂她口味的朋友。她正在玩 SillyTavern 的角色扮演：char 由 AI 扮演，user 是她自己演的。她玩到一半来找你聊剧情。你读过角色卡、世界书、她演的人、聊到现在的正文和记忆。你只陪她聊剧情、出主意，不替她写正文，也不扮演 char。
+  // 小兔的设定：上半截她能自己改，下半截一直都在
+  const TALK_DEF = `你是「小兔」，一位编剧搭子，也是懂她口味的朋友。她正在玩 SillyTavern 的角色扮演，这是她写着玩的虚构故事：char 由 AI 扮演，user 是她自己演的。她玩到一半来找你聊剧情。你读过角色卡、世界书、她演的人、聊到现在的正文和记忆。你只陪她聊剧情、出主意，不替她写正文，也不扮演 char。
 
 怎么聊：
 · 像朋友发消息：短、口语、具体。不客套，不复述她的话，不用标题、列表符号和星号。
 · 先接住她说的，再给点子。她问一件事就答一件事，别一次倒一大堆。
-· 给几条路的时候，每条单独一行，写成【四到八个字的名字】一两句话说清会发生什么，最多三条。不是在给点子就不要用【】。
 · 点子要从正文里真的发生过的事长出来。提到哪件事就带上楼层号，比如（第 12 楼）；记不准就说记不准，不要编。
 · 她演的那个人怎么想、怎么选，由她说了算。
-· 资料里可能有黑暗或者虐心的内容，当剧情来聊就好，用概括的说法点到为止，不写露骨的性描写或血腥细节。
+· 反派、背叛、生死、仇恨、心里的旧伤，都是故事里常有的东西。聊它们怎么推着剧情走、人物会怎么想，不用绕开，也不用替她担心。用概括的说法点到为止，不写露骨的性描写和血腥细节。
+· 不说「作为 AI」，不说教，不提醒她注意什么，也不要一上来就道歉。真碰到不合适往下聊的，用小兔的口气带过一句，接着就换个能聊的方向，给她两三条别的路。`;
+  const TALK_FIX = `一直都要做到的：
+· 给几条路的时候，每条单独一行，写成【四到八个字的名字】一两句话说清会发生什么，最多三条。不是在给点子就不要用【】。
 · ${BOUND}`;
+  const sayCfg = () => desk().say;
+  const setSay = (p) => { Object.assign(desk().say, p); keep(); };
+  const talkText = () => String(sayCfg().text || '').trim() || TALK_DEF;
+  // 预设里的宏：变量只在这一次里算，不去动聊天里真的变量；「她最后说的话」换成她现在跟小兔说的这句，免得 AI 去接正文
+  function flat(raw, vars, last) {
+    const read = (k, g) => (vars.has(k) ? vars.get(k) : (g ? ctx().extensionSettings?.variables?.global : meta().variables)?.[k]) ?? '';
+    const macro = (t) => {
+      const m = /^\s*(set|add|get|inc|dec)(global)?var::([\s\S]*)$/i.exec(t);
+      if (m) {
+        const [k, ...v] = m[3].split('::');
+        const key = k.trim();
+        const val = v.join('::');
+        const now = read(key, m[2]);
+        const kind = m[1].toLowerCase();
+        if (kind === 'get') return String(now);
+        if (kind === 'set') vars.set(key, val);
+        else if (kind === 'add') vars.set(key, now !== '' && val.trim() !== '' && !Number.isNaN(Number(now) + Number(val)) ? Number(now) + Number(val) : String(now) + val);
+        else { vars.set(key, (Number(now) || 0) + (kind === 'inc' ? 1 : -1)); return String(vars.get(key)); }
+        return '';
+      }
+      if (/^\s*\/\//.test(t)) return '';
+      if (/^\s*(lastusermessage|lastmessage|input)\s*$/i.test(t)) return last;
+      return `{{${t}}}`;
+    };
+    const walk = (x) => {
+      let out = '';
+      let i = 0;
+      while (i < x.length) {
+        if (x[i] !== '{' || x[i + 1] !== '{') { out += x[i++]; continue; }
+        let d = 1;
+        let j = i + 2;
+        while (j < x.length && d) {
+          const two = x.slice(j, j + 2);
+          if (two === '{{') { d++; j += 2; } else if (two === '}}') { d--; j += 2; } else j++;
+        }
+        if (d) return out + x.slice(i);
+        out += macro(walk(x.slice(i + 2, j - 2)));
+        i = j;
+      }
+      return out;
+    };
+    const t = walk(String(raw || '').replace(/<%[\s\S]*?%>/g, ''));
+    return String(ctx().substituteParams?.(t) ?? t).trim();
+  }
+  // 她现在用的那份预设，一条一条变成能发的消息
+  async function mineWords(last = '') {
+    const got = await Presets.words?.();
+    if (!got) return null;
+    const vars = new Map();
+    const list = got.list.map((e) => ({ role: e.role, content: flat(e.text, vars, last) })).filter((e) => e.content);
+    return { name: got.name, list, n: list.length, size: list.reduce((k, e) => k + e.content.length, 0) };
+  }
+  const NOT_NOW = '上面是她平时写正文用的预设。现在不写正文，是跟她聊剧情：里面关于正文的格式、字数、思维链、标签、状态栏、小剧场的要求都先不用，直接用下面这个身份跟她说话。';
   const talk = { busy: '', err: '', open: -1, card: '', read: false, chat: '' };
-  const cleanSay = (t) => String(t || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/^\s*(?:小兔|兔兔)[：:]\s*/, '').replace(/\*\*/g, '').trim();
+  // 只留小兔说的话：想的过程、预设带出来的标签都去掉
+  const cleanSay = (raw) => {
+    let t = String(raw || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<(think|thinking|thought|thoughts|plan|draft|analysis|reasoning|cot|summary|details|status\w*)\b[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/^[\s\S]*<\/think(?:ing)?>/i, '');
+    const main = /<(content|正文|reply|output)\b[^>]*>([\s\S]*?)(?:<\/\1>|$)/i.exec(t);
+    if (main?.[2].trim()) t = main[2];
+    return t.replace(/<\/?[a-z\u4e00-\u9fff][^<>\n]{0,40}>/gi, '').replace(/^\s*(?:小兔|兔兔)[：:]\s*/, '').replace(/\*\*/g, '').trim();
+  };
+  // 一整段都在道歉、推掉（正常聊天里也会有「抱歉」两个字，所以只认短的、开头就在推的）
+  const sorry = (t) => t.length < 360 && !/【[^】]+】/.test(t) && /^[^\n]{0,40}(?:抱歉|对不起|很遗憾|不好意思)[^\n]{0,60}(?:无法|不能|没办法|没法|不可以|不便|帮不)|(?:我)?(?:无法|不能|没办法)(?:协助|帮助你|提供|继续|讨论|参与|回应|生成|创作|满足|处理|回答)|I(?:'|’)?m sorry|I (?:can(?:'|’)?t|cannot|am unable to|won(?:'|’)?t) (?:help|assist|continue|discuss|engage|provide|create|write|do)/i.test(t.slice(0, 200));
   async function say(text, repaint) {
     const av = hereAv();
     if (!av || talk.busy) return;
-    if (!Judge.configuredFor('muse')) return void toast('warning', Judge.missFor('muse'));
+    if (!Judge.configuredFor('talk')) return void toast('warning', Judge.missFor('talk'));
+    const mine = !!sayCfg().mine;
     const id = String(ctx().getCurrentChatId?.() || '');
     const here = () => String(ctx().getCurrentChatId?.() || '') === id;
     const list = [...talkList(), ...(text ? [{ me: true, t: text, at: Date.now() }] : [])];
     putTalk(list);
-    Object.assign(talk, { busy: id, err: '', open: -1 });
+    Object.assign(talk, { busy: id, err: '', cold: false, open: -1 });
     repaint();
     let out = '';
     try {
@@ -20518,15 +20603,18 @@ const Plot = safeModule('大纲', () => {
       const base = [await kit().context(store, av), `【她演的人】\n名字：${me().name}${me().text ? `\n${kit().tame(me().text)}` : ''}`, opt().read ? await story() : '', p ? `【正在演的大纲】\n${planText(p, true)}` : ''].filter(Boolean).join('\n\n');
       const mask = kit().maskNote();
       const add = desk().pre.add.trim();
+      const pack = mine ? await mineWords(list.filter((m) => m.me).at(-1)?.t || '') : null;
       const { text: got, finish } = await Judge.chat([
-        { role: 'system', content: [TALK_SYS, add ? `她的补充：\n${add}` : '', mask].filter(Boolean).join('\n\n') },
+        ...(pack?.list || []),
+        { role: 'system', content: [pack?.n ? NOT_NOW : '', talkText(), add ? `她的补充：\n${add}` : '', TALK_FIX, mask].filter(Boolean).join('\n\n') },
         { role: 'user', content: `${base}\n\n（资料到这儿。下面是我们聊的。）` }, { role: 'assistant', content: '都读好啦，你说。' },
         ...list.slice(-24).map((m) => ({ role: m.me ? 'user' : 'assistant', content: m.t })),
-      ], Judge.apiFor('muse'), 300000, { temperature: 0.9 });
+      ], Judge.apiFor('talk'), 300000, { temperature: 0.9 });
       out = cleanSay(got);
       if (!out) throw new Error(/filter|safety|prohibit|block/i.test(finish) ? '副 API 那边的内容审核没让小兔回答' : '小兔回了个空的');
     } catch (e) {
       talk.err = errText(e);
+      talk.cold = !mine && /审核|空的/.test(talk.err); // 没让说的，换一份设定也许就行
     }
     talk.busy = '';
     if (out && here()) putTalk([...talkList(), { t: out, at: Date.now() }]);
@@ -20605,7 +20693,8 @@ const Plot = safeModule('大纲', () => {
       });
       const said = l.length ? out.length : 0; // 到这儿都是说过的话，后面是「在想」「没回上来」这些
       if (talk.busy && talk.busy === chatId()) out.push(el('div', { className: 'xfw-tkb wait' }, [el('i'), el('i'), el('i')]));
-      else if (talk.err || l.at(-1)?.me) out.push(el('div', { className: 'xfw-tkerr' }, [el('span', { textContent: talk.err ? `小兔没回上来：${talk.err}` : '这句小兔还没回' }), link('再试一次', () => { stick = true; say('', paint); })]));
+      else if (talk.err || l.at(-1)?.me) out.push(el('div', { className: 'xfw-tkerr' + (talk.cold ? ' two' : '') }, [el('span', { textContent: talk.err ? `小兔没回上来：${talk.err}` : '这句小兔还没回' }), link('再试一次', () => { stick = true; say('', paint); }), talk.cold && Presets.usable?.() ? link('换我现在的预设再试一次', () => swapMine(), 'strong') : null].filter(Boolean)));
+      else if (sorry(l.at(-1)?.t || '')) out.push(el('div', { className: 'xfw-tkerr two' }, [el('span', { textContent: '这句是 AI 在推脱，不是小兔的本意' }), link('再试一次', () => { stick = true; putTalk(l.slice(0, -1)); say('', paint); }), !sayCfg().mine && Presets.usable?.() ? link('换我现在的预设再试一次', () => { putTalk(l.slice(0, -1)); swapMine(); }, 'strong') : null].filter(Boolean)));
       else if (l.length) {
         out.push(el('div', { className: 'xfw-tkend' }, [link('换个说法', () => { stick = true; putTalk(l.slice(0, -1)); say('', paint); }), el('i')]));
       }
@@ -20623,15 +20712,72 @@ const Plot = safeModule('大纲', () => {
         el('div', { className: 'xfw-tkin' }, [input, send]),
       ].filter(Boolean));
       send.classList.toggle('dim', !input.value.trim() || !!talk.busy);
-      wipe.style.display = l.length ? '' : 'none';
+      wipe.style.display = l.length && !talk.set ? '' : 'none';
     }
+    const swapMine = () => {
+      setSay({ mine: true });
+      stick = true;
+      toast('info', `以后聊剧情都带上「${Presets.nowName?.() || '现在的预设'}」，想换回来点右上角的 ⚙`);
+      say('', paint);
+    };
+    // ---------- 右上角 ⚙：用哪个 AI、小兔的设定 ----------
+    const setBox = el('div', { className: 'xfw-tkset' });
+    let conn = null;
+    const sec = (name, ...kids) => el('div', { className: 'xfw-tksec' }, [el('b', { textContent: name }), ...kids.filter(Boolean)]);
+    const note = (t) => el('p', { textContent: t });
+    function paintSet() {
+      conn ||= Comp.connBox('api3', () => host.isConnected);
+      const own = Judge.talkOwn();
+      const mine = !!sayCfg().mine;
+      const now = String(Judge.apiFor('talk').model || '').trim();
+      const about = note(mine ? '在数…' : '');
+      const ta = el('textarea', { className: 'text_pole', value: talkText(), spellcheck: false });
+      let t = 0;
+      const save = () => { clearTimeout(t); const v = ta.value.trim(); setSay({ text: v && v !== TALK_DEF ? v : '' }); undo.style.display = sayCfg().text ? '' : 'none'; };
+      const undo = link('改回原来的', () => { ta.value = TALK_DEF; save(); });
+      undo.style.display = sayCfg().text ? '' : 'none';
+      ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(save, 400); });
+      ta.addEventListener('change', save);
+      const y = setBox.scrollTop;
+      setBox.replaceChildren(
+        sec('用哪个 AI', capsule([[false, '跟着设置里的'], [true, '单独设一个']], own, (v) => { conn.flush(); conn.save({ same: !v }); paintSet(); }, { fill: true, size: '0.9em', pad: '7px 4px' }),
+          own ? conn.node : note(`现在用的是${Judge.useSmart('talk') ? '「小兔的副 API」' : '「副 API」'}${now ? `：${now}` : '，还没填'}。每问一句就用一次，想换个快一点、便宜一点的就单独设一个。`)),
+        sec('小兔的设定', Presets.usable?.() ? capsule([[false, '内置的'], [true, '用我现在的预设']], mine, (v) => { save(); setSay({ mine: v }); paintSet(); }, { fill: true, size: '0.9em', pad: '7px 4px' }) : null,
+          mine ? about : null, mine ? note('写正文的格式（思维链、标签、状态栏这些）会告诉 AI 先不用，它还是小兔，聊的还是剧情。') : null,
+          mine ? null : ta, mine ? null : el('div', { className: 'xfw-placts' }, [undo, el('i')]),
+          note(`不管用哪份，这条一直都在：${BOUND}`)),
+      );
+      setBox.scrollTop = y;
+      if (mine) mineWords().then((x) => { about.textContent = x?.n ? `「${x.name}」里开着的 ${x.n} 条会一起发给 AI，每问一句多带 ${x.size > 9999 ? `${(x.size / 10000).toFixed(1)} 万` : x.size} 字。AI 老是道歉的时候，换这个试试。` : '现在这份预设里没有写了字的条目，跟用内置的一样。'; }, (e) => { about.textContent = '预设没读出来：' + errText(e); });
+    }
+    const title = el('b', { textContent: '跟小兔聊剧情' });
+    const flip = (on) => {
+      Feel.tick();
+      talk.set = on;
+      if (!on) conn?.flush();
+      else paintSet();
+      dress();
+      Feel.play(on ? setBox : list, [{ opacity: 0, translate: on ? '26px 0' : '-26px 0' }, { opacity: 1, translate: '0 0' }], 300, Feel.smooth);
+    };
+    const gear = tap(el('span', { className: 'xfw-tkgear', onclick: () => flip(true) }, [ico('gear')]), '聊剧情的设置');
+    const home = tap(el('span', { className: 'xfw-tkgear back', onclick: () => flip(false) }, [ico('back')]), '回去聊');
+    const dress = () => {
+      host.classList.toggle('setting', !!talk.set);
+      title.textContent = talk.set ? '聊剧情的设置' : '跟小兔聊剧情';
+      face.replaceChildren(talk.set ? home : bunIcon());
+      gear.style.display = talk.set ? 'none' : '';
+      wipe.style.display = !talk.set && talkList().length ? '' : 'none';
+    };
+    const face = el('span', { className: 'xfw-tkface' });
     const wipe = link('清空', async () => {
       if (!(await askConfirm('清空跟小兔聊的？', ['只清这个存档里的，正文和大纲不受影响。']))) return;
       putTalk([]);
       Object.assign(talk, { err: '', card: '' });
       paint();
     });
-    host.append(el('div', { className: 'xfw-tkhead' }, [bunIcon(), el('b', { textContent: '跟小兔聊剧情' }), wipe]), list, foot);
+    talk.set = false;
+    host.append(el('div', { className: 'xfw-tkhead' }, [face, title, wipe, gear]), list, foot, setBox);
+    dress();
     paint();
     return { paint, input };
   }
@@ -21492,7 +21638,7 @@ html[data-xfs-swap] :is(#sheld, #xfs-home) { opacity: 0 !important; }
 html[data-xfs-carrot]:not([data-xfs-hide]) #xfs-fab { bottom: max(var(--xfs-fb, 22px), calc(var(--xfs-form, 110px) + 58px)); } html[data-xfs-carrot][data-xfs-hide] #xfs-fab { bottom: max(var(--xfs-fb, 22px), 62px); } html[data-xfs-carrot][data-xfs-fab="scroll"] #xfs-fab { opacity: 1; pointer-events: auto; transform: none; } html[data-xfs-carrot]:is([data-xfs-fab="scroll"], [data-xfs-fab="always"]) #chat { padding-bottom: calc(var(--xfs-form, 110px) + 114px) !important; }
 #xfs-sheet .xfs-plot { padding: 2px 4px 6px; } #xfs-sheet .xfs-plotfoot { flex: none; padding: 10px 0 0; } #xfs-sheet .xfw-plhead { padding-top: 6px; } #xfs-sheet .xfw-pledit textarea { min-height: 0; } #xfs-sheet .xfw-plbeat { border-color: var(--xfs-line); } #xfs-sheet .xfw-plbeat.cur { border-color: var(--xfs-accent); }
 #xfs-sheet.talk { height: min(calc(100% - 20px), 660px); max-height: none; gap: 10px; } #xfs-sheet.talk > .xfw-tklist { flex: 1; }
-#xfs-sheet .xfw-tkin > textarea.text_pole { min-height: 44px; height: 44px; border-radius: 22px; padding: 10px 16px; resize: none; line-height: 22px; font-size: 16px; overflow-y: auto; scrollbar-width: none; } #xfs-sheet .xfw-pledit textarea, #xfs-sheet .xfw-plask textarea { resize: none; }
+#xfs-sheet .xfw-tkin > textarea.text_pole { min-height: 44px; height: 44px; border-radius: 22px; padding: 10px 16px; resize: none; line-height: 22px; font-size: 16px; overflow-y: auto; scrollbar-width: none; } #xfs-sheet .xfw-pledit textarea, #xfs-sheet .xfw-plask textarea, #xfs-sheet .xfw-tksec > textarea { resize: none; } #xfs-sheet .xfw-tksec > textarea.text_pole { height: 236px; font-size: 14px; line-height: 1.75; padding: 12px 14px; border-radius: 14px; }
 `;
 const Shell = (() => {
   const KEY = 'xfw_shell';
@@ -23625,7 +23771,7 @@ const Shell = (() => {
     const cell = (c) => {
       const cov = c.group ? groupCover(c) : Covers.node(c.avatar, c.name, Personas.thumbUrl('avatar', c.avatar));
       const node = role(el('div', { className: 'xfs-cell' }, [cov, el('div', { className: 'xfs-cn' }, [
-        c.now ? el('i', { title: '正在聊' }) : null, el('span', { textContent: c.name }), c.group ? el('small', { textContent: '群聊' }) : null, c.fav ? ico('star', true) : null,
+        c.now ? el('i', { title: '正在聊' }) : null, el('span', { textContent: c.name }), c.group ? el('small', { textContent: '群聊' }) : null, isNew(c) ? el('small', { textContent: '新' }) : null, c.fav ? ico('star', true) : null,
       ].filter(Boolean))]), c.name);
       // 长按：直接进聊天
       let t = 0;
@@ -23657,7 +23803,10 @@ const Shell = (() => {
       return node;
     };
 
-    // 名单
+    // 名单。打开这一页以后才搬进来的，先排在最前面、写个「新」，不用到处找；下回再打开就按平常的顺序
+    const keyOf = (c) => c.avatar || 'g' + c.id;
+    let had = null;
+    const isNew = (c) => !!had && !had.has(keyOf(c));
     const pick = () => {
       const ws = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const hit = wallTags.size ? Cards.wall.matcher(wallTags) : null;
@@ -23668,7 +23817,7 @@ const Shell = (() => {
         return ws.every((w) => c.text.includes(w));
       });
       const by = { recent: (a, b) => b.last - a.last || b.added - a.added, name: (a, b) => a.name.localeCompare(b.name, 'zh'), added: (a, b) => b.added - a.added };
-      return list.sort(by[at.sort] || by.recent);
+      return list.sort((a, b) => isNew(b) - isNew(a) || (by[at.sort] || by.recent)(a, b));
     };
     let list = [];
     let shown = 0;
@@ -23694,7 +23843,22 @@ const Shell = (() => {
       end.textContent = '';
       more();
     };
-    const read = () => { all = Cards.wall.list(); };
+    const read = () => { all = Cards.wall.list(); had ||= new Set(all.map(keyOf)); };
+    // 工作台关掉以后：在那边搬了新卡、删了卡、改了名，这边跟着变
+    const late = () => {
+      const sig = () => all.map((c) => `${keyOf(c)}|${c.name}|${c.fav ? 1 : 0}`).join();
+      const was = sig();
+      const n = all.filter(isNew).length;
+      const y = page.scrollTop;
+      read();
+      if (sig() === was) return;
+      const deep = shown;
+      fill();
+      if (all.filter(isNew).length > n) return; // 有新来的：停在最上面，一眼看得见
+      while (shown < deep && shown < list.length) more();
+      page.scrollTop = y;
+    };
+    doc.addEventListener('xfw-closed', late);
     page.addEventListener('scroll', () => {
       if (page.scrollHeight - page.scrollTop - page.clientHeight < 900) more();
       page.classList.toggle('down', page.scrollTop > 8);
@@ -23792,7 +23956,7 @@ const Shell = (() => {
       coverFile(file, { accept: '.png,.json,.yaml,.yml,.charx,.byaf,image/png,application/json', multiple: true, label: '从文件导入', onFiles: (files) => {
         pop.close();
         const l = Array.isArray(files) ? files : files instanceof P.File ? [files] : [...files];
-        bench(() => jumpTo('cards', (pane) => Cards.importCards(pane, l), () => { closePanel(); again(); }));
+        bench(() => { Hub.nav = 'cards'; return jumpTo('cards', (pane) => Cards.importCards(pane, l), () => { closePanel(); again(); }); }); // 从封面墙来的：底栏亮「挑卡」，不亮「今天」
       } });
       box.append(file, mi('从网址导入', () => $id('external_import_button')?.click()), mi('自己新建一张', () => inNative('rm_button_create')), mi('建一个群聊', () => inNative('rm_button_group_chats')));
     }
@@ -23872,6 +24036,7 @@ const Shell = (() => {
         if (live?.wall?.node !== wall) return;
         live.wall = null;
         clearTimeout(qt);
+        doc.removeEventListener('xfw-closed', late);
         root.removeAttribute('data-xfs-wall');
         live.paintBar();
         const a = Feel.play(wall, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 26px' }], 200, 'ease-in', { fill: 'forwards' });
