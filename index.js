@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.20.2': '点了正文里的剧情选项，字一进输入框，收起来的栏就自己出来，看得见点没点到。',
   '3.20.1': '跟小兔聊剧情，右上角多了个 ⚙：可以单独配一个副 API（不设就还跟着原来的）；小兔的设定能自己改，也能换成你酒馆里正在用的那份预设。小兔要是只会道歉，那条下面直接就能换预设再试一次。从封面墙导入新卡以后，新来的排在最前面、写着「新」，不用再往下翻。',
   '3.20.0': '导入重名的卡，能看到哪里不一样了：开场白加了几个、世界书多了哪几条、设定改了哪一句，一行一样，点开就是原文（绿的是新加的，划掉的是删掉的）。只差个版本号的、名字里带着原名的也认得出来。带 MVU 变量的卡，更新前会告诉你新加了哪些变量、旧存档要不要补。「找重复的卡」里同名的几张也能这样比。聊天布局里的「只留图标／带字」改叫「图标名称注释」，第一次换上小兔布局时默认开着。',
   '3.19.0': '能写大纲啦：「给灵感」那页上面多了一格「写大纲」，选好我演谁、从哪开始、想要什么味道，小兔读着正文和记忆（柏宝书、千千结都认得），写出一拍一拍的大纲。每一拍都能改、能单独重写；怕剧透就开着防剧透，后面的先盖住。写好可以悄悄注入，也可以放进世界书。有大纲在演，悬浮小兔底下就坠着一根萝卜：点它看这一拍、点完成，演完一拍啃一口。还有，长按小兔能跟他聊剧情，聊出好玩的直接写成大纲～',
@@ -22268,6 +22269,28 @@ const Shell = (() => {
     });
   }
 
+  // ---------- 有字进了输入框：栏收着就自己出来 ----------
+  // 点了正文里的剧情选项、别的扩展往里填的：让人看得见点到了。有的不吱声直接填，所以隔一会儿也看一眼
+  let popped = 0;
+  function watchText() {
+    const ta = $id('send_textarea');
+    if (!ta) return;
+    let was = ta.value;
+    const look = () => {
+      const v = ta.value;
+      if (v === was) return;
+      was = v;
+      if (!v.trim() || doc.activeElement === ta) return; // 发出去清空了、自己正在打字：不用管
+      popped = Date.now();
+      if (!root.hasAttribute('data-xfs-hide')) return;
+      show();
+      Feel.tick();
+    };
+    on(ta, 'input', look);
+    const t = setInterval(() => { if (!doc.hidden) look(); }, 250);
+    live.off.push(() => clearInterval(t));
+  }
+
   // ---------- 正文连点三下：进入修改，光标落在点的那个地方 ----------
   function watchTaps(chat) {
     let n = 0;
@@ -22283,6 +22306,7 @@ const Shell = (() => {
       if (P.getSelection()?.toString()) return; // 正选着字
       one = setTimeout(() => {
         if (!live || live.more || live.sheet || live.wall || live.home || P.getSelection()?.toString()) return;
+        if (Date.now() - popped < 900) return; // 这一下点的是选项，字刚进输入框：栏留着
         const a = doc.activeElement;
         if (a?.id === 'send_textarea') return void a.blur(); // 键盘开着：先收键盘
         if (root.hasAttribute('data-xfs-hide')) show();
@@ -23060,6 +23084,7 @@ const Shell = (() => {
     buildRedo(chat);
     watchEdit(chat);
     watchTaps(chat);
+    watchText();
     // 抽屉开合：顶栏跟着变
     const drawerMo = new P.MutationObserver(() => {
       if (live?.one && !live.one.panel.classList.contains('openDrawer')) endOne(); // 从别处把抽屉收了：露出来的那一页也收拾掉
@@ -27977,10 +28002,11 @@ function showWhatsNew(version) {
   const SEEN_KEY = 'xfw_seen_version';
   const seen = lsGet(SEEN_KEY, '');
   lsSet(SEEN_KEY, version);
+  const t = P.toastr;
+  if (!seen && !ctx().extensionSettings?.card_manager_xf) return void setTimeout(() => t?.success('点左下角的 ☰，里面有一行「工作台」，从那儿进来～', '工作台装好啦', { timeOut: 15000, extendedTimeOut: 6000 }), 1500); // 头一回装：先告诉人门在哪，更新说明看不懂
   if (seen === version || !WHATS_NEW[version]) return;
   const all = Object.keys(WHATS_NEW);
   const n = all.indexOf(seen) - all.indexOf(version);
-  const t = P.toastr;
   const title = `工作台已更新到 v${version}`;
   setTimeout(() => {
     if (!t) console.log('[工作台]', version, WHATS_NEW[version]);
