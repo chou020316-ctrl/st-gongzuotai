@@ -54,7 +54,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 | `.xfw-cont` / `.xfw-notecard` / `.xfw-mini` | 「今天」页：接着聊 / 小兔的纸条 / 三个小格 |
 | `.xfw-picks` / `.xfw-pick` / `.xfw-allcards` | 「挑卡」页下面的按钮（单抽、十连、问小兔、给灵感）/ 其中一个 / 最下面的「全部卡」 |
 | `.xfw-table` / `.xfw-tbar` / `.xfw-tstage` / `.xfw-deck` | 抽卡的台面 / 上面那行小字 / 摆牌的地方 / 没抽时的那叠牌 |
-| `.xfw-tone` / `.xfw-ttext` / `.xfw-tacts` / `.xfw-tten` / `.xfw-tsift` / `.xfw-tlist` | 单抽：左边牌右边字 / 右边的字 / 下面两个按钮 / 十张 / 从哪些卡里抽的那个框 / 框里能滚的标签 |
+| `.xfw-tone` / `.xfw-ttext` / `.xfw-tacts` / `.xfw-tabout` / `.xfw-tmore` / `.xfw-tten` / `.xfw-tsift` / `.xfw-tlist` | 单抽：左边牌右边字 / 右边的字 / 下面两个按钮 / 简介 / 牌下面那行标签 / 十张 / 从哪些卡里抽 / 里面能滚的标签 |
 | `.xfw-shelf` / `.xfw-book`（`.now` / `.stack`）/ `.xfw-cov` / `.xfw-bookname` / `.xfw-corner` | 封面书架 / 一本（正在聊 / 几个版本叠一摞）/ 封面 / 名字 / 封面角上的小字 |
 | `.xfw-shelfbar` / `.xfw-find` / `.xfw-icobtn` | 书架上面那行 / 搜索框 / 小圆图标 |
 | `.xfw-tile[data-k="…"]` | 「整理」页的一格：cards / personas / books / presets / looks / saves |
@@ -124,6 +124,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **3.22.2**：台面里能滚的两块（选卡池的 `.xfw-tlist`、简介 `.xfw-tabout`）去掉框，改成 `.xfw-brim`：上下两头还有东西时用遮罩淡出去（`.past` / `.more`，滚动时由 `edge()` 换），滑到头就不淡。单抽的标签和小兔那句话挪到牌下面一整行（`.xfw-tmore`），右边那一栏跟牌一样高。
 - **3.22.1**：选卡池那块（`.xfw-tsift`）框起来：两排胶囊固定在上面，标签单独一层 `.xfw-tlist`，只在框里滚。
 - **3.22.0**：挑卡页照小凡画的图重排（`showPick`）：台面（`drawTable`）在上，单抽｜十连、问小兔｜给灵感、全部卡在下。台面的高度不跟着内容变，按钮不会跳；牌的大小由 `fit()` 按台面算（`--one` / `--ten`），台面高时十张摆成 3-4-3，矮时两排五张。发牌、翻牌、往左让都是 CSS（`.deal` / `.on` / `.hush`），从十张里点开一张、再退回去用 `walk()` 从原位置长出来。卡池收进「几张里抽 ⌄」（`sift()`，画在台面里）。`gacha.mode`、`gacha.from` 和单独的抽卡页去掉了，`showGacha` 只画问小兔和给灵感；没开封面墙时书架是 `showShelf`（`ui.shelf` 记着现在在哪一页）。
 - **3.21.0**：合成一套（一）。人设只留一页（`whoPage`），外壳有三种：整页（`openPeople`）、工作台的一格、整页里滑进来的一层（`whoInto` + `guestBox`）；新加挂在哪几张卡上（`hangBox`）、跟着哪本世界书（换一本、不跟了、跟一本）、名单里直接改名换头像、清掉空记录。从工作台去整页时面板先让到一边（`stepAside`），点 ‹ 回来还是刚才那一页、刚才的位置；`newWall` 的 `after`、`gone` 管回哪去。`layer`：在整页里往里走就滑进来一层，`wbHeader` 的标题和返回交给顶栏，`jumpTo` 没有面板时走这里（封面墙详情里的人设、世界书、预设、标签都是）。挑卡页在小兔布局里不摆书架了，换成「全部卡 ›」；封面墙加上几个版本收一摞（`piles`）、按最新加入排写日期、简介和作者备注也能搜。胶囊开关：一页上字一样的有好几个时，认准点的是第几个再滑（`Feel.seg`），世界书、预设库那排标签也滑；拨了要整块重画的开关，等圆点滑到头再画（`Feel.slid`）。

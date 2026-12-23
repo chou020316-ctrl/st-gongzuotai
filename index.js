@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.22.2': '挑卡页：选标签的地方、卡旁边的简介，都只在自己那一块里滑，看不见框，上下两头还有字的时候慢慢淡出去。卡的标签挪到牌下面一整行，简介地方更大了。',
   '3.22.1': '挑卡页点开「几张里抽 ⌄」，选标签的地方框起来了：上面两排开关不动，标签只在框里滑。',
   '3.22.0': '挑卡页重新排了：抽卡不用再进一层，一点进来就是台面，点牌、点「单抽」「十连」直接抽。单抽翻开以后左边封面、右边简介；十张摆得更大，点哪张放大哪张。卡池、想要、避开收成左上角一行「几张里抽 ⌄」，点开就在台面里选。台面上摆着一张卡时点「给灵感」，直接拿这张去想。没开封面墙的话，书架搬进了「全部卡 ›」。',
   '3.21.0': '人设合成一页了：从工作台、小兔面板、「···」进去都是同一页，挂卡、跟哪本世界书、改名、换头像都在里面改，点 ‹ 回到来的地方。挑卡页下面那排书架收掉了，换成「全部卡 ›」，点开就是封面墙；封面墙里几个版本的卡收成一摞，按最新加入排会写哪天加的，简介里的词也搜得到。所有胶囊开关都是滑过去的了。',
@@ -765,19 +766,23 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-deck > :nth-child(1) { animation: xfwFanL .55s cubic-bezier(.2, .9, .25, 1) both; } .wbm-root .xfw-deck > :nth-child(2) { animation: xfwFanR .55s cubic-bezier(.2, .9, .25, 1) both; }
 @keyframes xfwFanL { from { transform: scale(.88); } to { transform: translateX(-25%) rotate(-12deg) scale(.88); } } @keyframes xfwFanR { from { transform: scale(.88); } to { transform: translateX(25%) rotate(12deg) scale(.88); } }
 .wbm-root .xfw-tsay { margin: 0; height: 42px; display: flex; align-items: center; font-size: 0.84em; opacity: 0.6; }
-.wbm-root .xfw-tone { width: var(--w, 100%); display: flex; align-items: flex-start; gap: 16px; } .wbm-root .xfw-ttext { flex: 1; min-width: 0; min-height: calc(var(--one) * 1.334); max-height: calc(var(--h, 400px) - 58px); overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: 7px; }
-.wbm-root .xfw-ttext > * { flex-shrink: 0; } .wbm-root .xfw-ttext > b { font-size: 1.22em; line-height: 1.35; font-weight: 700; } .wbm-root .xfw-ttext > small { font-size: 0.8em; opacity: 0.6; } .wbm-root .xfw-ttext > p { margin: 2px 0 0; font-size: 0.86em; line-height: 1.65; opacity: 0.85; }
+.wbm-root .xfw-tone { width: var(--w, 100%); display: flex; gap: 14px; } .wbm-root .xfw-ttext { flex: 1; min-width: 0; height: calc(var(--one) * 1.3334); display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.wbm-root .xfw-ttext > * { flex-shrink: 0; } .wbm-root .xfw-ttext > b { font-size: 1.22em; line-height: 1.3; font-weight: 700; } .wbm-root .xfw-ttext > small { font-size: 0.8em; opacity: 0.6; }
+.wbm-root .xfw-ttext > .xfw-tabout { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 3px; font-size: 0.86em; line-height: 1.62; opacity: 0.9; }
+@property --xfw-ft { syntax: "<length>"; inherits: false; initial-value: 0px; } @property --xfw-fb { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.wbm-root .xfw-brim { --xfw-ft: 0px; --xfw-fb: 0px; transition: --xfw-ft .2s, --xfw-fb .2s; -webkit-mask-image: linear-gradient(transparent, #000 var(--xfw-ft), #000 calc(100% - var(--xfw-fb)), transparent); mask-image: linear-gradient(transparent, #000 var(--xfw-ft), #000 calc(100% - var(--xfw-fb)), transparent); } .wbm-root .xfw-brim.past { --xfw-ft: 26px; } .wbm-root .xfw-brim.more { --xfw-fb: 34px; }
+.wbm-root .xfw-tmore { width: var(--w, 100%); display: flex; flex-direction: column; gap: 8px; }
 .wbm-root .xfw-ttags { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
 .wbm-root .xfw-tacts { width: var(--w, 100%); display: flex; gap: 8px; } .wbm-root .xfw-tacts > .xfw-side { justify-content: center; padding: 0 22px; }
 .wbm-root .xfw-tten, .wbm-root .xfw-tten > div { display: flex; gap: 8px; } .wbm-root .xfw-tten { flex-direction: column; align-items: center; }
 /* 发牌、翻牌：字等翻完再出来 */
 .wbm-root .xfw-tone > .xfw-gflip { transition: transform .5s cubic-bezier(.3, .85, .3, 1); } .wbm-root .hush .xfw-tone > .xfw-gflip { transform: translate(var(--dx, calc((var(--w) - var(--one)) / 2)), var(--dy, 0px)); }
-.wbm-root .xfw-tstage :is(.xfw-ttext, .xfw-tacts, .xfw-say) { transition: opacity .4s .08s, transform .5s cubic-bezier(.3, .85, .3, 1); } .wbm-root .xfw-tstage.hush :is(.xfw-ttext, .xfw-tacts, .xfw-say) { opacity: 0; pointer-events: none; } .wbm-root .hush .xfw-ttext { transform: translateX(22px); } .wbm-root .hush .xfw-tacts { transform: translateY(10px); }
+.wbm-root .xfw-tstage :is(.xfw-ttext, .xfw-tmore, .xfw-tacts, .xfw-tten + .xfw-say) { transition: opacity .4s .08s, transform .5s cubic-bezier(.3, .85, .3, 1); } .wbm-root .xfw-tstage.hush :is(.xfw-ttext, .xfw-tmore, .xfw-tacts, .xfw-tten + .xfw-say) { opacity: 0; pointer-events: none; } .wbm-root .hush .xfw-ttext { transform: translateX(22px); } .wbm-root .hush :is(.xfw-tacts, .xfw-tmore) { transform: translateY(10px); }
 .wbm-root .deal .xfw-tten .xfw-gflip { animation: xfwDeal .44s cubic-bezier(.2, .85, .25, 1) backwards; } @keyframes xfwDeal { from { transform: translate(calc(var(--x) * (100% + 8px)), calc(var(--y) * (100% + 8px))) scale(.92); opacity: 0; } }
 .wbm-root .deal .xfw-tone > .xfw-gflip .xfw-gflip-in { animation: xfwDrop .28s ease-out; } @keyframes xfwDrop { from { translate: 0 -16px; opacity: 0; } }
 /* 从哪些卡里抽 */
-.wbm-root .xfw-tsift { width: 100%; height: 100%; box-sizing: border-box; padding: 12px 12px 0; display: flex; flex-direction: column; gap: 10px; border-radius: calc(var(--xfw-radius, 8px) + 6px); border: 1px solid var(--SmartThemeBorderColor); background: var(--xfw-soft, transparent); overflow: hidden; } .wbm-root .xfw-tsift > * { flex-shrink: 0; }
-.wbm-root .xfw-tsift > .xfw-tlist { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-right: -8px; padding: 2px 8px 14px 0; display: flex; flex-direction: column; gap: 10px; } .wbm-root .xfw-tlist > * { flex-shrink: 0; } .wbm-root .xfw-tlist > p { margin: 4px 0 0; font-size: 0.78em; line-height: 1.65; opacity: 0.55; } .wbm-root .xfw-tgroup { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 4px 15px; }
+.wbm-root .xfw-tsift { width: 100%; height: 100%; box-sizing: border-box; padding-top: 4px; display: flex; flex-direction: column; gap: 10px; } .wbm-root .xfw-tsift > * { flex-shrink: 0; }
+.wbm-root .xfw-tsift > .xfw-tlist { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 1px 14px; display: flex; flex-direction: column; gap: 10px; } .wbm-root .xfw-tlist > * { flex-shrink: 0; } .wbm-root .xfw-tlist > p { margin: 4px 0 0; font-size: 0.78em; line-height: 1.65; opacity: 0.55; } .wbm-root .xfw-tgroup { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 4px 15px; }
 /* 下面几排 */
 .wbm-root .xfw-picks { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 54px; gap: 10px; }
 .wbm-root .xfw-pick { position: relative; overflow: hidden; border-radius: calc(var(--xfw-radius, 8px) + 6px); padding: 0 16px; display: flex; align-items: center; gap: 10px; cursor: pointer; box-sizing: border-box;
@@ -4348,15 +4353,28 @@ const Cards = safeModule('角色卡', () => {
       const set = (k, v) => stage.style.setProperty(k, Math.floor(v) + 'px');
       set('--w', Math.min(w, 460));
       set('--h', h);
-      set('--one', Math.max(120, Math.min(204, w * 0.5, (h - 64) * 0.75)));
+      const more = stage.querySelector('.xfw-tmore')?.offsetHeight || 0; // 牌下面那几行标签也要摆得下
+      set('--one', Math.max(120, Math.min(204, w * 0.5, (h - 64 - (more ? more + 14 : 0)) * 0.75)));
       const two = Math.min(110, (w - 32) / 5, (h - 50) * 0.375);
       const three = Math.min(110, (w - 24) / 4, (h - 66) * 0.25);
       set('--ten', Math.max(40, two, three));
       const was = rows;
       rows = three > two * 1.05 ? [3, 4, 3] : [5, 5];
       if (was.length !== rows.length && stage.querySelector('.xfw-tten')) seat();
+      brims();
     };
     if (P.ResizeObserver) new P.ResizeObserver(fit).observe(stage);
+    // 只在自己那一块里滚：看不见框，上下两头还有东西的时候淡下去，滑到头就不淡了
+    const edge = (n) => {
+      n.classList.toggle('past', n.scrollTop > 6);
+      n.classList.toggle('more', n.scrollHeight - n.scrollTop - n.clientHeight > 6);
+    };
+    const brim = (n) => {
+      n.classList.add('xfw-brim');
+      n.addEventListener('scroll', () => edge(n), { passive: true });
+      return n;
+    };
+    const brims = () => stage.querySelectorAll('.xfw-brim').forEach(edge);
     const tap = (text, fn, cls = '') => {
       const t = el('span', { className: 'xfw-tlink' + cls, onclick: fn }, [].concat(text));
       t.setAttribute('role', 'button');
@@ -4391,15 +4409,17 @@ const Cards = safeModule('角色卡', () => {
         el('div', { className: 'xfw-tone' }, [flipCard(r, true), el('div', { className: 'xfw-ttext' }, [
           el('b', { textContent: c.name }),
           el('small', { textContent: meetOf(r) + (r.up ? ' · 今日 UP' : ''), style: r.tier === 'SSR' ? { color: TIER_COLOR.SSR, opacity: '1' } : {} }),
-          shown.length ? el('div', { className: 'xfw-ttags' }, shown.map((e) => colorTag(e.it.n, e.g.color, true))) : null,
-          about ? el('p', { textContent: about }) : null,
-          told ? bunSay(told, { fontSize: '0.82em', opacity: '0.85' }) : null,
+          about ? brim(el('div', { className: 'xfw-tabout', textContent: about })) : null, // 长了就在自己这一块里滑
         ])]),
+        shown.length || told ? el('div', { className: 'xfw-tmore' }, [
+          shown.length ? el('div', { className: 'xfw-ttags' }, shown.map((e) => colorTag(e.it.n, e.g.color, true))) : null,
+          told ? bunSay(told, { fontSize: '0.82em', opacity: '0.85' }) : null,
+        ]) : null,
         el('div', { className: 'xfw-tacts' }, [
           el('div', { className: 'xfw-main', textContent: '就你了', onclick: () => openCard(r.av).then(() => { gacha.last = null; }).catch((e) => toast('error', errText(e))) }),
           el('div', { className: 'xfw-side', textContent: '档案', onclick: () => showProfile(card, r.av, () => showHome(card)) }),
         ]),
-      ];
+      ].filter(Boolean);
     };
     const ten = (L) => {
       const best = L.list.some((r) => r.tier === 'SSR') ? 'SSR' : L.list.some((r) => r.tier === 'SR') ? 'SR' : 'R';
@@ -4453,13 +4473,14 @@ const Cards = safeModule('角色卡', () => {
       const box = el('div', { className: 'xfw-tsift' }, [
         capsule([['', '全部卡'], ['1', `${DUST_DAYS} 天没聊的`]], gacha.dust ? '1' : '', (k) => { gacha.dust = !!k; paint(); }, { fill: true }),
         groups.length ? capsule([['want', '只要这些'], ['avoid', '避开这些']], avoid ? 'avoid' : 'want', (k) => { gacha.panel = k; paint(); }, { fill: true }) : null,
-        el('div', { className: 'xfw-tlist' }, [
+        brim(el('div', { className: 'xfw-tlist' }, [
           ...groups,
           el('p', { textContent: 'R 70% 随便一张 · SR 25% 吃灰的 · SSR 5% 吃灰最久或从没聊过的。十连必出 SR。刚聊过的、你说过一般般或不好玩的会少出现，过阵子慢慢回来。' }),
-        ]),
+        ])),
       ].filter(Boolean));
       stage.replaceChildren(box);
       box.lastChild.scrollTop = y;
+      brims();
     };
     // how：'' 平时；hush 刚抽、还没翻完（字先藏着）；deal 顺带发牌。先挂上再画，不然字会闪一下
     function paint(how = '') {
@@ -4474,6 +4495,7 @@ const Cards = safeModule('角色卡', () => {
       stage.replaceChildren(...(r ? one(r) : ten(L)));
       if (!r) seat();
       if (!L.fresh) stage.querySelectorAll('.xfw-gflip').forEach((f) => f.classList.add('on'));
+      fit();
     }
     // 从小牌长成大牌、再缩回去：从原来那个位置走过去
     const walk = (f, a) => {
