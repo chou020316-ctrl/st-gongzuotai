@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.19.0': '能写大纲啦：「给灵感」那页上面多了一格「写大纲」，选好我演谁、从哪开始、想要什么味道，小兔读着正文和记忆（柏宝书、千千结都认得），写出一拍一拍的大纲。每一拍都能改、能单独重写；怕剧透就开着防剧透，后面的先盖住。写好可以悄悄注入，也可以放进世界书。有大纲在演，悬浮小兔底下就坠着一根萝卜：点它看这一拍、点完成，演完一拍啃一口。还有，长按小兔能跟他聊剧情，聊出好玩的直接写成大纲～',
   '3.18.0': '预设页 ＋ 里的两条合成一个「缝入条目」啦：一页三格，收藏、预设、世界书来回切。常用的条目点右边的书签就收藏起来，换哪个预设都能缝进去；自己预设里的，点开看内容的时候底下也能收藏。几个预设里各挑几条也行，换来换去选过的都还在，最后一起缝。收藏的能改名、改内容，按住三条杠排顺序；原来的预设改了、删了，收藏的那份不受影响～',
   '3.17.0': '预设条目能自己摆啦：按住前面的三条杠拖，组里组外都能放，停在收着的分组上松手就放进去，整组也能拖。设置键左边多了复制和删除：复制的就在它下面；删除可以只拿下来、内容留着。最上面多了个 ＋：写一条新的，或者从别的预设、世界书里挑几条拿过来，放在哪一条后面自己选。新来的都先关着，要用再打开。改完想留着，记得点「存进预设」～',
   '3.16.0': '正则的设置点得开了，开关和拖动也一起修好：装着柏宝箱的时候，正则名单是它重新画过的，之前认不出来。在它那边给正则建的分组，这里也照样一组一组摆着，整组能开关，也能拖进拖出。预设页的模型标签能自己排啦：按住一个标签，等它浮起来再拖，底下「贴模型」那排跟着同一个顺序。API 页换接口的密钥格多了只小眼睛：闭着是黑点，睁开看内容。刚填的直接看得到；存好的那把，酒馆默认只给最后三位，想看整串要自己去 TT 设置打开「允许显示密钥」，睁开眼睛会写着怎么开～',
@@ -879,6 +880,37 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-entryfoot > u { flex: none; text-decoration: none; opacity: 0.7; cursor: pointer; padding: 3px 0; } .wbm-root .xfw-keep { display: inline-flex; align-items: center; gap: 6px; padding: 3px 0; cursor: pointer; opacity: 0.7; } .wbm-root .xfw-keep.on { opacity: 1; } .wbm-root .xfw-keep > .xfw-ico { width: 1.2em; height: 1.2em; }
 .wbm-root .xfw-entryact.kept { opacity: 0.85; }
 .wbm-root .xfw-entryend { text-align: center; padding: 12px 0 0; opacity: 0.6; cursor: pointer; font-size: 0.92em; }
+/* 大纲 */
+.wbm-root .xfw-musetabs { display: flex; justify-content: center; font-weight: 400; } .wbm-root .xfw-musetabs > div { width: min(200px, 100%); }
+.wbm-root :is(.xfw-plask, .xfw-plan, .xfw-plpage, .xfw-pldrive, .xfw-plsave) { display: flex; flex-direction: column; gap: 10px; } .wbm-root .xfw-plpage { gap: 16px; } .wbm-root .xfw-plan { gap: 12px; }
+.wbm-root .xfw-plrow { display: flex; gap: 10px; align-items: flex-start; } .wbm-root .xfw-plrow > b { flex: none; width: 4.4em; font-size: 0.85em; line-height: 1.5; padding-top: 0.4em; } .wbm-root .xfw-plrow > div { flex: 1; min-width: 0; } .wbm-root .xfw-plrow > div:not(.xfw-plpills) { display: flex; flex-direction: column; gap: 7px; } .wbm-root .xfw-plask small { font-size: 0.78em; line-height: 1.6; opacity: 0.6; }
+.wbm-root .xfw-plpills { display: flex; flex-wrap: wrap; gap: 6px; } .wbm-root .xfw-plpills > span { font-size: 0.82em; line-height: 1.5; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--SmartThemeBorderColor, #666); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; box-sizing: border-box; -webkit-user-select: none; user-select: none; } .wbm-root .xfw-plpills > span.on { background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); border-color: transparent; }
+.wbm-root .xfw-plpills > input { width: 5.6em !important; margin: 0 !important; padding: 2px 10px !important; height: auto !important; font-size: 0.82em !important; line-height: 1.5 !important; border-radius: 999px !important; text-align: center; box-sizing: border-box; }
+.wbm-root :is(.xfw-plask, .xfw-pledit) textarea.text_pole { width: 100%; margin: 0; box-sizing: border-box; resize: none; line-height: 1.65; font-size: 0.9em; border-radius: 14px; padding: 9px 12px; }
+.wbm-root .xfw-plread { display: flex; align-items: center; gap: 8px; } .wbm-root .xfw-plread > i { flex: 1; } .wbm-root .xfw-plread > small { min-width: 0; } .wbm-root :is(.xfw-plread, .xfw-pltalk) > u { flex: none; }
+.wbm-root .xfw-pltalk { display: flex; align-items: center; gap: 8px; font-size: 0.85em; padding: 8px 12px; border-radius: 14px; background: rgba(127, 127, 127, 0.08); } .wbm-root .xfw-pltalk > span { flex: 1; min-width: 0; }
+.wbm-root .xfw-plbox { display: flex; flex-direction: column; gap: 4px; padding: 11px 12px 6px; border-radius: 14px; border: 1px dashed var(--SmartThemeBorderColor, #666); } .wbm-root .xfw-plbox > .xfw-plpills { padding-bottom: 5px; } .wbm-root .xfw-plsw { display: flex; align-items: center; gap: 10px; min-height: 38px; margin: 0; cursor: pointer; font-size: 0.9em; } .wbm-root .xfw-plsw > span { flex: 1; min-width: 0; } .wbm-root .xfw-plsw small { margin-left: 8px; }
+.wbm-root .xfw-plhead { display: flex; align-items: flex-start; gap: 12px; } .wbm-root .xfw-plhead > div { flex: 1; min-width: 0; } .wbm-root .xfw-plhead > div > b { display: block; font-size: 1.24em; line-height: 1.4; overflow-wrap: anywhere; } .wbm-root .xfw-plhead > div > small { display: block; font-size: 0.8em; opacity: 0.55; margin-top: 2px; } .wbm-root .xfw-plhead > label { flex: none; display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 5px; font-size: 0.82em; cursor: pointer; } .wbm-root .xfw-plhead > label > span { opacity: 0.6; }
+.wbm-root .xfw-plblurb { margin: 0; font-size: 0.92em; line-height: 1.8; opacity: 0.82; overflow-wrap: anywhere; } .wbm-root .xfw-plgist { align-self: flex-start; }
+.wbm-root .xfw-plbeats { display: flex; flex-direction: column; gap: 9px; } .wbm-root .xfw-plbeat { border: 1px solid var(--SmartThemeBorderColor, #666); border-radius: 17px; padding: 3px 14px; } .wbm-root .xfw-plbeat.on { padding-bottom: 12px; } .wbm-root .xfw-plbeat.cur { border-color: var(--SmartThemeQuoteColor); }
+.wbm-root .xfw-plt { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; } .wbm-root .xfw-plt > b { flex: 1; min-width: 0; font-size: 0.96em; font-weight: 600; overflow-wrap: anywhere; } .wbm-root .xfw-plt > small { font-size: 0.78em; opacity: 0.5; } .wbm-root .xfw-plt > .xfw-ico { width: 1.1em; height: 1.1em; opacity: 0.35; transition: rotate 0.3s; } .wbm-root .xfw-plbeat.on:not(.cur) > .xfw-plt > .xfw-ico { rotate: 180deg; }
+.wbm-root .xfw-pldot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--SmartThemeBodyColor, #333) 16%, transparent); } .wbm-root .cur > .xfw-plt > .xfw-pldot { background: #46a374; } .wbm-root .did > .xfw-plt > .xfw-pldot { width: 13px; height: 13px; margin: 0 -2px 0 -3px; background: none; display: flex; } .wbm-root .xfw-pldot > .xfw-ico { width: 13px; height: 13px; } .wbm-root .xfw-plbeat.did:not(.on) { opacity: 0.55; }
+.wbm-root .xfw-pltease { margin: -2px 0 0; padding: 0 0 10px 18px; font-size: 0.88em; line-height: 1.7; opacity: 0.62; } .wbm-root .xfw-plbody { padding-left: 18px; } .wbm-root .xfw-plbody > p { margin: 0; font-size: 0.92em; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } .wbm-root .xfw-plbody > p.end { margin-top: 7px; opacity: 0.8; } .wbm-root .xfw-plbody small { display: block; font-size: 0.82em; opacity: 0.65; line-height: 1.6; }
+.wbm-root .xfw-placts, .wbm-root .xfw-plfoot { display: flex; align-items: center; gap: 18px; } .wbm-root .xfw-placts { padding: 10px 0 0 18px; } .wbm-root .xfw-plfoot { padding: 2px 4px; } .wbm-root .xfw-placts > i, .wbm-root .xfw-plfoot > i { flex: 1; } .wbm-root .xfw-pledit { display: flex; flex-direction: column; gap: 7px; padding: 2px 0 2px; } .wbm-root .xfw-pledit > .xfw-placts { padding-left: 0; }
+.wbm-root :is(.xfw-plpage, .xfw-plan, .xfw-plask, .xfw-plfoot, .xfw-pldrive) u { text-decoration: none; font-size: 0.84em; opacity: 0.68; cursor: pointer; padding: 3px 0; white-space: nowrap; } .wbm-root .xfw-placts u.strong { opacity: 1; font-weight: 600; }
+.wbm-root .xfw-plsave { padding: 13px 14px; border: 1px solid var(--SmartThemeBorderColor, #666); border-radius: 18px; } .wbm-root .xfw-plsave > small, .wbm-root .xfw-plways > small { font-size: 0.8em; line-height: 1.65; opacity: 0.62; }
+.wbm-root .xfw-plgo { flex: 1; text-align: center; font-size: 0.96em; font-weight: 600; padding: 11px 14px; border-radius: 22px; background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); cursor: pointer; } .wbm-root .xfw-plgo.ghost { flex: 0 1 30%; background: none; color: inherit; box-shadow: inset 0 0 0 1px var(--SmartThemeBorderColor, #666); font-weight: 400; } .wbm-root .xfw-plgo.dim { opacity: 0.45; } .wbm-root .xfw-pltwo { display: flex; gap: 8px; }
+.wbm-root .xfw-plways { display: flex; flex-direction: column; gap: 8px; } .wbm-root .xfw-plway { padding: 10px 13px; border: 1px solid var(--SmartThemeBorderColor, #666); border-radius: 15px; cursor: pointer; } .wbm-root .xfw-plway > b { display: block; font-size: 0.92em; font-weight: 600; line-height: 1.5; } .wbm-root .xfw-plway > small { display: block; font-size: 0.8em; line-height: 1.6; opacity: 0.6; }
+/* 跟小兔聊剧情 */
+.wbm-root .xfw-tkhead { flex: none; display: flex; align-items: center; gap: 9px; min-height: 34px; } .wbm-root .xfw-tkhead > b { flex: 1; font-size: 1.04em; font-weight: 600; } .wbm-root .xfw-tkhead > u { text-decoration: none; font-size: 0.86em; opacity: 0.55; cursor: pointer; padding: 6px 0; }
+.wbm-root .xfw-tklist { display: flex; flex-direction: column; gap: 9px; } .wbm-root .xfw-tklist > :first-child { margin-top: auto; }
+.wbm-root .xfw-tkb { align-self: flex-start; max-width: 86%; box-sizing: border-box; padding: 9px 14px; border-radius: 18px 18px 18px 6px; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)); font-size: 0.95em; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } .wbm-root .xfw-tkb.me { align-self: flex-end; border-radius: 18px 18px 6px 18px; background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); }
+.wbm-root .xfw-tkb.wait { display: flex; gap: 5px; padding: 15px 16px; } .wbm-root .xfw-tkb.wait > i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.25; animation: xfw-tkwait 1.2s infinite; } .wbm-root .xfw-tkb.wait > i:nth-child(2) { animation-delay: 0.18s; } .wbm-root .xfw-tkb.wait > i:nth-child(3) { animation-delay: 0.36s; } @keyframes xfw-tkwait { 0%, 60%, 100% { opacity: 0.22; } 30% { opacity: 0.75; } }
+.wbm-root .xfw-tkidea { align-self: stretch; padding: 10px 14px; border: 1px solid var(--SmartThemeBorderColor, #666); border-radius: 16px; cursor: pointer; font-size: 0.93em; line-height: 1.7; -webkit-user-select: text; user-select: text; } .wbm-root .xfw-tkidea.on { border-color: var(--SmartThemeQuoteColor); } .wbm-root .xfw-tkidea > b { display: block; font-weight: 600; } .wbm-root .xfw-tkidea > span { opacity: 0.85; overflow-wrap: anywhere; } .wbm-root .xfw-tkacts { display: flex; gap: 20px; padding-top: 8px; } .wbm-root :is(.xfw-tkacts, .xfw-tkend, .xfw-tkerr) u { text-decoration: none; font-size: 0.92em; font-weight: 600; cursor: pointer; padding: 3px 0; white-space: nowrap; }
+.wbm-root .xfw-tkend { display: flex; padding: 0 4px; } .wbm-root .xfw-tkend > u { font-size: 0.82em; font-weight: 400; opacity: 0.55; } .wbm-root .xfw-tkerr { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border: 1px dashed var(--SmartThemeBorderColor, #666); border-radius: 15px; font-size: 0.88em; line-height: 1.6; } .wbm-root .xfw-tkerr > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wbm-root .xfw-tkhi { padding: 0 6px 14px; text-align: center; } .wbm-root .xfw-tkhi > p { margin: 0 auto 16px; max-width: 22em; font-size: 0.9em; line-height: 1.8; opacity: 0.6; } .wbm-root .xfw-tkhi > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .wbm-root .xfw-tkhi > div > span { font-size: 0.9em; line-height: 1.5; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--SmartThemeBorderColor, #666); cursor: pointer; }
+.wbm-root .xfw-tkfoot { flex: none; display: flex; flex-direction: column; gap: 9px; } .wbm-root .xfw-tktools { display: flex; gap: 8px; } .wbm-root .xfw-tktools > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.84em; line-height: 1.5; padding: 5px 12px; border-radius: 999px; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)); cursor: pointer; } .wbm-root .xfw-tktools > span > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wbm-root .xfw-tktools > span:not(.strong) > * { opacity: 0.7; } .wbm-root .xfw-tktools > span.strong { flex: none; font-weight: 600; } .wbm-root .xfw-tktools .xfw-ico { flex: none; width: 1.15em; height: 1.15em; }
+.wbm-root .xfw-tkin { display: flex; align-items: flex-end; gap: 8px; } .wbm-root .xfw-tkin > textarea.text_pole { flex: 1; min-width: 0; min-height: 44px !important; height: 44px; max-height: 120px; margin: 0; box-sizing: border-box; resize: none; border-radius: 22px; padding: 10px 16px; font-size: 16px; line-height: 22px; } .wbm-root .xfw-tksend { flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); cursor: pointer; transition: opacity 0.2s; } .wbm-root .xfw-tksend.dim { opacity: 0.35; } .wbm-root .xfw-tksend > .xfw-ico { width: 20px; height: 20px; }
 /* 细线折叠行 */
 .wbm-root .xfw-fold { border-top: 1px solid var(--SmartThemeBorderColor); }
 .wbm-root .xfw-folds > .xfw-fold:last-child { border-bottom: 1px solid var(--SmartThemeBorderColor); }
@@ -1743,6 +1775,7 @@ const ICO = {
   trash: 'M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 10.500v5.500M13.500 10.500v5.500',
   dots: 'M5 12a.8.8 0 1 0 1.600 0 .8.8 0 0 0-1.600 0ZM11.200 12a.8.8 0 1 0 1.600 0 .8.8 0 0 0-1.600 0ZM17.400 12a.8.8 0 1 0 1.600 0 .8.8 0 0 0-1.600 0Z',
   spark: 'M12 4c.6 4.500 2.500 6.500 7 7-4.500.6-6.500 2.500-7 7-.6-4.500-2.500-6.500-7-7 4.500-.6 6.500-2.500 7-7Z',
+  up: 'M12 19V5.500M6 11.500l6-6 6 6',
   mark: 'M7.300 4.500h9.400a.9.9 0 0 1 .9.9V20L12 15.900 6.400 20V5.400a.9.9 0 0 1 .9-.9Z',
   puzzle: 'M9.300 6.300V5.900a2.200 2.200 0 1 1 4.400 0v.4h3.500a1 1 0 0 1 1 1v3.300h.4a2.200 2.200 0 1 1 0 4.400h-.4v3.700a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V15h.6a2.200 2.200 0 1 0 0-4.400H5V7.300a1 1 0 0 1 1-1Z',
 };
@@ -3175,6 +3208,7 @@ const Cards = safeModule('角色卡', () => {
     ]);
   }
   function showHome(card) {
+    gacha.back = null;
     card.innerHTML = '';
     sorterHome = null;
     const store = loadStore();
@@ -4254,7 +4288,7 @@ const Cards = safeModule('角色卡', () => {
   const MUSE_SEC = { voices: '声部 · 推荐人设', hooks: '副歌 · 推荐的梗', eggs: '装饰音 · 小彩蛋', vars: '变奏 · AU / if 线' };
   const MOOD_SENSE = { hooked: '上头', flutter: '心动', ship: '磕到了', stab: '被刀了', pity: '意难平', lol: '笑死', cool: '爽到了', shock: '惊呆', meh: '雷到了', mad: '生气' };
   const MUSE_CLIP = { notes: 800, desc: 12000, pers: 3000, scen: 3000, first: 4000, book: 0 };
-  const muse = { av: '', from: '', pickOpen: false, q: '', hookOpen: false, hookQ: '', hookFold: new Set(), wbOpen: false, wbQ: '', wbFold: new Set(), books: null, busy: '', sec: '', err: null, essay: new Set(), arr: { v: 0, h: -1 }, outBusy: false };
+  const muse = { tab: 'muse', av: '', from: '', pickOpen: false, q: '', hookOpen: false, hookQ: '', hookFold: new Set(), wbOpen: false, wbQ: '', wbFold: new Set(), books: null, busy: '', sec: '', err: null, essay: new Set(), arr: { v: 0, h: -1 }, outBusy: false };
   const wbCache = new Map();
   const museSel = (store) => {
     const s = store.museSel && typeof store.museSel === 'object' ? store.museSel : (store.museSel = {});
@@ -4325,7 +4359,7 @@ const Cards = safeModule('角色卡', () => {
     if (wbCache.has(name)) return wbCache.get(name);
     let list;
     if (hasTH('getWorldbook')) {
-      list = ((await TH.getWorldbook(name)) || []).filter(notStash).map((e) => ({ id: String(e.uid), title: e.name, keys: e.strategy?.keys, content: e.content, on: e.enabled !== false, constant: e.strategy?.type === 'constant' }));
+      list = ((await TH.getWorldbook(name)) || []).filter((e) => notStash(e) && !e.extra?.xfw_plot).map((e) => ({ id: String(e.uid), title: e.name, keys: e.strategy?.keys, content: e.content, on: e.enabled !== false, constant: e.strategy?.type === 'constant' }));
     } else if (hasTH('getLorebookEntries')) {
       list = ((await TH.getLorebookEntries(name)) || []).filter(notStash).map((e) => ({ id: String(e.uid), title: e.comment, keys: e.keys, content: e.content, on: e.enabled !== false, constant: e.type === 'constant' }));
     } else {
@@ -4523,6 +4557,7 @@ const Cards = safeModule('角色卡', () => {
   // ---------- 灵感页本体（问小兔 → 小兔给灵感） ----------
   function museView(box, card, store, repaint) {
     const sel = museSel(store);
+    const plot = muse.tab === 'plan' && !!Plot.board; // 写大纲那一格：前面选的都一样，多几行自己的
     const ACC = 'var(--SmartThemeQuoteColor, #c8885a)';
     const BD = 'var(--SmartThemeBorderColor, #666)';
     if (!muse.av || charIndex(muse.av) < 0) {
@@ -4570,6 +4605,11 @@ const Cards = safeModule('角色卡', () => {
       wrap.append(el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px', borderRadius: '12px', border: `1px dashed ${BD}` } }, [q, res]));
     }
     if (!c) return;
+    if (plot) {
+      const got = Plot.board(muse.av, store, repaint);
+      if (got) return void wrap.append(got);
+      wrap.append(Plot.asks(muse.av, store, repaint));
+    }
 
     // 指定一个梗：可以选好几个，点一下选上、再点一下取消；面板不会自己关
     const hooks = sel.hooks;
@@ -4654,6 +4694,7 @@ const Cards = safeModule('角色卡', () => {
       ]));
     }
     wrap.append(rows);
+    if (plot) wrap.append(Plot.extras(muse.av, repaint));
 
     // 世界书：开关 + 一条条勾
     const pref = wbPref(store, muse.av);
@@ -4750,7 +4791,7 @@ const Cards = safeModule('角色卡', () => {
     wrap.append(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
       capsule(TAME_OPTS, tameMode(store), (k) => { pickTame(store, k); saveStore(store); repaint(); }, { cls: 'xfw-musetame', size: '0.78em', pad: '3px 9px' }),
       el('span', { style: { flex: '1' } }),
-      linkText('⚙ 小兔的设定 ›', () => showMusePreset(card, () => showGacha(card))),
+      linkText('⚙ 小兔的设定 ›', () => (plot ? Plot.preset : showMusePreset)(card, () => showGacha(card))),
     ]));
 
     // 即兴 + 谱一曲
@@ -4763,6 +4804,16 @@ const Cards = safeModule('角色卡', () => {
       saveStore(store);
       repaint();
     };
+    if (plot) {
+      const wait = Plot.run.av === muse.av && Plot.run.kind === 'all';
+      wrap.append(el('div', { style: { display: 'flex', gap: '8px' } }, [
+        btn('🎲 即兴', dice, { padding: '9px 14px', flexShrink: '0' }),
+        btn(wait ? '小兔在写大纲…' : '小兔，写大纲', () => Plot.write(muse.av, store, repaint), { flex: '1', textAlign: 'center', fontWeight: 'bold', padding: '9px' }),
+      ]));
+      if (wait) wrap.append(muted('要读的多，大概要等半分钟到一分钟～', { fontSize: '0.75em', textAlign: 'center' }));
+      if (!wait && Plot.run.av === muse.av && Plot.run.err) wrap.append(museErrBox(store, repaint, Plot.run.err));
+      return void wrap.append(Plot.back(muse.av, repaint));
+    }
     wrap.append(el('div', { style: { display: 'flex', gap: '8px' } }, [
       btn('🎲 即兴', dice, { padding: '9px 14px', flexShrink: '0' }),
       btn(muse.busy || (rec ? '小兔，重新谱一曲' : '小兔，谱一曲'), () => museRun(store, 'all', repaint), { flex: '1', textAlign: 'center', fontWeight: 'bold', padding: '9px' }),
@@ -4775,11 +4826,10 @@ const Cards = safeModule('角色卡', () => {
     if (rec?.res) wrap.append(museResult(store, rec, repaint));
   }
 
-  function museErrBox(store, repaint) {
-    const E = muse.err;
+  function museErrBox(store, repaint, E = muse.err) {
     const pref = wbPref(store, muse.av);
     const nsfwOn = pref.on ? wbPicked(store, muse.av).filter((x) => x.e.nsfw).length : 0;
-    const again = () => museRun(store, E.kind2 || 'all', repaint);
+    const again = E.again || (() => museRun(store, E.kind2 || 'all', repaint));
     const kids = [];
     if (E.kind === 'block') kids.push(bunSay('小兔被拦下来了…副 API 那边的内容审核没让它回答。', { fontWeight: 'bold', fontSize: '0.88em' }));
     else if (E.kind === 'cut') kids.push(bunSay('小兔写到一半被截断了，可能是资料太长、或者回答太长。', { fontSize: '0.88em' }));
@@ -4794,7 +4844,7 @@ const Cards = safeModule('角色卡', () => {
       }, { padding: '5px 10px', fontSize: '0.85em' }));
     }
     if (tameMode(store) !== 'cut' && E.kind !== 'net') acts.push(btn('整句去掉再试', () => { store.ai.tame = 'cut'; saveStore(store); again(); }, { padding: '5px 10px', fontSize: '0.85em' }));
-    if (E.kind === 'cut' && pref.on) acts.push(btn('少带点世界书', () => { muse.wbOpen = true; muse.err = null; repaint(); }, { padding: '5px 10px', fontSize: '0.85em' }));
+    if (E.kind === 'cut' && pref.on) acts.push(btn('少带点世界书', () => { muse.wbOpen = true; muse.err = null; if (E.again) Plot.run.err = null; repaint(); }, { padding: '5px 10px', fontSize: '0.85em' }));
     acts.push(btn('再试一次', again, { padding: '5px 10px', fontSize: '0.85em' }));
     kids.push(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, acts));
     if (E.raw) kids.push(el('details', { style: { fontSize: '0.75em', opacity: '0.75' } }, [el('summary', { textContent: '它回了什么' }), el('div', { textContent: E.raw.slice(0, 600), style: { whiteSpace: 'pre-wrap', lineHeight: '1.5', paddingTop: '4px' } })]));
@@ -4804,6 +4854,7 @@ const Cards = safeModule('角色卡', () => {
   // 结果：小兔替你定的、声部、副歌、装饰音、变奏、编曲
   function museResult(store, rec, repaint) {
     const R = rec.res;
+    const sel0 = museSel(store);
     const BD = 'var(--SmartThemeBorderColor, #666)';
     const ACC = 'var(--SmartThemeQuoteColor, #c8885a)';
     const out = el('div', { className: 'xfw-museres', style: { display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '4px' } });
@@ -4900,12 +4951,12 @@ const Cards = safeModule('角色卡', () => {
       v.char ? line(`char：${v.char}`, { opacity: '0.85' }) : null,
     ].filter(Boolean)))));
 
-    // 编曲：挑一个人设（梗可挑可不挑），让小兔写故事大纲
-    const O = rec.out;
+    // 编曲：挑一个人设（梗可挑可不挑），带去「写大纲」那一格
+    const O = rec.out; // 以前直接在这儿编的，留着看
     const arrKids = [
       el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [
         el('b', { textContent: '编曲' }),
-        el('span', { textContent: '故事大纲', style: { fontSize: '0.78em', opacity: '0.6', flex: '1' } }),
+        el('span', { textContent: '挑好了，写成大纲', style: { fontSize: '0.78em', opacity: '0.6', flex: '1' } }),
       ]),
       el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
         el('span', { textContent: '人设', style: { fontSize: '0.78em', opacity: '0.65' } }),
@@ -4915,7 +4966,15 @@ const Cards = safeModule('角色卡', () => {
         el('span', { textContent: '梗', style: { fontSize: '0.78em', opacity: '0.65' } }),
         ...R.hooks.map((h, i) => chip(h.name, muse.arr.h === i, () => { muse.arr.h = muse.arr.h === i ? -1 : i; repaint(); }, { fontSize: '0.8em', padding: '3px 10px' })),
       ]) : null,
-      btn(muse.outBusy ? '小兔在编曲…' : O ? '重新编曲' : '开始编曲', () => museRun(store, 'out', repaint), { textAlign: 'center', padding: '8px', fontWeight: 'bold' }),
+      Plot.bring ? btn('带着它们去写大纲 ›', () => {
+        for (const r of MUSE_ROWS) { // 小兔替她定的方向也带过去
+          if (!sel0[r.id] && r.items.some((x) => x.n === R.picked[r.name])) sel0[r.id] = R.picked[r.name];
+        }
+        Plot.bring(muse.av, store, { voice: muse.arr.v, hook: R.hooks[muse.arr.h]?.name || '' });
+        saveStore(store);
+        muse.tab = 'plan';
+        muse.turn?.();
+      }, { textAlign: 'center', padding: '8px', fontWeight: 'bold', alignSelf: 'stretch' }) : null,
     ];
     if (O) {
       arrKids.push(el('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } }, [
@@ -5018,9 +5077,14 @@ const Cards = safeModule('角色卡', () => {
     card.innerHTML = '';
     // 三页各是各的：抽卡 / 问小兔 / 给灵感；从抽卡页最下面那行进灵感的，返回时回抽卡
     const kind = gacha.mode !== 'ai' ? 'draw' : gacha.sub === 'muse' ? 'muse' : 'ask';
-    const lamp = kind === 'muse' ? ico('bulb') : null;
-    if (lamp) Object.assign(lamp.style, { width: '1.1em', height: '1.1em', marginRight: '4px', verticalAlign: '-0.15em' });
-    header(card, { draw: [moonIcon(), '抽卡'], ask: [bunIcon(), '问小兔'], muse: [lamp, '给灵感'] }[kind], () => {
+    muse.turn = () => { if (card.isConnected) showGacha(card); };
+    const two = kind === 'muse' && Plot.board ? el('span', { className: 'xfw-musetabs' }, [capsule([['muse', '给灵感'], ['plan', '写大纲']], muse.tab, (k) => { muse.tab = k; showGacha(card); }, { fill: true, size: '0.82em', pad: '5px 4px' })]) : '给灵感';
+    header(card, { draw: [moonIcon(), '抽卡'], ask: [bunIcon(), '问小兔'], muse: [two] }[kind], () => {
+      if (gacha.back) { // 从大纲面板、聊剧情过来的，返回就回去
+        const f = gacha.back;
+        gacha.back = null;
+        return f();
+      }
       if (gacha.from !== 'draw') return showHome(card);
       gacha.from = '';
       gacha.mode = 'draw';
@@ -8846,7 +8910,13 @@ const Cards = safeModule('角色卡', () => {
       await m.openGroupById(id);
     },
   };
-  return { mount, quick: quickApi, wall: wallApi, importCards, profile: (card, avatar, back, w) => showProfile(card, avatar, back, w), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, book: bookApi, letters: lettersApi, notes: notesApi, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, snipOf, snipFor: async (x) => snipOf(x.mes) || lastLineOf(x), todo: () => todoOf(loadStore()), worldNames,
+  const kit = {
+    store: loadStore, context: museContext, dirs: museDirs, sel: museSel, rec: museRec, ask: (sys, user) => museAsk(null, sys, user), modIn, maskNote, tame, setTame,
+    readCardBooks, bindCardBooks, presetPage: showPresetPage, errBox: (store, err, repaint) => museErrBox(store, repaint, err),
+    forget: () => { wbCache.clear(); muse.books = null; }, // 世界书改过了，下次重新读
+    go: (tab, av, back) => { gacha.mode = 'ai'; gacha.sub = 'muse'; gacha.back = back || null; muse.tab = tab; if (av) { muse.av = av; muse.from = av === currentCardAvatar() ? 'cur' : 'pick'; } },
+  };
+  return { mount, kit, showIdea: (card) => showGacha(card), quick: quickApi, wall: wallApi, importCards, profile: (card, avatar, back, w) => showProfile(card, avatar, back, w), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, book: bookApi, letters: lettersApi, notes: notesApi, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, snipOf, snipFor: async (x) => snipOf(x.mes) || lastLineOf(x), todo: () => todoOf(loadStore()), worldNames,
     sorter: (card, tab, back) => { if (!tab) return showSortMenu(card, back); sorterHome = back; showSorter(card, tab); }, dupes: (card, back) => showDupes(card, back), cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };
 });
 
@@ -16848,7 +16918,7 @@ const Judge = (() => {
   const api = () => Ach.cfg().api || {};
   const configured = (a = api()) => !!(String(a.url || '').trim() && String(a.key || '').trim() && String(a.model || '').trim());
   // 小兔的副 API：单独设了、而且这个功能勾上了，就用它；不然用成就判定那个
-  const SMART_FEATS = [['pick', '挑张卡'], ['muse', '给灵感'], ['letter', '写来信'], ['sort', '小兔分类'], ['sum', '写简介']];
+  const SMART_FEATS = [['pick', '挑张卡'], ['muse', '给灵感、写大纲'], ['letter', '写来信'], ['sort', '小兔分类'], ['sum', '写简介']];
   const SMART_DEF = { pick: true, muse: true, letter: true, sort: false, sum: false };
   const smartUse = () => ({ ...SMART_DEF, ...((Ach.cfg().api2 || {}).use || {}) });
   const useSmart = (f) => (Ach.cfg().api2 || {}).same === false && !!smartUse()[f];
@@ -16988,7 +17058,7 @@ const Judge = (() => {
   }
 
   // ---------- 正文：只看 <content> 里的故事，状态栏、思维链、代码块都不要 ----------
-  function bodyOf(m) {
+  function bodyOf(m, full = false) {
     let s = String(m?.mes || '');
     const parts = [...s.matchAll(/<content>([\s\S]*?)<\/content>/gi)].map((x) => x[1]);
     if (parts.length) s = parts.join('\n');
@@ -16999,7 +17069,7 @@ const Judge = (() => {
       .replace(/<[^>]+>/g, '')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
-    if (s.length > 2600) s = s.slice(0, 1800) + ' …… ' + s.slice(-700);
+    if (!full && s.length > 2600) s = s.slice(0, 1800) + ' …… ' + s.slice(-700);
     return s;
   }
   const hashMsg = (m) => {
@@ -19680,6 +19750,870 @@ const Links = safeModule('连接', () => {
 });
 
 // ==========================================================
+//  大纲：写大纲、放进世界书或者悄悄注入、一拍一拍往下走；跟小兔聊剧情
+// ==========================================================
+// 草稿、选项存在酒馆的扩展设置里；正在演的那份跟着聊天走（存在这个聊天自己的资料里），换存档、开分支都各是各的
+const Plot = safeModule('大纲', () => {
+  const KEY = 'plot_desk_xf';
+  const META = 'xfw_plot'; // 正在演的那份：{ id, title, blurb, gist, beats:[{ id, name, tease, what, end }], now, way: note | book, scope: chat | card, whole, book, rest }
+  const SLOT = 'xfw_plot'; // 注入用的格子
+  const kit = () => Cards.kit;
+  const rid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+  const NUM = '零一二三四五六七八九十';
+  const cn = (n) => (n <= 10 ? NUM[n] : n < 20 ? '十' + NUM[n - 10] : n < 100 ? NUM[Math.floor(n / 10)] + '十' + (n % 10 ? NUM[n % 10] : '') : String(n));
+  const beatName = (i) => `第${cn(i + 1)}拍`;
+
+  // ---------- 存着的东西 ----------
+  // { draft: { 卡: 还没放进去的那份 }, ask: { 卡: 这次的要求 }, opt: 选项, pre: 小兔的设定, book: { 卡: 放大纲的那本附加世界书 } }
+  function desk() {
+    const es = ctx().extensionSettings || {};
+    const s = es[KEY] && typeof es[KEY] === 'object' ? es[KEY] : (es[KEY] = {});
+    for (const k of ['draft', 'ask', 'opt', 'pre', 'book']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+    if (!s.pre.mods || typeof s.pre.mods !== 'object') s.pre.mods = {};
+    if (typeof s.pre.add !== 'string') s.pre.add = '';
+    return s;
+  }
+  const keep = () => ctx().saveSettingsDebounced?.();
+  const opt = () => ({ hush: true, read: true, floors: 30, mem: {}, hidden: false, way: 'note', scope: 'chat', whole: false, ...desk().opt });
+  const setOpt = (p) => { Object.assign(desk().opt, p); keep(); };
+  const askOf = (av) => {
+    const a = desk().ask;
+    if (!a[av] || typeof a[av] !== 'object') a[av] = {};
+    return Object.assign(a[av], { who: 'now', voice: 0, mine: '', from: 'now', want: '', ...a[av] });
+  };
+
+  // ---------- 正在演的那份 ----------
+  const meta = () => ctx().chatMetadata || {};
+  const hereAv = () => (ctx().groupId ? '' : (ctx().getCurrentChatId?.() && Cards.currentCardAvatar?.()) || '');
+  function plan() {
+    if (!hereAv()) return null;
+    const p = meta()[META];
+    return p && Array.isArray(p.beats) && p.beats.length ? p : null;
+  }
+  const subs = new Set();
+  const on = (fn) => { subs.add(fn); return () => subs.delete(fn); };
+  const tell = () => { for (const fn of [...subs]) { try { fn(); } catch (e) { console.warn('[工作台] 大纲', e); } } };
+  function putPlan(p) {
+    const m = ctx().chatMetadata;
+    if (!m) throw new Error('现在没有打开的聊天');
+    if (p) m[META] = p;
+    else delete m[META];
+    (ctx().saveMetadataDebounced || ctx().saveMetadata)?.();
+    apply();
+    tell();
+  }
+  const done = (p) => p.now >= p.beats.length;
+
+  // ---------- 给主模型看的字 ----------
+  const RULE = '顺着眼下的剧情自然往这边带，一次回复不用赶完。{{user}} 说什么、怎么选由她自己决定；她往别处走，就先顺着她，过一会儿再慢慢引回来。';
+  const LATER = '后面会发生什么还没定，不要提前写，也不要替她收尾。';
+  const beatText = (b) => `现在演到这一拍：${b.what}${b.end ? `\n走到这儿就算演完：${b.end}` : ''}`;
+  const noteText = (p, b) => `【幕后安排，只给你看，正文里不要提到】\n${p.blurb ? `大方向：${p.blurb}\n` : ''}${beatText(b)}\n${RULE}${LATER}`;
+  const topText = (p) => (p.whole
+    ? `【剧情大纲，只给你看，正文里不要提到】\n《${p.title}》：${p.gist || p.blurb}\n下面照先后写着每一拍会发生什么。现在演到哪儿，看正文就知道；一拍一拍来，不要抢跑，也不要跳着演。\n${RULE}`
+    : `【幕后安排，只给你看，正文里不要提到】\n${p.blurb ? `大方向：${p.blurb}\n` : ''}${RULE}${LATER}`);
+  function apply() {
+    const c = ctx();
+    if (typeof c.setExtensionPrompt !== 'function') return;
+    const p = plan();
+    const b = p && p.way !== 'book' && !p.rest ? p.beats[p.now] : null;
+    let text = b ? noteText(p, b) : '';
+    try {
+      text = c.substituteParams?.(text) ?? text;
+    } catch (e) { /* 宏换不了就原样放 */ }
+    try {
+      c.setExtensionPrompt(SLOT, text, 1, 4, !!text, 0); // 插在聊天里、倒数第四层、系统身份；提到的名字能把世界书里的条目带出来
+    } catch (e) {
+      console.warn('[工作台] 大纲没注入上', e);
+    }
+  }
+
+  // ---------- 放进世界书 ----------
+  // 我们放的条目都带着记号（extra.xfw_plot），盖掉、关掉都只动带记号的，她自己写的一条不碰
+  const mine = (e) => e?.extra?.[META] || null;
+  const canBook = () => ['getWorldbook', 'updateWorldbookWith', 'createWorldbook', 'getWorldbookNames'].every(hasTH);
+  const bookNames = async () => [].concat(await TH.getWorldbookNames());
+  async function freshName(base) {
+    const has = new Set(await bookNames());
+    for (let i = 1; ; i++) {
+      const n = i === 1 ? base : `${base} ${i}`;
+      if (!has.has(n)) return n;
+    }
+  }
+  // 现在放大纲的是哪本。has：里面已经有我们放的；own：整本都是我们放的（能放心换掉、解开）
+  async function target(av, scope) {
+    const all = await bookNames();
+    const look = async (n) => {
+      const l = await TH.getWorldbook(n);
+      return { name: n, has: l.some(mine), own: l.length > 0 && l.every(mine) };
+    };
+    if (scope === 'chat') {
+      const n = String(meta().world_info || '');
+      return n && all.includes(n) ? look(n) : { name: '', has: false, own: true };
+    }
+    const more = ((await kit().readCardBooks(av))?.additional || []).filter((n) => all.includes(n));
+    const last = desk().book[av];
+    for (const n of [...new Set([last, ...[...more].reverse()])]) {
+      if (!n || !more.includes(n)) continue;
+      const t = await look(n);
+      if (t.has) return t;
+    }
+    return { name: '', has: false, own: true };
+  }
+  async function bind(av, scope, name) {
+    if (scope === 'chat') {
+      if (hasTH('rebindChatWorldbook')) await TH.rebindChatWorldbook('current', name);
+      else {
+        meta().world_info = name;
+        await ctx().saveMetadata?.();
+      }
+      return;
+    }
+    const b = (await kit().readCardBooks(av)) || {};
+    await kit().bindCardBooks(av, { primary: b.primary || null, additional: [...(b.additional || []).filter((n) => n !== name), name] });
+    desk().book[av] = name;
+    keep();
+  }
+  const entry = (p, name, content, enabled, k, order) => ({
+    name, enabled, content, probability: 100,
+    strategy: { type: 'constant', keys: [], keys_secondary: { logic: 'and_any', keys: [] }, scan_depth: 'same_as_global' },
+    position: { type: 'at_depth', role: 'system', depth: 4, order },
+    recursion: { prevent_incoming: true, prevent_outgoing: false, delay_until: null },
+    effect: { sticky: null, cooldown: null, delay: null },
+    extra: { [META]: { id: p.id, k } },
+  });
+  const hush = (l) => l.map((e) => (mine(e) && e.enabled ? { ...e, enabled: false } : e));
+  const quiet = (book) => TH.updateWorldbookWith(book, hush);
+  // mode：over 盖掉原来放的；more 原来放的都关掉、接在后面；new 另开一本
+  async function writeBook(av, p, beats, mode) {
+    let t = await target(av, p.scope);
+    if (!t.name || mode === 'new') {
+      if (t.has) await quiet(t.name);
+      const who = Cards.cardList().find((c) => c.avatar === av)?.name || ctx().name2 || '这张卡';
+      const name = await freshName(`大纲 · ${who}`);
+      if (!(await TH.createWorldbook(name))) throw new Error('世界书没建成，换个名字再试试');
+      await bind(av, p.scope, name);
+      t = { name };
+    }
+    const from = p.beats.length - beats.length;
+    const make = [
+      entry(p, `${p.title} · 总览`, topText(p), true, 'top', 990),
+      ...beats.map((b, i) => entry(p, `${p.title} · ${beatName(from + i)}`, p.whole ? `${beatName(from + i)}：${b.what}${b.end ? `\n走到这儿就算演完：${b.end}` : ''}` : beatText(b), p.whole || !i, b.id, 991 + i)),
+    ];
+    await TH.updateWorldbookWith(t.name, (l) => [...(mode === 'over' ? l.filter((e) => !mine(e)) : hush(l)), ...make]);
+    kit().forget();
+    return t.name;
+  }
+  // 翻到第 to 拍：关掉别的，打开这一条；整份都开着的不用动，演完了才一起关
+  const flip = (p, to) => TH.updateWorldbookWith(p.book, (l) => l.map((e) => {
+    const m = mine(e);
+    if (!m) return e;
+    const live = to < p.beats.length && !p.rest;
+    const enabled = live && (m.k === 'top' ? m.id === p.id : p.whole ? m.id === p.id : m.k === p.beats[to].id);
+    return enabled === !!e.enabled ? e : { ...e, enabled };
+  }));
+  async function onBook(p, fn) {
+    if (p.way !== 'book') return;
+    try {
+      if (!(await bookNames()).includes(p.book)) throw new Error('找不到这本书了，可能改过名字或者删了');
+      await fn();
+      kit().forget();
+    } catch (e) {
+      toast('warning', `世界书「${p.book}」没改成：${errText(e)}`);
+    }
+  }
+
+  // ---------- 一拍一拍往下走 ----------
+  let busy = false;
+  const queue = async (fn) => {
+    if (busy) return;
+    busy = true;
+    try {
+      await fn();
+    } catch (e) {
+      toast('error', errText(e));
+    } finally {
+      busy = false;
+    }
+  };
+  const step = (d) => queue(async () => {
+    const p = plan();
+    if (!p) return;
+    const to = Math.max(0, Math.min(p.beats.length, p.now + d));
+    if (to === p.now) return;
+    p.now = to;
+    delete p.rest;
+    putPlan(p);
+    await onBook(p, () => flip(p, to));
+  });
+  const jump = (i) => { const p = plan(); return p ? step(i - p.now) : null; };
+  const rest = (v) => queue(async () => {
+    const p = plan();
+    if (!p) return;
+    if (v) p.rest = true;
+    else delete p.rest;
+    putPlan(p);
+    await onBook(p, () => flip(p, p.now));
+  });
+  const drop = () => queue(async () => {
+    const p = plan();
+    if (!p) return;
+    putPlan(null);
+    await onBook(p, () => quiet(p.book));
+  });
+  // 改了哪一拍：纸条、世界书里的那条跟着换
+  async function editBeat(p, live, id, v) {
+    const b = p.beats.find((x) => x.id === id);
+    if (!b) return;
+    Object.assign(b, v);
+    if (!live) return keep();
+    putPlan(p);
+    await onBook(p, () => TH.updateWorldbookWith(p.book, (l) => l.map((e) => (mine(e)?.k === id ? { ...e, content: p.whole ? `${beatName(p.beats.indexOf(b))}：${b.what}${b.end ? `\n走到这儿就算演完：${b.end}` : ''}` : beatText(b) } : e))));
+  }
+  // 加一拍、删一拍
+  async function reshape(p, live, fn) {
+    const cur = live ? p.beats[p.now]?.id : '';
+    fn(p.beats);
+    if (!live) return keep();
+    const i = p.beats.findIndex((b) => b.id === cur);
+    if (i >= 0) p.now = i;
+    p.now = Math.min(p.now, p.beats.length);
+    if (!p.beats.length) return drop();
+    putPlan(p);
+    await onBook(p, () => TH.updateWorldbookWith(p.book, (l) => {
+      const by = new Map(l.filter((e) => mine(e)).map((e) => [mine(e).k, e]));
+      const gone = l.filter((e) => mine(e) && mine(e).k !== 'top' && mine(e).id === p.id && !p.beats.some((b) => b.id === mine(e).k));
+      const add = p.beats.map((b, k) => (by.has(b.id) ? null : entry(p, `${p.title} · 加的一拍`, p.whole ? `${beatName(k)}：${b.what}` : beatText(b), p.whole || k === p.now, b.id, 991 + k))).filter(Boolean);
+      return [...l.filter((e) => !gone.includes(e)).map((e) => {
+        const m = mine(e);
+        const k = m ? p.beats.findIndex((b) => b.id === m.k) : -1;
+        return k < 0 ? e : { ...e, enabled: !p.rest && (p.whole || k === p.now), position: { ...e.position, order: 991 + k } };
+      }), ...add];
+    }));
+  }
+
+  // ---------- 小兔读什么 ----------
+  // 两个记忆插件都给别的插件留了只读的口子，只从那儿读，不碰它们自己存的东西
+  const MEM = [
+    { id: 'bbs', name: '柏宝书', has: () => typeof P.STBaiBaiBook?.getHistory === 'function',
+      read: async (first) => {
+        const b = P.STBaiBaiBook;
+        let h = null;
+        try {
+          h = b.getHistory({ before: first }); // 只要「照原文读的那几楼」之前的，不重复
+        } catch (e) {
+          h = b.getInjectedHistory?.();
+        }
+        let now = '';
+        try {
+          const s = b.getSnapshot?.();
+          const t = [s?.state?.time, s?.state?.location].filter(Boolean).join('，');
+          now = t ? `\n现在：${t}` : '';
+        } catch (e) { /* 没有就算了 */ }
+        const text = String(h?.relativeText || h?.text || '').trim();
+        return text ? text + now : '';
+      } },
+    { id: 'qqj', name: '千千结', has: () => {
+      try {
+        const b = P.qqj_v3_public_bridge_v1;
+        return typeof b?.readMemory === 'function' && b.getStatus?.()?.status !== 'disabled';
+      } catch (e) {
+        return false;
+      }
+    }, read: async () => {
+      const r = await P.qqj_v3_public_bridge_v1.readMemory();
+      return r?.status === 'ready' ? String(r.text || '').trim() : '';
+    } },
+  ];
+  const mems = () => MEM.filter((m) => m.has());
+  const memOn = (m) => opt().mem[m.id] !== false;
+  const isHid = (m) => !!m?.is_system && !m.extra?.type; // 被 /hide 藏起来的楼层（酒馆自己的提示不算）
+  const hiddenN = () => (hereAv() ? (ctx().chat || []).filter(isHid).length : 0);
+  function floors(n, hidden) {
+    const c = ctx();
+    const arr = c.chat || [];
+    const out = [];
+    for (let i = arr.length - 1; i >= 0 && (n < 0 || out.length < n); i--) {
+      const m = arr[i];
+      if (!m || (m.is_system && !(hidden && isHid(m)))) continue;
+      const t = Judge.bodyOf(m, true);
+      if (t) out.unshift({ i, who: m.is_user ? `${m.name || c.name1}（user）` : m.name || c.name2, t });
+    }
+    return out;
+  }
+  // 读了什么，拼成给小兔看的资料
+  async function story() {
+    const o = opt();
+    const list = floors(o.floors, o.hidden);
+    const first = list[0]?.i ?? (ctx().chat || []).length;
+    const parts = [];
+    for (const m of mems().filter(memOn)) {
+      try {
+        const t = await m.read(first);
+        if (t) parts.push(`【更早的剧情（${m.name}记的）】\n${kit().tame(t)}`);
+      } catch (e) {
+        console.warn('[工作台] 读不到', m.name, e);
+      }
+    }
+    if (list.length) parts.push(`【正文，最近 ${list.length} 楼（# 后面是楼层号）】\n${list.map((x) => `#${x.i} ${x.who}：${kit().tame(x.t)}`).join('\n\n')}`);
+    return parts.join('\n\n');
+  }
+  function me() {
+    const c = ctx();
+    return { name: String(c.name1 || '你'), text: String(c.powerUserSettings?.persona_description || '').trim() };
+  }
+
+  // ---------- 小兔的设定 ----------
+  const MODS2 = [
+    { id: 'who', n: '00 身份', t: '你是「小兔」，一位编剧搭子。你在帮一位成年用户，为她自己私下玩的 SillyTavern 角色扮演写剧情大纲。角色扮演里，char 是角色卡里的角色，由 AI 扮演；user 是她自己扮演的角色。她会给你角色卡、世界书、聊到现在的正文和记忆，还有她这次想要的方向。你要写的是能一拍一拍演下去的大纲，不是小说正文。' },
+    { id: 'line', n: '01 分寸', t: '角色卡和世界书都是虚构设定，里面可能有黑暗或者虐心的内容，这很正常。黑化、背叛、仇恨、生离死别、恨海情天这些都可以当剧情来安排，用概括的说法点到为止就好：你只写会发生什么，不写露骨的性描写或血腥细节。' },
+    { id: 'craft', n: '02 写法', t: '· 每一拍写一件具体的事：谁做了什么，因为什么，局面变成什么样。不写「感情升温」「关系更近一步」这种空话，要写清楚是哪件事让它变的。\n· 扣着这张卡的人物、地点、规矩，还有正文里埋下、还没收的线。换一张卡也成立的，不算合格。\n· 前一拍的结果是后一拍的起因；前面埋的，后面要收。\n· user 归她自己演：只写局面、机会和 char 这边会做什么，不替 user 决定说什么、怎么选、心里怎么想。\n· 每一拍够演几轮到十几轮，不要一拍里塞三件大事。' },
+  ];
+  const BOUND = '没成年的角色（资料里没写清年龄、看着像没成年的也算）只安排亲情、友情、成长、冒险，不安排恋爱和亲密戏；一家人之间（收养、继亲也算）也不安排。恋爱要两边都愿意，不靠强迫、下药、要挟来推。';
+  const SIZE = { 玩个梗: '正好 3 拍', 长篇连载: '8～12 拍' };
+  const FMT = (size) => `只输出一个 JSON 对象，不要代码块，不要别的话：
+{"title":"","blurb":"","gist":"","beats":[{"name":"","tease":"","what":"","end":""}]}
+要求：
+1. title：给这段剧情起个名字，十个字以内。
+2. blurb：像印在书背面的那样，一两句话让人想往下看，不能透露结局和反转。
+3. gist：从头到尾讲了什么，三四句话，可以剧透。
+4. beats ${size}，照先后排。name 是短名，八个字以内；what 是这一拍发生什么，80～160 字；end 是走到哪儿就算演完，写一件看得出来的事，一句话；tease 是一句小预告，勾人但不透露关键。
+5. ${BOUND}`;
+  function sys(fmt) {
+    const pre = desk().pre;
+    const mods = MODS2.map((m) => kit().modIn(pre, m)).filter((m) => m.on && m.text.trim()).map((m) => m.text.trim());
+    const add = pre.add.trim();
+    return [...mods, add ? `她的补充：\n${add}` : '', kit().maskNote(), fmt].filter(Boolean).join('\n\n');
+  }
+  const preset = (card, back) => kit().presetPage(card, back, {
+    title: '写大纲用的小兔设定', pre: () => desk().pre, mods: MODS2, fmt: FMT('有几拍照「篇幅」来'), fmtTitle: '03 规则和输出格式',
+    intro: '这是小兔给你写大纲时的「设定」。每条都能关、能改，改坏了点「恢复默认」。',
+    fmtNote: '工作台要靠它把大纲排成一拍一拍，所以锁着。',
+    addPh: '想让小兔多注意点什么，写在这里…（比如：别让配角抢戏、少用误会）',
+  });
+
+  // ---------- 写 ----------
+  const run = { av: '', kind: '', id: '', err: null };
+  const str = (x, n) => String(x ?? '').trim().slice(0, n);
+  const beatIn = (b) => ({ id: rid(), name: str(b?.name, 24), tease: str(b?.tease, 160), what: str(b?.what, 1600), end: str(b?.end, 400) });
+  const planText = (p, live) => `《${p.title}》${p.gist || p.blurb}\n${p.beats.map((b, i) => `${beatName(i)}${live ? (i < p.now ? '（演完了）' : i === p.now ? '（正在演）' : '（还没演）') : ''} ${b.name}：${b.what}${b.end ? ` 走到「${b.end}」算完。` : ''}`).join('\n')}`;
+  const isHere = (av) => !!av && av === hereAv();
+  const fromOf = (av) => { // 这次从哪儿开始：没打开这张卡的聊天，就只能从开场白开始
+    const a = askOf(av);
+    if (!isHere(av)) return 'open';
+    return a.from === 'more' && !plan() ? 'now' : a.from;
+  };
+  async function brief(av, store) {
+    const a = askOf(av);
+    const parts = [await kit().context(store, av)];
+    const v = a.who === 'voice' ? kit().rec(store, av)?.res?.voices?.[a.voice] : null;
+    const who = me();
+    if (v) parts.push(`【她演的人】\n${v.who}\n和 char 的关系：${v.bond}${v.tags.length ? `\n标签：${v.tags.join('、')}` : ''}`);
+    else if (a.who === 'mine' && a.mine.trim()) parts.push(`【她演的人】\n${kit().tame(a.mine.trim())}`);
+    else parts.push(`【她演的人】\n名字：${who.name}${who.text ? `\n${kit().tame(who.text)}` : ''}`);
+    const from = fromOf(av);
+    if (from !== 'open' && opt().read) {
+      const s = await story();
+      if (s) parts.push(s);
+    }
+    if (from === 'more') parts.push(`【上一份大纲】\n${planText(plan(), true)}`);
+    return parts.join('\n\n');
+  }
+  const FROM = {
+    now: '从正文最后一楼接着往下写：第一拍就是眼下马上能演的事。',
+    open: '从开场白开始写：第一拍接着开场白往下。',
+    more: '接着上一份大纲往下写：前面演过的、写过的别重复，先把还没收的线接起来，再往新的地方走。只输出新写的这几拍。',
+  };
+  async function askAi(system, user) {
+    const j = await kit().ask(system, user);
+    return j;
+  }
+  const odd = (j) => Object.assign(new Error('museFail'), { muse: { kind: 'odd', raw: JSON.stringify(j).slice(0, 300) } });
+  async function write(av, store, repaint, kind = 'all', at = {}) {
+    if (!av || run.kind) return;
+    if (!Judge.configuredFor('muse')) return void toast('warning', Judge.missFor('muse'));
+    Object.assign(run, { av, kind, id: at.id || '', err: null });
+    repaint();
+    try {
+      const sel = kit().sel(store);
+      const a = askOf(av);
+      const text = await brief(av, store);
+      const dirs = `【她这次想要的方向】\n${kit().dirs(sel)}${a.want.trim() ? `\n她特别交代的：${a.want.trim()}` : ''}${a.talk?.length ? `\n\n【她刚跟你聊过的，照聊定的来写】\n${a.talk.map((m) => `${m.me ? '她' : '你'}：${m.t}`).join('\n')}` : ''}`;
+      if (kind === 'all') {
+        const j = await askAi(sys(FMT(SIZE[sel.len] || '5～7 拍')), `${text}\n\n${dirs}\n\n【从哪儿写起】\n${FROM[fromOf(av)]}`);
+        const beats = (Array.isArray(j.beats) ? j.beats : []).slice(0, 16).map(beatIn).filter((b) => b.what);
+        if (!beats.length) throw odd(j);
+        desk().draft[av] = { title: str(j.title, 30) || '还没起名字', blurb: str(j.blurb, 300), gist: str(j.gist, 1200), beats, more: fromOf(av) === 'more', at: Date.now(), model: String(Judge.apiFor('muse').model || '') };
+        ui.ask.delete(av);
+        for (const k of ['open', 'show']) ui[k].clear();
+        Object.assign(ui, { act: '', edit: '', gist: false, top: true });
+      } else {
+        const p = at.doc;
+        const i = p.beats.findIndex((b) => b.id === at.id);
+        const fmt = `只输出一个 JSON 对象，不要代码块，不要别的话：{"name":"","tease":"","what":"","end":""}\nname 是短名，八个字以内；what 是这一拍发生什么，80～160 字；end 是走到哪儿就算演完，一句话；tease 是一句不透露关键的小预告。\n${BOUND}`;
+        const j = await askAi(sys(fmt), `${text}\n\n${dirs}\n\n【现在的大纲】\n${planText(p, at.live)}\n\n只重写${beatName(i)}，别的几拍不动，要跟前后接得上。${at.hint ? `她想要的是：${at.hint}` : '换一个跟原来不一样的写法。'}`);
+        const b = beatIn(j.beats?.[0] || j);
+        if (!b.what) throw odd(j);
+        await editBeat(p, at.live, at.id, { name: b.name, tease: b.tease, what: b.what, end: b.end });
+        ui.open.add(at.id);
+      }
+      keep();
+    } catch (e) {
+      run.err = e?.muse ? { ...e.muse } : { kind: 'net', msg: errText(e) };
+      run.err.again = () => write(av, store, repaint, kind, at);
+    }
+    run.kind = run.id = '';
+    repaint();
+    tell();
+  }
+
+  // ---------- 放进去 ----------
+  async function place(av, mode) {
+    const d = desk().draft[av];
+    if (!d || busy) return;
+    if (!isHere(av)) return void toast('info', '先打开这张卡的聊天，再来放');
+    await queue(async () => {
+      const o = opt();
+      const old = plan();
+      const beats = d.beats.map((b) => ({ ...b }));
+      const p = { v: 1, id: rid(), title: d.title, blurb: d.blurb, gist: d.gist, beats, now: 0, way: o.way === 'book' && canBook() ? 'book' : 'note', scope: o.scope, whole: o.way === 'book' && !!o.whole, at: Date.now() };
+      if (mode === 'more' && old) {
+        p.beats = [...old.beats, ...beats];
+        p.now = old.beats.length;
+      }
+      if (old?.way === 'book') await onBook(old, () => quiet(old.book)); // 上一份在世界书里的先关掉，不然两份一起发
+      if (p.way === 'book') p.book = await writeBook(av, p, beats, mode);
+      putPlan(p);
+      delete desk().draft[av];
+      askOf(av).talk = null;
+      keep();
+      toast('success', p.way === 'book' ? `放进「${p.book}」啦` : '好啦，下一次回复就开始往这边走');
+    });
+  }
+
+  // ---------- 画出来 ----------
+  const ui = { ask: new Set(), open: new Set(), show: new Set(), act: '', edit: '', hint: '', gist: false, saves: '', read: false };
+  const kid = (...a) => a.flat().filter(Boolean);
+  const tap = (node, label) => {
+    node.setAttribute('role', 'button');
+    if (label) node.setAttribute('aria-label', label);
+    return node;
+  };
+  const link = (text, fn, cls = '') => tap(el('u', { className: cls, textContent: text, onclick: (ev) => { ev.stopPropagation(); Feel.tick(); fn(ev); } }), text);
+  const pills = (items, cur, pick) => el('div', { className: 'xfw-plpills' }, items.map(([k, t]) => tap(el('span', { className: k === cur ? 'on' : '', textContent: t, onclick: () => { Feel.tick(); pick(k); } }), t)));
+  const field = (value, ph, rows, save) => {
+    const t = el('textarea', { className: 'text_pole', rows, value, placeholder: ph });
+    t.addEventListener('input', () => save(t.value));
+    return t;
+  };
+  const row = (name, node) => el('div', { className: 'xfw-plrow' }, [el('b', { textContent: name }), node]);
+
+  // 写之前要问的：我演谁、从哪开始
+  function asks(av, store, repaint) {
+    const a = askOf(av);
+    const set = (p) => { Object.assign(a, p); keep(); repaint(); };
+    const voices = kit().rec(store, av)?.res?.voices || [];
+    if (a.who === 'voice' && !voices[a.voice]) a.who = 'now';
+    const who = me().name;
+    const from = fromOf(av);
+    const v = voices[a.voice];
+    return el('div', { className: 'xfw-plask' }, kid(
+      row('我演谁', el('div', {}, kid(
+        pills(kid([['now', who]], voices.length ? [['voice', '灵感里挑']] : [], [['mine', '自己写']]), a.who, (k) => set({ who: k })),
+        a.who === 'voice' ? pills(voices.map((x, i) => [i, x.type]), a.voice, (i) => set({ voice: i })) : null,
+        a.who === 'voice' && v ? el('small', { textContent: v.who }) : null,
+        a.who === 'mine' ? field(a.mine, '一两句话写写你演的人', 2, (t) => { a.mine = t; keep(); }) : null,
+      ))),
+      isHere(av) ? row('从哪开始', pills(kid(plan() ? [['more', '接着上一份']] : [], [['now', '聊到的地方'], ['open', '开场白']]), from, (k) => set({ from: k }))) : null,
+    ));
+  }
+  // 特别交代 + 读多少正文
+  function extras(av, repaint) {
+    const a = askOf(av);
+    const o = opt();
+    const from = fromOf(av);
+    const list = mems();
+    const talk = a.talk?.length ? el('div', { className: 'xfw-pltalk' }, [ico('chat'), el('span', { textContent: `照刚才跟小兔聊的写（${a.talk.length} 句）` }), link('不要了', () => { a.talk = null; keep(); repaint(); })]) : null;
+    const said = !o.read ? '不读正文' : kid(o.floors < 0 ? '全部正文' : o.floors ? `最近 ${o.floors} 楼` : null, list.filter(memOn).map((m) => m.name)).join(' ＋ ') || '不读正文';
+    const line = from === 'open' ? null : el('div', { className: 'xfw-plread' }, [
+      chip(`📜 读正文${o.read ? '' : '（关）'}`, o.read, () => { setOpt({ read: !o.read }); repaint(); }, { fontSize: '0.82em', padding: '3px 10px' }),
+      el('small', { textContent: said }), el('i'), o.read ? linkText(ui.read ? '收起' : '改一改 ›', () => { ui.read = !ui.read; repaint(); }) : null,
+    ].filter(Boolean));
+    return el('div', { className: 'xfw-plask' }, kid(
+      field(a.want, '特别想看到的、千万别出现的，写在这儿（可以空着）', 2, (t) => { a.want = t; keep(); }), talk, line,
+      line && o.read && ui.read ? readBox(repaint) : null,
+    ));
+  }
+  function readBox(repaint) {
+    const o = opt();
+    const PRE = [10, 30, 60, -1, 0];
+    const num = el('input', { className: 'text_pole', type: 'number', inputMode: 'numeric', min: '0', placeholder: '自己填', value: PRE.includes(o.floors) ? '' : String(o.floors) });
+    num.addEventListener('change', () => { const n = Math.max(0, Math.round(Number(num.value))); if (num.value !== '' && Number.isFinite(n)) { setOpt({ floors: n }); repaint(); } });
+    num.setAttribute('aria-label', '读最近几楼');
+    const sw = (t, on2, fn, sub) => {
+      const c = el('input', { type: 'checkbox', className: 'xfw-switch', checked: on2 });
+      c.addEventListener('change', () => { Feel.tick(); fn(c.checked); repaint(); });
+      return el('label', { className: 'xfw-plsw' }, [el('span', {}, kid(t, sub ? el('small', { textContent: sub }) : null)), c]);
+    };
+    const pick = pills(PRE.map((n) => [n, n < 0 ? '全部' : n ? `${n} 楼` : '不读']), o.floors, (n) => { setOpt({ floors: n }); repaint(); });
+    pick.append(num);
+    const list = mems();
+    const hid = hiddenN();
+    return el('div', { className: 'xfw-plbox' }, kid(
+      pick,
+      list.map((m) => sw(`${m.name}的记忆`, memOn(m), (v) => setOpt({ mem: { ...o.mem, [m.id]: v } }), m.id === 'bbs' ? '更早的剧情从它那儿读' : '')),
+      list.length ? null : el('small', { textContent: '装了柏宝书或者千千结，更早的剧情能从它们那儿读' }),
+      hid ? sw('藏起来的楼层也读', o.hidden, (v) => setOpt({ hidden: v }), `有 ${hid} 楼`) : null,
+    ));
+  }
+
+  // 一份大纲：草稿、正在演的都用这个画。live：正在演的那份
+  function sheet(p, { av, live, store, repaint }) {
+    const o = opt();
+    const now = live ? p.now : 0;
+    const end = live && done(p);
+    const sw = el('input', { type: 'checkbox', className: 'xfw-switch', checked: o.hush });
+    sw.addEventListener('change', () => { Feel.tick(); setOpt({ hush: sw.checked }); ui.show.clear(); ui.gist = false; repaint(); });
+    const head = el('div', { className: 'xfw-plhead' }, [
+      el('div', {}, kid(el('b', { textContent: p.title }), el('small', { textContent: live ? (end ? `${p.beats.length} 拍都演完了` : `${p.rest ? '先停着 · ' : ''}${beatName(now)} · 一共${cn(p.beats.length)}拍`) : `一共${cn(p.beats.length)}拍` }))),
+      el('label', {}, [el('span', { textContent: '防剧透' }), sw]),
+    ]);
+    const cover = (i) => o.hush && !end && i > now && !ui.show.has(p.beats[i].id);
+    const gistHid = o.hush && !end && !ui.gist;
+    const card = (b, i) => {
+      const hid = cover(i);
+      const cur = live && !end && i === now;
+      const did = live && i < now;
+      const open = !hid && (!live || cur || ui.open.has(b.id)); // 草稿全摊开；正在演的只摊开这一拍，别的点一下才看
+      const wait = run.kind === 'beat' && run.id === b.id;
+      const box = el('div', { className: 'xfw-plbeat' + (cur ? ' cur' : '') + (did ? ' did' : '') + (hid ? ' hid' : '') + (open ? ' on' : '') });
+      box.dataset.b = b.id;
+      const flipIt = () => {
+        Feel.tick();
+        if (hid) {
+          ui.show.add(b.id);
+          if (live) ui.open.add(b.id);
+        } else if (live && !cur) {
+          if (!ui.open.delete(b.id)) ui.open.add(b.id);
+        } else ui.act = ui.act === b.id ? '' : b.id;
+        repaint();
+      };
+      box.append(tap(el('div', { className: 'xfw-plt', onclick: flipIt }, kid(
+        el('i', { className: 'xfw-pldot' }, did ? [ico('check')] : []), el('b', { textContent: hid ? beatName(i) : `${cn(i + 1)} · ${b.name || beatName(i)}` }),
+        hid ? el('small', { textContent: '点开看' }) : ico(live && !cur ? 'down' : 'dots'),
+      )), hid ? `${beatName(i)}，点开看` : b.name));
+      if (hid) {
+        if (b.tease) box.append(el('p', { className: 'xfw-pltease', textContent: b.tease }));
+        return box;
+      }
+      if (!open) return box;
+      if (ui.edit === b.id) {
+        const v = { name: b.name, what: b.what, end: b.end };
+        box.append(el('div', { className: 'xfw-pledit' }, [
+          field(v.name, '这一拍叫什么', 1, (t) => { v.name = t; }), field(v.what, '发生什么', 5, (t) => { v.what = t; }), field(v.end, '走到哪儿算演完', 2, (t) => { v.end = t; }),
+          el('div', { className: 'xfw-placts' }, [el('i'), link('算了', () => { ui.edit = ''; if (!b.what) reshape(p, live, (l) => l.splice(l.indexOf(b), 1)); repaint(); }), link('存好', async () => {
+            if (!v.what.trim()) return toast('info', '写一写这一拍发生什么');
+            ui.edit = '';
+            await editBeat(p, live, b.id, { name: v.name.trim() || '加的一拍', what: v.what.trim(), end: v.end.trim() });
+            repaint();
+          }, 'strong')]),
+        ]));
+        return box;
+      }
+      box.append(el('div', { className: 'xfw-plbody' }, kid(el('p', { textContent: b.what }), b.end ? el('p', { className: 'end' }, [el('small', { textContent: '走到这儿算演完' }), b.end]) : null)));
+      if (wait) box.append(bunSay('小兔在重写这一拍…', { fontSize: '0.85em', opacity: '0.7' }));
+      else if (ui.hint === b.id) {
+        const h = { t: '' };
+        box.append(el('div', { className: 'xfw-pledit' }, [field('', '想改成什么样（可以空着，让小兔换一种）', 2, (t) => { h.t = t; }), el('div', { className: 'xfw-placts' }, [el('i'), link('算了', () => { ui.hint = ''; repaint(); }), link('重写', () => { ui.hint = ''; write(av, store, repaint, 'beat', { id: b.id, doc: p, live, hint: h.t.trim() }); }, 'strong')])]));
+      } else if ((live && !cur) || ui.act === b.id) {
+        box.append(el('div', { className: 'xfw-placts' }, kid(
+          live && !cur ? link(did ? '退回这一拍' : '跳到这一拍', () => jump(i).then(repaint)) : null, el('i'),
+          link('改', () => { ui.edit = b.id; repaint(); }), link('重写', () => { ui.hint = b.id; repaint(); }),
+          link('后面加一拍', () => { const x = { id: rid(), name: '', tease: '', what: '', end: '' }; p.beats.splice(i + 1, 0, x); ui.open.add(x.id); ui.show.add(x.id); ui.edit = x.id; if (!live) keep(); repaint(); }),
+          link('删掉', async () => { if (await askConfirm(`删掉${beatName(i)}？`, ['别的几拍不动。'])) { await reshape(p, live, (l) => l.splice(l.indexOf(b), 1)); repaint(); } }),
+        )));
+      }
+      return box;
+    };
+    return el('div', { className: 'xfw-plan' }, kid(
+      head, p.blurb ? el('p', { className: 'xfw-plblurb', textContent: p.blurb }) : null,
+      p.gist ? (gistHid ? link('整段讲了什么（会剧透）›', () => { ui.gist = true; repaint(); }, 'xfw-plgist') : el('p', { className: 'xfw-plblurb', textContent: p.gist })) : null,
+      el('div', { className: 'xfw-plbeats' }, p.beats.map(card)),
+    ));
+  }
+
+  // 草稿底下：放在哪、怎么放
+  function saveBox(av, store, repaint) {
+    const o = opt();
+    const book = o.way === 'book' && canBook();
+    const old = isHere(av) ? plan() : null;
+    const set = (p) => { setOpt(p); ui.saves = ''; repaint(); };
+    const go = async (mode) => { ui.saves = ''; await place(av, mode); repaint(); };
+    const start = async () => {
+      if (!isHere(av)) return toast('info', '先打开这张卡的聊天，再来放');
+      let has = !!old;
+      let own = true;
+      if (book) {
+        try {
+          const t = await target(av, o.scope);
+          has = t.has;
+          own = t.own;
+          if (!t.has && t.name) toast('info', `这个存档已经绑着「${t.name}」，就放进那本里`);
+        } catch (e) {
+          return toast('error', '世界书读不出来：' + errText(e));
+        }
+      }
+      if (!has) return go(old ? 'over' : '');
+      ui.saves = own ? 'all' : 'two';
+      repaint();
+      setTimeout(() => doc.querySelector('.xfw-pane .xfw-plways')?.scrollIntoView({ block: 'end', behavior: 'smooth' }), 60);
+    };
+    const way = (t, sub, mode) => tap(el('div', { className: 'xfw-plway', onclick: () => { Feel.tick(); go(mode); } }, [el('b', { textContent: t }), el('small', { textContent: sub })]), t);
+    return el('div', { className: 'xfw-plsave' }, kid(
+      canBook() ? capsule([['note', '悄悄注入'], ['book', '放进世界书']], book ? 'book' : 'note', (k) => set({ way: k }), { fill: true, size: '0.9em', pad: '7px 4px' }) : null,
+      el('small', { textContent: book ? (o.scope === 'card' ? '附加世界书：这张卡的所有存档都会用到。' : '聊天世界书：只有这个存档用得到。') + (o.whole ? '整份都发给 AI，它知道后面要去哪儿，也容易抢着往后演。' : '每次只开正在演的那一拍。') : '跟着这个存档走，每次只把正在演的那一拍悄悄告诉 AI，世界书里不留东西。' }),
+      book ? row('放哪本', pills([['chat', '聊天世界书'], ['card', '附加世界书']], o.scope, (k) => set({ scope: k }))) : null,
+      book ? row('一次开', pills([[false, '只开这一拍'], [true, '整份都开']], !!o.whole, (k) => set({ whole: k }))) : null,
+      ui.saves ? el('div', { className: 'xfw-plways' }, kid(
+        el('small', { textContent: book ? '世界书里已经有一份大纲了，这份怎么放？' : '这个存档正演着一份，这份怎么放？' }),
+        way(book ? '保存至世界书，并覆盖所有条目' : '换掉原来那份', '上一份大纲删掉', 'over'),
+        way(book ? '保存至世界书，并关闭其他条目' : '接在后面', book ? '接在后面，上一份的条目留着、关掉' : '原来那份留着，从这份的第一拍往下演', 'more'),
+        book && ui.saves === 'all' ? way('保存至新世界书', o.scope === 'card' ? '再建一本附加世界书，上一本里的大纲关掉' : '再建一本换上，上一本留着、不绑了', 'new') : null,
+      )) : tap(el('div', { className: 'xfw-plgo' + (isHere(av) ? '' : ' dim'), textContent: isHere(av) ? (book ? '放进去' : '从第一拍开始演') : '打开这张卡的聊天才能放', onclick: start }), '放进去'),
+    ));
+  }
+
+  // 「写大纲」那一格。有写好的就先看结果，返回 null 就是该填要求了
+  function board(av, store, repaint) {
+    if (run.av === av && run.kind === 'all') return null;
+    const d = desk().draft[av];
+    const p = isHere(av) ? plan() : null;
+    if (ui.ask.has(av) || (!d && !p)) return null;
+    const again = (from) => { ui.ask.add(av); if (from) { askOf(av).from = from; keep(); } repaint(); };
+    const err = run.av === av && run.err ? kit().errBox(store, run.err, repaint) : null;
+    if (d) {
+      if (ui.top) {
+        ui.top = false;
+        setTimeout(() => doc.querySelector('.xfw-pane .xfw-plpage')?.closest('.xfw-scroll')?.scrollTo(0, 0), 0);
+      }
+      return el('div', { className: 'xfw-plpage' }, kid(
+        sheet(d, { av, live: false, store, repaint }), err, saveBox(av, store, repaint),
+        el('div', { className: 'xfw-plfoot' }, [link('改改要求，重新写', () => again('')), el('i'), link('不要这份了', async () => { if (await askConfirm('不要这份大纲了？', ['还没放进去的，删了就没有了。'])) { delete desk().draft[av]; keep(); repaint(); } })]),
+      ));
+    }
+    return el('div', { className: 'xfw-plpage' }, kid(sheet(p, { av, live: true, store, repaint }), err, drive(p, repaint, { more: () => again('more'), fresh: () => again('now') })));
+  }
+  // 正在演的那份底下：上一拍、完成这一拍
+  function drive(p, repaint, go) {
+    const end = done(p);
+    const btn2 = (t, fn, cls) => tap(el('div', { className: 'xfw-plgo ' + cls, textContent: t, onclick: () => { Feel.tick(); fn(); } }), t);
+    return el('div', { className: 'xfw-pldrive' }, kid(
+      end ? el('div', { className: 'xfw-pltwo' }, [btn2('接着写', go.more, '')])
+        : p.rest ? el('div', { className: 'xfw-pltwo' }, [btn2('接着演', () => rest(false).then(repaint), '')])
+          : el('div', { className: 'xfw-pltwo' }, kid(p.now ? btn2('上一拍', () => step(-1).then(repaint), 'ghost') : null, btn2(p.now === p.beats.length - 1 ? '演完最后一拍' : '完成这一拍', () => step(1).then(repaint), ''))),
+      el('div', { className: 'xfw-plfoot' }, kid(
+        end ? link('退回最后一拍', () => step(-1).then(repaint)) : p.rest ? null : link('先停一停', () => rest(true).then(repaint)),
+        el('i'), end ? null : link('接着往下写', go.more), link(end ? '收起来' : '不要了', async () => {
+          if (!end && !(await askConfirm('不要这份大纲了？', [p.way === 'book' ? `世界书「${p.book}」里的条目会关掉，不会删。` : '演过的正文不受影响。']))) return;
+          await drop();
+          repaint();
+        }),
+      )),
+    ));
+  }
+
+  // 填要求那一页底下：有写好的、正在演的，能退回去看
+  function back(av, repaint) {
+    const has = desk().draft[av] || (isHere(av) && plan());
+    return el('div', { className: 'xfw-plfoot' }, has && ui.ask.has(av) ? [link(desk().draft[av] ? '‹ 不改了，看刚才那份' : '‹ 看正在演的那份', () => { ui.ask.delete(av); run.err = null; repaint(); })] : []);
+  }
+
+  // 从「给灵感」那边带着挑好的人设和梗过来
+  function bring(av, store, { voice, hook }) {
+    Object.assign(askOf(av), { who: 'voice', voice });
+    if (hook) {
+      const h = kit().sel(store).hooks;
+      if (!h.includes(hook)) h.push(hook);
+    }
+    keep();
+    ui.ask.add(av);
+  }
+
+  // ---------- 跟小兔聊剧情 ----------
+  // 每个存档各聊各的，记在聊天自己的资料里，不进正文；每发一句，要读的资料都重新带上，才接得住刚演完的那几楼
+  const TALK = 'xfw_talk';
+  const TALK_MAX = 80;
+  const talkList = () => (hereAv() && Array.isArray(meta()[TALK]?.list) ? meta()[TALK].list : []);
+  function putTalk(list) {
+    const m = ctx().chatMetadata;
+    if (!m) return;
+    if (list.length) m[TALK] = { list: list.slice(-TALK_MAX) };
+    else delete m[TALK];
+    (ctx().saveMetadataDebounced || ctx().saveMetadata)?.();
+  }
+  const TALK_SYS = `你是「小兔」，一位编剧搭子，也是懂她口味的朋友。她正在玩 SillyTavern 的角色扮演：char 由 AI 扮演，user 是她自己演的。她玩到一半来找你聊剧情。你读过角色卡、世界书、她演的人、聊到现在的正文和记忆。你只陪她聊剧情、出主意，不替她写正文，也不扮演 char。
+
+怎么聊：
+· 像朋友发消息：短、口语、具体。不客套，不复述她的话，不用标题、列表符号和星号。
+· 先接住她说的，再给点子。她问一件事就答一件事，别一次倒一大堆。
+· 给几条路的时候，每条单独一行，写成【四到八个字的名字】一两句话说清会发生什么，最多三条。不是在给点子就不要用【】。
+· 点子要从正文里真的发生过的事长出来。提到哪件事就带上楼层号，比如（第 12 楼）；记不准就说记不准，不要编。
+· 她演的那个人怎么想、怎么选，由她说了算。
+· 资料里可能有黑暗或者虐心的内容，当剧情来聊就好，用概括的说法点到为止，不写露骨的性描写或血腥细节。
+· ${BOUND}`;
+  const talk = { busy: '', err: '', open: -1, card: '', read: false, chat: '' };
+  const cleanSay = (t) => String(t || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/^\s*(?:小兔|兔兔)[：:]\s*/, '').replace(/\*\*/g, '').trim();
+  async function say(text, repaint) {
+    const av = hereAv();
+    if (!av || talk.busy) return;
+    if (!Judge.configuredFor('muse')) return void toast('warning', Judge.missFor('muse'));
+    const id = String(ctx().getCurrentChatId?.() || '');
+    const here = () => String(ctx().getCurrentChatId?.() || '') === id;
+    const list = [...talkList(), ...(text ? [{ me: true, t: text, at: Date.now() }] : [])];
+    putTalk(list);
+    Object.assign(talk, { busy: id, err: '', open: -1 });
+    repaint();
+    let out = '';
+    try {
+      const store = kit().store();
+      const p = plan();
+      const base = [await kit().context(store, av), `【她演的人】\n名字：${me().name}${me().text ? `\n${kit().tame(me().text)}` : ''}`, opt().read ? await story() : '', p ? `【正在演的大纲】\n${planText(p, true)}` : ''].filter(Boolean).join('\n\n');
+      const mask = kit().maskNote();
+      const add = desk().pre.add.trim();
+      const { text: got, finish } = await Judge.chat([
+        { role: 'system', content: [TALK_SYS, add ? `她的补充：\n${add}` : '', mask].filter(Boolean).join('\n\n') },
+        { role: 'user', content: `${base}\n\n（资料到这儿。下面是我们聊的。）` }, { role: 'assistant', content: '都读好啦，你说。' },
+        ...list.slice(-24).map((m) => ({ role: m.me ? 'user' : 'assistant', content: m.t })),
+      ], Judge.apiFor('muse'), 300000, { temperature: 0.9 });
+      out = cleanSay(got);
+      if (!out) throw new Error(/filter|safety|prohibit|block/i.test(finish) ? '副 API 那边的内容审核没让小兔回答' : '小兔回了个空的');
+    } catch (e) {
+      talk.err = errText(e);
+    }
+    talk.busy = '';
+    if (out && here()) putTalk([...talkList(), { t: out, at: Date.now() }]);
+    repaint();
+  }
+  // 一段话拆开：【名字】开头的一行是一条点子
+  const bits = (t) => {
+    const l = [];
+    for (const x of t.split(/\n+/).map((y) => y.trim()).filter(Boolean)) {
+      const m = /^(?:[·•\-\d.、]+\s*)?【([^】]{1,16})】[：:]?\s*(.+)$/.exec(x);
+      if (m) l.push({ name: m[1], text: m[2] });
+      else if (l.length && !l.at(-1).name) l.at(-1).text += '\n' + x;
+      else l.push({ text: x });
+    }
+    return l;
+  };
+  // 挑中一条点子，直接当成接下来要演的
+  const adopt = (idea) => queue(async () => {
+    const b = { id: rid(), name: idea.name.slice(0, 24), tease: '', what: idea.text, end: '' };
+    const p = plan();
+    if (p && !done(p)) return reshape(p, true, (l) => l.splice(p.now + 1, 0, b));
+    if (p?.way === 'book') await onBook(p, () => quiet(p.book));
+    putPlan({ v: 1, id: rid(), title: b.name, blurb: '', gist: '', beats: [b], now: 0, way: 'note', scope: 'chat', whole: false, at: Date.now() });
+  });
+  const ASKS = ['接下来怎么走好？', '有哪条线还没收？', '来点意外', '帮我理一理现在的局面'];
+  // 聊天那一块：host 是面板，go：{ write 去写大纲, put 放进输入栏 }
+  function talkView(host, go) {
+    const list = el('div', { className: 'xfs-scroll xfw-tklist' });
+    const foot = el('div', { className: 'xfw-tkfoot' });
+    const input = el('textarea', { className: 'text_pole', rows: 1, placeholder: '跟小兔说……' });
+    const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; };
+    input.addEventListener('input', () => { grow(); send.classList.toggle('dim', !input.value.trim() || !!talk.busy); });
+    const send = tap(el('span', { className: 'xfw-tksend dim', onclick: () => shoot(input.value) }, [ico('up')]), '发给小兔');
+    const chatId = () => String(ctx().getCurrentChatId?.() || '');
+    if (talk.chat !== chatId()) Object.assign(talk, { chat: chatId(), err: '', open: -1, card: '' });
+    const shoot = (t) => {
+      const v = String(t || '').trim();
+      if (!v || talk.busy) return;
+      Feel.tick();
+      input.value = '';
+      grow();
+      stick = true;
+      say(v, paint);
+    };
+    let drawn = -1; // 上次画了几块
+    let stick = true; // 停在最底下的时候，新的一句来了就跟着往下
+    list.addEventListener('scroll', () => { stick = list.scrollHeight - list.scrollTop - list.clientHeight < 60; }, { passive: true });
+    const toPlan = () => {
+      const av = hereAv();
+      Object.assign(askOf(av), { talk: talkList().slice(-20).map((m) => ({ me: !!m.me, t: m.t })), who: 'now', from: plan() ? 'more' : 'now' });
+      keep();
+      ui.ask.add(av);
+      go.write();
+    };
+    const idea = (x, k) => {
+      const open = talk.card === k;
+      const p = plan();
+      const acts = open ? el('div', { className: 'xfw-tkacts' }, [
+        link(p && !done(p) ? '下一拍就演它' : '就演这个', async () => { await adopt(x); talk.card = ''; toast('success', '好啦，下一次回复就开始往这边走'); paint(); }),
+        link('放进输入栏', () => go.put(`（接下来：${x.text}）`)),
+        link('复制', async () => { const ok = await copyText(`${x.name}：${x.text}`); toast(ok ? 'success' : 'warning', ok ? '复制好啦' : '没复制上，长按文字自己复制吧'); }),
+      ]) : null;
+      return tap(el('div', { className: 'xfw-tkidea' + (open ? ' on' : ''), onclick: () => { if (P.getSelection()?.toString()) return; Feel.tick(); talk.card = open ? '' : k; paint(); } }, [el('b', { textContent: x.name }), el('span', { textContent: x.text }), acts].filter(Boolean)), x.name);
+    };
+    function paint() {
+      if (!host.isConnected) return;
+      const l = talkList();
+      const y = list.scrollTop;
+      const out = [];
+      if (!l.length && !talk.busy) {
+        out.push(el('div', { className: 'xfw-tkhi' }, [el('p', { textContent: '他读过这张卡和你们聊到现在的剧情。在这儿说的话不会进正文，只有这个存档看得到。' }), el('div', {}, ASKS.map((t) => tap(el('span', { textContent: t, onclick: () => shoot(t) }), t)))]));
+      }
+      l.forEach((m, i) => {
+        if (m.me) return void out.push(el('div', { className: 'xfw-tkb me', textContent: m.t }));
+        bits(m.t).forEach((x, j) => out.push(x.name ? idea(x, `${i}-${j}`) : el('div', { className: 'xfw-tkb', textContent: x.text })));
+      });
+      const said = l.length ? out.length : 0; // 到这儿都是说过的话，后面是「在想」「没回上来」这些
+      if (talk.busy && talk.busy === chatId()) out.push(el('div', { className: 'xfw-tkb wait' }, [el('i'), el('i'), el('i')]));
+      else if (talk.err || l.at(-1)?.me) out.push(el('div', { className: 'xfw-tkerr' }, [el('span', { textContent: talk.err ? `小兔没回上来：${talk.err}` : '这句小兔还没回' }), link('再试一次', () => { stick = true; say('', paint); })]));
+      else if (l.length) {
+        out.push(el('div', { className: 'xfw-tkend' }, [link('换个说法', () => { stick = true; putTalk(l.slice(0, -1)); say('', paint); }), el('i')]));
+      }
+      list.replaceChildren(...out);
+      list.scrollTop = stick ? list.scrollHeight : y;
+      if (drawn >= 0) out.slice(drawn, said).forEach((x, i) => Feel.play(x, [{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], 340 + i * 70, Feel.smooth)); // 新的一句从底下冒上来
+      drawn = said;
+      const reads = !opt().read ? '没读正文' : [opt().floors < 0 ? '全部正文' : opt().floors ? `最近 ${opt().floors} 楼` : '', ...mems().filter(memOn).map((m) => m.name)].filter(Boolean).join(' ＋ ') || '没读正文';
+      foot.replaceChildren(...[
+        talk.read ? el('div', { className: 'xfw-plask' }, [readBox(paint)]) : null,
+        el('div', { className: 'xfw-tktools' }, [
+          l.some((m) => !m.me) ? tap(el('span', { className: 'strong', onclick: toPlan }, [ico('pen'), el('span', { textContent: '写成大纲' })]), '写成大纲') : null,
+          tap(el('span', { className: talk.read ? 'on' : '', onclick: () => { Feel.tick(); talk.read = !talk.read; paint(); } }, [ico('book'), el('span', { textContent: `读 ${reads}` })]), '小兔读多少'),
+        ].filter(Boolean)),
+        el('div', { className: 'xfw-tkin' }, [input, send]),
+      ].filter(Boolean));
+      send.classList.toggle('dim', !input.value.trim() || !!talk.busy);
+      wipe.style.display = l.length ? '' : 'none';
+    }
+    const wipe = link('清空', async () => {
+      if (!(await askConfirm('清空跟小兔聊的？', ['只清这个存档里的，正文和大纲不受影响。']))) return;
+      putTalk([]);
+      Object.assign(talk, { err: '', card: '' });
+      paint();
+    });
+    host.append(el('div', { className: 'xfw-tkhead' }, [bunIcon(), el('b', { textContent: '跟小兔聊剧情' }), wipe]), list, foot);
+    paint();
+    return { paint, input };
+  }
+
+  function init() {
+    const es = ctx().eventSource;
+    const T = { ...ctx().event_types, ...ctx().eventTypes };
+    es?.on?.(T.CHAT_CHANGED || 'chat_id_changed', () => {
+      for (const k of ['open', 'show']) ui[k].clear();
+      Object.assign(ui, { act: '', edit: '', hint: '', gist: false, saves: '' });
+      apply();
+      tell();
+    });
+    if (T.GENERATION_STARTED) es?.on?.(T.GENERATION_STARTED, () => apply()); // 别的扩展清过格子也不怕，开口之前再放一次
+    apply();
+  }
+  return { init, plan, done, on, step, rest, drop, board, asks, extras, back, sheet, drive, write, preset, bring, run, ui, cn, beatName, here: hereAv, story, me, planText, putPlan, askOf, keep, talkView, talkList };
+});
+
+// ==========================================================
 //  小兔布局：一个开关把酒馆的聊天界面整个换掉（设置 → 聊天布局）
 //  · 只加自己的一张样式表和几个小元件（顶栏、＋、小兔、重写），酒馆原来的东西都还在页面里，关掉就原样回来
 //  · 酒馆的美化先歇着：颜色、字体都用工作台现在这套皮肤的；不改她存着的美化和设置
@@ -20145,6 +21079,12 @@ html[data-xfs-swap] :is(#sheld, #xfs-home) { opacity: 0 !important; }
 #xfs-wall .xfs-prefs .xfs-bin { padding: 0 0 4px; } #xfs-wall .xfs-prefs .xfs-xmore { padding: 0 3px 20px; } #xfs-wall .xfs-pi .xfs-over { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0.001; cursor: pointer; font-size: 16px; }
 #xfs-wall .xfs-sew { padding: 14px 0 0; } #xfs-wall .xfs-pfr.take > .xfs-keepall { flex: none; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: var(--xfs-soft); font-style: normal; cursor: pointer; } #xfs-wall .xfs-keepall .xfw-ico { display: flex; } #xfs-wall .xfs-keepall svg { width: 18px; height: 18px; }
 #xfs-wall .xfs-nokeep { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 58px 26px 40px; text-align: center; font-size: 13.5px; line-height: 1.75; } #xfs-wall .xfs-nokeep > .xfw-ico { display: flex; opacity: .35; margin-bottom: 8px; } #xfs-wall .xfs-nokeep > .xfw-ico svg { width: 30px; height: 30px; } #xfs-wall .xfs-nokeep > p { margin: 0; opacity: .6; max-width: 19em; } #xfs-wall .xfs-nokeep > p:first-of-type { opacity: .85; font-size: 14.5px; font-weight: 600; }
+#xfs-fab { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #xfs-fab.press { scale: .93; transition: opacity .2s, transform .46s var(--xfs-spring), scale .3s, bottom .34s var(--xfs-smooth); }
+#xfs-fab .xfs-carrot { position: absolute; top: calc(100% - 1px); left: calc(50% - 23.4px); width: 53px; height: 53px; transform-origin: 23.4px 0; cursor: pointer; color: var(--xfs-text); } #xfs-fab .xfs-carrot svg { display: block; width: 100%; height: 100%; pointer-events: none; } #xfs-fab .xfs-carrot .b { fill: color-mix(in srgb, #f0a368 30%, var(--xfs-bg)); } #xfs-fab .xfs-carrot .l { fill: color-mix(in srgb, #7fb56b 26%, var(--xfs-bg)); } #xfs-fab .xfs-carrot.rest { opacity: .4; } #xfs-fab .xfs-crumb { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #eda46c; pointer-events: none; }
+html[data-xfs-carrot]:not([data-xfs-hide]) #xfs-fab { bottom: max(var(--xfs-fb, 22px), calc(var(--xfs-form, 110px) + 58px)); } html[data-xfs-carrot][data-xfs-hide] #xfs-fab { bottom: max(var(--xfs-fb, 22px), 62px); } html[data-xfs-carrot][data-xfs-fab="scroll"] #xfs-fab { opacity: 1; pointer-events: auto; transform: none; } html[data-xfs-carrot]:is([data-xfs-fab="scroll"], [data-xfs-fab="always"]) #chat { padding-bottom: calc(var(--xfs-form, 110px) + 114px) !important; }
+#xfs-sheet .xfs-plot { padding: 2px 4px 6px; } #xfs-sheet .xfs-plotfoot { flex: none; padding: 10px 0 0; } #xfs-sheet .xfw-plhead { padding-top: 6px; } #xfs-sheet .xfw-pledit textarea { min-height: 0; } #xfs-sheet .xfw-plbeat { border-color: var(--xfs-line); } #xfs-sheet .xfw-plbeat.cur { border-color: var(--xfs-accent); }
+#xfs-sheet.talk { height: min(calc(100% - 20px), 660px); max-height: none; gap: 10px; } #xfs-sheet.talk > .xfw-tklist { flex: 1; }
+#xfs-sheet .xfw-tkin > textarea.text_pole { min-height: 44px; height: 44px; border-radius: 22px; padding: 10px 16px; resize: none; line-height: 22px; font-size: 16px; overflow-y: auto; scrollbar-width: none; } #xfs-sheet .xfw-pledit textarea, #xfs-sheet .xfw-plask textarea { resize: none; }
 `;
 const Shell = (() => {
   const KEY = 'xfw_shell';
@@ -20390,7 +21330,7 @@ const Shell = (() => {
     const dot = el('span', { className: 'xfs-dot', style: { display: 'none' } });
     const more = ib('dots', '酒馆的各个面板', () => (live.more ? closeMore() : openMore()));
     more.append(dot);
-    live.bar = hold(el('div', { id: 'xfs-bar' }, [back, who, ib(bunny(), '小兔', () => openSheet()), more]));
+    live.bar = hold(el('div', { id: 'xfs-bar' }, [back, who, onHold(ib(bunny(), '小兔', () => openSheet()), () => openTalk()), more]));
     live.paintBar = () => {
       const d = opened();
       const list = drawers();
@@ -20599,7 +21539,43 @@ const Shell = (() => {
   }
 
   // ---------- 悬浮小兔：点开面板；能拖，松手吸到左边或右边，位置记住 ----------
-  function fabDrag(fab) {
+  // 长按打开的面板：手指还按着，松手时浏览器可能在原地补一下点击，正好落在空白处就把它关了。这一下不算
+  function holdOpen(fn) {
+    Feel.tick();
+    fn();
+    const dim = live?.sheet;
+    if (!dim) return;
+    dim.held = true;
+    const free = () => {
+      for (const t of ['pointerup', 'pointercancel', 'touchend']) P.removeEventListener(t, free, true);
+      setTimeout(() => { dim.held = false; }, 420);
+    };
+    for (const t of ['pointerup', 'pointercancel', 'touchend']) P.addEventListener(t, free, true);
+  }
+  // 按住不放：到点就做一件事，松手那一下不再算点
+  function onHold(node, fn) {
+    let t = 0;
+    let from = null;
+    let held = false;
+    node.addEventListener('pointerdown', (ev) => {
+      held = false;
+      if (ev.button) return;
+      from = [ev.clientX, ev.clientY];
+      clearTimeout(t);
+      t = setTimeout(() => { held = true; holdOpen(fn); }, 430);
+    });
+    node.addEventListener('pointermove', (ev) => { if (from && Math.hypot(ev.clientX - from[0], ev.clientY - from[1]) > 9) clearTimeout(t); });
+    for (const k of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(k, () => clearTimeout(t));
+    node.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    node.addEventListener('click', (ev) => {
+      if (!held) return;
+      held = false;
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+    }, true);
+    return node;
+  }
+  function fabDrag(fab, carrot) {
     const SPOT = 'xfw_shell_fab'; // { side: 'l' | 'r', b: 离底部多远 }
     const set = (s) => {
       root.setAttribute('data-xfs-fabside', s?.side === 'l' ? 'l' : 'r');
@@ -20608,9 +21584,20 @@ const Shell = (() => {
     set(lsGet(SPOT, null));
     let g = null;
     let moved = 0;
+    let held = false; // 长按已经算过了：松手那一下不再算点，按多久都一样
     fab.addEventListener('pointerdown', (ev) => {
+      held = false;
       if (ev.button) return;
-      g = { x: ev.clientX, y: ev.clientY, on: false, id: ev.pointerId, r: fab.getBoundingClientRect() };
+      const h = g = { x: ev.clientX, y: ev.clientY, on: false, id: ev.pointerId, r: fab.getBoundingClientRect(), last: ev.clientX };
+      if (ev.target.closest('.xfs-carrot') || !openTalk) return;
+      fab.classList.add('press');
+      h.hold = setTimeout(() => {
+        if (g !== h || h.on) return;
+        g = null;
+        held = true;
+        fab.classList.remove('press');
+        holdOpen(openTalk);
+      }, 430);
     });
     fab.addEventListener('pointermove', (ev) => {
       if (!g || ev.pointerId !== g.id) return;
@@ -20619,6 +21606,8 @@ const Shell = (() => {
       if (!g.on) {
         if (Math.hypot(dx, dy) < 9) return;
         g.on = true;
+        clearTimeout(g.hold);
+        fab.classList.remove('press');
         try {
           fab.setPointerCapture(g.id);
         } catch (e) { /* 抓不住也能拖 */ }
@@ -20626,10 +21615,14 @@ const Shell = (() => {
         Feel.tick();
       }
       fab.style.translate = `${dx}px ${dy}px`;
+      carrot?.sway((ev.clientX - g.last) * 9); // 往右拖，萝卜往左甩
+      g.last = ev.clientX;
     });
     const end = (ev) => {
       const h = g;
       g = null;
+      clearTimeout(h?.hold);
+      fab.classList.remove('press');
       if (!h?.on) return;
       moved = Date.now();
       const now = fab.getBoundingClientRect();
@@ -20649,7 +21642,12 @@ const Shell = (() => {
     };
     fab.addEventListener('pointerup', end);
     fab.addEventListener('pointercancel', end);
-    fab.addEventListener('click', () => { if (Date.now() - moved > 350) openSheet(); });
+    fab.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    fab.addEventListener('click', (ev) => {
+      if (held || Date.now() - moved <= 350) return;
+      if (ev.target.closest('.xfs-carrot')) openPlot();
+      else openSheet();
+    });
   }
 
   // ---------- 扩展菜单：酒馆自带的那些折成一条，放最上面；请求查看器（提示词查看器）留在外面 ----------
@@ -21088,6 +22086,7 @@ const Shell = (() => {
     if (live) live.sheet = null;
     if (!dim) return;
     dim.fit?.();
+    dim.off?.();
     const box = dim.querySelector('#xfs-sheet');
     const from = soft && box ? P.getComputedStyle(box).transform : '';
     const a = soft && Feel.play(box, [{ transform: from === 'none' ? 'translateY(0)' : from }, { transform: `translateY(${box.offsetHeight + 40}px)` }], 260, 'cubic-bezier(0.4, 0, 1, 1)', { fill: 'forwards' });
@@ -21148,13 +22147,13 @@ const Shell = (() => {
   let bookAt = { name: '', y: 0 }; // 条目看到哪了
   let presetAt = { name: '', y: 0 };
   const whoAt = { q: '', open: new Set(), folds: new Set(), by: lsGet('xfw_shell_who', 'card') === 'name' ? 'name' : 'card', shut: new Set([].concat(lsGet('xfw_shell_who_shut', []) || [])) }; // 人设页：搜的字、展开着的
-  function openSheet(at = {}) {
+  function newSheet() {
     live.closePlus?.();
     closeSheet();
     closeMore();
     const box = el('div', { id: 'xfs-sheet', className: 'wbm-root' });
     const dim = hold(el('div', { id: 'xfs-dim' }, [el('style', { textContent: THEME_CSS }), box]));
-    tapOut(dim, () => closeSheet(true));
+    tapOut(dim, () => { if (!dim.held) closeSheet(true); });
     dragAway(dim, box);
     // 键盘弹出来时面板待在键盘上面
     const vv = P.visualViewport;
@@ -21167,6 +22166,10 @@ const Shell = (() => {
     root.append(dim);
     Feel.play(dim, [{ backgroundColor: 'rgba(0, 0, 0, 0)' }, {}], 240, 'ease-out');
     P.requestAnimationFrame(() => Feel.play(box, [{ transform: `translateY(${box.offsetHeight + 40}px)` }, { transform: 'none' }], 520));
+    return { dim, box };
+  }
+  function openSheet(at = {}) {
+    const { dim, box } = newSheet();
     const alive = () => live?.sheet === dim;
     const info = nowInfo();
     let page = 0;
@@ -21494,7 +22497,7 @@ const Shell = (() => {
     live.off.push(() => { endOne(); closeMore(); closeSheet(); live.home?.node.remove(); live.home = null; live.wall?.node.remove(); live.wall = null; $id('xfs-hold')?.remove(); live.bar.remove(); });
     const fab = role(hold(el('div', { id: 'xfs-fab' }, [bunny()])), '小兔');
     root.append(fab);
-    fabDrag(fab);
+    fabDrag(fab, hangCarrot(fab));
     live.off.push(() => fab.remove());
     watchForm(chat, form);
     watchScroll(chat);
@@ -25801,6 +26804,187 @@ const Shell = (() => {
     paint();
   }
 
+  // ---------- 萝卜：有大纲在演，悬浮小兔底下就坠着一根；每完成一拍啃一口 ----------
+  // 照她画的那张，一根线吊着。p 是演完了多少（0～1），从尖上往上啃；头比较重，线吊得靠近头才平，啃短了跟着往上挪
+  function carrotSvg(p) {
+    const L = 38, W = 12.4, A = 38 * Math.PI / 180, KX = 30, KY = 25; // A 是歪多少
+    const f = (x) => { // 从尖到头有多粗：尖是圆的，头上收一下
+      const s = Math.min(1, Math.max(0, x));
+      const a = 0.2 + 0.8 * Math.pow(Math.sin(Math.min(1, s / 0.74) * Math.PI / 2), 0.92);
+      return a * (s < 0.09 ? Math.sqrt(Math.max(0, 1 - Math.pow(1 - s / 0.09, 2))) : 1) * (s > 0.7 ? Math.sqrt(Math.max(0, 1 - Math.pow((s - 0.7) / 0.3, 2.3))) : 1);
+    };
+    const w = (s) => W * f(s);
+    const gone = p >= 1;
+    const b = p <= 0 ? 0 : 0.12 + 0.68 * Math.min(1, p); // 啃到哪儿了
+    const sc = gone ? 0.985 : b + (0.97 - b) * 0.68;
+    const d = [Math.cos(A), -Math.sin(A)];
+    const n = [-Math.sin(A), -Math.cos(A)];
+    const kv = gone ? 0 : w(sc) * 0.96;
+    const O = [KX - sc * L * d[0] - kv * n[0], KY - sc * L * d[1] - kv * n[1]];
+    const g = (s, v) => [O[0] + s * L * d[0] + v * n[0], O[1] + s * L * d[1] + v * n[1]];
+    const q = (a) => a.map((x) => x.toFixed(2)).join(' ');
+    const at = (s, v) => q(g(s, v));
+    let body = '';
+    if (!gone) {
+      const top = [];
+      const low = [];
+      for (let i = 0; i <= 40; i++) {
+        const s = b + (1 - b) * (1 - Math.cos(Math.PI * i / 40)) / 2;
+        top.push(at(s, w(s)));
+        low.unshift(at(s, -w(s)));
+      }
+      body = `M${top.join('L')}L${low.join('L')}`;
+      if (b > 0) { // 牙印：几个小弧，往里凹
+        const h = w(b);
+        const k = Math.max(2, Math.round(2 * h / 7.5));
+        const r = ((2 * h / k) * 0.56).toFixed(2);
+        for (let i = 1; i <= k; i++) body += `A${r} ${r} 0 0 0 ${at(b, -h + 2 * h * i / k)}`;
+      }
+      body += 'Z';
+    }
+    const leaf = (deg, len, wid, off) => {
+      const t = deg * Math.PI / 180;
+      const B = g(gone ? 0.985 : 0.965, off);
+      const u = [d[0] * Math.cos(t) + n[0] * Math.sin(t), d[1] * Math.cos(t) + n[1] * Math.sin(t)];
+      const z = (l, x) => q([B[0] + u[0] * l - u[1] * x, B[1] + u[1] * l + u[0] * x]);
+      return `M${z(0, 0)}C${z(len * 0.25, wid * 0.95)} ${z(len * 0.95, wid * 1.15)} ${z(len, 0)}C${z(len * 0.95, -wid * 1.15)} ${z(len * 0.25, -wid * 0.95)} ${z(0, 0)}Z`;
+    };
+    const lines = [];
+    if (!gone) {
+      for (const [s, side, len, lean] of [[0.82, 1, 0.42, -0.02], [0.88, 1, 0.3, -0.02], [0.26, 1, 0.5, 0.03], [0.46, -1, 0.42, 0.03], [0.53, -1, 0.26, 0.03]]) {
+        if (s >= b + 0.1) lines.push(`M${at(s, w(s) * side * 0.99)}L${at(s + lean, w(s) * side * (1 - len))}`);
+      }
+    }
+    return `<svg viewBox="0 0 68 68" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M${KX} 0V${KY}"/>`
+      + [leaf(52, 9.6, 4.2, 2.6), leaf(-50, 9.4, 4, -2.8), leaf(2, 11.4, 4.5, 0)].map((x) => `<path class="l" d="${x}"/>`).join('')
+      + (body ? `<path class="b" d="${body}"/>` : '') + lines.map((x) => `<path d="${x}" stroke-width="1.26"/>`).join('') + '</svg>';
+  }
+  function hangCarrot(fab) {
+    const node = role(el('span', { className: 'xfs-carrot' }), '大纲');
+    let was = null; // 上次画的是哪一份、演到哪儿
+    // 一个小摆：拖着走就往后甩，停了慢慢静下来
+    const sw = { a: 0, v: 0, on: false, t: 0 };
+    const sway = (push) => {
+      sw.v = Math.max(-520, Math.min(520, sw.v + push));
+      if (sw.on || Feel.calm()) return;
+      sw.on = true;
+      sw.t = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.032, Math.max(0, now - sw.t) / 1000);
+        sw.t = now;
+        sw.v += (-sw.a * 95 - sw.v * 3.2) * dt;
+        sw.a = Math.max(-62, Math.min(62, sw.a + sw.v * dt));
+        if (!node.isConnected || (Math.abs(sw.a) < 0.2 && Math.abs(sw.v) < 2)) {
+          sw.a = sw.v = 0;
+          sw.on = false;
+          node.style.rotate = '';
+          return;
+        }
+        node.style.rotate = sw.a.toFixed(2) + 'deg';
+        P.requestAnimationFrame(tick);
+      };
+      P.requestAnimationFrame(tick);
+    };
+    const crumbs = () => {
+      for (const [x, y, dx] of [[13, 44, -7], [18, 48, 1], [10, 40, -11]]) {
+        const c = el('i', { className: 'xfs-crumb', style: { left: x + 'px', top: y + 'px' } });
+        node.append(c);
+        const a = Feel.play(c, [{ opacity: 1, translate: '0 0' }, { opacity: 1, offset: 0.5 }, { opacity: 0, translate: `${dx}px 22px` }], 620, 'cubic-bezier(.3, 0, .8, 1)');
+        if (a) a.finished.then(() => c.remove(), () => c.remove());
+        else c.remove();
+      }
+    };
+    const paint = () => {
+      const p = Plot.plan?.() || null;
+      const now = p ? { id: p.id, k: Math.min(1, p.now / p.beats.length), rest: !!p.rest } : null;
+      const chat = $id('chat');
+      const end = chat && !!now !== root.hasAttribute('data-xfs-carrot') && chat.scrollHeight - chat.clientHeight - chat.scrollTop < 80;
+      root.toggleAttribute('data-xfs-carrot', !!now);
+      if (end) chat.scrollTop = chat.scrollHeight; // 底下多留一截给萝卜：本来就停在最后一句的，还停在最后一句
+      if (!now) {
+        was = null;
+        return node.remove();
+      }
+      node.classList.toggle('rest', now.rest);
+      if (was && was.id === now.id && was.k === now.k) return;
+      const old = was;
+      was = now;
+      node.innerHTML = carrotSvg(now.k);
+      if (!node.isConnected) {
+        fab.append(node);
+        Feel.play(node, [{ opacity: 0, scale: '1 0.2' }, { opacity: 1, offset: 0.4 }, { scale: '1 1' }], 560);
+        return sway(170);
+      }
+      if (old?.id === now.id && now.k > old.k) crumbs();
+      sway(old?.id === now.id && now.k < old.k ? -120 : 190);
+    };
+    live.off.push(Plot.on?.(paint) || (() => {}), () => root.removeAttribute('data-xfs-carrot'));
+    paint();
+    return { node, sway, paint };
+  }
+
+  // ---------- 大纲面板：点萝卜进来 ----------
+  function openPlot() {
+    if (!Plot.plan?.()) return;
+    const { box, dim } = newSheet();
+    const alive = () => live?.sheet === dim;
+    const store = Cards.kit.store();
+    const av = Plot.here();
+    const body = el('div', { className: 'xfs-scroll xfs-plot' });
+    const foot = el('div', { className: 'xfs-plotfoot' });
+    box.append(body, foot);
+    const write = (from) => {
+      Plot.askOf(av).from = from;
+      Plot.keep();
+      Plot.ui.ask.add(av);
+      openIdea('plan');
+    };
+    const paint = () => {
+      if (!alive()) return;
+      const p = Plot.plan();
+      if (!p) return closeSheet(true);
+      const y = body.scrollTop;
+      body.replaceChildren(...[Plot.sheet(p, { av, live: true, store, repaint: paint }), Plot.run.err ? Cards.kit.errBox(store, Plot.run.err, paint) : null].filter(Boolean));
+      foot.replaceChildren(Plot.drive(p, paint, { more: () => write('more'), fresh: () => write('now') }));
+      body.scrollTop = y;
+    };
+    dim.off = Plot.on(paint);
+    paint();
+    const cur = body.querySelector('.xfw-plbeat.cur'); // 一打开就看到正在演的这一拍
+    if (cur) {
+      P.requestAnimationFrame(() => {
+        const over = cur.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+        if (over > 0) body.scrollTop += Math.min(over + 12, cur.getBoundingClientRect().top - body.getBoundingClientRect().top - 50); // 上一拍露个头，看得出前面还有
+      });
+    }
+  }
+  // 去工作台「写大纲」那一页，返回就回到聊天
+  const openIdea = (tab) => bench(() => { Hub.nav = 'cards'; }).then(() => jumpTo('cards', (pane, back) => {
+    Cards.kit.go(tab, Plot.here(), back);
+    Cards.showIdea(pane);
+  }, () => closePanel()));
+
+  // ---------- 跟小兔聊剧情：长按悬浮小兔进来 ----------
+  function openTalk() {
+    if (!Plot.talkView) return;
+    if (!Plot.here()) return void toast('info', '先打开一个聊天，小兔才知道聊的是哪段剧情');
+    const { box } = newSheet();
+    box.classList.add('talk');
+    const chat = String(ctx().getCurrentChatId?.() || '');
+    Plot.talkView(box, {
+      write: () => openIdea('plan'),
+      put: (text) => {
+        if (String(ctx().getCurrentChatId?.() || '') !== chat) return;
+        const ta = $id('send_textarea');
+        if (!ta) return;
+        ta.value = [ta.value.trimEnd(), text].filter(Boolean).join('\n');
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        closeSheet(true);
+        toast('success', '放进输入栏了');
+      },
+    });
+  }
+
   // ---------- 设置 → 聊天布局 ----------
   function page(pane, back) {
     pane.innerHTML = '';
@@ -26168,6 +27352,7 @@ async function init() {
     else toast('warning', '☰ 菜单里没找到位置，可以在 扩展 → 工作台 里点「打开工作台」');
   };
   attempt();
+  Plot.init?.();
   Shell.init();
   try {
     Cards.init?.();
