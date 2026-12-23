@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.16.0': '正则的设置点得开了，开关和拖动也一起修好：装着柏宝箱的时候，正则名单是它重新画过的，之前认不出来。在它那边给正则建的分组，这里也照样一组一组摆着，整组能开关，也能拖进拖出。预设页的模型标签能自己排啦：按住一个标签，等它浮起来再拖，底下「贴模型」那排跟着同一个顺序。API 页换接口的密钥格多了只小眼睛：闭着是黑点，睁开看内容。刚填的直接看得到；存好的那把，酒馆默认只给最后三位，想看整串要自己去 TT 设置打开「允许显示密钥」，睁开眼睛会写着怎么开～',
   '3.15.0': '正则和脚本能直接排顺序啦：开关前面多了三条杠，按住就能拖，松手当场存好。脚本还能拖进、拖出文件夹，文件夹收着的时候，停在它上面松手就放进去了。脚本页多了世界书带的脚本，跟全局、这张卡、预设的排在一起；哪一组空着也会写一声，不再藏起来。想看别的世界书，点最底下那行～',
   '3.14.1': '预设条目的分组看得清啦：子条目装进母条目底下的小框里，开关和字小一号；往下滑，母条目那行一直贴在最上面，不用滑回去就能收起来或者关掉。关了母条目，整组一起变灰，每条自己开没开还记着，再打开跟原来一样。小兔面板、世界书的分类、脚本的文件夹也是同一个画法～',
   '3.14.0': '换接口不用再去翻原来那页啦：API 页最上面，模型名字旁边多了个小圈，点一下就露出「地址」和「密钥」两格，填好按「连接」，下面的名单马上变成新接口的，挑好模型再起个名字存下来。没连上也不怕，一下就能换回原来那套。密钥还是酒馆自己在存。正文字体那页，每一款都用自己的样子写名字了，看过一次就记住，不会每回都重新下载～',
@@ -1725,6 +1726,8 @@ const ICO = {
   tag: 'M4 5v6l8.500 8.500 7-7L11 4H5a1 1 0 0 0-1 1ZM8 8h.01',
   down: 'm6 9.500 6 6 6-6',
   grip: 'M5 8h14M5 12h14M5 16h14',
+  eye: 'M2.500 12s3.600-6.200 9.500-6.200 9.500 6.200 9.500 6.200-3.600 6.200-9.500 6.200S2.500 12 2.500 12Z M12 9.200a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600Z',
+  eyeshut: 'M3 9.800c2.100 3.300 5.200 5 9 5s6.900-1.700 9-5 M12 14.900v3 M6.400 13.300l-1.700 2.600 M17.600 13.300l1.700 2.600',
   link: 'M10 14a4 4 0 0 0 6 .4l2.600-2.600a4 4 0 0 0-5.700-5.700L11.500 7.500M14 10a4 4 0 0 0-6-.4l-2.600 2.600a4 4 0 0 0 5.700 5.700l1.400-1.400',
   chat: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.500V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z',
   books: 'M5 4h4v16H5ZM9 6h4v14H9ZM14 7.500l3.800-1 3.200 12.500-3.800 1Z',
@@ -12315,13 +12318,13 @@ const Presets = safeModule('预设', () => {
   }
 
   // ---------- 预设库：按模型分组、同一个预设的几个版本收在一起 ----------
-  // 只记名字，预设文件一个字都不动：{ tags: {预设: [模型…]}, mine: [自己加的组], fam: {预设: 跟谁一组}, used: {预设: 上次用的时间} }
+  // 只记名字，预设文件一个字都不动：{ tags: {预设: [模型…]}, mine: [自己加的组], order: [自己排的顺序], fam: {预设: 跟谁一组}, used: {预设: 上次用的时间} }
   const LIB_KEY = 'preset_shelf_xf';
   function lib() {
     const es = ctx().extensionSettings || {};
     const s = es[LIB_KEY] && typeof es[LIB_KEY] === 'object' ? es[LIB_KEY] : (es[LIB_KEY] = {});
     for (const k of ['tags', 'fam', 'used']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
-    if (!Array.isArray(s.mine)) s.mine = [];
+    for (const k of ['mine', 'order']) if (!Array.isArray(s[k])) s[k] = [];
     return s;
   }
   const keepLib = () => ctx().saveSettingsDebounced?.();
@@ -12429,7 +12432,12 @@ const Presets = safeModule('预设', () => {
     for (const f of fams) for (const t of f.tags) count.set(t, (count.get(t) || 0) + 1);
     const groups = [...count].filter(([t]) => t !== ANY).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n }));
     if (count.has(ANY)) groups.push({ name: ANY, n: count.get(ANY) });
-    return { now, fams, groups, none: fams.filter((f) => !f.tags.length).length, labels: [...new Set([...SEED, ...count.keys(), ...s.mine])] };
+    // 自己排过的照自己的来，没排过的跟在后面
+    const at = new Map(s.order.map((t, i) => [t, i]));
+    const rank = (t) => (at.has(t) ? at.get(t) : 1e6);
+    groups.sort((a, b) => rank(a.name) - rank(b.name));
+    const labels = [...new Set([...SEED, ...count.keys(), ...s.mine])].sort((a, b) => rank(a) - rank(b));
+    return { now, fams, groups, none: fams.filter((f) => !f.tags.length).length, labels };
   }
   const shelf = {
     read: shelfRead,
@@ -12451,6 +12459,16 @@ const Presets = safeModule('预设', () => {
       if (!on && !Object.values(s.tags).some((t) => t.includes(label))) s.mine = s.mine.filter((t) => t !== label); // 自己加的组空了就跟着消失
       keepLib();
       return on;
+    },
+    // 排顺序：names 是看得见的那几组现在的先后；没露面的（底下没有预设的组）待在原来的位置
+    arrange(names) {
+      const s = lib();
+      const r = shelfRead();
+      const all = [...new Set([...s.order, ...r.groups.map((g) => g.name), ...r.labels])];
+      const here = new Set(names);
+      const line = [...names];
+      s.order = all.map((t) => (here.has(t) ? line.shift() : t));
+      keepLib();
     },
     addLabel(label) {
       const s = lib();
@@ -18659,7 +18677,58 @@ const Exts = safeModule('扩展', () => {
   // ---------- 正则：名单从酒馆的正则引擎里读，动手都按它自己那几个按钮 ----------
   const RX = { global: ['GLOBAL', 'saved_regex_scripts', 'open_regex_editor'], scoped: ['SCOPED', 'saved_scoped_scripts', 'open_scoped_editor', 'regex_scoped_toggle'], preset: ['PRESET', 'saved_preset_scripts', 'open_preset_editor', 'regex_preset_toggle'] };
   const engine = () => stModule('scripts/extensions/regex/engine.js');
-  const rxRow = (k, id) => [...($id(RX[k][1])?.children || [])].find((x) => x.id === id);
+  const rxRow = (k, id) => [...($id(RX[k][1])?.querySelectorAll('.regex-script-label') || [])].find((x) => x.id === id);
+  // 柏宝箱开着「正则快捷操作」的时候，酒馆这三份名单是它重新画过的，还能分组：每一行收在一组一组里，不直接摆在名单下面
+  const LOOSE = '__ungrouped'; // 它没分组的那一堆，总排在最后
+  const FRESH = '__pending_assignment'; // 刚加进来、还没挑组的，总排在最前
+  const bai = (k) => $id(RX[k][1])?.querySelector(':scope > .bai-bai-regex-vue-list') || null;
+  const baiHead = (k, id) => [...(bai(k)?.querySelectorAll('.bai-bai-regex-group') || [])].find((x) => x.dataset.regexGroupId === id)?.querySelector('.bai-bai-regex-group-header');
+  function baiScope(k, e) { // 这份名单的分组记在哪
+    if (!bai(k)) return null;
+    const c = ctx();
+    const key = k === 'global' ? k : k === 'scoped' ? `scoped:${(c.characters || [])[c.characterId]?.avatar || 'none'}` : `preset:${e.getCurrentPresetAPI?.() || 'unknown'}:${e.getCurrentPresetName?.() || 'unknown'}`;
+    return c.extensionSettings?.baiBaiToolkit?.regexListGroups?.scopes?.[key] || null;
+  }
+  const lively = (g) => !g.kids.length || g.kids.some((x) => x.on); // 一组里还有开着的就算开着
+  // 照它的分组把一长串收成一组一组；没建过组就还是一长串
+  function baiTree(l, s) {
+    const groups = (s?.groups || []).filter((g) => g?.id).sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0)).map((g) => ({ id: String(g.id), name: clean(g.name) || '没起名字', kids: [] }));
+    if (!groups.length) return l;
+    const last = { id: LOOSE, name: clean(s.ungrouped?.name) || '默认分组', kids: [], last: true };
+    const fresh = [];
+    for (const x of l) {
+      const at = s.scripts?.[x.id]?.groupId;
+      if (at === FRESH) fresh.push(Object.assign(x, { fresh: true }));
+      else (groups.find((g) => g.id === at) || last).kids.push(x);
+    }
+    const all = last.kids.length ? [...groups, last] : groups;
+    for (const g of all) g.on = lively(g);
+    return [...fresh, ...all];
+  }
+  let chatTimer = 0;
+  async function baiOrder(k, tree) {
+    const e = await engine();
+    const T = e.SCRIPT_TYPES[RX[k][0]];
+    const list = e.getScriptsByType(T);
+    const by = new Map(list.map((x) => [x.id, x]));
+    const flat = tree.flatMap((x) => x.kids || [x.id]);
+    if (flat.length !== list.length || new Set(flat).size !== flat.length || flat.some((id) => !by.has(id))) throw new Error('酒馆那边的名单对不上，去它原来那页排');
+    const s = baiScope(k, e);
+    const names = tree.filter((x) => x.kids && x.id !== LOOSE).map((x) => x.id);
+    if (names.length && s) {
+      s.scripts ||= {};
+      for (const x of tree) x.kids?.forEach((id, i) => { s.scripts[id] = { groupId: x.id, order: i }; });
+      for (const g of s.groups) if (names.includes(String(g.id))) g.order = names.indexOf(String(g.id));
+      s.groups.sort((a, b) => a.order - b.order);
+    }
+    // 就地换成一份份一样的新的：它是认「还是不是原来那一个」来看自己要不要重画的
+    list.splice(0, list.length, ...flat.map((id) => ({ ...by.get(id) })));
+    await e.saveScriptsByType(list, T);
+    if (k === 'preset' && names.length && s) await ctx().getPresetManager?.()?.writePresetExtensionField({ path: 'baibaiToolkit.regexGroups', value: structuredClone({ version: 1, groups: s.groups, scripts: s.scripts, ungrouped: s.ungrouped || {} }) });
+    ctx().saveSettingsDebounced?.();
+    clearTimeout(chatTimer); // 顺序变了，聊天里看到的也会变：排完歇一下再重画一次
+    chatTimer = setTimeout(() => { if (ctx().getCurrentChatId?.()) ctx().reloadCurrentChat?.(); }, 900);
+  }
   const regex = {
     here: () => $id('regex_container')?.querySelector('.inline-drawer') || null,
     read: async () => {
@@ -18676,15 +18745,17 @@ const Exts = safeModule('扩展', () => {
         id: x.id, name: clean(x.scriptName) || '没起名字', on: !x.disabled, find: String(x.findRegex || ''), put: String(x.replaceString || ''), trim: x.trimStrings || [], place: (x.placement || []).map(Number),
         look: !!x.markdownOnly, send: !!x.promptOnly, min: x.minDepth, max: x.maxDepth,
       }));
+      const tree = (k) => baiTree(list(k), baiScope(k, e));
       const ok = (k) => (RX[k][3] ? $id(RX[k][3])?.checked !== false : true);
       return [
-        { k: 'global', name: '全局', tip: '每个聊天都用', none: '还没有正则', ok: true, list: list('global') },
-        ch ? { k: 'scoped', name: ch.name, tip: '只跟着这张卡', none: '这张卡没带正则', ok: ok('scoped'), list: list('scoped') } : null,
-        preset ? { k: 'preset', name: preset, tip: '预设带的', none: '这个预设没带正则', ok: ok('preset'), list: list('preset') } : null,
+        { k: 'global', name: '全局', tip: '每个聊天都用', none: '还没有正则', ok: true, list: tree('global') },
+        ch ? { k: 'scoped', name: ch.name, tip: '只跟着这张卡', none: '这张卡没带正则', ok: ok('scoped'), list: tree('scoped') } : null,
+        preset ? { k: 'preset', name: preset, tip: '预设带的', none: '这个预设没带正则', ok: ok('preset'), list: tree('preset') } : null,
       ].filter(Boolean);
     },
     // 排顺序：把酒馆自己那份名单里的行照着摆好，再叫它一声「拖完了」，由它自己存、自己刷新
     order: async (k, tree) => {
+      if (bai(k)) return baiOrder(k, tree);
       const host = $id(RX[k][1]);
       const ids = tree.map((x) => x.id);
       const rows = new Map([...(host?.children || [])].map((x) => [x.id, x]));
@@ -18696,11 +18767,22 @@ const Exts = safeModule('扩展', () => {
       for (const id of ids) host.append(rows.get(id));
       await stop.call(host);
     },
-    flip: (k, id, on) => {
-      const t = rxRow(k, id)?.querySelector('.disable_regex');
+    // 有分组的时候，散着的只能是还没挑组的：别的都归「默认分组」，它总在最后
+    tidy: (list) => {
+      if (!list.some((x) => x.kids)) return list;
+      const last = list.find((x) => x.last) || { id: LOOSE, name: '默认分组', kids: [], last: true };
+      const n = list.indexOf(last);
+      const loose = list.filter((x) => !x.kids && !x.fresh);
+      last.kids = [...loose.filter((x) => n < 0 || list.indexOf(x) < n), ...last.kids, ...loose.filter((x) => n >= 0 && list.indexOf(x) > n)];
+      const out = [...list.filter((x) => x.fresh && !x.kids), ...list.filter((x) => x.kids && !x.last), ...(last.kids.length ? [last] : [])];
+      for (const x of out) if (x.kids) x.on = lively(x);
+      return out;
+    },
+    flip: (k, id, on) => { // 一条，或者整组
+      const t = (rxRow(k, id) || baiHead(k, id))?.querySelector('.disable_regex');
       if (!t) throw new Error('酒馆那边找不到这一条');
       t.checked = !on;
-      t.dispatchEvent(new P.Event('input', { bubbles: true }));
+      t.dispatchEvent(new P.Event(bai(k) ? 'change' : 'input', { bubbles: true }));
     },
     allow: (k, on) => {
       const t = $id(RX[k][3]);
@@ -18708,7 +18790,11 @@ const Exts = safeModule('扩展', () => {
       t.checked = on;
       t.dispatchEvent(new P.Event('input', { bubbles: true }));
     },
-    act: (k, id, what) => rxRow(k, id)?.querySelector({ edit: '.edit_existing_regex', out: '.export_regex', del: '.delete_regex', global: '.move_to_global', scoped: '.move_to_scoped', preset: '.move_to_preset' }[what])?.click(),
+    act: (k, id, what) => {
+      const b = rxRow(k, id)?.querySelector({ edit: '.edit_existing_regex', out: '.export_regex', del: '.delete_regex', global: '.move_to_global', scoped: '.move_to_scoped', preset: '.move_to_preset' }[what]);
+      if (b) b.click();
+      else toast('error', '酒馆那边找不到这一条，去它原来那页看看');
+    },
     create: (k) => $id(RX[k][2])?.click(),
     take: (files) => {
       const input = $id('import_regex_file');
@@ -18877,7 +18963,7 @@ const Exts = safeModule('扩展', () => {
 // ==========================================================
 //  连接：存着的几套「接口 + 模型」，来回换
 //  · 存、换、覆盖都是酒馆自带的「连接配置」在做（TT 能「只存模型」：接口、地址、模型、用哪把密钥，不带预设），这里拨的是它的下拉框、按的是它的按钮
-//  · 密钥一直由酒馆自己保管，这里只知道「用的是第几把」，读不到也不经手内容
+//  · 密钥一直由酒馆自己保管，这里只知道「用的是第几把」。只有她睁开密钥格的小眼睛，才跟酒馆要来给她看一眼（peek），不存、不记日志、不往外发
 // ==========================================================
 const Links = safeModule('连接', () => {
   const MT = 'modelTarget:';
@@ -19080,7 +19166,16 @@ const Links = safeModule('连接', () => {
     const m = await stModule('scripts/secrets.js');
     const k = keyBox()?.id || '';
     const l = m?.secret_state?.[k];
-    return { url: urlBox()?.value ?? null, key: k, id: Array.isArray(l) ? l.find((x) => x.active)?.id || '' : '', set: list().find((x) => x.on)?.v || '' };
+    return { url: urlBox()?.value ?? null, key: k, id: Array.isArray(l) ? l.find((x) => x.active)?.id || '' : '', kept: Array.isArray(l) ? l.some((x) => x.active) : !!l, set: list().find((x) => x.on)?.v || '' };
+  }
+  // 存好的那把长什么样：{ full: 整串 }；酒馆不让看就只有 { tail: 最后三位, shut: 是不是因为那个开关没开 }
+  async function peek(key, id) {
+    const m = await stModule('scripts/secrets.js');
+    const full = String((await m?.findSecret?.(key, id || undefined)) || '');
+    if (full) return { full, tail: '' };
+    const l = m?.secret_state?.[key];
+    const v = String((Array.isArray(l) ? l.find((x) => x.active)?.value : '') || '');
+    return { full: '', tail: /^\*{4}/.test(v) ? v.replace(/^\*+/, '') : '', shut: (await m?.canViewSecrets?.()) === false };
   }
   // 自定义接口有好几种说话的格式，默认那种（OpenAI 的）不用提；别的写出来，换了一家没回应可能就是因为它
   const format = () => {
@@ -19111,7 +19206,7 @@ const Links = safeModule('连接', () => {
     for (const n of names) es?.on?.(n, hit);
     return () => { clearTimeout(t); for (const n of names) (es?.removeListener || es?.off)?.call(es, n, hit); };
   }
-  return { usable, now, list, use, save, rename, cover, remove, models, setModel, connect, watch, pending, inside, urlBox, keyBox, format, putUrl, snap, restore, slim: () => Array.isArray(cm()?.modelTargets) };
+  return { usable, now, list, use, save, rename, cover, remove, models, setModel, connect, watch, pending, inside, urlBox, keyBox, peek, format, putUrl, snap, restore, slim: () => Array.isArray(cm()?.modelTargets) };
 });
 
 // ==========================================================
@@ -19469,15 +19564,18 @@ html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden])
 #xfs-wall .xfs-vers { background: var(--xfs-bg); border-radius: 17px; overflow: hidden; } #xfs-wall .xfs-v { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 2px 0 14px; cursor: pointer; } #xfs-wall .xfs-v + .xfs-v { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-v b { flex: none; min-width: 42px; max-width: 46%; font: 600 14px/20px var(--xfs-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-v.bare b { flex: 1; max-width: none; } #xfs-wall .xfs-v > span { flex: 1; min-width: 0; font-size: 12.5px; opacity: .5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-vm { width: 38px; height: 44px; opacity: .5; cursor: pointer; } #xfs-wall .xfs-vm svg { width: 16px; height: 16px; rotate: 90deg; }
 #xfs-wall .xfs-pacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 0; } #xfs-wall .xfs-plist .xfs-bin { padding: 0 0 14px; } #xfs-wall .xfs-plist .xfs-btagbox > span { background: var(--xfs-bg); } #xfs-wall .xfs-plist .xfs-btagbox > span.on { background: var(--xfs-accent); } #xfs-wall .xfs-plist .xfs-badd { border-top: 0; padding-bottom: 0; }
 #xfs-wall .xfs-pck { flex: none; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 26%, transparent); display: flex; align-items: center; justify-content: center; } #xfs-wall .xfs-pck.on { background: var(--xfs-accent); border-color: var(--xfs-accent); color: var(--xfs-on); } #xfs-wall .xfs-pck .xfw-ico { display: flex; align-items: center; justify-content: center; width: 13px; height: 13px; } #xfs-wall .xfs-pck svg { width: 13px; height: 13px; stroke-width: 2.6; }
-#xfs-wall .xfs-pfoot { position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 5; border-radius: 28px; background: var(--xfs-bg); border: 1px solid var(--xfs-line); box-shadow: 0 10px 34px rgba(0,0,0,.16); overflow: hidden; } #xfs-wall .xfs-pfoot .xfs-btagbox { padding: 16px 16px 4px; max-height: 34dvh; overflow-y: auto; } #xfs-wall .xfs-pfr { display: flex; align-items: center; height: 54px; padding: 0 8px 0 16px; } #xfs-wall .xfs-pfr small { flex: none; min-width: 58px; font-size: 12.5px; opacity: .5; } #xfs-wall .xfs-pfr span { flex: 1; text-align: center; font-size: 14px; font-weight: 600; line-height: 40px; border-radius: 20px; cursor: pointer; white-space: nowrap; } #xfs-wall .xfs-pfr span.on { background: var(--xfs-soft); }
+#xfs-wall .xfs-pfoot { position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 5; border-radius: 28px; background: var(--xfs-bg); border: 1px solid var(--xfs-line); box-shadow: 0 10px 34px rgba(0,0,0,.16); overflow: hidden; } #xfs-wall .xfs-pfoot .xfs-btagbox { padding: 16px 16px 4px; max-height: 34dvh; overflow-y: auto; } #xfs-wall .xfs-pfr { display: flex; align-items: center; height: 54px; padding: 0 8px 0 16px; } #xfs-wall .xfs-pfr small { flex: none; min-width: 58px; margin-right: 10px; font-size: 12.5px; opacity: .5; white-space: nowrap; } #xfs-wall .xfs-pfr span { flex: 1; text-align: center; font-size: 14px; font-weight: 600; line-height: 40px; border-radius: 20px; cursor: pointer; white-space: nowrap; } #xfs-wall .xfs-pfr span.on { background: var(--xfs-soft); }
 
 /* 扩展页 */
 #xfs-wall .xfs-xhead { position: sticky; top: 0; z-index: 4; background: linear-gradient(var(--xfs-bg) 90%, transparent); } #xfs-wall .xfs-xhead .xfs-walltop { position: static; background: none; padding: 10px 18px 14px; } #xfs-wall .xfs-xhead .xfs-xface { display: flex; }
 .xfs-xseg .xfw-capsule { border: 0 !important; background: var(--xfs-soft) !important; border-radius: 22px !important; } .xfs-xseg .xfw-segitem { line-height: 21px; } #xfs-wall .xfs-xseg { padding: 12px 18px 0; }
 .xfs-xsubs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .xfs-xsubs::-webkit-scrollbar, .xfs-xsubs:empty { display: none; } .xfs-xsubs > span { flex: none; font-size: 14.5px; line-height: 40px; padding: 0 9px; opacity: .45; cursor: pointer; transition: opacity .2s; } .xfs-xsubs > span.on { opacity: 1; font-weight: 600; } #xfs-wall .xfs-xsubs { padding: 6px 13px 0; } #xfs-wall .xfs-xsubs:not(:empty) + .xfs-walltop { padding-top: 4px; }
 #xfs-wall .xfs-xbody.batch { padding-bottom: 130px; } #xfs-wall .xfs-xlist { display: flow-root; margin: 0 0 14px; }
+/* 按住标签拖着排 */
+#xfs-wall :is(.xfs-btabs, .xfs-btagbox) > span { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #xfs-wall :is(.xfs-btabs, .xfs-btagbox) > span.xfs-chipheld { position: absolute; opacity: 0 !important; } #xfs-wall :is(.xfs-btabs, .xfs-btagbox) > span.xfs-chipgap { flex: none; padding: 0; background: color-mix(in srgb, var(--xfs-text) 5%, transparent); }
+#xfs-wall .xfs-chipghost { position: absolute; z-index: 30; display: block; margin: 0; padding: 0; overflow: visible; max-height: none; pointer-events: none; scale: 1.1; will-change: translate; } #xfs-wall .xfs-chipghost > span { display: block; box-shadow: 0 0 0 1px var(--xfs-line), 0 10px 26px rgba(0, 0, 0, .2); }
 /* 按住三条杠拖着排顺序 */
-#xfs-wall .xfs-grip { flex: none; align-self: stretch; display: flex; align-items: center; width: 30px; margin: 0 2px 0 -5px; padding: 0 0 0 4px; opacity: .3; cursor: grab; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } #xfs-wall .xfs-grip .xfw-ico { display: flex; width: 18px; height: 18px; pointer-events: none; } #xfs-wall .xfs-grip svg { width: 100%; height: 100%; }
+#xfs-wall .xfs-grip.still { visibility: hidden; } #xfs-wall .xfs-grip { flex: none; align-self: stretch; display: flex; align-items: center; width: 30px; margin: 0 2px 0 -5px; padding: 0 0 0 4px; opacity: .3; cursor: grab; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } #xfs-wall .xfs-grip .xfw-ico { display: flex; width: 18px; height: 18px; pointer-events: none; } #xfs-wall .xfs-grip svg { width: 100%; height: 100%; }
 #xfs-wall .xfs-xlist .xfw-entry.xfs-held { position: absolute !important; left: 0; height: 0; overflow: hidden; border: 0; opacity: 0 !important; } #xfs-wall .xfs-sorting > .xfs-held:first-child + .xfw-entry { border-top-color: transparent; } #xfs-wall .xfs-gap { position: relative; } #xfs-wall .xfs-gap::before { content: ""; position: absolute; inset: 5px -6px; border-radius: 14px; background: color-mix(in srgb, var(--xfs-text) 5%, transparent); }
 #xfs-wall .xfs-sorting { -webkit-user-select: none; user-select: none; } #xfs-wall .xfs-xlist .xfs-into { margin: 0 -10px; padding: 0 10px; border-radius: 18px; border-top-color: transparent; box-shadow: inset 0 0 0 1.5px var(--xfs-accent); } #xfs-wall .xfs-xlist .xfs-into > .xfw-entryrow .xfw-entryname > small { font-size: 0; } #xfs-wall .xfs-xlist .xfs-into > .xfw-entryrow .xfw-entryname > small::after { content: "松手放进去"; font-size: 12px; }
 #xfs-wall .xfs-ghost { position: absolute; z-index: 30; margin: 0 !important; box-sizing: border-box; pointer-events: none; border-radius: 18px; background: linear-gradient(var(--xfs-soft) 0 0) var(--xfs-bg); box-shadow: 0 0 0 1px var(--xfs-line), 0 12px 34px rgba(0, 0, 0, .16), 0 1px 4px rgba(0, 0, 0, .08); scale: 1.02; transform-origin: 100% 50%; will-change: translate; transition: scale .2s ease, opacity .2s ease; } #xfs-wall .xfs-ghost.in { scale: .44; } #xfs-wall .xfs-ghost .xfw-entry { border-top: 0; } #xfs-wall .xfs-ghost .xfs-xin.kids { margin: 0 !important; background: none; box-shadow: none; } #xfs-wall .xfs-ghost:has(> .kids) { padding: 0; }
@@ -19558,6 +19656,10 @@ html[data-xfs-swap] :is(#sheld, #xfs-home) { opacity: 0 !important; }
 .xfs-ldot.un { background: none !important; box-shadow: inset 0 0 0 1.6px #d3a04a !important; }
 #xfs-wall .xfs-lform:empty { display: none; } #xfs-wall .xfs-lform { background: var(--xfs-soft); border-radius: 22px; padding: 16px 16px 16px; margin: 0 0 24px; } #xfs-wall .xfs-lform label { display: block; margin: 0 0 12px; } #xfs-wall .xfs-lform label > small { display: block; padding: 0 0 6px 4px; font-size: 12.5px; opacity: .55; }
 #xfs-wall .xfs-lform .xfs-lin { display: block; width: 100%; height: 44px; box-sizing: border-box; margin: 0; padding: 0 15px; border: 0 !important; border-radius: 15px; background: var(--xfs-bg) !important; color: var(--xfs-text); font: 400 16px/1.3 var(--xfs-ui); outline: 0; box-shadow: none !important; -webkit-user-select: auto; user-select: auto; } #xfs-wall .xfs-lform .xfs-lin::placeholder { color: var(--xfs-text); opacity: .32; }
+#xfs-wall .xfs-lkey { position: relative; display: block; } #xfs-wall .xfs-lform .xfs-lkey .xfs-lin { padding-right: 50px; } #xfs-wall .xfs-lkey:not(.open) .xfs-lin { -webkit-text-security: disc; } #xfs-wall .xfs-lkey.over .xfs-lin::placeholder { opacity: 0 !important; }
+#xfs-wall .xfs-lveil { position: absolute; left: 15px; right: 48px; top: 0; bottom: 0; display: none; align-items: center; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font: 400 16px/1.3 var(--xfs-ui); letter-spacing: 1.5px; pointer-events: none; } #xfs-wall .xfs-lveil::-webkit-scrollbar { display: none; } #xfs-wall .xfs-lkey.over .xfs-lveil { display: flex; } #xfs-wall .xfs-lkey.open .xfs-lin, #xfs-wall .xfs-lveil.text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; } #xfs-wall .xfs-lveil.text { font-size: 15px; letter-spacing: 0; pointer-events: auto; -webkit-user-select: text; user-select: text; }
+#xfs-wall .xfs-leye { position: absolute; right: 0; top: 0; width: 48px; height: 44px; display: flex; align-items: center; justify-content: center; opacity: .5; cursor: pointer; } #xfs-wall .xfs-lkey.open .xfs-leye { opacity: .85; } #xfs-wall .xfs-leye .xfw-ico { display: flex; width: 20px; height: 20px; pointer-events: none; } #xfs-wall .xfs-leye svg { width: 100%; height: 100%; }
+#xfs-wall .xfs-lform .xfs-lnote u { margin-left: 6px; text-decoration: none; font-weight: 600; cursor: pointer; white-space: nowrap; }
 #xfs-wall .xfs-lform .xfs-lnote { margin: 0 4px 12px; font-size: 13px; line-height: 1.75; opacity: .6; } #xfs-wall .xfs-lform .xfs-lnote.bad { opacity: .9; } #xfs-wall .xfs-lform .xfs-pacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 0; } #xfs-wall .xfs-lform .xfs-pill { background: var(--xfs-bg); line-height: 34px; padding: 0 16px; border-radius: 17px; } #xfs-wall .xfs-lform .xfs-pill.solid { background: var(--xfs-accent); }
 #xfs-wall .xfs-lkeep { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 14px 4px; font-size: 13px; line-height: 1.6; } #xfs-wall .xfs-lkeep > span:first-child { opacity: .6; } #xfs-wall .xfs-links .xfs-phero small { gap: 0 8px; padding-top: 4px; } #xfs-wall .xfs-links .xfs-xmore { padding: 4px 3px 20px; } #xfs-wall .xfs-links .xfs-bbox .xfs-xmore { padding: 14px 0 16px; }
 
@@ -22096,24 +22198,35 @@ const Shell = (() => {
     // ---------- 换预设 ----------
     const tabsBox = el('div', { className: 'xfs-btabs' });
     const listBox = el('div', { className: 'xfs-bbox xfs-plist' });
+    // 按住标签拖着排：上面这排和「贴模型」那排是同一个顺序；「全部」「还没分」「加一组」不动
+    const arrange = (l) => {
+      Presets.shelf.arrange(l.map((n) => n.dataset.t));
+      drawLib();
+    };
+    const tabSort = chipper(tabsBox, (n) => 't' in n.dataset, arrange);
+    const named = (n, t) => { n.dataset.t = t; return n; };
     const cards = (f) => {
       const me = Bind.curAv();
       const n = f.cards.length;
       return !n ? '' : f.cards[0] !== me ? `${n} 张卡绑着` : n === 1 ? `${Bind.nameOf(me)}绑着` : `${Bind.nameOf(me)}和另外 ${n - 1} 张卡绑着`;
     };
     function drawLib() {
+      if (tabSort.busy()) return; // 手上正拖着标签，松手再说
       d = Presets.shelf.read();
       const w = q.trim().toLowerCase();
       const tabs = [['', '全部', d.fams.length], ...d.groups.map((g) => ['m:' + g.name, g.name, g.n]), ...(d.none ? [['none', '还没分', d.none]] : [])];
       if (!tabs.some(([k]) => k === at.tab)) at.tab = '';
       tabsBox.style.display = w ? 'none' : '';
       const x = tabsBox.scrollLeft;
-      tabsBox.replaceChildren(...tabs.map(([k, name, n]) => role(el('span', { className: k === at.tab ? 'on' : '', onclick: () => {
-        at.tab = k;
-        lsSet(PSET, { tab: k });
-        Feel.tick();
-        Feel.grow(listBox, drawLib);
-      } }, [name, n ? el('small', { textContent: String(n) }) : null].filter(Boolean)), name)));
+      tabsBox.replaceChildren(...tabs.map(([k, name, n]) => {
+        const t = role(el('span', { className: k === at.tab ? 'on' : '', onclick: () => {
+          at.tab = k;
+          lsSet(PSET, { tab: k });
+          Feel.tick();
+          Feel.grow(listBox, drawLib);
+        } }, [name, n ? el('small', { textContent: String(n) }) : null].filter(Boolean)), name);
+        return k.startsWith('m:') ? named(t, name) : t;
+      }));
       tabsBox.scrollLeft = x;
       const one = at.tab.startsWith('m:') && !w ? at.tab.slice(2) : '';
       const inTab = (f) => !at.tab || (at.tab === 'none' ? !f.tags.length : f.tags.includes(one));
@@ -22199,13 +22312,18 @@ const Shell = (() => {
         live?.paintBar?.();
       }
     }
-    const tagChips = (fams) => el('div', { className: 'xfs-btagbox' }, [
-      ...d.labels.map((t) => role(el('span', { className: fams.length && fams.every((f) => f.tags.includes(t)) ? 'on' : '', textContent: t, onclick: () => {
+    const tagChips = (fams) => {
+      const box = tagBox(fams);
+      chipper(box, (n) => 't' in n.dataset, arrange);
+      return box;
+    };
+    const tagBox = (fams) => el('div', { className: 'xfs-btagbox' }, [
+      ...d.labels.map((t) => named(role(el('span', { className: fams.length && fams.every((f) => f.tags.includes(t)) ? 'on' : '', textContent: t, onclick: () => {
         if (!fams.length) return toast('info', '先选几个预设');
         Presets.shelf.tag(fams, t);
         Feel.tick();
         drawLib();
-      } }), t)),
+      } }), t), t)),
       role(el('span', { textContent: '＋ 加一组', onclick: async () => {
         const n = String((await askInput('新的一组叫什么？', '')) || '').trim();
         if (!n) return;
@@ -22505,6 +22623,137 @@ const Shell = (() => {
     };
   }
 
+  // ---------- 按住一会儿再拖：一排标签 ----------
+  // 标签点一下另有用处，上面那排还会左右滑，所以按住才浮起来。can(n)：哪些能动（「全部」不动）；done(list)：松手以后从前到后是哪几个
+  function chipper(box, can, done) {
+    let on = null; // 正在拖
+    let from = null; // 按下了，还没浮起来
+    const movable = () => [...box.children].filter((n) => n !== on?.node && n !== on?.gap && can(n));
+    const next = (n) => { // 后面那个，跳过空格子和藏着的那颗
+      let x = n?.nextElementSibling || null;
+      while (x && (x === on.gap || x === on.node)) x = x.nextElementSibling;
+      return x;
+    };
+    const oneRow = () => P.getComputedStyle(box).flexWrap === 'nowrap';
+    function place() {
+      const b = box.getBoundingClientRect();
+      const inner = (n) => (n.offsetParent === box ? [n.offsetLeft, n.offsetTop] : [n.offsetLeft - box.offsetLeft, n.offsetTop - box.offsetTop]); // 不算正在滑的动画
+      const list = movable();
+      if (!list.length) return;
+      const x = on.x - on.gx + on.w / 2 - b.left + box.scrollLeft;
+      const flat = oneRow();
+      const top = inner(list[0])[1];
+      const y = Math.max(top + 1, on.y - on.gy + on.h / 2 - b.top + box.scrollTop);
+      const before = list.find((n) => {
+        const [l, t] = inner(n);
+        if (!flat && y < t) return true;
+        if (!flat && y > t + n.offsetHeight) return false;
+        return x < l + n.offsetWidth / 2;
+      });
+      const spot = before || next(list[list.length - 1]);
+      if (next(on.gap) === spot) return;
+      const all = [...box.children].filter((n) => n !== on.node && n !== on.gap);
+      const was = all.map((n) => n.getBoundingClientRect());
+      box.insertBefore(on.gap, spot);
+      all.forEach((n, i) => {
+        const r = n.getBoundingClientRect();
+        const dx = was[i].left - r.left;
+        const dy = was[i].top - r.top;
+        if (Math.abs(dx) + Math.abs(dy) > 1) Feel.play(n, [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], 240, Feel.smooth);
+      });
+      Feel.tick();
+    }
+    function step() {
+      if (!on) return;
+      on.raf = 0;
+      let v = 0;
+      if (oneRow()) { // 拖到两头，这排自己往那边滑
+        const b = box.getBoundingClientRect();
+        const l = on.x - on.gx - b.left;
+        const r = b.right - (on.x - on.gx + on.w);
+        v = l < 26 ? Math.max(-9, (l - 26) / 4) : r < 26 ? Math.min(9, (26 - r) / 4) : 0;
+      }
+      const s = box.scrollLeft;
+      if (v) box.scrollLeft = s + v;
+      on.ghost.style.translate = `${on.x - on.x0}px ${on.y - on.y0}px`;
+      place();
+      if (v && box.scrollLeft !== s) on.raf = P.requestAnimationFrame(step);
+    }
+    function lift() {
+      const { n, id, x, y } = from;
+      from = null;
+      if (!n.isConnected) return listen(false);
+      const wall = box.closest('#xfs-wall');
+      const r = n.getBoundingClientRect();
+      const w = wall.getBoundingClientRect();
+      const copy = n.cloneNode(true);
+      copy.style.background = `linear-gradient(${P.getComputedStyle(n).backgroundColor} 0 0) var(--xfs-bg)`;
+      const ghost = el('div', { className: box.className + ' xfs-chipghost', style: { left: r.left - w.left + 'px', top: r.top - w.top + 'px' } }, [copy]);
+      ghost.setAttribute('aria-hidden', 'true');
+      wall.append(ghost);
+      const gap = el('span', { className: 'xfs-chipgap', style: { width: n.offsetWidth + 'px', height: n.offsetHeight + 'px' } });
+      n.after(gap);
+      n.classList.add('xfs-chipheld');
+      on = { node: n, gap, ghost, id, x, y, x0: x, y0: y, gx: x - r.left, gy: y - r.top, w: r.width, h: r.height, raf: 0 };
+      on.was = next(gap);
+      Feel.play(ghost, [{ scale: 1 }, { scale: 1.1 }], 200, 'cubic-bezier(.3, 1.5, .5, 1)');
+      Feel.tick();
+    }
+    const move = (ev) => {
+      if (from && ev.pointerId === from.id && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) > 9) return drop(); // 是在滑，不是在按
+      if (ev.pointerId !== on?.id) return;
+      on.x = ev.clientX;
+      on.y = ev.clientY;
+      if (!on.raf) on.raf = P.requestAnimationFrame(step);
+    };
+    const drop = () => {
+      clearTimeout(from?.t);
+      from = null;
+      listen(false);
+    };
+    const up = (ev) => {
+      if (from && ev.pointerId === from.id) return drop();
+      if (ev.pointerId === on?.id) end(ev.type === 'pointercancel');
+    };
+    const listen = (yes) => { for (const [t, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up]]) P[yes ? 'addEventListener' : 'removeEventListener'](t, f, true); };
+    function end(cancel) {
+      const { node, gap, ghost, was } = on;
+      P.cancelAnimationFrame(on.raf);
+      listen(false);
+      const moved = !cancel && next(gap) !== was;
+      const now = { translate: ghost.style.translate, scale: '1.1' };
+      if (moved) gap.replaceWith(node);
+      else gap.remove();
+      node.classList.remove('xfs-chipheld');
+      const r = node.getBoundingClientRect();
+      const w = ghost.parentElement.getBoundingClientRect();
+      node.style.visibility = 'hidden';
+      on = null;
+      const mute = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; // 松手那下不算点
+      P.addEventListener('click', mute, true);
+      setTimeout(() => P.removeEventListener('click', mute, true), 360);
+      const fin = () => {
+        ghost.remove();
+        node.style.visibility = '';
+        if (moved) done([...box.children].filter(can));
+      };
+      const a = Feel.play(ghost, [now, { translate: `${r.left - w.left - parseFloat(ghost.style.left)}px ${r.top - w.top - parseFloat(ghost.style.top)}px`, scale: '1' }], 220, Feel.smooth, { fill: 'forwards' });
+      if (a) a.finished.then(fin, fin);
+      else fin();
+    }
+    box.addEventListener('pointerdown', (ev) => {
+      if (on || from || ev.button > 0) return;
+      const n = [...box.children].find((x) => x.contains(ev.target));
+      if (!n || !can(n)) return;
+      from = { n, id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: setTimeout(lift, 340) };
+      listen(true);
+    });
+    // 一直挂着：iPhone 在手指落下那一刻就定了这一下归谁管，等浮起来再挂就晚了
+    box.addEventListener('touchmove', (ev) => { if (on) ev.preventDefault(); }, { passive: false });
+    box.addEventListener('contextmenu', (ev) => { if (on || from) ev.preventDefault(); });
+    return { busy: () => !!on };
+  }
+
   // ---------- 扩展页：正则、酒馆助手、扩展，三个胶囊来回切；点开一个扩展，里面是它自己原来的设置 ----------
   const XT = 'xfw_shell_ext'; // { tab, sub: 酒馆助手看到哪一页, open: 摊开着的箱子, fold: 折起来的组 }
   const XTABS = [['regex', '正则'], ['helper', '酒馆助手'], ['ext', '扩展']];
@@ -22751,7 +23000,13 @@ const Shell = (() => {
     let sort = null; // 正在用的那个「拖着排」
     const itemOf = new WeakMap(); // 哪一行是谁
     const closeRow = new WeakMap(); // 怎么把这一行收起来
-    function swRow(x, { sub = '', flip, edit, inside, kids = null, drag = null }) {
+    // whole：开关管着整组（正则的分组就是这样）——拨它，里面每条跟着变；里面拨了，它看还有没有开着的
+    const lit = (n) => { // 这一行的开关、深浅，照它现在的样子摆
+      const x = itemOf.get(n);
+      n.classList.toggle('off', !x.on);
+      n.querySelector(':scope > .xfw-entryrow .xfw-switch').checked = !!x.on;
+    };
+    function swRow(x, { sub = '', flip, edit, inside, kids = null, drag = null, whole = false }) {
       const wrap = el('div', { className: 'xfw-entry' + (x.on ? '' : ' off') });
       itemOf.set(wrap, x);
       closeRow.set(wrap, () => { if (seen.delete(x.id)) fill(); });
@@ -22767,23 +23022,37 @@ const Shell = (() => {
         Feel.grow(wrap, fill);
       };
       wrap.append(el('div', { className: 'xfw-entryrow' }, [
-        drag?.grip(wrap, x.name) || null,
+        x.last ? drag && el('i', { className: 'xfs-grip still' }) : drag?.grip(wrap, x.name) || null,
         el('label', { className: 'xfw-entrytick' }, [swNode(x.on, x.name, async (on) => {
-          x.on = on;
-          note();
-          wrap.classList.toggle('off', !on);
+          const was = whole && x.kids ? x.kids.map((y) => y.on) : null;
+          const set = (v, each) => {
+            x.on = v;
+            wrap.classList.toggle('off', !v);
+            if (each) {
+              x.kids.forEach((y, i) => { y.on = each[i]; });
+              wrap.querySelectorAll(':scope > .xfs-xin > .xfw-entry').forEach(lit);
+            } else if (whole) {
+              const up = wrap.parentElement?.closest('.xfw-entry');
+              const g = up && itemOf.get(up);
+              if (g) {
+                g.on = g.kids.some((y) => y.on);
+                lit(up);
+              }
+            }
+            note();
+          };
+          set(on, was && was.map(() => on));
           try {
             await flip(on);
           } catch (e) {
-            x.on = !on;
-            note();
-            wrap.classList.toggle('off', on);
+            set(!on, was);
             throw e;
           }
         })]),
         role(el('div', { className: 'xfw-entryname', onclick: turn }, [el('span', { textContent: x.name }), sub ? el('small', { textContent: sub }) : null].filter(Boolean)), x.name),
         kids ? role(el('div', { className: 'xfw-entryset fold', onclick: turn }, [ico('down')]), '摊开') : role(el('div', { className: 'xfw-entryset', onclick: () => { Feel.tick(); edit(); } }, [ico('slide')]), `改「${x.name}」`),
       ].filter(Boolean)));
+      if (whole && x.kids && !x.kids.length) wrap.querySelector('.xfw-switch').disabled = true; // 空的组没什么好开关
       fill();
       return wrap;
     }
@@ -22812,7 +23081,7 @@ const Shell = (() => {
       if (!model) return body.replaceChildren(muted(rx ? '酒馆自带的「正则」现在关着。去「扩展」的「酒馆自带」里打开，刷新一下就有了。' : '没有找到酒馆助手，可能没装，或者关着。装好、打开以后刷新一下就有了。', { padding: '18px 3px', lineHeight: '1.75' }));
       const w = q.trim().toLowerCase();
       const row = (k, x, drag) => (rx
-        ? swRow(x, { drag, flip: (on) => Exts.regex.flip(k, x.id, on), edit: () => Exts.regex.act(k, x.id, 'edit'), inside: () => rxIn(k, x) })
+        ? swRow(x, { drag, whole: true, sub: x.kids ? `${x.kids.length} 条` : '', kids: x.kids, flip: (on) => Exts.regex.flip(k, x.id, on), edit: () => Exts.regex.act(k, x.id, 'edit'), inside: () => (x.kids ? (x.kids.length ? x.kids.map((y) => row(k, y, drag)) : [muted('这一组还空着', { padding: '4px 0 12px' })]) : rxIn(k, x)) })
         : swRow(x, { drag, sub: x.kids ? `${x.kids.length} 个` : '', kids: x.kids, flip: (on) => Exts.helper.flip(k, x.id, on), edit: () => Exts.helper.act(k, x.id, 'edit'), inside: () => (x.kids ? (x.kids.length ? x.kids.map((y) => row(k, y, drag)) : [muted('这个文件夹还空着', { padding: '4px 0 12px' })]) : thIn(k, x)) }));
       const hits = (l) => (w ? l.flatMap((x) => (x.kids ? x.kids : [x])).filter((x) => x.name.toLowerCase().includes(w) || (rx && (x.find + x.put).toLowerCase().includes(w))) : l);
       const kids = [];
@@ -22885,8 +23154,9 @@ const Shell = (() => {
             if (into?.it === it) l.push(into.add);
             return Object.assign(it, { kids: l });
           });
+          if (rx) g.list = Exts.regex.tidy(g.list);
           const tree = g.list.map((x) => ({ id: x.id, kids: x.kids?.map((y) => y.id) || null }));
-          if (was === JSON.stringify(tree.map((x) => [x.id, x.kids || undefined]))) return;
+          if (was === JSON.stringify(tree.map((x) => [x.id, x.kids || undefined]))) return void (rx && g.list.some((x) => x.kids) && drawList()); // 归整以后还是老样子：画面上摆回去
           note();
           drawList();
           if (into) toast('success', `放进「${into.it.name}」啦`);
@@ -24128,7 +24398,7 @@ const Shell = (() => {
     const typing = () => node.contains(doc.activeElement) && doc.activeElement.matches('input');
 
     // ---------- 换一个接口：名字旁边那个小圈点一下，地址和密钥两格就在底下展开 ----------
-    // 两格都是酒馆自己的输入框，借过来用，用完放回去：填进去还是酒馆在存，密钥是什么这里不看
+    // 两格都是酒馆自己的输入框，借过来用，用完放回去：填进去还是酒馆在存
     const form = el('div', { className: 'xfs-lform' });
     let old = null; // 展开之前的那一套，没连成好换回来
     let tried = false;
@@ -24141,10 +24411,14 @@ const Shell = (() => {
       n.replaceWith(mark);
       n.className = 'xfs-lin';
       n.placeholder = hint;
+      const plain = { autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' }; // 手机键盘别自作主张把头一个字母改成大写
+      const had = Object.keys(plain).map((k) => [k, n.getAttribute(k)]);
+      for (const k in plain) n.setAttribute(k, plain[k]);
       n.addEventListener('keydown', key);
       lent.push(() => {
         n.removeEventListener('keydown', key);
         n.className = was.cls;
+        for (const [k, v] of had) if (v === null) n.removeAttribute(k); else n.setAttribute(k, v);
         if (n.placeholder === hint) n.placeholder = was.hint;
         if (mark.isConnected || mark.parentNode) mark.replaceWith(n);
         else (doc.getElementById('custom_form') || doc.getElementById('openai_api'))?.append(n);
@@ -24208,6 +24482,7 @@ const Shell = (() => {
         busy = '';
         if (!node.isConnected) return;
         if (ok) return landed();
+        eye.again();
         const now = Links.now();
         const fmt = Links.format();
         tell(err || (now.mute || now.host ? `没回应。${Links.inside(now.host) ? lan(now) : '看看地址对不对、密钥有没有少复制一截'}。${fmt ? `现在是按「${fmt}」连的，这家要是不认，去最下面那行换成普通的那种。` : ''}` : '没连上，看看密钥对不对。'), true);
@@ -24242,10 +24517,66 @@ const Shell = (() => {
         ].filter(Boolean)));
       }
       const row = (t, box) => el('label', {}, [el('small', { textContent: t }), box]);
+      // 小眼睛：闭着是黑点，睁开看内容。刚填的直接看；格子空着，看的是存好的那把，跟酒馆要来，闭上就丢掉
+      // 存好的那把盖在格子上面显示，不往格子里填：填进去的话，酒馆一连接就又多存一把一样的
+      const eyed = (box) => {
+        const veil = el('span', { className: 'xfs-lveil' });
+        veil.setAttribute('data-tt-sensitive', '');
+        const word = el('p', { className: 'xfs-lnote xfs-lwhy' });
+        let open = false;
+        let got = null;
+        let kept = old.kept;
+        const paint = () => {
+          const over = kept && !box.value && doc.activeElement !== box; // 空着、没在打字：盖上存好的那把
+          wrap.classList.toggle('open', open);
+          wrap.classList.toggle('over', over);
+          veil.textContent = !over ? '' : open && got ? got.full || '•'.repeat(9) + got.tail : '•'.repeat(12);
+          veil.classList.toggle('text', open && !!got?.full);
+          if (eye.dataset.is !== String(open)) { // 没变就别换：手指按着的时候把图标换掉，那一下就不算点了
+            eye.dataset.is = String(open);
+            eye.replaceChildren(ico(open ? 'eye' : 'eyeshut'));
+            eye.setAttribute('aria-label', open ? '把密钥藏起来' : '看看密钥');
+          }
+          const why = open && over && got && !got.full;
+          word.style.display = why ? '' : 'none';
+          word.replaceChildren(...(!why ? [] : got.shut === false ? ['酒馆没给，去原来那页看看。'] : P.__TAURITAVERN__
+            ? [`酒馆只肯给${got.tail ? '最后三位' : '到这儿'}。想看整串，要在 TT 设置里打开「允许显示密钥」，再重开一次酒馆。打开以后，装着的脚本和扩展也都能读到密钥，想好了再开。`, role(el('u', { textContent: '去 TT 设置 ›', onclick: () => Drawers.find('user-settings-button', '#tauritavern_settings_button')?.click() }), '去 TT 设置')]
+            : [`酒馆只肯给${got.tail ? '最后三位' : '到这儿'}。想看整串，要把酒馆 config.yaml 里的 allowKeysExposure 改成 true。改了以后，装着的脚本和扩展也都能读到密钥。`]));
+        };
+        const eye = role(el('i', { className: 'xfs-leye', onclick: async (ev) => {
+          ev.preventDefault(); // 在标签里：别让它顺手把光标点进格子
+          ev.stopPropagation();
+          Feel.tick();
+          open = !open;
+          got = null;
+          if (!box.value) box.blur();
+          Feel.grow(form, paint);
+          if (!open || box.value || !kept) return;
+          const now = await Links.snap(); // 刚连过一次的话，存着的已经是新填的那把
+          const r = await Links.peek(now.key, now.id).catch(() => ({ full: '', tail: '', shut: false }));
+          if (!open || !wrap.isConnected) return; // 等的时候又闭上了
+          got = r;
+          Feel.grow(form, paint);
+        } }), '看看密钥');
+        eye.again = async () => { // 连过一次以后：格子被酒馆清空了，眼睛闭上，重新看有没有存着的
+          open = false;
+          got = null;
+          kept = (await Links.snap()).kept;
+          paint();
+        };
+        for (const t of ['input', 'focus', 'blur']) box.addEventListener(t, paint);
+        lent.push(() => { for (const t of ['input', 'focus', 'blur']) box.removeEventListener(t, paint); got = null; veil.textContent = ''; });
+        veil.addEventListener('click', (ev) => { if (String(P.getSelection?.() || '')) ev.preventDefault(); }); // 正在选字复制：不抢光标
+        const wrap = el('span', { className: 'xfs-lkey' }, [box, veil, eye]);
+        setTimeout(paint, 0);
+        paint();
+        return [wrap, word, eye];
+      };
+      const [keyWrap, keyWord, eye] = eyed(borrow(key, old.kept ? '填新的，空着就还用原来那把' : '填在这里', go));
       form.replaceChildren(...[
         kept || !n.model ? null : el('div', { className: 'xfs-lkeep' }, [el('span', { textContent: '现在这套还没存，换掉就找不回来了' }), pill('先存下来', () => { naming = true; Feel.grow(node, () => { endForm(); draw(); }); })]),
         url ? row('地址', borrow(url, 'https://…', () => key.focus())) : null,
-        row(url ? '密钥' : `${n.api} 的密钥`, borrow(key, '不填就用原来那把', go)),
+        row((url ? '密钥' : `${n.api} 的密钥`) + (old.kept ? '，不改就用存着的这把' : ''), keyWrap), keyWord,
         note, acts,
       ].filter(Boolean));
       tell(url ? '' : `现在用的是 ${n.api}，不用填地址。想换成自定义接口，去最下面那行。`);
