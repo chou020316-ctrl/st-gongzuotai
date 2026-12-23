@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.28.1': '小游戏里划完马上去点按钮，安卓上有时候没反应，修好了。聊天背景调亮、调暗，记的是「比小兔定的再亮多少」，换哪张卡都是你喜欢的那个亮度。',
   '3.28.0': '小游戏又来了五个：2048、倒汽水、放方块、合成小点心、叠蛋糕。点面板左上角的名字，就能换一个玩，没玩完的都写着玩到哪了，下回接着来。倒汽水能选轻松 / 刚好 / 烧脑，倒不动了有提示、能加一个空瓶；小点心一路往上合，最大的是小兔大福；蛋糕叠歪了会被切掉，叠完小兔坐到最上面。每一局都是新的，最高分会记着。',
   '3.27.0': '聊天能垫背景图啦：「···」里点「背景」，角色图 / 自定义 / 原版来回切。选角色图，开哪张卡就垫哪张卡的图，字和按钮的颜色自己配好；亮度、饱和度、模糊能调，「挪一挪」拖着摆位置、两根手指放大，想给某张卡单独换一张也行。用的都是原图，不够大的小兔会先描清楚再铺上，不会糊。另外，预设和世界书「管理」里那行一起开关（全开 / 全关）拿掉了。',
   '3.26.0': '小游戏来啦，先上数独：点「···」最底下的小棋盘打开。发出消息等回复的时候，小兔也会在旁边问一句「玩一会儿？」，点它就行（不想要，去聊天布局里关掉）。面板从下面滑上来半屏，上面照样看得见字往外冒，写好了右上角会提醒你回去看；抓着顶上那条往上拉就变大，往下拉收起来。数独有三档，每次都是新的一张，而且只有一个答案、不用猜；能记小字、撤回、要提示，每一档各记通关次数和最快用时，没填完下回接着填。',
@@ -505,6 +506,17 @@ const Feel = (() => {
       buzzer.click();
     } catch (e) { /* 没有就没有 */ }
   };
+  // 自己接手势的地方（小游戏、挪背景图）：挪开十个像素以后就拦住，别让浏览器当成在甩页面，安卓那边甩完半秒里，下一次点按会被它吞掉。
+  // 没挪开的时候不能拦：手指点按会抖一下，拦了 iPhone 就不当它是点
+  const steady = (n) => {
+    let at = null;
+    n.addEventListener('touchstart', (ev) => { const t = ev.touches[0]; at = t ? [t.clientX, t.clientY] : null; }, { passive: true });
+    n.addEventListener('touchmove', (ev) => {
+      const t = ev.touches[0];
+      if (ev.cancelable && (ev.touches.length > 1 || !at || Math.hypot(t.clientX - at[0], t.clientY - at[1]) > 10)) ev.preventDefault();
+    }, { passive: false });
+    return n;
+  };
   // 按下：找到手指底下能点的那一块，缩一点点；大的缩得少、小的缩得多，看着是一样的幅度
   const HOME = '#xfw-root, #xfs-bar, #xfs-more, #xfs-fab, #xfs-dim, #xfs-wall, #xfw-play, html[data-xfs] #form_sheld, html[data-xfs] #chat .mes_buttons, html[data-xfs] #options, html[data-xfs] #extensionsMenu';
   const tappable = (t) => {
@@ -611,7 +623,7 @@ const Feel = (() => {
     clearTimeout(box.xfwSlid);
     box.xfwSlid = setTimeout(() => { if (box.isConnected) then(); }, calm() ? 0 : 260);
   };
-  return { spring, smooth, play, grow, tick, init, seg, slid, calm };
+  return { steady, spring, smooth, play, grow, tick, init, seg, slid, calm };
 })();
 // 日间 / 夜间时盖过美化主题给按钮、输入框加的样式（用 id 提高优先级，美化主题里带 id 的规则也压得住）
 const FIXED = [...['day', 'night', 'skin'].map((m) => `#xfw-root[data-wbm-theme="${m}"]`), '#xfs-wall .xfs-lpane']; // 最后一个：整页里滑进来的一层，装的也是工作台的页
@@ -22660,6 +22672,7 @@ const Play = safeModule('小游戏', () => {
     const box = hold(el('div', { id: 'xfw-play', className: 'wbm-root' }, [el('style', { textContent: THEME_CSS }), top, body]));
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', '小游戏');
+    Feel.steady(box);
     const u = (ui = { box, body, top, side, off: [], g: geo(), h: 0, mode: '', phase: writing() ? 'write' : '', game: null, id: '', back: GAMES[last] ? last : '' });
     root.append(box);
     u.ink = dress(box);
@@ -32011,7 +32024,7 @@ const Shell = (() => {
   // ---------- 聊天背景：角色图 / 自定义 / 原版 ----------
   // 图垫在聊天那一层（#sheld）最底下，颜色整套换成配这张图的（深色底浅色字，或者反过来）；
   // 封面墙、世界书这些整页照旧用皮肤的颜色。每张图露哪一块、哪张卡换了别的图，跟着酒馆的扩展设置走；其余只管这台设备
-  const SCENE = { kind: 'plain', tone: 'dark', dark: 0, light: 0, sat: 100, blur: 0, img: '' }; // dark、light：亮度、浓淡，0 是小兔看着图自己定
+  const SCENE = { kind: 'plain', tone: 'dark', dark: 0, light: 0, sat: 100, blur: 0, img: '' }; // dark、light：亮度、浓淡，在小兔看着图定的上面再加（减）多少，这样换哪张卡都是你喜欢的那个亮
   const sceneCfg = () => ({ ...SCENE, ...(cfg().scene || {}) });
   const sceneBook = () => {
     const all = ctx().extensionSettings || {};
@@ -32072,7 +32085,7 @@ const Shell = (() => {
     const v = tone === 'dark' ? 0.36 / Math.max(stage?.tint?.hi ?? 0.6, 0.05) : 0.26 / Math.max(1 - (stage?.tint?.lo ?? 0.4), 0.05);
     return Math.round(Math.min(0.66, Math.max(0.28, v)) * 100);
   };
-  const bright = (s = sceneCfg()) => s[s.tone] || fair(s.tone);
+  const bright = (s = sceneCfg()) => Math.min(100, Math.max(10, fair(s.tone) + s[s.tone]));
   // 配着这张图的一整套颜色
   function sceneLook(V, t, tone) {
     const dark = tone === 'dark';
@@ -32335,7 +32348,7 @@ const Shell = (() => {
       const fill = () => r.style.setProperty('--p', ((r.value - min) / (max - min)) * 100 + '%');
       fill();
       r.setAttribute('aria-label', label);
-      r.addEventListener('input', () => { n.textContent = r.value + unit; fill(); lsSet(KEY, { ...cfg(), scene: { ...sceneCfg(), [key]: Number(r.value) } }); stagePaint(); });
+      r.addEventListener('input', () => { n.textContent = r.value + unit; fill(); lsSet(KEY, { ...cfg(), scene: { ...sceneCfg(), [key]: Number(r.value) - (key === sceneCfg().tone ? fair(key) : 0) } }); stagePaint(); });
       return el('div', { className: 'xfs-scline' }, [el('span', { textContent: label }), r, n]);
     };
     const link = (t, fn, cls = '') => role(el('span', { className: 'xfs-pill' + (cls ? ' ' + cls : ''), textContent: t, onclick: fn }), t);
@@ -32440,6 +32453,7 @@ const Shell = (() => {
       role(el('span', { className: 'xfs-pill', textContent: '摆回去', onclick: () => { [x, y, z] = [50, key.startsWith('card:') ? 30 : 50, 1]; show(); } }), '摆回去'),
       role(el('span', { className: 'xfs-pill solid', textContent: '好了', onclick: () => finish() }), '好了'),
     ])]));
+    Feel.steady(box);
     root.append(box);
     root.setAttribute('data-xfs-nudge', '');
     const pts = new Map();
