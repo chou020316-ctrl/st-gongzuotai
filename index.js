@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.28.0': '小游戏又来了五个：2048、倒汽水、放方块、合成小点心、叠蛋糕。点面板左上角的名字，就能换一个玩，没玩完的都写着玩到哪了，下回接着来。倒汽水能选轻松 / 刚好 / 烧脑，倒不动了有提示、能加一个空瓶；小点心一路往上合，最大的是小兔大福；蛋糕叠歪了会被切掉，叠完小兔坐到最上面。每一局都是新的，最高分会记着。',
   '3.27.0': '聊天能垫背景图啦：「···」里点「背景」，角色图 / 自定义 / 原版来回切。选角色图，开哪张卡就垫哪张卡的图，字和按钮的颜色自己配好；亮度、饱和度、模糊能调，「挪一挪」拖着摆位置、两根手指放大，想给某张卡单独换一张也行。用的都是原图，不够大的小兔会先描清楚再铺上，不会糊。另外，预设和世界书「管理」里那行一起开关（全开 / 全关）拿掉了。',
   '3.26.0': '小游戏来啦，先上数独：点「···」最底下的小棋盘打开。发出消息等回复的时候，小兔也会在旁边问一句「玩一会儿？」，点它就行（不想要，去聊天布局里关掉）。面板从下面滑上来半屏，上面照样看得见字往外冒，写好了右上角会提醒你回去看；抓着顶上那条往上拉就变大，往下拉收起来。数独有三档，每次都是新的一张，而且只有一个答案、不用猜；能记小字、撤回、要提示，每一档各记通关次数和最快用时，没填完下回接着填。',
   '3.25.0': '世界书、预设的「条目设置」换成同一套样子了：名字和开关在最上面，内容排第一；关键词变成一块一块的，点一下就在原地改，点 × 拿掉，不用再盯着逗号；粘性、冷却、延迟收进「更多」，每一样底下写了一句是干嘛的；改了东西，底下才浮出「还原 / 保存」。',
@@ -21940,12 +21941,14 @@ const Diff = safeModule('比一比', () => {
 // ==========================================================
 //  小游戏：等回复的时候玩一会儿
 //  · 面板从下面滑上来半屏；抓着顶上那条往上拉，铺到顶栏下面；往下拉缩回半屏，再往下就收起来。上面的聊天照样能看能滑
-//  · 一个游戏在 GAMES 里写一条。玩到哪存在 localStorage（每走一步都存，不去动酒馆那份大设置）；
+//  · 一个游戏在 GAMES 里写一条：name 名字、art 小图（挑游戏那页用）、say 一句玩到哪了、mount 开玩。点标题换一个玩。玩到哪存在 localStorage（每走一步都存，不去动酒馆那份大设置）；
 //    通关次数存在酒馆的扩展设置 xf_workbench.play 里，清了缓存也还在
 // ==========================================================
 Object.assign(ICO, {
   undo: 'M8.500 5 4.500 9l4 4M4.500 9h9.250a5.250 5.250 0 0 1 0 10.500H9.500',
   rub: 'M14.200 4.700l5.100 5.100a1.200 1.200 0 0 1 0 1.700L12 18.800H8.200l-3.500-3.500a1.200 1.200 0 0 1 0-1.700l7.800-8.900a1.200 1.200 0 0 1 1.700 0ZM9.300 9.300l5.900 5.900M12 18.800h7.500',
+  again: 'M6.800 5.500v13M18.500 6.200v11.600L9.800 12Z',
+  down: 'M6.800 9.700l5.200 5.200 5.200-5.200',
   fresh: 'M19 12.500a7 7 0 1 1-2.100-5.500L19 9M19 4.500V9h-4.500',
 });
 // 小棋盘：三乘三，四个黑格子
@@ -22152,6 +22155,345 @@ const Sudoku = (() => {
   return { UNITS, OF, PEER, LEVELS, solve, rate, dig, make, hint, clash, marks };
 })();
 
+// 2048 的规则：往一边推，挨着的两个一样就合成一个，一次推一个数只合一回
+const Twenty = (() => {
+  const four = [0, 1, 2, 3];
+  const LINE = { // 每个方向四条线，从贴边那格往里数
+    left: four.map((r) => four.map((c) => r * 4 + c)), right: four.map((r) => four.map((c) => r * 4 + 3 - c)),
+    up: four.map((c) => four.map((r) => r * 4 + c)), down: four.map((c) => four.map((r) => (3 - r) * 4 + c)),
+  };
+  function slide(b, dir) { // moves：[从哪格, 到哪格, 是不是合进去的]
+    const next = new Array(16).fill(0);
+    const moves = [];
+    let gain = 0;
+    for (const line of LINE[dir]) {
+      let n = 0;
+      let last = -1; // 这条线上刚放下、还没合过的那格
+      for (const i of line) {
+        if (!b[i]) continue;
+        if (last >= 0 && next[last] === b[i]) {
+          next[last] *= 2;
+          gain += next[last];
+          moves.push([i, last, true]);
+          last = -1;
+        } else {
+          const to = line[n++];
+          next[to] = b[i];
+          moves.push([i, to, false]);
+          last = to;
+        }
+      }
+    }
+    return { b: next, gain, moves, moved: moves.some(([a, z]) => a !== z) };
+  }
+  function drop(b) { // 空格里随便挑一个放新的：九成是 2，一成是 4。回：放在哪格
+    const free = b.flatMap((v, i) => (v ? [] : [i]));
+    if (!free.length) return -1;
+    const i = free[Math.floor(Math.random() * free.length)];
+    b[i] = Math.random() < 0.9 ? 2 : 4;
+    return i;
+  }
+  const stuck = (b) => !b.includes(0) && !Object.keys(LINE).some((d) => slide(b, d).moved);
+  const deal = () => { const b = new Array(16).fill(0); drop(b); drop(b); return b; };
+  return { slide, drop, stuck, deal };
+})();
+
+// 倒汽水：发牌、能不能倒、找一条倒得完的路
+const Soda = (() => {
+  const CAP = 4;
+  const LEVELS = { easy: { name: '轻松', n: [4, 5] }, mid: { name: '刚好', n: [6, 7] }, hard: { name: '烧脑', n: [9, 10] } };
+  const run = (b) => { let k = 0; while (k < b.length && b[b.length - 1 - k] === b[b.length - 1]) k++; return k; }; // 最上面连着几格是一个颜色
+  const full = (b) => b.length === CAP && run(b) === CAP;
+  const can = (a, z) => (a === z || !a.length || z.length === CAP || (z.length && z[z.length - 1] !== a[a.length - 1]) ? 0 : Math.min(run(a), CAP - z.length)); // 能倒过去几格
+  const won = (all) => all.every((b) => !b.length || full(b));
+  function pour(all, a, z, k = can(all[a], all[z])) {
+    const next = all.slice();
+    const c = all[a][all[a].length - 1];
+    next[a] = all[a].slice(0, -k);
+    next[z] = [...all[z], ...new Array(k).fill(c)];
+    return next;
+  }
+  // 还差多少步，往少了估：每个「上下两格不一样」要倒一次，同一个颜色垫在几个瓶底就要多倒几次
+  function left(all) {
+    const foot = new Map();
+    let n = 0;
+    for (const b of all) {
+      if (!b.length) continue;
+      foot.set(b[0], (foot.get(b[0]) || 0) + 1);
+      for (let i = 1; i < b.length; i++) if (b[i] !== b[i - 1]) n++;
+    }
+    for (const v of foot.values()) n += v - 1;
+    return n;
+  }
+  const keyOf = (all) => all.map((b) => b.join('')).sort().join('|');
+  // 先走看着最有希望的那条。回：{ path } 倒得完；{ dead: true } 怎么倒都倒不完；{} 找了一阵没找着
+  function solve(all, cap = 20000) {
+    const heap = [];
+    const up = (x) => { let i = heap.push(x) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p].f <= heap[i].f) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const take = () => {
+      const x = heap[0];
+      const y = heap.pop();
+      if (heap.length) {
+        heap[0] = y;
+        for (let i = 0; ;) {
+          let k = i * 2 + 1;
+          if (k >= heap.length) break;
+          if (k + 1 < heap.length && heap[k + 1].f < heap[k].f) k++;
+          if (heap[i].f <= heap[k].f) break;
+          [heap[k], heap[i]] = [heap[i], heap[k]];
+          i = k;
+        }
+      }
+      return x;
+    };
+    const best = new Map([[keyOf(all), 0]]);
+    up({ s: all, g: 0, f: left(all) * 1.4, from: null, m: null });
+    for (let n = 0; heap.length; n++) {
+      const x = take();
+      if (won(x.s)) {
+        const path = [];
+        for (let y = x; y.m; y = y.from) path.unshift(y.m);
+        return { path, looked: n };
+      }
+      if (n >= cap) return { looked: n };
+      let empty = false;
+      for (let a = 0; a < x.s.length; a++) {
+        const A = x.s[a];
+        if (!A.length || full(A)) continue;
+        const pure = run(A) === A.length;
+        empty = false;
+        for (let z = 0; z < x.s.length; z++) {
+          const Z = x.s[z];
+          if (!Z.length) { // 空瓶倒哪个都一样；整瓶一个颜色的不用挪去空瓶
+            if (empty || pure) continue;
+            empty = true;
+          }
+          const k = can(A, Z);
+          if (!k) continue;
+          const s = pour(x.s, a, z, k);
+          const key = keyOf(s);
+          const g = x.g + 1;
+          if (best.has(key) && best.get(key) <= g) continue;
+          best.set(key, g);
+          up({ s, g, f: g + left(s) * 1.4, from: x, m: [a, z, k] });
+        }
+      }
+    }
+    return { dead: true };
+  }
+  // 发一局：全打乱，先自己倒一遍，倒得完才给
+  function deal(level) {
+    const [lo, hi] = LEVELS[level].n;
+    const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+    const dye = Array.from({ length: hi }, (_, i) => i).slice(0, n); // 颜色按最分得开的先用
+    for (let t = 0; t < 60; t++) {
+      const bag = dye.flatMap((c) => new Array(CAP).fill(c));
+      for (let i = bag.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      const all = [...dye.map((_, i) => bag.slice(i * CAP, (i + 1) * CAP)), [], []];
+      if (all.some((b) => b.length && run(b) >= 3)) continue; // 太便宜了
+      const r = solve(all, 6000);
+      if (r.path) return { all, steps: r.path.length };
+    }
+    return null;
+  }
+  return { CAP, LEVELS, run, full, can, won, pour, solve, deal, left };
+})();
+
+// 放方块：八乘八，一行或者一列满了就消。棋盘按行存成八个二进制数，算起来快
+const Blocks = (() => {
+  const N = 8;
+  const turn = (s) => s[0].map((_, c) => s.map((row) => row[c]).reverse()); // 转九十度
+  const KINDS = [ // [样子, 多常来]；转一转不一样的都算
+    [['1'], 3], [['11'], 5], [['111'], 7], [['1111'], 5], [['11111'], 3], [['11', '11'], 7], [['111', '111'], 4], [['111', '111', '111'], 2],
+    [['10', '11'], 7], [['100', '100', '111'], 4], [['10', '10', '11'], 4], [['01', '01', '11'], 4], [['111', '010'], 5], [['110', '011'], 3], [['011', '110'], 3],
+  ];
+  const SHAPES = [];
+  KINDS.forEach(([rows, w]) => {
+    let s = rows.map((r) => [...r].map(Number));
+    const seen = new Set();
+    const mine = [];
+    for (let i = 0; i < 4; i++) {
+      const k = s.map((r) => r.join('')).join('/');
+      if (!seen.has(k)) { seen.add(k); mine.push(s); }
+      s = turn(s);
+    }
+    for (const m of mine) SHAPES.push({ m, h: m.length, w: m[0].length, n: m.flat().reduce((a, b) => a + b, 0), rows: m.map((r) => r.reduce((a, v, c) => a | (v << c), 0)), odds: w / mine.length });
+  });
+  const TOTAL = SHAPES.reduce((n, s) => n + s.odds, 0);
+  const any = () => { let x = Math.random() * TOTAL; for (let i = 0; i < SHAPES.length; i++) if ((x -= SHAPES[i].odds) < 0) return i; return 0; };
+  const rowsOf = (b) => Array.from({ length: N }, (_, r) => { let m = 0; for (let c = 0; c < N; c++) if (b[r * N + c]) m |= 1 << c; return m; });
+  const fits = (rows, s, r, c) => { if (r < 0 || c < 0 || r + s.h > N || c + s.w > N) return false; for (let i = 0; i < s.h; i++) if (rows[r + i] & (s.rows[i] << c)) return false; return true; };
+  function where(rows, s) { for (let r = 0; r + s.h <= N; r++) for (let c = 0; c + s.w <= N; c++) if (fits(rows, s, r, c)) return [r, c]; return null; }
+  const FULL = (1 << N) - 1;
+  function put(rows, s, r, c) { // 放下、消掉。回：新的棋盘、消了哪几行哪几列
+    const next = rows.slice();
+    for (let i = 0; i < s.h; i++) next[r + i] |= s.rows[i] << c;
+    const R = [];
+    let cols = FULL;
+    for (let i = 0; i < N; i++) { if (next[i] === FULL) R.push(i); cols &= next[i]; }
+    for (const i of R) next[i] = 0;
+    if (cols) for (let i = 0; i < N; i++) next[i] &= ~cols;
+    return { rows: next, R, C: Array.from({ length: N }, (_, i) => i).filter((i) => cols & (1 << i)) };
+  }
+  // 这几块能不能全放下：先后顺序都试
+  function all(rows, list, budget = { n: 6000 }) {
+    if (!list.length) return true;
+    const tried = new Set();
+    for (let i = 0; i < list.length; i++) {
+      if (tried.has(list[i])) continue;
+      tried.add(list[i]);
+      const s = SHAPES[list[i]];
+      const rest = list.filter((_, k) => k !== i);
+      for (let r = 0; r + s.h <= N; r++) for (let c = 0; c + s.w <= N; c++) {
+        if (!fits(rows, s, r, c)) continue;
+        if (--budget.n < 0) return false;
+        if (all(put(rows, s, r, c).rows, rest, budget)) return true;
+      }
+    }
+    return false;
+  }
+  // 发三块：保证有一种放法能全放下
+  function deal(b) {
+    const rows = rowsOf(b);
+    const crowd = b.filter(Boolean).length / b.length; // 越挤，大块来得越少
+    const pick = () => { let i = any(); if (SHAPES[i].n >= 5 && Math.random() < (crowd - 0.3) * 1.7) i = any(); return i; };
+    for (let t = 0; t < 40; t++) { const l = [pick(), pick(), pick()]; if (all(rows, l)) return l; }
+    for (let t = 0; t < 40; t++) { const l = [any(), any(), any()].map((i) => (SHAPES[i].n > 3 ? Math.floor(Math.random() * 3) : i)); if (all(rows, l)) return l; }
+    return [0, 0, 0];
+  }
+  return { N, SHAPES, rowsOf, fits, where, put, all, deal };
+})();
+
+// 合成小点心的盒子：圆滚滚的东西掉下来、滚开、挤在一起；两个一样的碰上就合成大一号的
+// 位置法：一步拆成八小步，每小步先走、再把压在一起的推开（带摩擦，所以会滚），速度从挪了多少倒推回来
+const Merge = (() => {
+  const [W, H] = [300, 345]; // 盒子多大；界面只管放大缩小
+  const R = [11, 16, 20.5, 25, 31, 38, 46, 54, 61.5, 71, 81]; // 十一种，一种比一种大
+  const GAIN = [1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66];
+  const [SUB, G, MU] = [8, 1500, 0.45];
+  const STEP = 1 / 60;
+  const make = (k, x, y, more = {}) => ({ k, x, y, vx: 0, vy: 0, a: 0, w: 0, px: x, py: y, pa: 0, r: R[k], age: 0, grow: 1, over: 0, ...more });
+  function push(a, b, d2, on) { // 两个压在一起的：按轻重推开，再按摩擦往回拉一点、带着转
+    const d = Math.sqrt(d2) || 0.001;
+    const [nx, ny] = d > 0.001 ? [(b.x - a.x) / d, (b.y - a.y) / d] : [0, -1];
+    const [ma, mb] = [1 / (a.r * a.r), 1 / (b.r * b.r)];
+    const deep = a.r + b.r - d;
+    const l = deep / (ma + mb);
+    a.x -= nx * l * ma;
+    a.y -= ny * l * ma;
+    b.x += nx * l * mb;
+    b.y += ny * l * mb;
+    const [tx, ty] = [-ny, nx];
+    const slip = (b.x - b.px - (a.x - a.px)) * tx + (b.y - b.py - (a.y - a.py)) * ty - (a.r * (a.a - a.pa) + b.r * (b.a - b.pa));
+    const f = Math.max(-MU * l, Math.min(MU * l, slip / (3 * (ma + mb))));
+    a.x += tx * f * ma;
+    a.y += ty * f * ma;
+    b.x -= tx * f * mb;
+    b.y -= ty * f * mb;
+    a.a += (2 * f * ma) / a.r;
+    b.a += (2 * f * mb) / b.r;
+    on?.();
+  }
+  function wall(b, nx, ny, deep) { // 靠墙、落地
+    b.x += nx * deep;
+    b.y += ny * deep;
+    const [tx, ty] = [-ny, nx];
+    const slip = (b.x - b.px) * tx + (b.y - b.py) * ty - b.r * (b.a - b.pa);
+    const f = Math.max(-MU * deep, Math.min(MU * deep, slip / 3));
+    b.x -= tx * f;
+    b.y -= ty * f;
+    b.a += (2 * f) / b.r;
+  }
+  // 走一步（六十分之一秒）。回：这一步合成了哪些 [{ k, x, y, from }]
+  function step(all) {
+    const h = STEP / SUB;
+    const made = [];
+    for (const b of all) {
+      b.age += STEP;
+      if (b.grow < 1) { b.grow = Math.min(1, b.grow + STEP / 0.14); b.r = R[b.k] * (0.72 + 0.28 * b.grow); }
+    }
+    for (let s = 0; s < SUB; s++) {
+      for (const b of all) {
+        b.vy += G * h;
+        [b.px, b.py, b.pa] = [b.x, b.y, b.a];
+        b.x += b.vx * h;
+        b.y += b.vy * h;
+        b.a += b.w * h;
+      }
+      for (let i = 0; i < all.length; i++) {
+        const a = all[i];
+        if (a.gone) continue;
+        for (let j = i + 1; j < all.length; j++) {
+          const b = all[j];
+          if (b.gone) continue;
+          const [dx, dy, rr] = [b.x - a.x, b.y - a.y, a.r + b.r];
+          if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue;
+          const d2 = dx * dx + dy * dy;
+          if (d2 >= rr * rr) continue;
+          if (a.k === b.k && a.grow === 1 && b.grow === 1) { // 一样的：合
+            a.gone = b.gone = true;
+            const n = { k: a.k + 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, from: [a, b], gain: GAIN[a.k] };
+            made.push(n);
+            break;
+          }
+          push(a, b, d2);
+        }
+      }
+      for (const b of all) {
+        if (b.gone) continue;
+        if (b.x < b.r) wall(b, 1, 0, b.r - b.x);
+        else if (b.x > W - b.r) wall(b, -1, 0, b.x - (W - b.r));
+        if (b.y > H - b.r) wall(b, 0, -1, b.y - (H - b.r));
+        const [vx, vy] = [(b.x - b.px) / h, (b.y - b.py) / h];
+        const v2 = vx * vx + vy * vy;
+        const k = v2 < 5 ? 0.9 : v2 < 64 ? 0.975 : 0.9995; // 快停了：多拦一把，不然会慢慢滚个没完
+        b.vx = vx * k;
+        b.vy = vy * k;
+        b.w = ((b.a - b.pa) / h) * (k < 0.99 ? k : 0.9985);
+      }
+      if (made.length) for (let i = all.length - 1; i >= 0; i--) if (all[i].gone) all.splice(i, 1);
+      for (const n of made) if (!n.put) { // 新的先小一点再鼓起来，别把旁边的弹飞
+        n.put = true;
+        if (n.k >= R.length) continue; // 两个最大的碰到一起：都收走
+        const [a, b] = n.from;
+        const t = make(n.k, Math.min(W - R[n.k] * 0.72, Math.max(R[n.k] * 0.72, n.x)), n.y, { vx: (a.vx + b.vx) / 2, vy: (a.vy + b.vy) / 2, a: Math.abs(Math.sin(a.a / 2)) < Math.abs(Math.sin(b.a / 2)) ? a.a : b.a, grow: 0, age: 1 });
+        t.r = R[n.k] * 0.72;
+        [t.px, t.py, t.pa] = [t.x, t.y, t.a];
+        n.ball = t;
+        all.push(t);
+      }
+    }
+    for (const b of all) { // 这一步挪了多少：连着十几步都没动，才算安静下来
+      b.still = Math.abs(b.x - b.sx) + Math.abs(b.y - b.sy) + Math.abs(b.a - b.sa) * b.r < 0.07 && b.grow === 1 ? (b.still || 0) + 1 : 0;
+      [b.sx, b.sy, b.sa] = [b.x, b.y, b.a];
+    }
+    return made;
+  }
+  const calm = (all) => all.every((b) => b.still > 14);
+  return { W, H, R, GAIN, STEP, make, step, calm };
+})();
+
+// 叠蛋糕：对着下面那层放，歪出去的切掉
+const Cake = (() => {
+  const [WIDE, TALL, NEAR] = [150, 22, 4]; // 第一层多宽、一层多高、差多少以内算正好
+  // prev 下面那层 {x 正中, w}，x 放下时的正中，run 连着正好几回。回：没碰上 null；不然 { x, w, just, run, cut: 切掉的那截 }
+  function land(prev, x, w, run) {
+    const off = x - prev.x;
+    if (Math.abs(off) <= NEAR) { // 正好；连着三回起，每回长回来一点
+      const r = run + 1;
+      const wide = r >= 3 ? Math.min(WIDE, prev.w + 9) : prev.w;
+      return { x: prev.x, w: wide, just: true, run: r, cut: null };
+    }
+    const lap = Math.min(x + w / 2, prev.x + prev.w / 2) - Math.max(x - w / 2, prev.x - prev.w / 2);
+    if (lap < 3) return null;
+    const side = off > 0 ? 1 : -1;
+    const at = side > 0 ? (x - w / 2 + prev.x + prev.w / 2) / 2 : (x + w / 2 + prev.x - prev.w / 2) / 2; // 留下的那截正中
+    return { x: at, w: lap, just: false, run: 0, cut: { x: at + side * (w / 2), w: w - lap, side } };
+  }
+  const speed = (n) => Math.min(330, 128 + n * 4.2 - Math.max(0, n - 30) * 2.4); // 越叠越快，三十层以后慢慢加
+  return { WIDE, TALL, NEAR, land, speed };
+})();
+
 const PLAY_CSS = String.raw`
 #xfw-play, #xfw-play-out {
   --pl-bg: var(--xfs-bg, var(--SmartThemeBlurTintColor, #fff)); --pl-ink: var(--xfs-text, var(--SmartThemeBodyColor, #222)); --pl-line: var(--xfs-line, var(--SmartThemeBorderColor, #ddd));
@@ -22197,10 +22539,37 @@ const PLAY_CSS = String.raw`
 .su-line { align-self: center; text-align: center; font-size: 13.5px; opacity: .5; font-variant-numeric: tabular-nums; } .su-line.say { opacity: .9; font-size: 15.5px; font-weight: 600; }
 html[data-xfw-play] #xfs-fab { opacity: 0 !important; pointer-events: none !important; }
 .su.flat { grid-template-columns: var(--g) 1fr; grid-template-rows: 42px 1fr; column-gap: 18px; row-gap: 8px; } .su.flat .su-grid { grid-row: 1 / 3; } .su.flat .su-line { display: none; } .su.flat .su-tools { grid-column: 2; justify-content: space-between; } .su.flat .su-tool { width: 42px; border-radius: 14px; } .su.flat .su-tool span { display: none; } .su.flat .su-pad { grid-column: 2; grid-template-columns: repeat(3, 1fr); }
+.pl-name { display: flex; align-items: center; gap: 3px; cursor: pointer; } .pl-name b { font: inherit; } #xfw-play .pl-name .xfw-ico { width: 18px; height: 18px; opacity: .5; transition: rotate .3s var(--xfs-smooth, ease); } .pl-name.open .xfw-ico { rotate: 180deg; } .pl-name.one { pointer-events: none; } .pl-name.one .xfw-ico { display: none; }
+.pl-picks { display: grid; gap: 16px 14px; height: 100%; align-content: center; } .pl-pick { min-width: 0; cursor: pointer; text-align: center; }
+.pl-art { font-style: normal; display: flex; align-items: center; justify-content: center; height: var(--ah, 100px); border-radius: 22px; background: var(--pl-t1); overflow: hidden; } .pl-art svg { height: 82%; width: auto; display: block; font-family: var(--xfs-ui, inherit); }
+.pl-pick b { display: block; margin-top: 7px; font-size: 14px; font-weight: 650; line-height: 1.3; } .pl-pick small { display: block; margin-top: 1px; font-size: 11.5px; line-height: 1.35; opacity: .5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; } .pl-pick em { margin-left: 5px; padding: 1px 6px; border-radius: 9px; font-style: normal; font-size: 10.5px; font-weight: 600; background: var(--pl-acc); color: var(--pl-on); }
+.pl-picks.two { gap: 20px 16px; } .pl-picks.two .pl-pick b { font-size: 15.5px; } .pl-picks.two .pl-pick small { font-size: 12.5px; }
+.tw { width: 100%; height: 100%; display: flex; flex-direction: column; } .tw-top { flex: none; display: flex; align-items: center; gap: 22px; height: 46px; } .tw.tall .tw-top { height: 62px; gap: 28px; } .tw-sp { flex: 1; } .tw-top .su-tool { min-width: 44px; height: 46px; } .tw-top .su-tool + .su-tool { margin-left: -14px; }
+.tw-num { position: relative; } .tw-num small { display: block; font-size: 11.5px; line-height: 1.2; opacity: .5; } .tw-num b { display: block; margin-top: 2px; font-size: 21px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; } .tw.tall .tw-num b { font-size: 28px; } .tw-num:nth-child(2) b { opacity: .45; } .tw-up { position: absolute; left: 2px; top: -4px; font-style: normal; font-size: 13px; font-weight: 700; color: var(--pl-pen); }
+.tw-mid { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; } .tw.half .tw-mid { align-items: flex-end; } .tw-box { position: relative; width: var(--g); height: var(--g); display: grid; grid-template-columns: repeat(4, var(--s)); grid-template-rows: repeat(4, var(--s)); gap: var(--q); } .tw-box > i { border-radius: calc(var(--s) * .19); background: var(--pl-t1); }
+.tw-t { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); } .tw-t b { width: 100%; height: 100%; display: grid; place-items: center; border-radius: calc(var(--s) * .19); font-size: calc(var(--s) * .44); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .tw-t[data-n="3"] b { font-size: calc(var(--s) * .37); } .tw-t[data-n="4"] b { font-size: calc(var(--s) * .3); } .tw-t:is([data-n="5"], [data-n="6"]) b { font-size: calc(var(--s) * .245); }
+.pl-canvas { display: block; pointer-events: none; }
+.sd { width: 100%; height: 100%; display: flex; flex-direction: column; } .sd-area { flex: none; } .sd-bar { flex: none; height: 54px; align-items: flex-end; justify-content: space-between; } .sd-bar .su-tool { flex: 1; height: 48px; }
+.bk { position: relative; width: 100%; height: 100%; display: grid; } .bk.half { grid-template: "mid side" 1fr "tray tray" var(--t) / 1fr 60px; row-gap: 10px; } .bk.tall { grid-template: "side" 62px "mid" 1fr "tray" var(--t) / 1fr; }
+.bk.half.flat { grid-template: "mid tray side" 100% / var(--g) 1fr 60px; column-gap: 16px; } .bk.flat .bk-tray { grid-template: repeat(3, 1fr) / 1fr; }
+.bk-side { grid-area: side; display: flex; } :is(.bk, .mg).half .tw-num b { font-size: 19px; } .bk.half .bk-side { flex-direction: column; align-items: flex-end; gap: 10px; text-align: right; } .bk.half .bk-side .su-tool { width: 54px; height: 50px; margin-right: -6px; } .bk.tall .bk-side { align-items: center; gap: 28px; } .bk.tall .bk-side .su-tool { min-width: 44px; } .bk.tall .bk-side .su-tool + .su-tool { margin-left: -14px; } .bk.tall .tw-num b { font-size: 28px; }
+.bk-mid { grid-area: mid; min-height: 0; display: flex; align-items: center; } .bk.tall .bk-mid { justify-content: center; } .bk-grid { position: relative; width: var(--g); height: var(--g); display: grid; grid-template-columns: repeat(8, var(--s)); grid-template-rows: repeat(8, var(--s)); gap: var(--q); }
+.bk-grid > i { border-radius: calc(var(--s) * .24); background: var(--pl-t1); } .bk-grid > i.gh { background: color-mix(in srgb, var(--gh) 42%, var(--pl-bg)) !important; } .bk-grid > i.li { background: color-mix(in srgb, var(--gh) 70%, var(--pl-bg)) !important; } .bk-grid > i.bk-gone { position: absolute; width: var(--s); height: var(--s); }
+.bk-tray { grid-area: tray; display: grid; grid-template-columns: repeat(3, 1fr); } .bk-slot { display: flex; align-items: center; justify-content: center; cursor: grab; transition: opacity .25s; } .bk-slot.no { opacity: .3; }
+.bk-p { position: relative; flex: none; } .bk-p i { position: absolute; } .bk-p.fly { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; transform-origin: 0 0; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .16)); }
+.bk-say { position: absolute; z-index: 3; white-space: nowrap; pointer-events: none; font-size: 21px; font-weight: 800; color: var(--pl-ink); -webkit-text-stroke: 4px var(--pl-bg); paint-order: stroke fill; } .bk-say span { margin-right: 7px; font-size: 16px; }
+.mg { width: 100%; height: 100%; display: grid; touch-action: none; } .mg.half { grid-template: "mid side" 1fr / 1fr 62px; } .mg.tall { grid-template: "side" 62px "mid" 1fr "chain" 44px / 1fr; }
+.mg-area { grid-area: mid; min-width: 0; min-height: 0; display: flex; align-items: flex-end; } .mg.tall .mg-area { justify-content: center; align-items: center; } .mg.half .bk-side { flex-direction: column; align-items: flex-end; gap: 10px; text-align: right; } .mg.half .bk-side .su-tool { width: 54px; height: 50px; margin-right: -6px; } .mg.tall .bk-side { align-items: center; gap: 28px; } .mg.tall .tw-num b { font-size: 28px; }
+.mg-next canvas { display: block; margin: 5px 0 0 auto; } .mg.tall .mg-next { align-self: flex-start; padding-top: 11px; } .mg.tall .mg-next canvas { margin: 4px auto 0; }
+.mg-chain { grid-area: chain; display: flex; align-items: center; justify-content: space-between; } .mg.half .mg-chain { display: none; } .mg-chain canvas { flex: none; }
+.ck { position: relative; } .ck-area { flex: 1; min-height: 0; margin: 0 -20px; } .ck-tip { position: absolute; left: 0; right: 0; top: 62px; text-align: center; font-size: 15px; font-weight: 600; opacity: 0; transition: opacity .25s; pointer-events: none; } .ck-tip.on { opacity: .75; } .ck.tall .ck-tip { top: 130px; }
+.ck-end { position: absolute; left: 50%; bottom: 0; width: min(300px, 82%); margin-left: max(-150px, -41%); text-align: center; } .ck-end b { display: block; font-size: 20px; font-weight: 700; } .ck-end small { display: block; margin-top: 4px; font-size: 13.5px; opacity: .6; } .ck-end .pl-main { margin-top: 13px; }
 `;
 const Play = safeModule('小游戏', () => {
   const root = doc.documentElement;
   const TALL = 'xfw_play_tall';
+  const LAST = 'xfw_play_last'; // 上回玩的是哪个
+  const SEEN = 'xfw_play_seen'; // 挑游戏那页见过哪几个：新来的写个「新」
   const role = (n, label) => { n.setAttribute('role', 'button'); n.setAttribute('aria-label', label); return n; };
   // 酒馆听着整页的点按来收抽屉：我们这块不往外传
   const hold = (n) => { for (const t of ['touchstart', 'mousedown', 'pointerdown', 'click']) n.addEventListener(t, (ev) => ev.stopPropagation(), { passive: true }); return n; };
@@ -22229,19 +22598,26 @@ const Play = safeModule('小游戏', () => {
     const half = Math.min(tall, Math.max(440, Math.round(H * 0.56)));
     return { H, tall, half: tall - half < 110 ? tall : half };
   };
+  // 游戏里的糖果色：十种两两都分得开，深浅皮肤都用这一套
+  const CANDY = ['#e0777a', '#f8e694', '#559bda', '#70b485', '#fccbe0', '#a075c2', '#f6b177', '#93dfe0', '#8a6350', '#aeb1c0']; // 红 黄 蓝 绿 粉 紫 橙 青 棕 灰
   // 颜色跟着皮肤走。自己填的字要跟题目分得开：主色是灰的、或者红得跟「填错了」分不清，就换成蓝的
   function dress(box) {
     const probe = el('i', { style: { position: 'absolute', visibility: 'hidden' } });
     box.append(probe);
     const rgb = (v) => { probe.style.color = `var(${v})`; return (P.getComputedStyle(probe).color.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number); };
     const [a, bg] = [rgb('--pl-acc'), rgb('--pl-bg')];
+    const num = (v) => { probe.style.color = v; const c = P.getComputedStyle(probe).color; const m = c.match(/[\d.]+/g).slice(0, 3).map(Number); return `rgb(${(/^color/.test(c) ? m.map((x) => x * 255) : m).map(Math.round).join(', ')})`; }; // 画布要实实在在的颜色
+    const inks = Object.fromEntries(['ink', 'bg', 't1', 't2', 'tl', 't3', 'acc', 'on'].map((k) => [k, num(`var(--pl-${k})`)]));
     probe.remove();
     const dark = (bg[0] * 0.3 + bg[1] * 0.59 + bg[2] * 0.11) < 128;
+    CANDY.forEach((c, i) => box.style.setProperty('--c' + i, c));
+    box.dataset.dark = dark ? '1' : '';
     const [hi, lo] = [Math.max(...a), Math.min(...a)];
     const red = a[0] === hi && a[1] - lo < (hi - lo) * 0.34 && a[2] - lo < (hi - lo) * 0.34;
     box.style.setProperty('--pl-pen', hi - lo < hi * 0.2 || red ? (dark ? '#9dbdf0' : '#3f6fb5') : 'var(--pl-acc)');
     box.style.setProperty('--pl-bad', dark ? '#ff8a80' : '#d8453e');
     box.style.setProperty('--pl-bun', `url("${new URL('assets/bunny-head-line.png', EXT_URL).href}")`);
+    return { ...inks, dark, candy: CANDY };
   }
   // 聊天底下多垫一截，最新的字才露在面板上面。收起来的时候先把字滑回去，再把垫的那截拿掉，不然字会猛地掉下去
   let own = null; // 聊天自己本来垫了多少；null 就是现在没垫
@@ -22269,11 +22645,14 @@ const Play = safeModule('小游戏', () => {
   }
   function open(want) {
     if (ui) return;
-    const id = GAMES[want] ? want : Object.keys(GAMES)[0];
+    const ids = Object.keys(GAMES);
+    const last = lsGet(LAST, '');
+    const first = GAMES[want] ? want : GAMES[last] ? last : ids.length > 1 ? '' : ids[0]; // 头一回来：先挑一个
     if (!doc.getElementById('xfw-play-css')) doc.head.append(el('style', { id: 'xfw-play-css', textContent: PLAY_CSS }));
     doc.activeElement?.blur?.();
     for (const a of ['data-xfs-hide', 'data-xfs-read']) root.removeAttribute(a);
-    const name = el('b', { className: 'pl-name' });
+    const label = el('b');
+    const name = role(el('span', { className: 'pl-name', onclick: () => { Feel.tick(); show(u.id ? '' : u.back || '', true); } }, [label, ico('down')]), '换一个玩');
     const note = el('small', { className: 'pl-note' });
     const side = el('div', { className: 'pl-side' });
     const top = el('div', { className: 'pl-top' }, [el('div', { className: 'pl-grab' }), el('div', { className: 'pl-hd' }, [name, note, side])]);
@@ -22281,9 +22660,9 @@ const Play = safeModule('小游戏', () => {
     const box = hold(el('div', { id: 'xfw-play', className: 'wbm-root' }, [el('style', { textContent: THEME_CSS }), top, body]));
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', '小游戏');
-    const u = (ui = { box, body, top, side, off: [], g: geo(), h: 0, mode: '', phase: writing() ? 'write' : '', game: null });
+    const u = (ui = { box, body, top, side, off: [], g: geo(), h: 0, mode: '', phase: writing() ? 'write' : '', game: null, id: '', back: GAMES[last] ? last : '' });
     root.append(box);
-    dress(box);
+    u.ink = dress(box);
     root.setAttribute('data-xfw-play', '');
     const listen = (t, type, fn, o) => { t.addEventListener(type, fn, o); u.off.push(() => t.removeEventListener(type, fn, o)); };
 
@@ -22390,16 +22769,32 @@ const Play = safeModule('小游戏', () => {
     for (const t of ['pointerup', 'pointercancel']) listen(top, t, end);
     listen(top, 'click', (ev) => { if (ev.target.closest('.pl-grab') && u.g.half !== u.g.tall) settle(u.mode === 'tall' ? 'half' : 'tall', 520); });
 
-    const api = {
-      box, body, title: (t) => { name.textContent = t; },
+    const apiFor = (id) => ({
+      box, body, title: (t) => { label.textContent = t; },
       note: (t, soft) => { if (note.textContent === t) return; note.textContent = t; if (soft) Feel.play(note, [{ opacity: 0, translate: '0 4px' }, { opacity: P.getComputedStyle(note).opacity, translate: '0 0' }], 260, 'ease-out'); },
       hint: (on) => note.classList.toggle('say', on),
-      store: saved(id), stats: stats(id), keepStats, alive: () => ui === u,
-    };
+      ink: u.ink, tall: () => u.mode === 'tall',
+      store: saved(id), stats: stats(id), keepStats, alive: () => ui === u && u.id === id,
+    });
+    // 换上一个游戏；id 空着就是挑游戏那页
+    function show(id, soft) {
+      u.game?.off?.();
+      body.replaceChildren();
+      note.textContent = '';
+      note.classList.remove('say');
+      if (u.id) u.back = u.id;
+      u.id = id;
+      if (id) lsSet(LAST, id);
+      const api = apiFor(id);
+      label.textContent = id ? GAMES[id].name : '玩哪个';
+      name.classList.toggle('open', !id);
+      name.classList.toggle('one', ids.length < 2);
+      u.game = id ? GAMES[id].mount(api) : pick(show);
+      u.game.fit(u.w, u.bh, u.mode, false);
+      if (soft) Feel.play(body, [{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], 340, 'ease-out');
+    }
     size();
-    u.game = GAMES[id].mount(api);
-    api.title(GAMES[id].name);
-    u.game.fit(u.w, u.bh, u.mode, false);
+    show(first);
     paintSide();
     Feel.play(box, [{ transform: `translateY(${u.g.tall + 40}px)` }, { transform: `translateY(${u.g.tall - u.h}px)` }], 520);
     tell();
@@ -22427,6 +22822,28 @@ const Play = safeModule('小游戏', () => {
     const bar = doc.getElementById('xfs-bar');
     close(true, mes ? Math.max(0, chat.scrollTop + mes.getBoundingClientRect().top - chat.getBoundingClientRect().top - (bar && P.getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0) - 12) : undefined);
   }
+  // 挑游戏那页：小图、名字、玩到哪了
+  function pick(show) {
+    const seen = lsGet(SEEN, null) || [];
+    const ids = Object.keys(GAMES);
+    const grid = el('div', { className: 'pl-picks' }, ids.map((id) => {
+      const G = GAMES[id];
+      const art = el('i', { className: 'pl-art' });
+      art.innerHTML = G.art();
+      return role(el('div', { className: 'pl-pick', onclick: () => { Feel.tick(); show(id, true); } }, [art, el('b', {}, [G.name, seen.length && !seen.includes(id) ? el('em', { textContent: '新' }) : null].filter(Boolean)), el('small', { textContent: G.say(saved(id).get(), stats(id)) || G.tip })]), G.name);
+    }));
+    lsSet(SEEN, ids);
+    ui.body.append(grid);
+    return { fit(w, h) { // 够高就两个一排、画大一点
+      const two = h > ids.length / 2 * 170 + 40;
+      const n = two ? 2 : 3;
+      const rows = Math.ceil(ids.length / n);
+      const cw = (w - (n - 1) * 14) / n;
+      grid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+      grid.style.setProperty('--ah', Math.round(Math.max(64, Math.min(cw * 0.86, (h - (rows - 1) * 14) / rows - 46))) + 'px');
+      grid.classList.toggle('two', two);
+    } };
+  }
   // 盖在棋盘上的一张：开新的、玩完了
   function cover(api, { title, lines = [], extra = null, main, minor }) {
     const c = el('div', { className: 'pl-cover' }, [el('div', {}, [
@@ -22440,13 +22857,73 @@ const Play = safeModule('小游戏', () => {
     Feel.play(c.firstChild, [{ translate: '0 14px' }, { translate: '0 0' }], 480);
     return c;
   }
+  const uncover = (c) => { // 拿掉那张
+    if (!c?.isConnected) return;
+    const a = Feel.play(c, [{ opacity: 1 }, { opacity: 0 }], 180, 'ease-in', { fill: 'forwards' });
+    if (a) a.finished.then(() => c.remove(), () => c.remove());
+    else c.remove();
+  };
+  // 选难度的胶囊：上回选的哪档记着
+  function levelCap(LEVELS, key, again) {
+    const LV = Object.entries(LEVELS).map(([k, v]) => [k, v.name]);
+    let now = LEVELS[lsGet(key, '')] ? lsGet(key, '') : LV[0][0];
+    const box = el('div', { className: 'su-lv' });
+    const draw = () => box.replaceChildren(capsule(LV, now, (k) => { now = k; lsSet(key, k); draw(); again?.(); }, { fill: true, size: '0.95em', pad: '8px 10px' }));
+    draw();
+    return { box, get: () => now };
+  }
+  // 一块画布：照屏幕的清晰度放大（最多 2.5 倍）；有东西在动才一帧一帧画，draw 说还要动才接着
+  // 手机忙着往外冒字的时候会卡：一帧最多算 34 毫秒，卡一下只是慢一下，不会跳
+  function easel(draw) {
+    const node = el('canvas', { className: 'pl-canvas' });
+    const g = node.getContext('2d');
+    let [w, h, k, raf, last] = [0, 0, 1, 0, 0];
+    const paint = (t) => {
+      const dt = last ? Math.min(34, Math.max(1, t - last)) : 16;
+      last = t;
+      g.setTransform(k, 0, 0, k, 0, 0);
+      g.clearRect(0, 0, w, h);
+      return draw(g, dt);
+    };
+    const frame = (t) => { raf = 0; if (paint(t)) wake(); else last = 0; };
+    const wake = () => { if (!raf && w) raf = P.requestAnimationFrame(frame); };
+    return {
+      node, wake,
+      size(W, H) {
+        k = Math.min(2.5, P.devicePixelRatio || 1);
+        [w, h] = [W, H];
+        [node.width, node.height] = [Math.round(W * k), Math.round(H * k)];
+        Object.assign(node.style, { width: W + 'px', height: H + 'px' });
+        if (raf) P.cancelAnimationFrame(raf);
+        raf = 0;
+        if (paint(P.performance.now())) wake(); // 换大小会清空，马上补一张，不闪
+        else last = 0;
+      },
+      stop() { if (raf) P.cancelAnimationFrame(raf); raf = last = w = 0; setTimeout(() => { node.width = node.height = 0; }, 700); }, // 等面板滑下去再把内存还回去
+    };
+  }
+  const nod = (n) => Feel.play(n, [{ translate: '0 0' }, { translate: '-4px 0' }, { translate: '4px 0' }, { translate: '0 0' }], 200, 'ease-out'); // 摇摇头：这样不行
+  const toolBtn = (icon, label, fn) => role(el('div', { className: 'su-tool', onclick: fn }, [ico(icon), el('span', { textContent: label })]), label);
   const GAMES = {};
   // ---------- 数独 ----------
-  GAMES.sudoku = { name: '数独', mount(api) {
+  GAMES.sudoku = { name: '数独', tip: '九宫格填数字',
+    art: () => { // 一角棋盘
+      const D = [[5, 3, 0, 0, 7, 0], [6, 0, 0, 1, 9, 5], [0, 9, 8, 0, 0, 0], [8, 0, 0, 0, 6, 0], [4, 0, 0, 8, 0, 3], [7, 0, 0, 0, 2, 0]];
+      let t = '';
+      for (const [bx, by] of [[0, 0], [1, 0], [0, 1], [1, 1]]) t += `<rect x="${8 + bx * 53}" y="${8 + by * 53}" width="51" height="51" rx="6" fill="var(--pl-bg)"/>` + [1, 2].map((k) => `<path d="M${8 + bx * 53 + k * 17} ${8 + by * 53}v51M${8 + bx * 53} ${8 + by * 53 + k * 17}h51" stroke="var(--pl-tl)" stroke-width=".8"/>`).join('');
+      D.forEach((row, r) => row.forEach((n, c) => { if (n) t += `<text x="${8 + Math.floor(c / 3) * 53 + (c % 3) * 17 + 8.5}" y="${8 + Math.floor(r / 3) * 53 + (r % 3) * 17 + 12.4}" font-size="10.5" font-weight="650" text-anchor="middle" fill="${(r * 7 + c) % 5 ? 'var(--pl-ink)' : 'var(--pl-pen)'}">${n}</text>`; }));
+      return `<svg viewBox="0 0 120 120">${t}</svg>`;
+    },
+    say: (x, st) => {
+      const L = Sudoku.LEVELS;
+      if (x?.v && L[x.d]) return `${L[x.d].name} · 还差 ${[...x.v].filter((c) => c === '0').length} 格`;
+      const n = Object.keys(L).reduce((k, d) => k + (Number(st?.[d]?.n) || 0), 0);
+      return n ? `通关 ${n} 次` : '';
+    },
+    mount(api) {
     const { UNITS, PEER, LEVELS } = Sudoku;
-    const LV = Object.entries(LEVELS).map(([k, v]) => [k, v.name]);
     let cur = load(); // { d 难度, g 题目, s 答案, v 现在填的, p 每格的小字, t 用了几秒, h 提示了几次, u 走过的每一步 }
-    let level = LEVELS[lsGet('xfw_play_sudoku_lv', 'easy')] ? lsGet('xfw_play_sudoku_lv', 'easy') : 'easy';
+    let level = 'easy';
     let sel = -1;
     let pen = false; // 在记小字
     let busy = false; // 出题中、庆祝中
@@ -22474,7 +22951,7 @@ const Play = safeModule('小游戏', () => {
       n.dataset.c = c;
       return n;
     }))));
-    const tool = (icon, label, fn) => role(el('div', { className: 'su-tool', onclick: fn }, [ico(icon), el('span', { textContent: label })]), label);
+    const tool = toolBtn;
     const tools = {
       undo: tool('undo', '撤回', undo), rub: tool('rub', '擦掉', () => fill(0)), pen: tool('pen', '小字', () => { pen = !pen; paint(); }),
       hint: tool('bulb', '提示', hint), fresh: tool('fresh', '换一张', () => start(true)),
@@ -22615,7 +23092,7 @@ const Play = safeModule('小游戏', () => {
     }
 
     // ---------- 开一张、填完了 ----------
-    const levels = (again) => { const b = el('div', { className: 'su-lv' }); const draw = () => b.replaceChildren(capsule(LV, level, (k) => { level = k; lsSet('xfw_play_sudoku_lv', k); draw(); again?.(); }, { fill: true, size: '0.95em', pad: '8px 10px' })); draw(); return b; };
+    const levels = (again) => { const l = levelCap(LEVELS, 'xfw_play_sudoku_lv', () => { level = l.get(); again?.(); }); level = l.get(); return l.box; };
     function start(asked) {
       if (busy) return;
       run(false);
@@ -22623,14 +23100,15 @@ const Play = safeModule('小游戏', () => {
       let c = null;
       const sub = el('small');
       const tellIt = () => { sub.textContent = scoreText(level); };
+      const lv = levels(tellIt);
       tellIt();
       c = cover(api, {
-        title: asked ? '换一张新的' : '来一张数独', extra: el('div', {}, [levels(tellIt), sub]),
+        title: asked ? '换一张新的' : '来一张数独', extra: el('div', {}, [lv, sub]),
         main: ['开始', () => fresh(c)],
         minor: open ? [`接着填这张（${LEVELS[cur.d].name}，还差 ${cur.v.filter((x) => !x).length} 格）`, () => { drop(c); run(true); }] : null,
       });
     }
-    const drop = (c) => { const a = Feel.play(c, [{ opacity: 1 }, { opacity: 0 }], 180, 'ease-in', { fill: 'forwards' }); if (a) a.finished.then(() => c.remove(), () => c.remove()); else c.remove(); };
+    const drop = uncover;
     async function fresh(c) {
       if (busy) return;
       busy = true;
@@ -22731,6 +23209,1625 @@ const Play = safeModule('小游戏', () => {
       },
     };
   } };
+  // ---------- 2048 ----------
+  // 每个数一个颜色：2、4 是淡淡的灰，往上走一遍糖果色，2048 用皮肤的主色
+  const TILE = { 2: ['color-mix(in srgb, var(--pl-ink) 9%, var(--pl-bg))', 'var(--pl-ink)'], 4: ['color-mix(in srgb, var(--pl-ink) 19%, var(--pl-bg))', 'var(--pl-ink)'], ...Object.fromEntries([1, 6, 0, 4, 5, 2, 7, 3].map((c, i) => [8 << i, [`var(--c${c})`, '#26262c']])), 2048: ['var(--pl-acc)', 'var(--pl-on)'] };
+  const tileLook = (v) => TILE[v] || ['var(--pl-ink)', 'var(--pl-bg)'];
+  GAMES.g2048 = { name: '2048', tip: '两两合成大的',
+    art: () => [2, 0, 4, 2, 0, 8, 16, 4, 2, 32, 64, 8, 4, 128, 512, 1024].map((v, i) => {
+      const [x, y] = [8 + (i % 4) * 26.5, 8 + Math.floor(i / 4) * 26.5];
+      const [bg, on] = v ? tileLook(v) : ['var(--pl-bg)', ''];
+      return `<rect x="${x}" y="${y}" width="24.5" height="24.5" rx="6" style="fill:${bg}"/>` + (v ? `<text x="${x + 12.25}" y="${y + (v > 999 ? 15.4 : 16.4)}" font-size="${v > 999 ? 8.6 : v > 99 ? 10 : 12}" font-weight="700" text-anchor="middle" style="fill:${on}">${v}</text>` : '');
+    }).reduce((a, x) => a + x, '<svg viewBox="0 0 120 120">') + '</svg>',
+    say: (x, st) => (Array.isArray(x?.b) && !x.over ? `${x.s} 分` : st?.best ? `最高 ${st.best} 分` : ''),
+    mount(api) {
+      let cur = load(); // { b 十六格, s 分数, u 走过的每一步 [b, s], w 合出过 2048 了, over 没地方走了 }
+      let nodes = new Map(); // 第几格 → 那一块
+      let cell = 60;
+      let gap = 8;
+      let after = null; // 这一步滑到位以后要做的事
+      let timer = 0;
+
+      function load() {
+        const x = api.store.get();
+        return Array.isArray(x?.b) && x.b.length === 16 ? { b: x.b.map(Number), s: Number(x.s) || 0, u: Array.isArray(x.u) ? x.u : [], w: !!x.w, over: !!x.over } : null;
+      }
+      const save = () => api.store.set(cur);
+      const best = () => Math.max(Number(api.stats.best) || 0, cur?.s || 0);
+      function record() { // 最高分、最大的一块记进战绩
+        const top = Math.max(Number(api.stats.top) || 0, ...(cur?.b || [0]));
+        if (best() === (Number(api.stats.best) || 0) && top === (Number(api.stats.top) || 0)) return;
+        Object.assign(api.stats, { best: best(), top });
+        api.keepStats();
+      }
+
+      const num = (t) => { const b = el('b', { textContent: '0' }); const n = el('div', { className: 'tw-num' }, [el('small', { textContent: t }), b]); n.set = (v) => { b.textContent = v; }; return n; };
+      const [now, high] = [num('分数'), num('最高')];
+      const undoBtn = toolBtn('undo', '撤回', undo);
+      const top = el('div', { className: 'tw-top' }, [now, high, el('span', { className: 'tw-sp' }), undoBtn, toolBtn('fresh', '换一局', ask)]);
+      const box = el('div', { className: 'tw-box' }, Array.from({ length: 16 }, () => el('i')));
+      const wrap = el('div', { className: 'tw' }, [top, el('div', { className: 'tw-mid' }, [box])]);
+      api.body.append(wrap);
+
+      const at = (i) => `translate(${(i % 4) * (cell + gap)}px, ${Math.floor(i / 4) * (cell + gap)}px)`;
+      function put(n, i, from) {
+        n.style.transform = at(i);
+        if (from != null && from !== i) Feel.play(n, [{ transform: at(from) }, { transform: at(i) }], 110, 'cubic-bezier(0.25, 0.6, 0.35, 1)');
+      }
+      const wear = (n, v) => { const [bg, on] = tileLook(v); Object.assign(n.firstChild.style, { background: bg, color: on }); n.firstChild.textContent = v; n.dataset.n = String(v).length; };
+      function add(i, v, pop) {
+        const n = el('div', { className: 'tw-t' }, [el('b')]);
+        wear(n, v);
+        put(n, i);
+        box.append(n);
+        nodes.set(i, n);
+        if (pop) Feel.play(n.firstChild, [{ scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1 }], 190, Feel.smooth);
+      }
+      function rebuild(pop) {
+        for (const n of box.querySelectorAll('.tw-t')) n.remove();
+        nodes = new Map();
+        cur.b.forEach((v, i) => { if (v) add(i, v, pop); });
+        paint();
+      }
+      function paint() {
+        now.set(cur?.s || 0);
+        high.set(best());
+        undoBtn.classList.toggle('off', !cur?.u.length);
+      }
+      const settle = () => { clearTimeout(timer); const f = after; after = null; f?.(); };
+      function push(dir) {
+        if (!cur || cur.over || api.body.querySelector('.pl-cover')) return;
+        settle();
+        const o = Twenty.slide(cur.b, dir);
+        if (!o.moved) { // 这边推不动：往那边顶一下
+          const [x, y] = { left: [-5, 0], right: [5, 0], up: [0, -5], down: [0, 5] }[dir];
+          return void Feel.play(box, [{ translate: '0 0' }, { translate: `${x}px ${y}px` }, { translate: '0 0' }], 190, 'ease-out');
+        }
+        cur.u = [...cur.u, [cur.b, cur.s]].slice(-40);
+        cur.b = o.b;
+        cur.s += o.gain;
+        const born = Twenty.drop(cur.b);
+        const v = cur.b[born];
+        cur.over = Twenty.stuck(cur.b);
+        save();
+        const next = new Map();
+        const eaten = [];
+        const grown = [];
+        for (const [a, z, mix] of o.moves) {
+          const n = nodes.get(a);
+          put(n, z, a);
+          if (mix) { eaten.push(n); grown.push(z); } else next.set(z, n);
+        }
+        nodes = next;
+        after = () => {
+          for (const n of eaten) n.remove();
+          for (const z of grown) {
+            wear(nodes.get(z), cur.b[z]);
+            Feel.play(nodes.get(z).firstChild, [{ scale: 1 }, { scale: 1.16, offset: 0.4 }, { scale: 1 }], 200, 'ease-out');
+          }
+          add(born, v, true);
+          paint();
+          if (o.gain) {
+            const up = el('i', { className: 'tw-up', textContent: '+' + o.gain });
+            now.append(up);
+            const a = Feel.play(up, [{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 -2px', offset: 0.25 }, { opacity: 0, translate: '0 -20px' }], 760, 'ease-out');
+            if (a) a.finished.then(() => up.remove(), () => up.remove());
+            else up.remove();
+          }
+          if (grown.some((z) => cur.b[z] >= 256)) Feel.tick();
+          if (cur.over) return lost();
+          if (!cur.w && cur.b.some((x) => x >= 2048)) { cur.w = true; save(); record(); setTimeout(won, 620); }
+          if (tipped && cur.u.length > 3) { tipped = false; api.note(''); }
+        };
+        if (Feel.calm()) settle();
+        else timer = setTimeout(settle, 104);
+      }
+      function undo() {
+        settle();
+        if (!cur?.u.length) return;
+        uncover(api.body.querySelector('.pl-cover'));
+        [cur.b, cur.s] = cur.u.pop();
+        cur.over = false;
+        save();
+        rebuild(false);
+        for (const n of nodes.values()) Feel.play(n.firstChild, [{ opacity: 0.4 }, { opacity: 1 }], 180, 'ease-out');
+      }
+      function fresh() {
+        settle();
+        record();
+        uncover(api.body.querySelector('.pl-cover'));
+        cur = { b: Twenty.deal(), s: 0, u: [], w: false, over: false };
+        save();
+        rebuild(true);
+      }
+      function ask() {
+        settle();
+        if (!cur || cur.over || cur.s < 60) return fresh();
+        let c = null;
+        c = cover(api, { title: '换一局新的？', lines: [`这局 ${cur.s} 分`], main: ['换一局', fresh], minor: ['接着玩这局', () => uncover(c)] });
+      }
+      function won() {
+        if (!api.alive() || !cur || cur.over) return;
+        let c = null;
+        Feel.tick();
+        c = cover(api, { title: '合出 2048 啦！', lines: [`${cur.s} 分`], main: ['接着往上合', () => uncover(c)], minor: ['再来一局', fresh] });
+      }
+      function lost() {
+        const was = Number(api.stats.best) || 0;
+        record();
+        setTimeout(() => {
+          if (!api.alive() || !cur?.over) return;
+          Feel.tick();
+          cover(api, { title: '没地方走啦', lines: [`${cur.s} 分 · 最大合到 ${Math.max(...cur.b)}`, was && cur.s > was ? `比以前最高的 ${was} 还多！` : was ? `最高 ${was} 分` : ''], main: ['再来一局', fresh], minor: ['退一步再想想', undo] });
+        }, Feel.calm() ? 100 : 620);
+      }
+
+      // 手指往哪边划：划出一点点就走，抬手以后才算下一回
+      let g = null;
+      wrap.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('.su-tool')) { g = { id: ev.pointerId, x: ev.clientX, y: ev.clientY }; try { wrap.setPointerCapture(ev.pointerId); } catch (e) { /* 抓不住也能划 */ } } });
+      wrap.addEventListener('pointermove', (ev) => {
+        if (!g || ev.pointerId !== g.id) return;
+        const [dx, dy] = [ev.clientX - g.x, ev.clientY - g.y];
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+        g = null;
+        push(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+      });
+      for (const t of ['pointerup', 'pointercancel']) wrap.addEventListener(t, () => { g = null; });
+
+      function fit(w, h, mode, soft) {
+        const big = mode === 'tall';
+        const old = soft ? box.getBoundingClientRect() : null;
+        settle();
+        const row = big ? 62 : 46;
+        const side = Math.floor(Math.min(w, h - row - (big ? 24 : 10)));
+        gap = side > 360 ? 10 : 8;
+        cell = (side - gap * 3) / 4;
+        wrap.className = 'tw ' + (big ? 'tall' : 'half');
+        for (const [k, v] of Object.entries({ '--g': side + 'px', '--q': gap + 'px', '--s': cell + 'px' })) wrap.style.setProperty(k, v);
+        for (const [i, n] of nodes) put(n, i);
+        if (old?.width) {
+          const r = box.getBoundingClientRect();
+          Feel.play(box, [{ transform: `translate(${old.left - r.left}px, ${old.top - r.top}px) scale(${old.width / r.width})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], 420, Feel.smooth);
+        }
+      }
+
+      let tipped = !cur && !api.stats.best;
+      if (tipped) api.note('滑一下，一样的会合到一起');
+      if (cur) rebuild(false);
+      else fresh();
+      if (cur.over) lost();
+      return {
+        fit, off: () => { settle(); record(); },
+        key: (k) => { const d = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[k]; if (d) push(d); return !!d; },
+      };
+    } };
+  // ---------- 倒汽水 ----------
+  // 瓶子的样子和斜过来时里面的水：都在「瓶口正中是原点」的坐标里算。水面永远是平的，按面积一条一条扫出来
+  const Bottle = (() => {
+    const [W, H] = [1, 3.25]; // 里面的宽、高（乘上实际宽度用）
+    const HEAD = 0.42; // 满瓶时水面离瓶口多远
+    const BANDS = 44;
+    const POLY = [[-W / 2, 0], [-W / 2, H - W / 2], ...Array.from({ length: 11 }, (_, i) => { const a = Math.PI - (Math.PI * (i + 1)) / 12; return [(Math.cos(a) * W) / 2, H - W / 2 + (Math.sin(a) * W) / 2]; }), [W / 2, H - W / 2], [W / 2, 0]];
+    const turn = (t) => { const [c, s] = [Math.cos(t), Math.sin(t)]; return POLY.map(([x, y]) => [x * c - y * s, x * s + y * c]); };
+    function wide(poly, y) { // 这一高度上有多宽
+      let [a, z] = [Infinity, -Infinity];
+      for (let i = 0; i < poly.length; i++) {
+        const [p, q] = [poly[i], poly[(i + 1) % poly.length]];
+        if ((p[1] <= y) === (q[1] <= y)) continue;
+        const x = p[0] + ((y - p[1]) / (q[1] - p[1])) * (q[0] - p[0]);
+        if (x < a) a = x;
+        if (x > z) z = x;
+      }
+      return z > a ? z - a : 0;
+    }
+    const under = (poly, top) => { // 这个高度往下一共多大
+      const lo = Math.max(top, Math.min(...poly.map((p) => p[1])));
+      const hi = Math.max(...poly.map((p) => p[1]));
+      const d = (hi - lo) / BANDS;
+      let n = 0;
+      for (let i = 0; i < BANDS && d > 0; i++) n += wide(poly, lo + (i + 0.5) * d) * d;
+      return n;
+    };
+    const UNIT = under(POLY, HEAD) / 4; // 一格水多大
+    // 从底往上一层一层摞：每层上沿在哪个高度
+    function cuts(t, vols) {
+      const poly = turn(t);
+      const lo = Math.min(...poly.map((p) => p[1]));
+      const hi = Math.max(...poly.map((p) => p[1]));
+      const d = (hi - lo) / BANDS;
+      const out = [];
+      let want = 0;
+      const goal = vols.map((v) => (want += v * UNIT));
+      let have = 0;
+      for (let b = BANDS - 1; b >= 0 && out.length < goal.length; b--) {
+        const s = wide(poly, lo + (b + 0.5) * d) * d;
+        while (out.length < goal.length && have + s >= goal[out.length] && s > 0) out.push(lo + (b + 1) * d - ((goal[out.length] - have) / s) * d);
+        have += s;
+      }
+      while (out.length < goal.length) out.push(lo);
+      return { hi, tops: out };
+    }
+    // 斜到多少度，剩这么多水刚好平着瓶口：先算一张表，用的时候查
+    const TAB = Array.from({ length: 48 }, (_, i) => { const t = (i * 2 * Math.PI) / 180; return [under(turn(t), (Math.sin(t) * W) / 2) / UNIT, t]; });
+    function lean(v) {
+      for (let i = 1; i < TAB.length; i++) if (TAB[i][0] <= v) { const [a, b] = [TAB[i - 1], TAB[i]]; return a[0] === b[0] ? b[1] : b[1] + ((v - b[0]) / (a[0] - b[0])) * (a[1] - b[1]); }
+      return Math.PI / 2;
+    }
+    return { W, H, cuts, lean };
+  })();
+  GAMES.soda = { name: '倒汽水', tip: '同色倒进一瓶',
+    art: () => {
+      const one = (x, y, dye, up = 0) => {
+        const t = y - up;
+        const body = `M${x} ${t}v25.500a8 8 0 0 0 16 0V${t}`;
+        const id = `sd${Math.round(x)}-${Math.round(y)}`;
+        return `<clipPath id="${id}"><path d="${body}Z"/></clipPath><path d="${body}Z" fill="var(--pl-bg)"/><g clip-path="url(#${id})">${dye.map((c, i) => `<rect x="${x}" y="${t + 26 - i * 7.6}" width="16" height="8.200" fill="var(--c${c})"/>`).join('')}</g><path d="${body}M${x - 1.800} ${t}h19.600" fill="none" stroke="var(--pl-ink)" stroke-width="1.700" stroke-linecap="round"/>`;
+      };
+      return `<svg viewBox="0 0 120 120">${one(11, 17, [0, 2, 3, 3])}${one(38, 17, [6, 0, 2])}${one(65, 17, [2, 6, 0, 0], 6)}${one(92, 17, [3, 3, 6, 2])}${one(24, 72, [6])}${one(52, 72, [])}${one(80, 72, [])}</svg>`;
+    },
+    say: (x, st) => {
+      const n = Object.values(st || {}).reduce((k, d) => k + (Number(d?.n) || 0), 0);
+      return x?.g && Soda.LEVELS[x.d] ? `${Soda.LEVELS[x.d].name} · ${x.m?.length ? `倒了 ${x.m.length} 步` : '刚开局'}` : n ? `倒好过 ${n} 局` : '';
+    },
+    mount(api) {
+      const { CAP, LEVELS, can, full } = Soda;
+      let cur = load(); // { d 难度, g 刚发的样子, m 倒过的每一步 [从, 到, 几格], x 加过空瓶, h 提示了几次 }
+      let all = cur ? replay() : []; // 现在的样子
+      let level = 'easy';
+      let picked = -1;
+      let road = []; // 小兔想好的路：照着走就不用重新想
+      let glow = null; // 提示：{ i 倒进哪瓶, t 还亮多久 }
+      let pours = []; // 正在倒的
+      let spot = []; // 每个瓶子现在在哪：{ x, y } 往该在的地方挪
+      let home = []; // 该在哪
+      let bw = 40;
+      let busy = false;
+      let said = 0;
+
+      function load() {
+        const x = api.store.get();
+        return x?.g && LEVELS[x.d] && Array.isArray(x.g) && Array.isArray(x.m) ? { d: x.d, g: x.g, m: x.m, x: !!x.x, h: Number(x.h) || 0 } : null;
+      }
+      const save = () => api.store.set(cur);
+      function replay() {
+        let s = [...cur.g.map((b) => [...b]), ...(cur.x ? [[]] : [])];
+        for (const [a, z, k] of cur.m) s = Soda.pour(s, a, z, k);
+        return s;
+      }
+      const score = (d) => Number(api.stats[d]?.n) || 0;
+      const scoreText = (d) => (score(d) ? `倒好过 ${score(d)} 局` : '还没倒好过');
+
+      const BLEED = 36; // 画布往四边多铺一截：瓶子提起来、斜过去不会被切掉
+      const pad = easel(draw);
+      const tools = { undo: toolBtn('undo', '撤回', undo), redo: toolBtn('again', '重来', again), hint: toolBtn('bulb', '提示', hint), more: toolBtn('plus', '加个空瓶', extra), fresh: toolBtn('fresh', '换一局', () => start(true)) };
+      const area = el('div', { className: 'sd-area' }, [pad.node]);
+      const bar = el('div', { className: 'su-tools sd-bar' }, Object.values(tools));
+      const wrap = el('div', { className: 'sd' }, [area, bar]);
+      api.body.append(wrap);
+
+      function quiet() { clearTimeout(said); said = 0; api.hint(false); api.note(cur ? `${LEVELS[cur.d].name} · ${cur.m.length} 步` : ''); }
+      function say(t, ms = 4200) { clearTimeout(said); api.hint(true); api.note(t, true); said = setTimeout(quiet, ms); }
+      function paintBar() {
+        tools.undo.classList.toggle('off', !cur?.m.length);
+        tools.redo.classList.toggle('off', !cur?.m.length);
+        tools.more.classList.toggle('off', !cur || cur.x);
+      }
+
+      // ---------- 摆在哪 ----------
+      let size = null;
+      function lay(jump) {
+        if (!size || !all.length) return;
+        const { w, h } = size;
+        const n = all.length;
+        let best = null;
+        for (let r = 1; r <= 3; r++) { // 几排摆得最大
+          const per = Math.ceil(n / r);
+          const b = Math.min((w / per) * 0.62, (h / r - 26) / (Bottle.H + 0.1), 56);
+          if (!best || b > best.b + 0.5) best = { b, r, per };
+        }
+        bw = best.b;
+        const rowH = Math.min(h / best.r, bw * Bottle.H + 44);
+        const top = (h - rowH * best.r) / 2;
+        home = all.map((_, i) => {
+          const r = Math.floor(i / best.per);
+          const inRow = Math.min(best.per, n - r * best.per);
+          const gap = Math.min(w / inRow, bw * 2.1, (w / best.per) * 1.12);
+          return { x: BLEED + w / 2 + (i % best.per - (inRow - 1) / 2) * gap, y: BLEED + top + r * rowH + 20 };
+        });
+        home.gap = Math.min(w / best.per, bw * 2.1);
+        home.row = rowH;
+        spot = home.map((p, i) => (jump || !spot[i] ? { x: p.x, y: p.y, up: 0, shake: 0, cap: full(all[i]) ? 1e4 : -1, born: jump === 'deal' ? -i * 38 : 1e4 } : { ...spot[i] }));
+      }
+
+      // ---------- 画 ----------
+      const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+      const IN = 230;
+      const OUT = 250;
+      const long = (p) => 70 + p.k * 125; // 倒几格就倒多久
+      const inPart = (p) => Math.min(1, Math.max(0, (p.t - IN - 70) / (long(p) - 20)));
+      const outPart = (p) => Math.min(1, Math.max(0, (p.t - IN) / (long(p) - 20)));
+      // 这一瓶现在显示几层：最后的样子，减去还没流到的，加上还没流走的
+      function layers(i) {
+        const rows = [];
+        for (const c of all[i]) { const last = rows[rows.length - 1]; if (last && last[0] === c) last[1]++; else rows.push([c, 1]); }
+        for (const p of pours) {
+          if (p.z === i && rows.length) rows[rows.length - 1][1] -= p.k * (1 - (p.flow ? Math.min(1, p.t / 260) : inPart(p)));
+          if (p.a === i) {
+            const rest = p.k * (1 - (p.flow ? Math.min(1, p.t / 260) : outPart(p)));
+            if (rest > 0) { const last = rows[rows.length - 1]; if (last && last[0] === p.c) last[1] += rest; else rows.push([p.c, rest]); }
+          }
+        }
+        const s = spot[i];
+        if (s.born < 620) { const k = Math.min(1, Math.max(0, (s.born - 160) / 420)); for (const r of rows) r[1] *= 1 - (1 - k) ** 3; } // 刚发出来：慢慢满上
+        return rows.filter((r) => r[1] > 0.004);
+      }
+      function shape(g) {
+        const [w, h] = [bw, bw * Bottle.H];
+        g.beginPath();
+        g.moveTo(-w / 2, 0);
+        g.lineTo(-w / 2, h - w / 2);
+        g.arc(0, h - w / 2, w / 2, Math.PI, 0, true);
+        g.lineTo(w / 2, 0);
+      }
+      function bottle(g, i, x, y, t) {
+        const { ink, candy } = api.ink;
+        const s = spot[i];
+        const pop = Math.min(1, Math.max(0, s.born / 260));
+        if (!pop) return;
+        g.save();
+        g.translate(x, y + (1 - pop) * 16);
+        g.globalAlpha = pop;
+        g.rotate(t);
+        shape(g);
+        g.closePath();
+        g.fillStyle = api.ink.t1;
+        g.fill();
+        const rows = layers(i);
+        if (rows.length) {
+          g.save();
+          g.clip();
+          g.rotate(-t);
+          const { hi, tops } = Bottle.cuts(t, rows.map((r) => r[1]));
+          const R = bw * (Bottle.H + 1);
+          let floor = hi * bw + 1;
+          rows.forEach(([c], k) => {
+            const top = tops[k] * bw;
+            g.fillStyle = candy[c];
+            g.fillRect(-R, top, R * 2, floor - top + 0.6);
+            floor = top;
+          });
+          g.fillStyle = 'rgba(255, 255, 255, .34)'; // 水面亮一线
+          g.fillRect(-R, floor, R * 2, Math.max(1.5, bw * 0.055));
+          if (s.fizz > 0) fizz(g, s, hi * bw, floor);
+          g.restore();
+        }
+        // 玻璃：左边一道反光，外面一圈线，瓶口一横
+        g.lineCap = g.lineJoin = 'round';
+        g.strokeStyle = 'rgba(255, 255, 255, .38)';
+        g.lineWidth = Math.max(2, bw * 0.075);
+        g.beginPath();
+        g.moveTo(-bw * 0.31, bw * 0.62);
+        g.lineTo(-bw * 0.31, bw * (Bottle.H - 0.95));
+        g.stroke();
+        shape(g);
+        const lit = glow?.i === i ? 0.5 - 0.5 * Math.cos((glow.t / 260) * Math.PI) : 0;
+        g.strokeStyle = ink;
+        g.lineWidth = Math.max(1.8, bw * 0.052);
+        g.stroke();
+        g.beginPath();
+        g.moveTo(-bw * 0.62, 0);
+        g.lineTo(bw * 0.62, 0);
+        g.stroke();
+        if (lit > 0.01) {
+          g.globalAlpha = lit * 0.9;
+          g.strokeStyle = candy[2];
+          g.lineWidth *= 2.1;
+          shape(g);
+          g.stroke();
+          g.globalAlpha = pop;
+        }
+        if (s.cap >= 0) { // 倒齐了：盖上瓶盖
+          const k = Math.min(1, s.cap / 260);
+          const drop = 1 - (1 - k) ** 3;
+          const [cw, ch] = [bw * 0.82, bw * 0.24];
+          g.globalAlpha = Math.min(1, k * 2.4);
+          g.fillStyle = ink;
+          g.beginPath();
+          const top = -ch - bw * 0.02 - (1 - drop) * 20;
+          if (g.roundRect) g.roundRect(-cw / 2, top, cw, ch, ch * 0.42);
+          else g.rect(-cw / 2, top, cw, ch);
+          g.fill();
+        }
+        g.restore();
+      }
+      function fizz(g, s, foot, top) { // 倒齐以后冒一阵小气泡
+        const k = s.fizz / 1500;
+        g.fillStyle = `rgba(255, 255, 255, ${(0.6 * Math.min(1, k * 3)).toFixed(3)})`;
+        for (let i = 0; i < 9; i++) {
+          const u = ((1500 - s.fizz) / (620 + ((i * 97) % 300)) + (i * 0.37) % 1) % 1;
+          const x = (((i * 53) % 100) / 100 - 0.5) * bw * 0.66 + Math.sin(u * 7 + i) * bw * 0.04;
+          g.beginPath();
+          g.arc(x, foot - bw * 0.2 - (foot - top - bw * 0.25) * u, bw * (0.035 + (i % 3) * 0.014), 0, 7);
+          g.fill();
+        }
+      }
+      // 倒的那一瓶在哪、斜多少
+      function pose(p) {
+        const [a, z] = [spot[p.a], spot[p.z]];
+        const mouth = (t) => [z.x - (Math.cos(t) * bw * p.dir) / 2, z.y - 13 - (Math.sin(t) * bw * p.dir) / 2]; // 瓶口下沿对准那一瓶的正上方
+        const tilt = (v) => p.dir * (Bottle.lean(v) + 0.035);
+        const from = [a.x, a.y - 14];
+        const [t0, t1] = [tilt(p.v), tilt(p.v - p.k)];
+        if (p.t < IN) { const k = ease(p.t / IN); const m = mouth(t0); return [from[0] + (m[0] - from[0]) * k, from[1] + (m[1] - from[1]) * k, t0 * k]; }
+        const L = long(p);
+        if (p.t < IN + L) { const t = tilt(p.v - p.k * outPart(p)); return [...mouth(t), t]; }
+        const k = ease(Math.min(1, (p.t - IN - L) / OUT));
+        const m = mouth(t1);
+        return [m[0] + (a.x - m[0]) * k, m[1] + (a.y - m[1]) * k, t1 * (1 - k)];
+      }
+      function stream(g, p) { // 那一股
+        const q = p.t - IN;
+        const L = long(p);
+        if (q <= 0 || q >= L + 40) return;
+        const z = spot[p.z];
+        const y0 = z.y - 13;
+        const rows = layers(p.z);
+        const vols = rows.map((r) => r[1]);
+        const top = vols.length ? Bottle.cuts(0, vols).tops[vols.length - 1] * bw : bw * Bottle.H - 3;
+        const y1 = z.y + top + 1.5;
+        const head = y0 + (y1 - y0) * Math.min(1, q / 80);
+        const tail = y0 + (y1 - y0) * Math.min(1, Math.max(0, (q - L + 40) / 80));
+        g.strokeStyle = api.ink.candy[p.c];
+        g.lineCap = 'round';
+        g.lineWidth = Math.max(3, bw * 0.13);
+        if (head - tail > 2) { g.beginPath(); g.moveTo(z.x, tail); g.lineTo(z.x, head); g.stroke(); }
+      }
+      function draw(g, dt) {
+        let more = false;
+        const near = 1 - Math.exp(-dt / 55);
+        for (let i = 0; i < spot.length; i++) {
+          const [s, p] = [spot[i], home[i]];
+          if (!p) continue;
+          for (const k of ['x', 'y']) { const d = p[k] - s[k]; if (Math.abs(d) > 0.3) { s[k] += d * near; more = true; } else s[k] = p[k]; }
+          const up = i === picked ? 14 : 0;
+          if (Math.abs(up - s.up) > 0.2) { s.up += (up - s.up) * (1 - Math.exp(-dt / 38)); more = true; } else s.up = up;
+          if (s.shake > 0) { s.shake -= dt; more = true; }
+          if (s.born < 640) { s.born += dt; more = true; }
+          if (s.cap >= 0 && s.cap < 300) { s.cap += dt; more = true; }
+          if (s.fizz > 0) { s.fizz -= dt; more = true; }
+        }
+        if (glow) { glow.t += dt; more = true; if (glow.t > 2600) glow = null; }
+        for (const p of [...pours]) {
+          p.t += dt;
+          more = true;
+          if (!p.hit && !p.flow && p.t > IN + long(p) + 30) landed(p);
+          if (p.t >= (p.flow ? 260 : IN + long(p) + OUT)) pours = pours.filter((q) => q !== p);
+        }
+        const flying = new Set(pours.filter((p) => !p.flow).map((p) => p.a));
+        spot.forEach((s, i) => { if (!flying.has(i) && home[i]) bottle(g, i, s.x + (s.shake > 0 ? Math.sin(s.shake / 22) * 4 * (s.shake / 260) : 0), s.y - s.up, 0); });
+        for (const p of pours) if (!p.flow) { stream(g, p); bottle(g, p.a, ...pose(p)); }
+        return more;
+      }
+      // 倒完那一刻：这瓶齐了就盖上；全齐了就过关
+      function landed(p) {
+        p.hit = true;
+        if (full(all[p.z]) && spot[p.z].cap < 0) {
+          Object.assign(spot[p.z], { cap: 0, fizz: 1500 });
+          Feel.tick();
+          if (Soda.won(all) && !busy) { busy = true; setTimeout(done, Feel.calm() ? 200 : 1050); }
+        }
+      }
+      const rush = (i) => { for (const p of [...pours]) if (p.a === i || (p.z === i && p.flow)) { if (!p.hit && !p.flow) landed(p); pours = pours.filter((q) => q !== p); } }; // 还在半空就又点到它：直接到位
+
+      // ---------- 点 ----------
+      function hitOf(ev) {
+        const r = pad.node.getBoundingClientRect();
+        const [x, y] = [ev.clientX - r.left, ev.clientY - r.top];
+        let best = -1;
+        let far = Infinity;
+        home.forEach((p, i) => {
+          const [dx, dy] = [Math.abs(x - p.x), y - (p.y + (bw * Bottle.H) / 2)];
+          if (dx > home.gap / 2 + 4 || Math.abs(dy) > home.row / 2 + 6) return;
+          const d = dx + Math.abs(dy) * 0.3;
+          if (d < far) { far = d; best = i; }
+        });
+        return best;
+      }
+      function shake(i) { spot[i].shake = 260; pad.wake(); }
+      function tap(i) {
+        if (busy || !cur) return;
+        if (said) quiet();
+        if (i < 0) { picked = -1; return pad.wake(); }
+        if (picked < 0) {
+          if (!all[i].length || full(all[i])) return void (all[i].length && shake(i));
+          rush(i);
+          picked = i;
+          Feel.tick();
+        } else if (picked === i) picked = -1;
+        else {
+          const k = can(all[picked], all[i]);
+          if (k) return go(picked, i, k);
+          if (all[i].length && !full(all[i])) { rush(i); picked = i; Feel.tick(); } else { shake(picked); picked = -1; }
+        }
+        pad.wake();
+      }
+      function go(a, z, k) {
+        rush(a);
+        rush(z);
+        const c = all[a][all[a].length - 1];
+        const v = all[a].length;
+        all = Soda.pour(all, a, z, k);
+        cur.m.push([a, z, k]);
+        save();
+        if (road[0]?.[0] === a && road[0]?.[1] === z) road.shift();
+        else road = [];
+        picked = -1;
+        glow = null;
+        const [A, Z] = [home[a], home[z]];
+        const room = bw * Bottle.H * 0.8;
+        let dir = Math.abs(A.x - Z.x) < 4 ? (Z.x < size.w / 2 + BLEED ? -1 : 1) : A.x < Z.x ? 1 : -1; // 从哪边斜过去：在左边就往右倒；那边放不下就换一边
+        if (dir > 0 && Z.x - room < 4) dir = -1;
+        else if (dir < 0 && Z.x + room > size.w + BLEED * 2 - 4) dir = 1;
+        const p = { a, z, k, c, v, dir, t: 0 };
+        quiet();
+        if (!Soda.won(all) && !all.some((A, i) => A.length && !full(A) && all.some((Z, j) => i !== j && can(A, Z)))) say(cur.x ? '没地方倒啦，撤回几步再试' : '没地方倒啦，撤回几步，或者加个空瓶', 9000);
+        if (Feel.calm()) { landed(p); paintBar(); return pad.wake(); }
+        pours.push(p);
+        paintBar();
+        pad.wake();
+      }
+      function undo() {
+        if (busy || !cur?.m.length) return;
+        for (const p of pours) if (!p.hit && !p.flow) p.hit = true;
+        pours = [];
+        const [a, z, k] = cur.m.pop();
+        const c = all[z][all[z].length - 1];
+        all = all.slice();
+        all[z] = all[z].slice(0, -k);
+        all[a] = [...all[a], ...new Array(k).fill(c)];
+        Object.assign(spot[z], { cap: -1, fizz: 0 });
+        spot.forEach((s, i) => { if (full(all[i]) && s.cap < 0) s.cap = 1e4; });
+        if (!Feel.calm()) pours.push({ a: z, z: a, k, c, t: 0, flow: true });
+        picked = -1;
+        road = [];
+        glow = null;
+        save();
+        quiet();
+        paintBar();
+        pad.wake();
+      }
+      function again() {
+        if (busy || !cur?.m.length) return;
+        pours = [];
+        cur.m = [];
+        cur.x = false;
+        all = replay();
+        picked = -1;
+        road = [];
+        glow = null;
+        spot = [];
+        save();
+        lay('deal');
+        quiet();
+        paintBar();
+        pad.wake();
+      }
+      function extra() {
+        if (busy || !cur || cur.x) return;
+        cur.x = true;
+        all = [...all, []];
+        road = [];
+        save();
+        const was = spot;
+        lay();
+        const p = home[home.length - 1];
+        spot = home.map((q, i) => was[i] || { x: q.x, y: q.y, up: 0, shake: 0, cap: -1, born: 0 });
+        spot[spot.length - 1] = { x: p.x, y: p.y, up: 0, shake: 0, cap: -1, born: 0 };
+        paintBar();
+        pad.wake();
+      }
+      function hint() {
+        if (busy || !cur) return;
+        if (!road.length) {
+          const r = Soda.solve(all);
+          if (!r.path) return say(r.dead ? (cur.x ? '走不通啦，撤回几步再试' : '走不通啦，撤回几步，或者加个空瓶') : '这局有点绕，小兔也没看出来');
+          road = r.path;
+        }
+        if (!road.length) return;
+        const [a, z] = road[0];
+        rush(a);
+        rush(z);
+        picked = a;
+        glow = { i: z, t: 0 };
+        cur.h++;
+        save();
+        say('提起来的这瓶，倒进亮着的那瓶');
+        pad.wake();
+      }
+
+      // ---------- 开一局、倒好了 ----------
+      function start(asked) {
+        if (busy) return;
+        const open = !!cur && !Soda.won(all);
+        const sub = el('small');
+        let l = null;
+        const tell = () => { level = l.get(); sub.textContent = scoreText(level); };
+        l = levelCap(LEVELS, 'xfw_play_soda_lv', () => tell());
+        tell();
+        let c = null;
+        c = cover(api, {
+          title: asked ? '换一局新的' : '来一局倒汽水', lines: asked ? [] : ['同一种颜色的，倒进一个瓶子里'], extra: el('div', {}, [l.box, sub]),
+          main: ['开始', () => fresh(c)], minor: open && cur.m.length ? [`接着倒这局（${LEVELS[cur.d].name}，倒了 ${cur.m.length} 步）`, () => uncover(c)] : open && asked ? ['不换了', () => uncover(c)] : null,
+        });
+      }
+      function fresh(c) {
+        const d = Soda.deal(level);
+        if (!d) return;
+        cur = { d: level, g: d.all, m: [], x: false, h: 0 };
+        all = replay();
+        pours = [];
+        picked = -1;
+        road = [];
+        glow = null;
+        busy = false;
+        spot = [];
+        save();
+        lay('deal');
+        quiet();
+        paintBar();
+        uncover(c);
+        pad.wake();
+      }
+      function done() {
+        if (!api.alive() || !cur) return;
+        const { d, m, h, x } = cur;
+        const n = score(d) + 1;
+        api.stats[d] = { n };
+        api.keepStats();
+        cur = null;
+        save();
+        busy = false;
+        quiet();
+        paintBar();
+        const l = levelCap(LEVELS, 'xfw_play_soda_lv', () => { level = l.get(); });
+        level = l.get();
+        let c = null;
+        c = cover(api, { title: '都倒好啦', lines: [`${LEVELS[d].name} · 用了 ${m.length} 步${h ? ` · 提示 ${h} 次` : ''}${x ? ' · 加了个空瓶' : ''}`, `这一档第 ${n} 次`], extra: l.box, main: ['再来一局', () => fresh(c)] });
+        Feel.tick();
+      }
+
+      area.addEventListener('pointerdown', (ev) => { if (!ev.button) tap(hitOf(ev)); });
+      function fit(w, h) {
+        size = { w, h: h - 54 };
+        lay(spot.length ? '' : 'now');
+        pad.size(w + BLEED * 2, size.h + BLEED * 2);
+        pad.node.style.margin = `-${BLEED}px`;
+        area.style.height = size.h + 'px';
+      }
+      paintBar();
+      quiet();
+      if (!cur) start(false);
+      else if (Soda.won(all)) { busy = true; setTimeout(done, 300); } // 上回倒齐了，还没来得及说就关了
+      return { fit, pause: (off) => { if (!off) pad.wake(); }, off: () => { pad.stop(); clearTimeout(said); } };
+    } };
+  // ---------- 放方块 ----------
+  GAMES.blocks = { name: '放方块', tip: '填满一行就消掉',
+    art: () => {
+      const M = ['55......', '5.......', '........', '.......5', '.......5', '2..66..6', '2.00..66', '2200.333'];
+      let t = '';
+      M.forEach((row, r) => [...row].forEach((v, c) => { t += `<rect x="${10 + c * 12.6}" y="${6 + r * 12.6}" width="11.6" height="11.6" rx="3" fill="${v === '.' ? 'var(--pl-bg)' : `var(--c${v})`}"/>`; }));
+      return `<svg viewBox="0 0 120 112">${t}</svg>`;
+    },
+    say: (x, st) => (x?.b && !x.over && x.s ? `${x.s} 分` : st?.best ? `最高 ${st.best} 分` : ''),
+    mount(api) {
+      const { N, SHAPES } = Blocks;
+      const DYE = [0, 1, 2, 3, 4, 5, 6, 7]; // 糖果色的前八种
+      let cur = load(); // { b 六十四格（0 空，1–8 颜色）, t 手边三块 [样子, 颜色] 或者空着, s 分, k 连着消了几回, u 前几步, over }
+      let cell = 36;
+      let gap = 3;
+      let g0 = null; // 正拖着的
+      let busy = false;
+
+      function load() {
+        const x = api.store.get();
+        return Array.isArray(x?.b) && x.b.length === N * N && Array.isArray(x.t) ? { b: x.b.map(Number), t: x.t, s: Number(x.s) || 0, k: Number(x.k) || 0, u: Array.isArray(x.u) ? x.u : [], over: !!x.over } : null;
+      }
+      const save = () => api.store.set(cur);
+      const best = () => Math.max(Number(api.stats.best) || 0, cur?.s || 0);
+      const record = () => { if (best() > (Number(api.stats.best) || 0)) { api.stats.best = best(); api.keepStats(); } };
+
+      const num = (t) => { const b = el('b', { textContent: '0' }); const n = el('div', { className: 'tw-num' }, [el('small', { textContent: t }), b]); n.set = (v) => { b.textContent = v; }; return n; };
+      const [now, high] = [num('分数'), num('最高')];
+      const undoBtn = toolBtn('undo', '撤回', undo);
+      const side = el('div', { className: 'bk-side' }, [now, high, el('span', { className: 'tw-sp' }), undoBtn, toolBtn('fresh', '换一局', ask)]);
+      const cells = Array.from({ length: N * N }, () => el('i'));
+      const grid = el('div', { className: 'bk-grid' }, cells);
+      const slots = [0, 1, 2].map((i) => { const n = el('div', { className: 'bk-slot' }); n.addEventListener('pointerdown', (ev) => grab(ev, i)); return n; });
+      const tray = el('div', { className: 'bk-tray' }, slots);
+      const wrap = el('div', { className: 'bk' }, [side, el('div', { className: 'bk-mid' }, [grid]), tray]);
+      api.body.append(wrap);
+
+      const dye = (c) => `var(--c${DYE[c]})`;
+      function piece([k, c], size, g) { // 一块：按格子摆的小方块
+        const s = SHAPES[k];
+        const n = el('div', { className: 'bk-p', style: { width: s.w * size + (s.w - 1) * g + 'px', height: s.h * size + (s.h - 1) * g + 'px' } });
+        s.m.forEach((row, r) => row.forEach((v, i) => { if (v) n.append(el('i', { style: { left: i * (size + g) + 'px', top: r * (size + g) + 'px', width: size + 'px', height: size + 'px', borderRadius: Math.max(3, size * 0.24) + 'px', background: dye(c) } })); }));
+        return n;
+      }
+      let flat = false; // 手机横过来：三块竖着排在棋盘右边
+      const small = (s) => { const [tw, th] = flat ? [tray.clientWidth, tray.clientHeight / 3] : [tray.clientWidth / 3, tray.clientHeight]; return Math.min((th - 6) / (Math.max(s.h, 3.5) * 1.09), (tw - 18) / (Math.max(s.w, 3.5) * 1.09), cell * 0.62); }; // 手边的那块多大：长的缩小一点
+      function paint() {
+        now.set(cur?.s || 0);
+        high.set(best());
+        undoBtn.classList.toggle('off', !cur?.u.length);
+        if (!cur) return;
+        cur.b.forEach((v, i) => { const bg = v ? dye(v - 1) : ''; if (cells[i].dataset.v !== String(v)) { cells[i].dataset.v = v; cells[i].style.background = bg; } });
+      }
+      function paintTray(pop) {
+        const rows = Blocks.rowsOf(cur.b);
+        slots.forEach((n, i) => {
+          const t = cur.t[i];
+          const m = t && small(SHAPES[t[0]]);
+          n.replaceChildren(...(t ? [piece(t, m, m * 0.09)] : []));
+          n.classList.toggle('no', !!t && !Blocks.where(rows, SHAPES[t[0]])); // 现在放不下的淡一点
+          if (t && pop) Feel.play(n.firstChild, [{ scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1 }], 420, Feel.spring, { delay: i * 60, fill: 'backwards' });
+        });
+      }
+
+      // ---------- 拖 ----------
+      let shown = []; // 影子和快要消掉的那几行
+      const wipe = () => { for (const i of shown) { cells[i].classList.remove('gh', 'li'); cells[i].style.removeProperty('--gh'); } shown = []; };
+      function grab(ev, i) {
+        if (g0 || busy || !cur || cur.over || !cur.t[i] || ev.button) return;
+        const t = cur.t[i];
+        const s = SHAPES[t[0]];
+        const n = piece(t, cell, gap);
+        n.classList.add('fly');
+        const [W, H] = [s.w * cell + (s.w - 1) * gap, s.h * cell + (s.h - 1) * gap];
+        const box = wrap.getBoundingClientRect();
+        const from = slots[i].firstChild.getBoundingClientRect();
+        wrap.append(n);
+        slots[i].firstChild.style.visibility = 'hidden';
+        g0 = { id: ev.pointerId, i, n, s, t, W, H, box, x: 0, y: 0, at: null, rows: Blocks.rowsOf(cur.b) };
+        try { wrap.setPointerCapture(ev.pointerId); } catch (e) { /* 抓不住也能拖 */ }
+        const r = from.width / W;
+        move(ev);
+        Feel.play(n.firstChild ? n : null, [{ transform: `translate(${from.left - box.left}px, ${from.top - box.top}px) scale(${r})` }, { transform: `translate(${g0.x}px, ${g0.y}px) scale(1)` }], 170, Feel.smooth);
+        Feel.tick();
+      }
+      function move(ev) {
+        const g = g0;
+        if (!g || ev.pointerId !== g.id) return;
+        const lift = ev.pointerType === 'mouse' ? g.H / 2 : g.H + 42; // 摆在手指上面，不被挡住
+        g.x = ev.clientX - g.box.left - g.W / 2;
+        g.y = ev.clientY - g.box.top - lift;
+        g.n.style.transform = `translate(${g.x}px, ${g.y}px)`;
+        const b = grid.getBoundingClientRect();
+        const step = cell + gap;
+        const [fx, fy] = [(g.x + g.box.left - b.left) / step, (g.y + g.box.top - b.top) / step];
+        let at = null;
+        let far = 0.82;
+        for (let r = Math.floor(fy) - 1; r <= Math.ceil(fy) + 1; r++) for (let c = Math.floor(fx) - 1; c <= Math.ceil(fx) + 1; c++) { // 最近的、放得下的那个位置
+          const d = Math.hypot(r - fy, c - fx);
+          if (d < far && Blocks.fits(g.rows, g.s, r, c)) { far = d; at = [r, c]; }
+        }
+        if (String(at) === String(g.at)) return;
+        g.at = at;
+        wipe();
+        if (!at) return;
+        const [r0, c0] = at;
+        const { R, C } = Blocks.put(g.rows, g.s, r0, c0);
+        const color = dye(g.t[1]);
+        const mark = (i, cls) => { cells[i].classList.add(cls); cells[i].style.setProperty('--gh', color); shown.push(i); };
+        g.s.m.forEach((row, r) => row.forEach((v, c) => { if (v) mark((r0 + r) * N + c0 + c, 'gh'); }));
+        for (const r of R) for (let c = 0; c < N; c++) mark(r * N + c, 'li');
+        for (const c of C) for (let r = 0; r < N; r++) mark(r * N + c, 'li');
+      }
+      function drop(ev) {
+        const g = g0;
+        if (!g || (ev && ev.pointerId !== g.id)) return;
+        g0 = null;
+        wipe();
+        const slot = slots[g.i];
+        if (!g.at || ev?.type === 'pointercancel') { // 放不下：回到手边
+          const to = slot.firstChild?.getBoundingClientRect();
+          const back = () => { g.n.remove(); if (slot.firstChild) slot.firstChild.style.visibility = ''; };
+          const a = to && Feel.play(g.n, [{ transform: `translate(${g.x}px, ${g.y}px) scale(1)` }, { transform: `translate(${to.left - g.box.left}px, ${to.top - g.box.top}px) scale(${to.width / g.W})` }], 240, Feel.smooth, { fill: 'forwards' });
+          if (a) a.finished.then(back, back);
+          else back();
+          return;
+        }
+        place(g);
+      }
+      function place(g) {
+        const [r0, c0] = g.at;
+        const { R, C } = Blocks.put(g.rows, g.s, r0, c0);
+        cur.u = [...cur.u, { b: cur.b.slice(), t: cur.t.slice(), s: cur.s, k: cur.k }].slice(-6);
+        const mine = [];
+        g.s.m.forEach((row, r) => row.forEach((v, c) => { if (v) mine.push((r0 + r) * N + c0 + c); }));
+        for (const i of mine) cur.b[i] = g.t[1] + 1;
+        cur.t[g.i] = null;
+        slots[g.i].replaceChildren();
+        api.note('');
+        const lines = R.length + C.length;
+        let plus = mine.length;
+        const gone = new Set([...R.flatMap((r) => Array.from({ length: N }, (_, c) => r * N + c)), ...C.flatMap((c) => Array.from({ length: N }, (_, r) => r * N + c))]);
+        const dyes = [...gone].map((i) => [i, cur.b[i]]);
+        paint(); // 先看见它落进去
+        const b = grid.getBoundingClientRect();
+        const [sx, sy] = [b.left - g.box.left + c0 * (cell + gap), b.top - g.box.top + r0 * (cell + gap)];
+        const land = Feel.play(g.n, [{ transform: `translate(${g.x}px, ${g.y}px)` }, { transform: `translate(${sx}px, ${sy}px)` }], 90, 'ease-out', { fill: 'forwards' });
+        if (land) land.finished.then(() => g.n.remove(), () => g.n.remove());
+        else g.n.remove();
+        for (const i of mine) Feel.play(cells[i], [{ scale: 0.86 }, { scale: 1 }], 260, Feel.spring, { delay: 60, fill: 'backwards' });
+        if (lines) {
+          cur.k++;
+          plus += 10 * ((lines * (lines + 1)) / 2) + (cur.k > 1 ? (cur.k - 1) * 10 : 0);
+          for (const i of gone) cur.b[i] = 0;
+          if (cur.b.every((v) => !v)) plus += 100;
+          Feel.tick();
+        } else cur.k = 0;
+        cur.s += plus;
+        if (cur.t.every((t) => !t)) cur.t = Blocks.deal(cur.b).map((k) => [k, Math.floor(Math.random() * DYE.length)]);
+        const rows = Blocks.rowsOf(cur.b);
+        cur.over = !cur.t.some((t) => t && Blocks.where(rows, SHAPES[t[0]]));
+        save();
+        const after = () => {
+          if (!api.alive()) return;
+          if (lines) for (const [i, v] of dyes) { // 从刚放的地方往外，一格一格缩掉
+            const d = Math.min(...mine.map((m) => Math.hypot(Math.floor(m / N) - Math.floor(i / N), (m % N) - (i % N))));
+            const ghost = el('i', { className: 'bk-gone', style: { left: cells[i].offsetLeft + 'px', top: cells[i].offsetTop + 'px', background: dye(v - 1) } });
+            grid.append(ghost);
+            const a = Feel.play(ghost, [{ scale: 1, opacity: 1 }, { scale: 1.12, opacity: 1, offset: 0.25 }, { scale: 0, opacity: 0.4 }], 330, 'ease-in', { delay: d * 26, fill: 'both' });
+            if (a) a.finished.then(() => ghost.remove(), () => ghost.remove());
+            else ghost.remove();
+          }
+          paint();
+          if (lines) say(lines, plus, r0, c0, g.s);
+        };
+        after();
+        paintTray(cur.t.every(Boolean));
+        if (cur.over) lost();
+      }
+      function say(lines, plus, r, c, s) { // 消掉的时候冒一句
+        const t = cur.b.every((v) => !v) ? '清空啦！' : cur.k > 1 ? `连消 ${cur.k}` : lines > 1 ? `一次 ${lines} 条` : '';
+        const n = el('b', { className: 'bk-say' }, [t ? el('span', { textContent: t }) : null, `+${plus}`].filter(Boolean));
+        n.style.left = Math.min(N - 1.6, Math.max(1.6, c + s.w / 2)) * (cell + gap) + 'px';
+        n.style.top = Math.max(0.8, r + s.h / 2 - 0.5) * (cell + gap) + 'px';
+        grid.append(n);
+        const a = Feel.play(n, [{ opacity: 0, transform: 'translate(-50%, -30%) scale(.7)' }, { opacity: 1, transform: 'translate(-50%, -60%) scale(1)', offset: 0.22 }, { opacity: 1, transform: 'translate(-50%, -80%) scale(1)', offset: 0.7 }, { opacity: 0, transform: 'translate(-50%, -120%) scale(1)' }], 1100, 'ease-out');
+        if (a) a.finished.then(() => n.remove(), () => n.remove());
+        else setTimeout(() => n.remove(), 700);
+      }
+      function undo() {
+        if (busy || g0 || !cur?.u.length) return;
+        uncover(api.body.querySelector('.pl-cover'));
+        const x = cur.u.pop();
+        Object.assign(cur, { b: x.b, t: x.t, s: x.s, k: x.k, over: false });
+        save();
+        paint();
+        paintTray();
+        Feel.play(grid, [{ opacity: 0.5 }, { opacity: 1 }], 200, 'ease-out');
+      }
+      function fresh() {
+        record();
+        uncover(api.body.querySelector('.pl-cover'));
+        const b = new Array(N * N).fill(0);
+        cur = { b, t: Blocks.deal(b).map((k) => [k, Math.floor(Math.random() * DYE.length)]), s: 0, k: 0, u: [], over: false };
+        busy = false;
+        save();
+        paint();
+        paintTray(true);
+      }
+      function ask() {
+        if (g0) return;
+        if (!cur || cur.over || cur.s < 30) return fresh();
+        let c = null;
+        c = cover(api, { title: '换一局新的？', lines: [`这局 ${cur.s} 分`], main: ['换一局', fresh], minor: ['接着玩这局', () => uncover(c)] });
+      }
+      function lost() {
+        const was = Number(api.stats.best) || 0;
+        record();
+        setTimeout(() => {
+          if (!api.alive() || !cur?.over) return;
+          Feel.tick();
+          cover(api, { title: '放不下啦', lines: [`这局 ${cur.s} 分`, was && cur.s > was ? `比以前最高的 ${was} 还多！` : was ? `最高 ${was} 分` : ''], main: ['再来一局', fresh], minor: cur.u.length ? ['撤回一步再想想', undo] : null });
+        }, Feel.calm() ? 100 : 760);
+      }
+
+      wrap.addEventListener('pointermove', move);
+      for (const t of ['pointerup', 'pointercancel']) wrap.addEventListener(t, drop);
+
+      function fit(w, h, mode, soft) {
+        const big = mode === 'tall' && h > w * 0.8 + 180;
+        const old = soft ? grid.getBoundingClientRect() : null;
+        if (g0) drop({ pointerId: g0.id, type: 'pointercancel' });
+        const trayH = big ? Math.min(136, Math.max(96, h - 62 - Math.min(w, h - 190) - 24)) : 84;
+        flat = !big && w > h + 200;
+        const g = Math.floor(big ? Math.min(w, h - 62 - trayH - 20) : flat ? h : Math.min(w - 74, h - trayH - 10));
+        gap = big ? 4 : 3;
+        cell = (g - gap * (N - 1)) / N;
+        wrap.className = 'bk ' + (big ? 'tall' : flat ? 'half flat' : 'half');
+        for (const [k, v] of Object.entries({ '--g': g + 'px', '--q': gap + 'px', '--s': cell + 'px', '--t': trayH + 'px' })) wrap.style.setProperty(k, v);
+        if (cur) paintTray();
+        if (old?.width) {
+          const r = grid.getBoundingClientRect();
+          Feel.play(grid, [{ transform: `translate(${old.left - r.left}px, ${old.top - r.top}px) scale(${old.width / r.width})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], 420, Feel.smooth);
+        }
+      }
+
+      if (cur) paint();
+      else fresh();
+      if (!api.stats.best && !cur.s) api.note('拖进格子里，填满一行就消');
+      if (cur.over) lost();
+      return { fit, off: () => { if (g0) { g0.n.remove(); g0 = null; } record(); } };
+    } };
+  // ---------- 合成小点心 ----------
+  // 十一种点心，都是一个圆加一张脸，半径当 1 来画；画好存成小图，玩的时候只管贴
+  const Treats = (() => {
+    const NAMES = ['糖豆', '蓝莓', '草莓', '蜜橘', '麻薯', '马卡龙', '泡芙', '甜甜圈', '抹茶卷', '松饼', '小兔大福'];
+    const BASE = ['#f9aecb', '#7c9be0', '#ea7075', '#f7b063', '#fff3e6', '#a8d6a4', '#f4d596', '#efbf86', '#8fc48a', '#e8a955', '#fffaf5'];
+    const disc = (g, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); };
+    const blob = (g, x, y, rx, ry, a, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill(); };
+    const inside = (g, fn) => { g.save(); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.clip(); fn(); g.restore(); };
+    const MORE = [
+      (g) => { g.strokeStyle = 'rgba(255, 255, 255, .7)'; g.lineWidth = 0.13; g.beginPath(); g.arc(0, 0, 0.72, 3.5, 4.4); g.stroke(); },
+      (g) => { // 顶上一圈小花萼
+        g.fillStyle = '#5573c0';
+        g.beginPath();
+        for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - 1.57; const r = i % 2 ? 0.17 : 0.34; g.lineTo(Math.cos(a) * r, -0.6 + Math.sin(a) * r * 0.62); }
+        g.closePath();
+        g.fill();
+      },
+      (g) => {
+        for (const [x, y] of [[-0.62, -0.12], [0.62, -0.12], [-0.42, 0.52], [0.42, 0.52], [0, 0.7], [-0.3, -0.4], [0.3, -0.4]]) blob(g, x, y, 0.045, 0.075, 0, '#ffe3a1');
+        for (let i = -2; i <= 2; i++) blob(g, i * 0.21, -0.86 + Math.abs(i) * 0.05, 0.13, 0.24, i * 0.62, '#6fb274');
+      },
+      (g) => { blob(g, 0.2, -0.84, 0.26, 0.12, -0.5, '#6fb274'); g.strokeStyle = '#8a6350'; g.lineWidth = 0.08; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -0.74); g.lineTo(-0.04, -0.96); g.stroke(); },
+      (g) => inside(g, () => { g.fillStyle = '#f6dcc8'; g.beginPath(); g.arc(0, -0.34, 1.16, 0, 7); g.rect(1.5, -1.5, -3, 3); g.fill('evenodd'); }),
+      (g) => inside(g, () => { // 中间一层奶油，壳边上毛毛的
+        g.fillStyle = '#fff6ec';
+        g.fillRect(-1, 0.42, 2, 0.24);
+        g.fillStyle = '#93c790';
+        for (let i = -6; i <= 6; i++) { g.beginPath(); g.arc(i * 0.165, 0.42, 0.095, 0, 7); g.arc(i * 0.165, 0.67, 0.095, 0, 7); g.fill(); }
+        g.fillStyle = '#a8d6a4';
+        g.fillRect(-1, 0.7, 2, 0.4);
+      }),
+      (g) => inside(g, () => { // 上面淋一层巧克力
+        g.fillStyle = '#8a6350';
+        g.beginPath();
+        g.moveTo(-1.1, -1.1);
+        g.lineTo(1.1, -1.1);
+        g.lineTo(1.1, -0.3);
+        for (const [x, y] of [[0.74, -0.18], [0.5, -0.46], [0.22, -0.26], [-0.08, -0.5], [-0.4, -0.2], [-0.72, -0.44], [-1.1, -0.26]]) g.quadraticCurveTo(x + 0.17, y + 0.12, x, y);
+        g.closePath();
+        g.fill();
+      }),
+      (g) => { // 粉糖霜、彩色糖粒，当中一小块留给脸
+        g.fillStyle = '#f7a9c5';
+        g.beginPath();
+        for (let i = 0; i <= 40; i++) { const a = (i / 40) * Math.PI * 2; const r = 0.86 + Math.sin(a * 7) * 0.035; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        g.fill();
+        const C = ['#fff', '#7fb8ea', '#f8e694', '#a8d6a4', '#b996dc'];
+        for (let i = 0; i < 16; i++) { const a = i * 0.3927 + (i % 2) * 0.12; blob(g, Math.cos(a) * (i % 2 ? 0.74 : 0.62), Math.sin(a) * (i % 2 ? 0.74 : 0.62), 0.062, 0.022, a * 2.7, C[i % 5]); }
+        disc(g, 0.46, '#fff3e6');
+      },
+      (g) => { // 一圈一圈卷起来的
+        disc(g, 0.84, '#fdf6e8');
+        g.strokeStyle = '#a9d39f';
+        g.lineWidth = 0.13;
+        g.lineCap = 'round';
+        g.beginPath();
+        for (let i = 0; i <= 60; i++) { const a = (i / 60) * 8.6 + 1.2; const r = 0.76 - (i / 60) * 0.3; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        g.stroke();
+        disc(g, 0.44, '#fdf6e8');
+      },
+      (g) => { // 焦一点的边、流下来的蜂蜜、一小块黄油
+        g.strokeStyle = '#cd8b41';
+        g.lineWidth = 0.1;
+        g.beginPath();
+        g.arc(0, 0, 0.95, 0, 7);
+        g.stroke();
+        blob(g, 0, -0.5, 0.5, 0.24, 0, '#fbd789');
+        blob(g, 0.3, -0.33, 0.1, 0.2, 0, '#fbd789');
+        g.save();
+        g.translate(-0.05, -0.56);
+        g.rotate(-0.18);
+        g.fillStyle = '#fff4c4';
+        g.fillRect(-0.17, -0.11, 0.34, 0.22);
+        g.restore();
+      },
+      (g) => { // 耳朵往后搭着
+        for (const s of [-1, 1]) { blob(g, s * 0.34, -0.86, 0.2, 0.44, s * 0.28, '#fffaf5'); blob(g, s * 0.34, -0.84, 0.1, 0.3, s * 0.28, '#fbc9d8'); }
+      },
+    ];
+    // 脸：• ω •。mood：1 眨眼，2 慌了
+    function face(g, k, px, mood) {
+      const f = 1 + 0.42 * (1 - Math.min(1, px / 30)); // 小的那几个脸画大一点，不然看不清
+      const s = [1, 1, 1, 1, 1, 0.92, 0.95, 0.62, 0.62, 0.95, 0.95][k] * f;
+      const y0 = [0.04, 0.12, 0.08, 0.08, 0.02, -0.06, 0.2, 0, 0, 0.14, 0.06][k];
+      g.save();
+      g.translate(0, y0);
+      g.scale(s, s);
+      g.fillStyle = g.strokeStyle = '#43353a';
+      g.lineCap = g.lineJoin = 'round';
+      g.lineWidth = 0.062;
+      for (const e of [-1, 1]) {
+        g.beginPath();
+        if (mood === 1) { g.arc(e * 0.33, 0, 0.085, 0.3, Math.PI - 0.3); g.stroke(); }
+        else if (mood === 2) { g.moveTo(e * 0.41, -0.08); g.lineTo(e * 0.27, 0); g.lineTo(e * 0.41, 0.08); g.stroke(); }
+        else { g.arc(e * 0.33, 0, 0.078, 0, 7); g.fill(); }
+      }
+      g.beginPath();
+      if (mood === 2) g.ellipse(0, 0.2, 0.07, 0.09, 0, 0, 7);
+      else { g.arc(-0.075, 0.12, 0.078, 0.1, Math.PI - 0.1); g.stroke(); g.beginPath(); g.arc(0.075, 0.12, 0.078, 0.1, Math.PI - 0.1); }
+      g.stroke();
+      g.globalAlpha = 0.5;
+      for (const e of [-1, 1]) blob(g, e * 0.52, 0.17, 0.1, 0.062, 0, k === 0 || k === 2 ? '#fff' : '#f58fa8');
+      g.restore();
+    }
+    const kept = new Map();
+    function pic(k, r, mood, dpr) { // 这一种、这么大、这个表情的小图
+      const id = `${k}|${r.toFixed(1)}|${mood}|${dpr}`;
+      if (kept.has(id)) return kept.get(id);
+      if (kept.size > 160) clear();
+      const pad = k === 10 ? 1.36 : 1.06;
+      const c = doc.createElement('canvas');
+      c.width = c.height = Math.ceil(r * pad * 2 * dpr);
+      const g = c.getContext('2d');
+      g.translate(c.width / 2, c.width / 2);
+      g.scale(r * dpr, r * dpr);
+      if (k === 10) MORE[10](g);
+      disc(g, 1, BASE[k]);
+      if (k !== 10) MORE[k](g);
+      g.strokeStyle = 'rgba(80, 50, 40, .13)'; // 淡淡一圈边，白的那几个在浅底上才看得见
+      g.lineWidth = Math.max(0.03, 1.1 / r);
+      g.beginPath();
+      g.arc(0, 0, 1 - g.lineWidth / 2, 0, 7);
+      g.stroke();
+      face(g, k, r, mood);
+      const out = { c, size: r * pad * 2 };
+      kept.set(id, out);
+      return out;
+    }
+    const clear = () => { for (const { c } of kept.values()) c.width = c.height = 0; kept.clear(); };
+    return { NAMES, BASE, pic, clear };
+  })();
+  GAMES.merge = { name: '合成小点心', tip: '碰一碰变大一号',
+    art: () => {
+      const f = (x, y, r, c, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a})"><circle r="${r}" fill="${c}" stroke="rgba(80,50,40,.14)" stroke-width=".8"/><g transform="scale(${r / 14})" fill="#43353a"><circle cx="-4.600" r="1.150"/><circle cx="4.600" r="1.150"/><path d="M-2.200 1.700q1.100 1.500 2.200 0q1.100 1.500 2.200 0" fill="none" stroke="#43353a" stroke-width=".95" stroke-linecap="round"/></g></g>`;
+      const B = Treats.BASE;
+      return `<svg viewBox="0 0 120 120"><path d="M22 27v74a10 10 0 0 0 10 10h56a10 10 0 0 0 10-10V27" fill="var(--pl-bg)" stroke="var(--pl-ink)" stroke-width="2" stroke-linecap="round"/>${f(56, 17, 7, B[0])}${f(47, 85, 24, B[7], -12)}${f(82, 92, 15, B[5], 10)}${f(80, 64, 13, B[4], -8)}${f(31, 54, 8, B[1], 14)}${f(58, 55, 7, B[2], 6)}</svg>`;
+    },
+    say: (x, st) => (Array.isArray(x?.b) && !x.over && x.s ? `${x.s} 分` : st?.best ? `最高 ${st.best} 分` : ''),
+    mount(api) {
+      const { W, H, R } = Merge;
+      const TOP = 67; // 盒子上面留多高
+      const HAND = -34; // 手上那个在多高
+      const any = () => Math.floor(Math.random() * 5);
+      let balls = [];
+      let cur = load() || deal(); // { s 分, h 手上是哪个, n 下一个是哪个, m 这局最大合到哪个, over }
+      let k = 1; // 放大多少
+      let ox = 0;
+      let hx = W / 2; // 手上的横着在哪
+      let want = null; // 还没轮到就松手了：等一下在这儿放
+      let wait = 0; // 还要等多久才能放下一个
+      let hand = 1; // 手上那个冒出来的程度
+      let holding = false;
+      let bits = []; // 合成时溅出来的小点
+      let left = 0; // 攒着没走的时间
+      let idle = null; // 上回看的时候都在哪：好一阵没动就不画了
+      let ticks = 0;
+      let alarm = 0;
+      let saving = 0;
+
+      function load() {
+        const x = api.store.get();
+        if (!Array.isArray(x?.b)) return null;
+        balls = x.b.filter((b) => R[b?.[0]]).map(([q, bx, by, a]) => Merge.make(q, bx, by, { a, age: 1 }));
+        return { s: Number(x.s) || 0, h: x.h < 5 ? x.h : any(), n: x.n < 5 ? x.n : any(), m: Number(x.m) || 0, over: !!x.over };
+      }
+      function deal() { balls = []; return { s: 0, h: any(), n: any(), m: 0, over: false }; }
+      const save = () => { clearTimeout(saving); saving = 0; const f = (v) => Math.round(v * 100) / 100; api.store.set({ ...cur, b: balls.map((b) => [b.k, f(b.x), f(b.y), f(b.a)]) }); };
+      const later = () => { if (!saving) saving = setTimeout(save, 700); };
+      const best = () => Math.max(Number(api.stats.best) || 0, cur.s);
+      const record = () => { const top = Math.max(Number(api.stats.top) || 0, cur.m); if (best() > (Number(api.stats.best) || 0) || top > (Number(api.stats.top) || 0)) { Object.assign(api.stats, { best: best(), top }); api.keepStats(); } };
+
+      const num = (t) => { const b = el('b', { textContent: '0' }); const n = el('div', { className: 'tw-num' }, [el('small', { textContent: t }), b]); n.set = (v) => { b.textContent = v; }; return n; };
+      const [now, high] = [num('分数'), num('最高')];
+      const nextPic = el('canvas');
+      const next = el('div', { className: 'tw-num mg-next' }, [el('small', { textContent: '下一个' }), nextPic]);
+      const side = el('div', { className: 'bk-side' }, [now, high, next, el('span', { className: 'tw-sp' }), toolBtn('fresh', '换一局', ask)]);
+      const pad = easel(draw);
+      const area = el('div', { className: 'mg-area' }, [pad.node]);
+      const chain = el('div', { className: 'mg-chain' }, R.map(() => el('canvas')));
+      const wrap = el('div', { className: 'mg' }, [side, area, chain]);
+      api.body.append(wrap);
+      const dpr = Math.min(2.5, P.devicePixelRatio || 1);
+      function stamp(c, q, r, dim) { // 把一个点心画进一块小画布
+        const p = Treats.pic(q, r, 0, dpr);
+        [c.width, c.height] = [p.c.width, p.c.height];
+        Object.assign(c.style, { width: p.size + 'px', height: p.size + 'px', opacity: dim ? 0.28 : 1 });
+        c.getContext('2d').drawImage(p.c, 0, 0);
+      }
+      function paint() {
+        now.set(cur.s);
+        high.set(best());
+        stamp(nextPic, cur.n, 9 + cur.n * 1.6);
+        [...chain.children].forEach((c, i) => stamp(c, i, 8 + i * 0.72, i > Math.max(4, cur.m)));
+      }
+
+      // ---------- 画 ----------
+      function draw(g, dt) {
+        left += dt / 1000;
+        let ran = false;
+        while (left >= Merge.STEP) { left -= Merge.STEP; ran = true; tick(); }
+        const { ink } = api.ink;
+        g.translate(ox, TOP * k);
+        g.scale(k, k);
+        // 盒子
+        g.beginPath();
+        g.moveTo(-3, -4);
+        g.lineTo(-3, H - 13);
+        g.arcTo(-3, H + 3, 13, H + 3, 16);
+        g.lineTo(W - 13, H + 3);
+        g.arcTo(W + 3, H + 3, W + 3, H - 13, 16);
+        g.lineTo(W + 3, -4);
+        g.fillStyle = api.ink.t1;
+        g.fill();
+        g.strokeStyle = ink;
+        g.lineWidth = 2.4 / Math.max(1, k * 0.85);
+        g.lineCap = g.lineJoin = 'round';
+        g.stroke();
+        const hot = alarm > 0.35;
+        g.setLineDash([5, 6]);
+        g.lineWidth = 1.3;
+        g.globalAlpha = hot ? 0.55 + 0.45 * Math.sin(ticks / 5) : 0.2;
+        g.strokeStyle = hot ? '#e0555c' : ink;
+        g.beginPath();
+        g.moveTo(6, 0);
+        g.lineTo(W - 6, 0);
+        g.stroke();
+        // 手上的那个和它往下的线
+        if (!cur.over) {
+          const r = R[cur.h];
+          const x = lim(hx, r);
+          if (holding && hand > 0.5) {
+            let y = H - 2;
+            for (const b of balls) { const d = Math.abs(b.x - x); if (d < b.r + r) y = Math.min(y, b.y - Math.sqrt((b.r + r) ** 2 - d * d) + r); }
+            g.globalAlpha = 0.22;
+            g.strokeStyle = ink;
+            g.beginPath();
+            g.moveTo(x, HAND + r + 4);
+            g.lineTo(x, Math.max(HAND + r + 4, y - 3));
+            g.stroke();
+          }
+          g.setLineDash([]);
+          g.globalAlpha = Math.min(1, hand * 1.5);
+          if (hand > 0) put(g, cur.h, x, HAND, 0, r * (0.4 + 0.6 * hand), r, 0);
+        }
+        g.setLineDash([]);
+        g.globalAlpha = 1;
+        const worry = cur.over ? 2 : 0;
+        for (const b of [...balls].sort((a, z) => z.k - a.k)) {
+          const wob = b.grow < 1 ? 1 + 0.1 * Math.sin(b.grow * Math.PI) : 1;
+          put(g, b.k, b.x, b.y, b.a, b.r * wob, R[b.k], worry || (hot && b.over > 0 ? 2 : (ticks + b.seed) % 260 < 9 ? 1 : 0));
+        }
+        for (const b of bits) { g.globalAlpha = Math.min(1, b.t / 0.2); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); }
+        g.globalAlpha = 1;
+        if (!ran) return true;
+        return holding || hand < 1 || wait > 0 || want != null || bits.length > 0 || (alarm > 0 && !cur.over) || awake();
+      }
+      function put(g, q, x, y, a, r, full, mood) {
+        const p = Treats.pic(q, full * k, mood, dpr);
+        const s = (p.size / k) * (r / full);
+        g.save();
+        g.translate(x, y);
+        if (a) g.rotate(a);
+        g.drawImage(p.c, -s / 2, -s / 2, s, s);
+        g.restore();
+      }
+      const lim = (x, r) => Math.min(W - r, Math.max(r, x));
+      function awake() { // 一秒看一回：谁都没怎么动，就先歇着
+        if (Merge.calm(balls)) return false;
+        if (ticks % 60) return true;
+        const here = balls.map((b) => [b, b.x, b.y, b.a]);
+        const same = idle?.length === here.length && here.every(([b, x, y, a], i) => idle[i][0] === b && Math.abs(x - idle[i][1]) + Math.abs(y - idle[i][2]) + Math.abs(a - idle[i][3]) * b.r < 0.7);
+        idle = here;
+        return !same;
+      }
+
+      // ---------- 走一步 ----------
+      function tick() {
+        ticks++;
+        const s = Merge.STEP;
+        if (wait > 0) wait -= s;
+        else if (hand < 1 && !cur.over) hand = Math.min(1, hand + s / 0.16);
+        if (want != null && wait <= 0 && !cur.over) letGo(want);
+        for (const b of bits) { b.t -= s; b.vy += 620 * s; b.x += b.vx * s; b.y += b.vy * s; }
+        if (bits.length) bits = bits.filter((b) => b.t > 0);
+        const made = Merge.step(balls);
+        for (const b of balls) if (b.seed == null) b.seed = Math.floor(Math.random() * 260);
+        for (const n of made) {
+          cur.s += n.gain;
+          const big = n.k >= R.length;
+          if (!big && n.k > cur.m) { cur.m = n.k; if (n.k > 4) Feel.tick(); if (n.k === 10) api.note('小兔大福出来啦！', true); }
+          const c = Treats.BASE[Math.min(10, n.k)];
+          const r = R[Math.min(10, n.k)];
+          for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283 + Math.random(); bits.push({ x: n.x + Math.cos(a) * r * 0.8, y: n.y + Math.sin(a) * r * 0.8, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90 - 80, r: 2 + Math.random() * 1.8, t: 0.42, c }); }
+        }
+        if (made.length) { paint(); later(); }
+        // 冒出盒子的：待够一会儿就算满了
+        let most = 0;
+        for (const b of balls) { b.over = b.age > 0.9 && b.y - b.r < -1 ? b.over + s : 0; most = Math.max(most, b.over); }
+        alarm = most;
+        if (most > 1.6 && !cur.over) lost();
+      }
+      function letGo(x) {
+        want = null;
+        if (cur.over) return;
+        const b = Merge.make(cur.h, lim(x, R[cur.h]) + (Math.random() - 0.5) * 0.6, HAND);
+        balls.push(b);
+        cur.h = cur.n;
+        cur.n = any();
+        wait = 0.36;
+        hand = 0;
+        idle = null;
+        Feel.tick();
+        paint();
+        later();
+      }
+
+      // ---------- 手 ----------
+      const at = (ev) => { const r = pad.node.getBoundingClientRect(); return (ev.clientX - r.left - ox) / k; };
+      let mine = null;
+      wrap.addEventListener('pointerdown', (ev) => {
+        if (ev.button || ev.target.closest('.su-tool') || cur.over || api.body.querySelector('.pl-cover')) return;
+        mine = ev.pointerId;
+        holding = true;
+        hx = at(ev);
+        try { wrap.setPointerCapture(ev.pointerId); } catch (e) { /* 不碍事 */ }
+        pad.wake();
+      });
+      wrap.addEventListener('pointermove', (ev) => { if (ev.pointerId === mine) { hx = at(ev); pad.wake(); } });
+      wrap.addEventListener('pointerup', (ev) => {
+        if (ev.pointerId !== mine) return;
+        mine = null;
+        holding = false;
+        hx = at(ev);
+        if (wait <= 0) letGo(hx);
+        else want = hx;
+        pad.wake();
+      });
+      wrap.addEventListener('pointercancel', (ev) => { if (ev.pointerId === mine) { mine = null; holding = false; pad.wake(); } });
+
+      // ---------- 换一局、满了 ----------
+      function fresh() {
+        record();
+        uncover(api.body.querySelector('.pl-cover'));
+        cur = deal();
+        bits = [];
+        [alarm, wait, hand, want, hx, idle] = [0, 0, 0, null, W / 2, null];
+        save();
+        paint();
+        api.note('');
+        pad.wake();
+      }
+      function ask() {
+        if (cur.over || cur.s < 30) return fresh();
+        let c = null;
+        c = cover(api, { title: '换一局新的？', lines: [`这局 ${cur.s} 分`], main: ['换一局', fresh], minor: ['接着玩这局', () => uncover(c)] });
+      }
+      function lost() {
+        cur.over = true;
+        save();
+        full(1000);
+      }
+      function full(ms) {
+        const was = Number(api.stats.best) || 0;
+        record();
+        setTimeout(() => {
+          if (!api.alive() || !cur.over) return;
+          Feel.tick();
+          cover(api, { title: '满出来啦', lines: [`${cur.s} 分 · 最大合到${Treats.NAMES[cur.m]}`, was && cur.s > was ? `比以前最高的 ${was} 还多！` : was ? `最高 ${was} 分` : ''], main: ['再来一局', fresh] });
+        }, ms);
+      }
+
+      function fit(w, h, mode) {
+        const big = mode === 'tall';
+        const [aw, ah] = big ? [w, h - 62 - 44] : [w - 72, h];
+        k = Math.min(aw / (W + 10), ah / (H + TOP + 6));
+        wrap.className = 'mg ' + (big ? 'tall' : 'half');
+        const cw = big ? aw : Math.ceil((W + 10) * k);
+        ox = (cw - W * k) / 2;
+        pad.size(cw, Math.ceil((H + TOP + 6) * k));
+      }
+      paint();
+      if (!balls.length && !api.stats.best) api.note('左右挪，松手就掉下去');
+      if (cur.over) full(300);
+      return {
+        fit, pause: (off) => { if (off) save(); else pad.wake(); },
+        off: () => { pad.stop(); save(); record(); setTimeout(() => Treats.clear(), 700); },
+        key: (q) => { if (cur.over) return false; if (q === 'ArrowLeft' || q === 'ArrowRight') { hx = lim(hx + (q === 'ArrowLeft' ? -12 : 12), R[cur.h]); holding = true; pad.wake(); return true; } if (q === ' ' || q === 'ArrowDown') { if (wait <= 0) letGo(hx); pad.wake(); return true; } return false; },
+      };
+    } };
+  // ---------- 叠蛋糕 ----------
+  GAMES.cake = { name: '叠蛋糕', tip: '看准了再放',
+    art: () => {
+      const L = [[60, 66, 'S'], [60, 66, '#ea8b8f'], [62, 60, 'S'], [62, 60, '#a8d0a0'], [59, 54, 'S'], [59, 54, '#f6b884'], [61, 48, 'S'], [61, 48, '#ea8b8f']];
+      let t = '<path d="M20 108h80" stroke="var(--pl-ink)" stroke-width="2.400" stroke-linecap="round"/>';
+      L.forEach(([x, w, c], i) => { t += `<rect x="${x - w / 2}" y="${95 - i * 10.4}" width="${w}" height="9.800" rx="3" fill="${c === 'S' ? '#f1dfba' : c}"/>`; });
+      return `<svg viewBox="0 0 120 120">${t}<rect x="58" y="8" width="46" height="9.800" rx="3" fill="#f1dfba" stroke="var(--pl-ink)" stroke-width="1.100" stroke-dasharray="2.600 2.800" opacity=".75"/><path d="M36 13h12m-4.500-4 4.500 4-4.500 4" fill="none" stroke="var(--pl-ink)" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" opacity=".4"/></svg>`;
+    },
+    say: (x, st) => (Array.isArray(x?.l) && x.l.length > 1 && !x.over ? `叠到第 ${x.l.length - 1} 层` : st?.best ? `最高 ${st.best} 层` : ''),
+    mount(api) {
+      const { WIDE, TALL } = Cake;
+      const SPAN = 300; // 左右一共这么宽，一层在里面来回走
+      const SPONGE = '#f1dfba';
+      const JAM = ['#ea8b8f', '#f6b884', '#a8d0a0', '#9dbbe6', '#bda6df', '#f8c3d6', '#f3d97e'];
+      let cur = load() || deal(); // { l 每层 [正中, 宽, 颜色], r 连着正好几回, over }
+      let k = 1;
+      let [W, Hh] = [300, 300];
+      let mv = null; // 正在走的：{ x, dir, v, w, c }
+      let go = false; // 点过一下才开始走
+      let cam = 0; // 镜头抬到哪了
+      let zoom = 1;
+      let bits = [];
+      let rings = [];
+      let ended = 0; // 结束以后过了多久
+      let drawn = null; // 屏幕上最后画在哪：按那个算，卡了也不冤
+
+      function load() {
+        const x = api.store.get();
+        return Array.isArray(x?.l) && x.l.length && !x.over ? { l: x.l.map((a) => a.map(Number)), r: Number(x.r) || 0, over: false } : null;
+      }
+      function deal() { const first = Math.floor(Math.random() * JAM.length); return { l: [[0, WIDE, first]], r: 0, over: false }; }
+      const save = () => api.store.set({ ...cur, l: cur.l.map(([x, w, c]) => [Math.round(x * 100) / 100, Math.round(w * 100) / 100, c]) });
+      const n = () => cur.l.length - 1;
+      const best = () => Math.max(Number(api.stats.best) || 0, n());
+      const record = () => { if (best() > (Number(api.stats.best) || 0)) { api.stats.best = best(); api.keepStats(); } };
+
+      const num = (t) => { const b = el('b', { textContent: '0' }); const x = el('div', { className: 'tw-num' }, [el('small', { textContent: t }), b]); x.set = (v) => { b.textContent = v; }; return x; };
+      const [now, high] = [num('层'), num('最高')];
+      const top = el('div', { className: 'tw-top' }, [now, high, el('span', { className: 'tw-sp' }), toolBtn('fresh', '换一局', () => { if (n() < 3 || cur.over) return fresh(); go = false; let c = null; c = cover(api, { title: '换一局新的？', lines: [`叠到第 ${n()} 层了`], main: ['换一局', fresh], minor: ['接着叠这个', () => uncover(c)] }); })]);
+      const pad = easel(draw);
+      const area = el('div', { className: 'ck-area' }, [pad.node]);
+      const tip = el('div', { className: 'ck-tip', textContent: '点一下，开始叠' });
+      const wrap = el('div', { className: 'tw ck' }, [top, area, tip]);
+      api.body.append(wrap);
+      const paint = () => { now.set(n()); high.set(best()); };
+
+      // 结束时坐在最上面的小兔
+      const bun = new P.Image();
+      let bunInk = null;
+      bun.onload = () => {
+        const c = doc.createElement('canvas');
+        c.width = c.height = 160;
+        const g = c.getContext('2d');
+        const s = Math.min(160 / bun.naturalWidth, 160 / bun.naturalHeight);
+        g.drawImage(bun, (160 - bun.naturalWidth * s) / 2, 160 - bun.naturalHeight * s, bun.naturalWidth * s, bun.naturalHeight * s);
+        g.globalCompositeOperation = 'source-in';
+        g.fillStyle = api.ink.ink;
+        g.fillRect(0, 0, 160, 160);
+        bunInk = c;
+        if (ended) pad.wake();
+      };
+      bun.src = new URL('assets/bunny-head-line.png', EXT_URL).href;
+
+      function next() { // 下一层从哪边来、走多快，每回都有一点不一样
+        const [, w] = cur.l[cur.l.length - 1];
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const c = n() % 2 ? Math.floor(Math.random() * JAM.length) : -1; // 一层蛋糕胚、一层夹心
+        mv = { x: -dir * (SPAN / 2 - 8), dir, v: Cake.speed(n()) * (0.93 + Math.random() * 0.14), w, c };
+      }
+
+      // ---------- 画 ----------
+      function slab(g, x, y, w, c, a = 0) { // 一层：x 正中、y 下沿
+        g.save();
+        g.translate(x, y - TALL / 2);
+        if (a) g.rotate(a);
+        const [hw, hh] = [w / 2, TALL / 2 - 0.6];
+        const r = Math.min(6, hw);
+        g.beginPath();
+        if (g.roundRect) g.roundRect(-hw, -hh, w, hh * 2, r);
+        else g.rect(-hw, -hh, w, hh * 2);
+        g.fillStyle = c < 0 ? SPONGE : JAM[c];
+        g.fill();
+        g.clip();
+        g.fillStyle = 'rgba(255, 255, 255, .3)'; // 上沿亮一线
+        g.fillRect(-hw, -hh, w, 3);
+        g.fillStyle = 'rgba(120, 80, 40, .1)';
+        g.fillRect(-hw, hh - 3, w, 3);
+        if (c < 0) { // 蛋糕胚上的小气孔
+          g.fillStyle = 'rgba(150, 105, 50, .2)';
+          for (let i = -8; i <= 8; i++) { const px = i * 17 + ((i * i * 7) % 9); if (Math.abs(px) < hw - 4) { g.beginPath(); g.arc(px, ((i * 5 + 40) % 9) - 4, 1.1 + ((i + 20) % 3) * 0.3, 0, 7); g.fill(); } }
+        }
+        g.restore();
+      }
+      function draw(g, dt) {
+        const s = dt / 1000;
+        const len = cur.l.length;
+        // 镜头：叠到中间就跟着往上抬；结束了往后退，看得见整个蛋糕
+        const stage = Hh / k;
+        const room = cur.over ? 150 / k : 0; // 结束时底下那块留给字和按钮
+        const lift = Math.max(0, len * TALL + 26 - stage * 0.56);
+        const fitAll = Math.min(1, (stage - room - 46) / (len * TALL + 62));
+        const near = 1 - Math.exp(-dt / (cur.over ? 260 : 110));
+        const [camTo, zoomTo] = cur.over ? [-room / fitAll, fitAll] : [lift, 1];
+        if (cur.over) ended += dt;
+        let more = Math.abs(camTo - cam) > 0.3 || Math.abs(zoomTo - zoom) > 0.002;
+        cam += (camTo - cam) * near;
+        zoom += (zoomTo - zoom) * near;
+        if (mv && go && !cur.over) {
+          mv.x += mv.dir * mv.v * s;
+          const far = SPAN / 2 - 8;
+          if (mv.x > far) { mv.x = far * 2 - mv.x; mv.dir = -1; } else if (mv.x < -far) { mv.x = -far * 2 - mv.x; mv.dir = 1; }
+          more = true;
+        }
+        const { ink } = api.ink;
+        g.translate(W / 2, Hh);
+        g.scale(k * zoom, k * zoom);
+        g.translate(0, cam - 24);
+        // 蛋糕架
+        g.strokeStyle = ink;
+        g.lineCap = 'round';
+        g.lineWidth = 2.6;
+        g.beginPath();
+        g.moveTo(-96, 2);
+        g.lineTo(96, 2);
+        g.moveTo(-34, 20);
+        g.lineTo(34, 20);
+        g.moveTo(0, 3);
+        g.lineTo(0, 19);
+        g.stroke();
+        // 最高那条线
+        const hi = Number(api.stats.best) || 0;
+        if (hi > 2 && !cur.over && n() < hi) {
+          g.save();
+          g.setLineDash([4, 6]);
+          g.lineWidth = 1.2;
+          g.globalAlpha = 0.35;
+          const y = -(hi + 1) * TALL;
+          g.beginPath();
+          g.moveTo(-SPAN / 2, y);
+          g.lineTo(SPAN / 2, y);
+          g.stroke();
+          g.globalAlpha = 0.5;
+          g.fillStyle = ink;
+          g.font = '600 11px system-ui, sans-serif';
+          g.textAlign = 'right';
+          g.fillText(`最高 ${hi}`, SPAN / 2, y - 5);
+          g.restore();
+        }
+        for (let i = 0; i < len; i++) {
+          const y = -i * TALL;
+          if ((y + cam - 24) * zoom * k > 40 || (y - TALL + cam - 24) * zoom * k < -Hh - 40) continue; // 看不见的不画
+          const [x, w, c] = cur.l[i];
+          let dy = 0;
+          if (i === len - 1 && cur.pop > 0) { cur.pop = Math.max(0, cur.pop - dt / 170); dy = -5 * Math.sin(cur.pop * Math.PI) * 0.6; more = true; }
+          slab(g, x, y + dy, w, i ? c : c, 0);
+        }
+        if (mv && !cur.over) { g.globalAlpha = go ? 1 : 0.55; slab(g, go ? mv.x : 0, -len * TALL - (go ? 0 : 8), mv.w, mv.c); g.globalAlpha = 1; drawn = go ? mv.x : null; }
+        for (const b of bits) {
+          b.t -= s;
+          b.vy += 900 * s;
+          b.x += b.vx * s;
+          b.y += b.vy * s;
+          b.a += b.va * s;
+          g.globalAlpha = Math.max(0, Math.min(1, b.t / 0.25));
+          if (b.dot) { g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.dot, 0, 7); g.fill(); } else slab(g, b.x, b.y, b.w, b.c, b.a);
+          more = true;
+        }
+        if (bits.length) bits = bits.filter((b) => b.t > 0);
+        for (const r of rings) { // 正好的时候，沿着那层亮一圈
+          r.t -= s;
+          const q = 1 - r.t / 0.42;
+          g.globalAlpha = Math.max(0, 1 - q);
+          g.strokeStyle = ink;
+          g.lineWidth = 2;
+          g.beginPath();
+          const [hw, hh] = [r.w / 2 + 3 + q * 13, TALL / 2 + 2 + q * 8];
+          if (g.roundRect) g.roundRect(r.x - hw, r.y - TALL / 2 - hh, hw * 2, hh * 2, 9);
+          g.stroke();
+          more = true;
+        }
+        if (rings.length) rings = rings.filter((r) => r.t > 0);
+        g.globalAlpha = 1;
+        if (cur.over && bunInk) { // 小兔坐到最上面
+          const q = Math.min(1, Math.max(0, (ended - 520) / 300));
+          if (q < 1) more = true;
+          if (q > 0) {
+            const [x] = cur.l[len - 1];
+            const size = 46 / Math.max(0.42, zoom);
+            const hop = Math.sin(q * Math.PI) * 14;
+            g.globalAlpha = Math.min(1, q * 2);
+            g.drawImage(bunInk, x - size / 2, -len * TALL - size + 2 - hop, size, size);
+            g.globalAlpha = 1;
+          }
+        }
+        return more;
+      }
+
+      // ---------- 点一下 ----------
+      function tap() {
+        if (cur.over || api.body.querySelector('.pl-cover')) return;
+        if (!go) {
+          go = true;
+          if (!mv) next();
+          tip.classList.remove('on');
+          api.note('');
+          return pad.wake();
+        }
+        const len = cur.l.length;
+        const [px, pw] = cur.l[len - 1];
+        const x = drawn ?? mv.x;
+        const o = Cake.land({ x: px, w: pw }, x, mv.w, cur.r);
+        const y = -len * TALL;
+        if (!o) { // 没碰上：掉下去
+          bits.push({ x, y, w: mv.w, c: mv.c, vx: mv.dir * 60, vy: 0, a: 0, va: mv.dir * 1.6, t: 1.3 });
+          return end();
+        }
+        cur.l.push([o.x, o.w, mv.c]);
+        cur.r = o.run;
+        cur.pop = 1;
+        if (o.cut) bits.push({ x: o.cut.x, y, w: o.cut.w, c: mv.c, vx: o.cut.side * 46, vy: -40, a: 0, va: o.cut.side * 2.6, t: 0.95 });
+        else {
+          rings.push({ x: o.x, y, w: o.w, t: 0.42 });
+          Feel.tick();
+          api.note(o.run >= 3 ? `正好 ×${o.run}，长回来一点` : '正好！', true);
+        }
+        if (o.cut) api.note('');
+        save();
+        paint();
+        next();
+        pad.wake();
+      }
+      function end() {
+        const was = Number(api.stats.best) || 0;
+        cur.over = true;
+        ended = 0;
+        record();
+        api.store.set(null);
+        api.note('');
+        paint();
+        Feel.tick();
+        const box = el('div', { className: 'ck-end' }, [el('b', { textContent: `叠了 ${n()} 层` }), el('small', { textContent: was && n() > was ? `比以前最高的 ${was} 层还高！` : was ? `最高 ${was} 层` : '第一个蛋糕～' }), role(el('div', { className: 'pl-main', textContent: '再来一个', onclick: fresh }), '再来一个')]);
+        setTimeout(() => { if (api.alive() && cur.over) { wrap.append(box); Feel.play(box, [{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], 420); } }, 620);
+        pad.wake();
+      }
+      function fresh() {
+        record();
+        uncover(api.body.querySelector('.pl-cover'));
+        wrap.querySelector('.ck-end')?.remove();
+        cur = deal();
+        [mv, go, bits, rings, ended, drawn] = [null, false, [], [], 0, null];
+        next();
+        save();
+        paint();
+        tip.textContent = '点一下，开始叠';
+        tip.classList.add('on');
+        pad.wake();
+      }
+      wrap.addEventListener('pointerdown', (ev) => { if (!ev.button && !ev.target.closest('.su-tool, .ck-end')) tap(); });
+
+      function fit(w, h, mode) {
+        const big = mode === 'tall';
+        wrap.className = 'tw ck ' + (big ? 'tall' : 'half');
+        [W, Hh] = [w + 40, h - (big ? 62 : 46) + 14]; // 画布往两边铺满：层从屏幕边上走进来
+        k = Math.min(w / SPAN, big ? 1.5 : 1.34);
+        cam = cur.over ? cam : Math.max(0, cur.l.length * TALL + 26 - (Hh / k) * 0.56);
+        pad.size(W, Hh);
+      }
+      if (!mv) next();
+      paint();
+      if (cur.l.length > 1) tip.textContent = '点一下，接着叠';
+      tip.classList.add('on');
+      return {
+        fit, pause: (off) => { if (off) { go = false; save(); tip.textContent = '点一下，接着叠'; tip.classList.add('on'); } pad.wake(); },
+        off: () => { pad.stop(); if (!cur.over) save(); record(); },
+        key: (q) => { if (q === ' ' || q === 'Enter') { if (cur.over) fresh(); else tap(); return true; } return false; },
+      };
+    } };
   return { open, close, on: () => !!ui, hear: (fn) => { heard.add(fn); return () => heard.delete(fn); }, games: () => Object.keys(GAMES) };
 });
 
@@ -23456,7 +25553,6 @@ html[data-xfs-scene] #xfs-bar { transition: transform .34s var(--xfs-smooth), ba
 html[data-xfs-scene]:not([data-xfs-wall], [data-xfs-drawer], [data-xfs-home]) :is(#xfs-bar, #top-bar) { background: transparent !important; border-bottom-color: transparent !important; }
 html[data-xfs-scene] #form_sheld { background: none; } html[data-xfs-scene] #chat { --sc-m: linear-gradient(transparent calc(var(--xfs-bar) - 8px), #000 calc(var(--xfs-bar) + 22px), #000 calc(100% - var(--xfs-form, 110px) - 14px), transparent calc(100% - var(--xfs-form, 110px) + 14px)); -webkit-mask-image: var(--sc-m); mask-image: var(--sc-m); }
 html[data-xfs-scene][data-xfs-hide] #chat { --sc-m: linear-gradient(transparent, #000 26px, #000 calc(100% - 20px), transparent); } html[data-xfs-scene]:is([data-xfs-edit], [data-xfw-play]) #chat, html[data-xfs-scene] #chat[data-tt-text-focus]:focus-within { -webkit-mask-image: linear-gradient(transparent calc(var(--xfs-bar) - 8px), #000 calc(var(--xfs-bar) + 22px)); mask-image: linear-gradient(transparent calc(var(--xfs-bar) - 8px), #000 calc(var(--xfs-bar) + 22px)); }
-html[data-xfs-scene] #chat .mes[is_user="true"] .mes_text:not(:has(textarea)) { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 #xfs-dim.clear { background: none; } #xfs-dim.clear #xfs-sheet { max-height: min(62%, 540px); box-shadow: 0 10px 40px rgba(0,0,0,.22); }
 #xfs-sheet .xfs-schd > b { flex: 1; font-size: 16px; } #xfs-sheet .xfs-scrows { display: flex; flex-direction: column; }
 #xfs-sheet .xfs-scline { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 14px; } #xfs-sheet .xfs-scline > span:first-child { flex: none; width: 46px; opacity: .7; } #xfs-sheet .xfs-scline > b { flex: none; width: 42px; text-align: right; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; } #xfs-sheet .xfs-scline.tone > .xfw-capsule { flex: 1; }
@@ -29967,14 +32063,14 @@ const Shell = (() => {
     for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2]]);
     const mean = (l) => [0, 1, 2].map((k) => Math.round(l.reduce((n, p) => n + p[k], 0) / l.length));
     const pop = (p) => { const hi = Math.max(...p); return ((hi - Math.min(...p)) / (hi || 1)) * Math.sqrt(hi / 255); };
-    const mid = px.filter((p, i) => i >= 80 && i < 540); // 字多半压在中间这一大块上
-    return { avg: mean(px), vivid: mean([...px].sort((a, b) => pop(b) - pop(a)).slice(0, 40)), lum: Math.round((mid.reduce((n, p) => n + p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11, 0) / mid.length / 255) * 100) / 100 };
+    const mid = px.filter((p, i) => i >= 80 && i < 540).map((p) => (p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11) / 255).sort((a, b) => a - b); // 字多半压在中间这一大块上
+    const some = (from, to) => { const l = mid.slice(Math.floor(mid.length * from), Math.ceil(mid.length * to)); return Math.round((l.reduce((a, b) => a + b, 0) / l.length) * 100) / 100; };
+    return { avg: mean(px), vivid: mean([...px].sort((a, b) => pop(b) - pop(a)).slice(0, 40)), hi: some(0.62, 0.98), lo: some(0.02, 0.38) }; // hi、lo：亮的那些有多亮，暗的那些有多暗
   }
   // 多亮合适：图越亮，深色底就得压得越暗，字才看得清；浅色底反过来
   const fair = (tone) => {
-    const L = stage?.tint?.lum ?? 0.5;
-    const v = tone === 'dark' ? Math.min(0.62, 0.3 / Math.max(L, 0.05)) : Math.min(0.68, 0.2 / Math.max(1 - L, 0.05));
-    return Math.round(Math.max(0.26, v) * 100);
+    const v = tone === 'dark' ? 0.36 / Math.max(stage?.tint?.hi ?? 0.6, 0.05) : 0.26 / Math.max(1 - (stage?.tint?.lo ?? 0.4), 0.05);
+    return Math.round(Math.min(0.66, Math.max(0.28, v)) * 100);
   };
   const bright = (s = sceneCfg()) => s[s.tone] || fair(s.tone);
   // 配着这张图的一整套颜色
