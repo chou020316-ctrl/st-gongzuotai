@@ -15,6 +15,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 - **预设**（聊天补全）：切换 / 删除预设，条目开关、点开看 / 改条目设置，按[柏宝箱](https://github.com/baibai-git/ST-BaiBai-Tools)的分组排、能开关分组供电，开关方案
 - **美化**：换「用户设置 → UI 主题」里的美化，带色块预览；也能在这里导入 / 删除美化
 - **小游戏**（小兔布局的「···」里，或者等回复时点小兔那句「玩一会儿？」）：半屏的面板，能往上拉大，不挡上面的聊天。现在有数独
+- **聊天背景**（小兔布局的「···」→ 背景）：角色图 / 自定义 / 原版。角色图跟着卡换，字的颜色跟着图配；亮度、饱和度、模糊、位置和大小都能调
 - **外观**（右上角）：工作台自己的配色和皮肤，海报当预览图；皮肤的颜色、背景图、封面图、标题小图、页签图标都能自己换，能导出成文件带到别的手机
 
 ## 安装
@@ -127,6 +128,12 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **3.27.0**：聊天背景。
+  - 图垫在 `#sheld` 最底下的 `#xfs-scene`（`.pic` 是图，`.veil` 是压上去的底色），整页的颜色在 `scenePaint()` 里换成配这张图的一套：缩成 20 × 30 看平均色和最鲜的颜色，底色、引号里的字都从这儿来，引号的对比度不够就往亮（深）里推；`#xfs-wall`、`#xfs-home`、抽屉这些整页在 `#xfs-scene-css` 里又写回皮肤自己的颜色。多亮也是看着图定的，图越亮压得越暗，拖过滑条才听你的。
+  - 上下两头不用毛玻璃，正文在 `#chat` 上用 `mask-image` 淡出去。每张图的颜色记在 localStorage 的 `xfw_scene_tints`，下回一进聊天先换好颜色，不闪白。
+  - 保持清楚：图一律读 `/characters/`、`/backgrounds/` 里的原图，不用缩略图；铺满屏幕要放大一成多以上的，用 WebGL2 跑一遍 Anime4K 的 Upscale CNN（`Sharp`，`shellsrc/sharp`），差得多就跑两遍（4 倍）。一块 512 地画，块和块之间多垫 8 个像素，接缝看不出来；描好的存在 IndexedDB，最多 24 张。没有 WebGL2 就照样用原图。
+  - 每张图露哪一块、哪张卡换了别的图存在扩展设置的 `xf_workbench.scene`；选了哪种、几根滑条只管这台设备（`xfw_shell.scene`）。自己传的图交给酒馆存进它的背景文件夹，在酒馆原来那页点一张也算数。
+  - 预设、世界书的「管理」去掉了一起开关那一行，`Mng.bulk` 只剩开关方案；换过方案后有个「变回刚才那样」。
 - **3.26.0**：小游戏的面板和第一个游戏，数独。
   - 面板（`Play`）自己带样式，不占抽屉：两档高度用 `transform` 挪，拉过一半就让游戏换那一档的摆法（`fit(w, h, mode)`）；外面的聊天照样能滑，底下多垫一截让最新的字露出来，收起时先滑回去再拿掉。「在写」「写好了」看 `body[data-generating]`。一个游戏在 `GAMES` 里写一条：`mount(api)` 回 `{ fit, pause, off, key }`。
   - 数独（`Sudoku`）：随机填满一张再成对地挖，每挖一对都验一遍还是只有一个答案；再照人的办法（唯一的地方、唯一的数、区块、数对、X 翼……）从头推一遍，推得完才要，用到哪一招决定归哪一档。提示也是从这儿来的，讲得出为什么。
@@ -375,3 +382,30 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 - **1.2.0**：角色卡页能直接导入，导完新卡排在最上面；「美化」页新增工作台皮肤（颜色 + 图片素材，可导出 / 导入），☀ 按钮也能切到皮肤。
 - **1.1.0**：右上角 🔄 一键更新（自动检查，更新完自动刷新）；角色卡能按「最近添加」排，同一天加的卡分在一段；新增「美化」页签。
 - **1.0.0**：从酒馆助手脚本改成扩展；卡片档案里能直接给任意一张卡改主 / 附加世界书（脚本版只能改当前打开的卡）。
+
+## 用到的别人的东西
+- [Anime4K](https://github.com/bloc97/Anime4K) v3.2 的「Upscale CNN x2 (M)」：聊天背景描清楚用的是它公开的那套权重，跑它的程序是自己写的。它的许可：
+
+```
+MIT License
+
+Copyright (c) 2019 bloc97
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

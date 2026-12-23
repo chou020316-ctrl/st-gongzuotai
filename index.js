@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.27.0': '聊天能垫背景图啦：「···」里点「背景」，角色图 / 自定义 / 原版来回切。选角色图，开哪张卡就垫哪张卡的图，字和按钮的颜色自己配好；亮度、饱和度、模糊能调，「挪一挪」拖着摆位置、两根手指放大，想给某张卡单独换一张也行。用的都是原图，不够大的小兔会先描清楚再铺上，不会糊。另外，预设和世界书「管理」里那行一起开关（全开 / 全关）拿掉了。',
   '3.26.0': '小游戏来啦，先上数独：点「···」最底下的小棋盘打开。发出消息等回复的时候，小兔也会在旁边问一句「玩一会儿？」，点它就行（不想要，去聊天布局里关掉）。面板从下面滑上来半屏，上面照样看得见字往外冒，写好了右上角会提醒你回去看；抓着顶上那条往上拉就变大，往下拉收起来。数独有三档，每次都是新的一张，而且只有一个答案、不用猜；能记小字、撤回、要提示，每一档各记通关次数和最快用时，没填完下回接着填。',
   '3.25.0': '世界书、预设的「条目设置」换成同一套样子了：名字和开关在最上面，内容排第一；关键词变成一块一块的，点一下就在原地改，点 × 拿掉，不用再盯着逗号；粘性、冷却、延迟收进「更多」，每一样底下写了一句是干嘛的；改了东西，底下才浮出「还原 / 保存」。',
   '3.24.0': '从封面墙导入新卡，就在墙上弄完：进度写在搜索框下面，有重名、名字很像的，滑进来一层让你看哪里不一样，不再跳去工作台；搬完在那儿问你要不要贴标签。看卡片档案也只有一种样子了：点聊天顶栏的名字、抽到卡点「档案」、手账里点「去档案」，都是大封面那一页，点 ‹ 回到来的地方。',
@@ -654,6 +655,7 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .xfw-laystep > b { min-width: 42px; text-align: center; font-weight: 600; font-size: 0.95em; }
 .wbm-root .xfw-inklook { padding: 14px 2px 15px; font-family: var(--xfs-font); font-size: var(--xfs-size); line-height: var(--xfs-lh); color: var(--xfs-ink); letter-spacing: 0.01em; }
 .wbm-root .xfw-inklook q { quotes: none; color: var(--xfs-inkq); } .wbm-root .xfw-inklook q::before, .wbm-root .xfw-inklook q::after { content: none; } .wbm-root .xfw-inklook em { font-style: normal; color: var(--xfs-inke); } .wbm-root .xfw-inklook strong { color: var(--xfs-inks); }
+.wbm-root .xfw-inklook.pic { margin: 4px 0 12px; padding: 16px 16px 17px; border: 0; border-radius: 16px; background-position: 50% 30%; background-size: cover; }
 .wbm-root .xfw-inklook.stay { flex: none; margin: 2px 0 4px; padding: 12px 14px; border: 1px solid var(--SmartThemeBorderColor); border-radius: calc(var(--xfw-radius, 8px) + 4px); }
 .wbm-root .xfw-inkbox { border-top: 1px solid var(--SmartThemeBorderColor); padding: 8px 0; } .wbm-root .xfw-inkbox + .xfw-layrow { border-top: 1px solid var(--SmartThemeBorderColor); }
 .wbm-root .xfw-inks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .wbm-root .xfw-inks > div { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 0 8px; border-radius: 14px; cursor: pointer; } .wbm-root .xfw-inks > div.on { background: var(--SmartThemeBlurTintColor, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.07); }
@@ -1526,11 +1528,11 @@ const Mng = (() => {
       toast('error', '没改成：' + errText(e));
     }
   };
-  // 「一起拨」「开关方案」两行。snap 现在的样子，every(v) 全开、全关的样子，use(样子) 照着拨、回改了几处，isNow(样子) 现在正好是它，
+  // 「开关方案」那一行。snap 现在的样子，use(样子) 照着拨、回改了几处，isNow(样子) 现在正好是它，
   // list 存着的几套 [名字, 样子]，keep(名字) 把现在这套存下来，drop(名字) 删一套，what 删方案时说「谁不受影响」
   function bulk(o) {
     let naming = false; // 正给方案起名字
-    let before = null; // 一起拨之前的样子，能变回去
+    let before = null; // 换方案之前的样子，能变回去
     let marks = [];
     const states = () => { for (const [n, snap] of marks) n.classList.toggle('on', o.isNow(snap)); };
     const turn = (snap, say, undo) => go(async () => {
@@ -1565,11 +1567,8 @@ const Mng = (() => {
         kids.push(el('span', { className: 'xfw-mname' }, [inp, chip('存好', true, keep)]));
         setTimeout(() => inp.focus({ preventScroll: true }), 40);
       } else kids.push(chip([ico('plus'), '存这套'], false, () => { naming = true; o.grow(o.paint); }, 'add'));
+      if (before) kids.push(chip('变回刚才那样', false, () => turn(before, '变回去啦', true), 'add'));
       return [
-        line('一起拨', [
-          chip('全开', false, () => turn(o.every(true), '都打开了')), chip('全关', false, () => turn(o.every(false), '都关上了')),
-          before ? chip('变回刚才那样', false, () => turn(before, '变回去啦', true), 'add') : null,
-        ]),
         line('开关方案', kids, list.length ? '' : '把现在哪些开、哪些关存下来，以后点一下就换过去'),
       ];
     };
@@ -10902,7 +10901,7 @@ const Books = safeModule('世界书', () => {
         all = grouped.groups.flatMap((g) => g.items);
       };
       regroup();
-      const rowsOf = new Map(); // 条目 → 它那一行；一起拨的时候开关原地滑过去，不整张重画
+      const rowsOf = new Map(); // 条目 → 它那一行；换方案、整组拨的时候开关原地滑过去，不整张重画
       const heads = new Map(); // 组 → 它的开关和数字
       let manage = null; // 「管理」那一块（摊开着才有）
       const count = el('span');
@@ -11071,7 +11070,7 @@ const Books = safeModule('世界书', () => {
     })();
     return wrap;
   }
-  // 「管理」那一块：用在哪、一起拨、开关方案、分组线、标签、删掉。改了当场生效
+  // 「管理」那一块：用在哪、开关方案、分组线、标签、删掉。改了当场生效
   function manageBox(book, o) {
     const node = el('div', { className: 'xfw-mng' });
     const { chip, line, go } = Mng;
@@ -11080,7 +11079,6 @@ const Books = safeModule('世界书', () => {
     const wantOf = (snap) => (snap instanceof Map ? snap : new Map(o.all().filter((i) => i.title in snap).map((i) => [i.uid, !!snap[i.title]]))); // 存着的方案按标题记，「变回刚才那样」按编号记
     const bulk = Mng.bulk({
       snap: () => new Map(o.all().map((i) => [i.uid, i.enabled])),
-      every: (v) => new Map(o.all().map((i) => [i.uid, v])),
       use: (snap) => o.turnMany(wantOf(snap)),
       isNow: (snap) => { const w = wantOf(snap); return w.size > 0 && o.all().every((i) => !w.has(i.uid) || w.get(i.uid) === i.enabled); },
       list: () => Object.entries(read().presets[book] || {}),
@@ -11784,8 +11782,7 @@ const Books = safeModule('世界书', () => {
     page.append(el('div', { className: 'xfw-quad' }, [schemeCell, markCell]), toolBar(searchInput, [moreBtn]), moreBox);
 
     const info = el('span');
-    const infoRow = el('div', { className: 'xfw-sec', style: { padding: '2px 2px 0' } }, [info, el('i'), linkText('全开', () => setMany(visibleItems(), true)), linkText('全关', () => setMany(visibleItems(), false))]);
-    for (const x of infoRow.children) if (x !== info && x.tagName === 'SPAN') Object.assign(x.style, { fontSize: '1em', padding: '2px 4px' });
+    const infoRow = el('div', { className: 'xfw-sec', style: { padding: '2px 2px 0' } }, [info]);
     page.append(infoRow);
     const list = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '140px', display: 'flex', flexDirection: 'column' } });
     page.append(list);
@@ -13007,8 +13004,7 @@ const Presets = safeModule('预设', () => {
     refreshSchemes();
 
     const info = el('span');
-    const infoRow = el('div', { className: 'xfw-sec', style: { padding: '2px 2px 0' } }, [info, el('i'), linkText('全开', () => setMany(visible(), true)), linkText('全关', () => setMany(visible(), false))]);
-    for (const x of infoRow.children) if (x !== info && x.tagName === 'SPAN') Object.assign(x.style, { fontSize: '1em', padding: '2px 4px' });
+    const infoRow = el('div', { className: 'xfw-sec', style: { padding: '2px 2px 0' } }, [info]);
     const list = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '120px' } });
     page.append(infoRow, list);
     const applyBtn = el('div', { className: 'xfw-main', textContent: '应用', onclick: async () => {
@@ -13603,9 +13599,9 @@ const Presets = safeModule('预设', () => {
     }).catch((e) => list.replaceChildren(muted('预设读不出来：' + errText(e), { padding: '8px 0' })));
     if (!slim) return wrap;
     // 开关方案：当场生效，跟点一条条的开关一样，想留着要「存进预设」
-    const snap = (v) => ({
-      entries: Object.fromEntries(entries.filter((e) => !e.locked).map((e) => [e.id, v ?? !!e.enabled])),
-      groups: v === undefined ? Object.fromEntries((grouping?.groups || []).map((g) => [g.id, !!g.powered])) : {}, // 全开、全关只动条目，不动柏宝箱的整组供电
+    const snap = () => ({
+      entries: Object.fromEntries(entries.filter((e) => !e.locked).map((e) => [e.id, !!e.enabled])),
+      groups: Object.fromEntries((grouping?.groups || []).map((g) => [g.id, !!g.powered])),
     });
     const differ = (sc) => [
       entries.filter((e) => !e.locked && e.id in (sc.entries || {}) && !!sc.entries[e.id] !== !!e.enabled),
@@ -13634,7 +13630,7 @@ const Presets = safeModule('预设', () => {
       const node = el('div', { className: 'xfw-mng' });
       const paint = () => { node.replaceChildren(...bulk.rows()); bulk.states(); };
       const bulk = Mng.bulk({
-        snap: () => snap(), every: (v) => snap(v), use: useSnap, isNow: (sc) => differ(sc).every((l) => !l.length),
+        snap, use: useSnap, isNow: (sc) => differ(sc).every((l) => !l.length),
         list: () => Object.entries(store().presetSchemes[name] || {}),
         keep: (n) => { const s = store(); s.presetSchemes[name] = { ...(s.presetSchemes[name] || {}), [n]: snap() }; saveStore(s); },
         drop: (n) => { const s = store(); delete s.presetSchemes[name]?.[n]; saveStore(s); },
@@ -22739,6 +22735,219 @@ const Play = safeModule('小游戏', () => {
 });
 
 // ==========================================================
+//  背景图描清楚：卡面不够大、铺满屏幕会糊的时候，在手机自己的显卡上放大一倍并把线条描实
+//  · 用的是 Anime4K v3.2 的 Upscale CNN x2 (M) 这套公开权重（Copyright (c) 2019 bloc97，MIT 许可，全文在 README）。跑它的程序是自己写的
+//  · 一块一块地算（512 见方），算完存进 IndexedDB，下回直接拿。系统不给显卡用、算到一半出错，就用原图，不耽误看
+// ==========================================================
+const Sharp = safeModule('背景描清楚', () => {
+  const W64 = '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';
+  const PAD = 8; // 往外多带几个点：接缝处才对得上
+  const TILE = 512;
+  const half = (h) => { // 半精度浮点
+    const s = h & 0x8000 ? -1 : 1;
+    const e = (h >> 10) & 31;
+    const f = h & 1023;
+    return e ? s * 2 ** (e - 15) * (1 + f / 1024) : s * 2 ** -14 * (f / 1024);
+  };
+  function weights() {
+    const raw = P.atob(W64);
+    const out = new Array(raw.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = half(raw.charCodeAt(i * 2) | (raw.charCodeAt(i * 2 + 1) << 8));
+    return out;
+  }
+  // 八步：头一步看原图，中间六步看上一步，最后一步把前七步合起来
+  function shaders() {
+    const w = weights();
+    let at = 0;
+    const take = (n) => w.slice(at, (at += n)).map((x) => { const t = x.toFixed(7); return t.includes('.') ? t : t + '.0'; }).join(',');
+    const head = '#version 300 es\nprecision highp float;precision highp sampler2D;out vec4 o;\n';
+    const around = [];
+    for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) around.push([x, y]);
+    const get = 'vec4 g(int x,int y){return texelFetch(t0,clamp(ivec2(gl_FragCoord.xy)+ivec2(x,y),ivec2(0),textureSize(t0,0)-1),0);}\n';
+    const list = [];
+    for (let k = 0; k < 7; k++) {
+      let s = head + 'uniform sampler2D t0;\n' + get + 'void main(){vec4 r=vec4(0.);vec4 v;\n';
+      const lines = [];
+      for (const sign of k ? ['', '-'] : ['']) for (const [x, y] of around) lines.push(`r+=mat4(${take(16)})*${k ? `max(${sign}g(${x},${y}),0.)` : `g(${x},${y})`};`);
+      s += lines.join('\n') + `\nr+=vec4(${take(4)});o=r;}`;
+      list.push(s);
+    }
+    let s = head + Array.from({ length: 7 }, (_, i) => `uniform sampler2D t${i};`).join('') + '\nvoid main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 r=vec4(0.);vec4 v;\n';
+    for (let i = 0; i < 7; i++) s += `v=texelFetch(t${i},p,0);r+=mat4(${take(16)})*max(v,0.);r+=mat4(${take(16)})*max(-v,0.);\n`;
+    list.push(s + `r+=vec4(${take(4)});o=r;}`);
+    // 每个点拆成四个，加在平滑放大的原图上
+    list.push(head + 'uniform sampler2D t0;uniform sampler2D t1;\nvoid main(){ivec2 z=textureSize(t0,0);ivec2 p=ivec2(int(gl_FragCoord.x),z.y*2-1-int(gl_FragCoord.y));ivec2 q=p/2;ivec2 s=p-q*2;float r=texelFetch(t1,q,0)[s.y*2+s.x];o=vec4(texture(t0,(vec2(p)+.5)/vec2(z*2)).rgb+r,1.);}');
+    return list;
+  }
+  function engine() {
+    const c = doc.createElement('canvas');
+    const N = TILE + PAD * 2;
+    c.width = c.height = N * 2;
+    const gl = c.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    if (!gl) return null;
+    if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null;
+    const compile = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('显卡不认：' + gl.getShaderInfoLog(s));
+      return s;
+    };
+    const vs = compile(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}');
+    const progs = shaders().map((src) => {
+      const p = gl.createProgram();
+      gl.attachShader(p, vs);
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, src));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('显卡不认：' + gl.getProgramInfoLog(p));
+      gl.useProgram(p);
+      for (let i = 0; i < 7; i++) { const u = gl.getUniformLocation(p, 't' + i); if (u) gl.uniform1i(u, i); }
+      return p;
+    });
+    const tex = (filter) => {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      return t;
+    };
+    gl.bindVertexArray(gl.createVertexArray());
+    const src = tex(gl.LINEAR);
+    const maps = Array.from({ length: 8 }, () => {
+      const t = tex(gl.NEAREST);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, N, N);
+      const f = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('显卡存不下这种格式');
+      return { t, f };
+    });
+    const pass = (k, inputs, target, size) => {
+      gl.useProgram(progs[k]);
+      inputs.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+      gl.viewport(0, 0, size, size);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    return {
+      N, canvas: c,
+      run: (tile) => {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, src);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, tile);
+        pass(0, [src], maps[0].f, N);
+        for (let k = 1; k < 7; k++) pass(k, [maps[k - 1].t], maps[k].f, N);
+        pass(7, maps.slice(0, 7).map((m) => m.t), maps[7].f, N);
+        pass(8, [src, maps[7].t], null, N * 2);
+        const e = gl.getError();
+        if (e) throw new Error('显卡算到一半停了 ' + e);
+      },
+      free: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
+    };
+  }
+  const breathe = () => new Promise((r) => (doc.hidden ? setTimeout(r, 30) : P.requestAnimationFrame(() => setTimeout(r))));
+  // 放大一倍。img：图片或者画布。going()：还要不要
+  async function twice(img, w, h, going = () => true) {
+    const e = engine();
+    if (!e) return null;
+    try {
+      const { N } = e;
+      const tile = doc.createElement('canvas');
+      tile.width = tile.height = N;
+      const g = tile.getContext('2d', { willReadFrequently: false });
+      const out = doc.createElement('canvas');
+      out.width = w * 2;
+      out.height = h * 2;
+      const o = out.getContext('2d');
+      for (let y = 0; y < h; y += TILE) {
+        for (let x = 0; x < w; x += TILE) {
+          if (!going()) return null;
+          const [tw, th] = [Math.min(TILE, w - x), Math.min(TILE, h - y)];
+          g.fillStyle = '#fff';
+          g.fillRect(0, 0, N, N);
+          // 图外面没有东西可看：拿最边上那一圈往外抻
+          const [l, t] = [Math.min(PAD, x), Math.min(PAD, y)];
+          const [r, b] = [Math.min(PAD, w - x - tw), Math.min(PAD, h - y - th)];
+          if (l < PAD || t < PAD || r < PAD || b < PAD) g.drawImage(img, x - l, y - t, tw + l + r, th + t + b, 0, 0, tw + PAD * 2, th + PAD * 2);
+          g.drawImage(img, x - l, y - t, tw + l + r, th + t + b, PAD - l, PAD - t, tw + l + r, th + t + b);
+          e.run(tile);
+          o.drawImage(e.canvas, PAD * 2, PAD * 2, tw * 2, th * 2, x * 2, y * 2, tw * 2, th * 2);
+          await breathe();
+        }
+      }
+      tile.width = tile.height = 0;
+      return out;
+    } finally {
+      e.free();
+    }
+  }
+  // ---------- 要多大、存哪 ----------
+  const load = (url) => new Promise((res, rej) => {
+    const i = new P.Image();
+    i.decoding = 'async';
+    i.onload = () => res(i);
+    i.onerror = () => rej(new Error('这张图读不出来'));
+    i.src = url;
+  });
+  const sigOf = async (url) => { // 图换没换过：看修改时间和大小
+    try {
+      const r = await P.fetch(url, { method: 'HEAD', cache: 'no-cache' });
+      return r.ok ? [r.headers.get('last-modified') || '', r.headers.get('content-length') || ''].join('|') : '|';
+    } catch (e) {
+      return '|';
+    }
+  };
+  const LIST = 'xfw_sharp'; // 存着哪些：最近用过的在后面，最多留二十四张
+  const idOf = (url) => 'sharp:' + String(url).replace(/[?#].*$/, '');
+  async function remember(id, rec) {
+    await IDB.set(id, rec);
+    const list = [...(lsGet(LIST, []) || []).filter((x) => x !== id), id];
+    for (const old of list.splice(0, Math.max(0, list.length - 24))) IDB.del(old).catch(() => {});
+    lsSet(LIST, list);
+  }
+  const busy = new Map(); // 正在描的，别描两遍
+  // img 已经读好的原图；W、H 要铺满的真实像素（算上屏幕倍数）。回 { url, w, h, times }；times 1 就是用原图
+  function fit(url, img, { W, H, zoom = 1, going } = {}) {
+    const [w, h] = [img.naturalWidth, img.naturalHeight];
+    const raw = { url: '', w, h, times: 1 };
+    const need = Math.max(W / w, H / h) * zoom;
+    if (!w || !h || need <= 1.12 || w * h * 4 > 15e6) return Promise.resolve({ ...raw, need });
+    const times = need > 2.2 && w * h * 16 <= 10.5e6 ? 4 : 2;
+    const id = idOf(url);
+    if (busy.has(id)) return busy.get(id).then((r) => (r.blob && r.times >= times ? { ...r, need, url: URL.createObjectURL(r.blob) } : r.failed || going?.() === false ? { ...raw, need, failed: r.failed } : fit(url, img, { W, H, zoom, going }))); // 上一回还没描完：等它；它半路停了就自己接着描
+    const job = (async () => {
+      const sig = await sigOf(url);
+      const had = await IDB.get(id).catch(() => null);
+      if (had?.blob && had.w === w && had.h === h && had.sig === sig && had.times >= times) {
+        remember(id, had).catch(() => {});
+        return { url: URL.createObjectURL(had.blob), blob: had.blob, w: w * had.times, h: h * had.times, times: had.times, need };
+      }
+      let c = await twice(img, w, h, going);
+      if (!c) return { ...raw, need };
+      if (times === 4) {
+        const more = await twice(c, w * 2, h * 2, going);
+        c.width = c.height = 0;
+        if (!more) return { ...raw, need };
+        c = more;
+      }
+      const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));
+      const out = { w: c.width, h: c.height, times, need };
+      c.width = c.height = 0;
+      if (!blob) return { ...raw, need };
+      remember(id, { blob, w, h, sig, times }).catch(() => {});
+      return { url: URL.createObjectURL(blob), blob, ...out };
+    })().catch((e) => {
+      console.warn('[工作台] 背景图没描成，用原图', e);
+      return { ...raw, need, failed: true };
+    }).finally(() => busy.delete(id));
+    busy.set(id, job);
+    return job;
+  }
+  return { twice, load, fit };
+});
+
+// ==========================================================
 //  小兔布局：一个开关把酒馆的聊天界面整个换掉（设置 → 聊天布局）
 //  · 只加自己的一张样式表和几个小元件（顶栏、＋、小兔、重写），酒馆原来的东西都还在页面里，关掉就原样回来
 //  · 酒馆的美化先歇着：颜色、字体都用工作台现在这套皮肤的；不改她存着的美化和设置
@@ -23236,6 +23445,31 @@ html[data-xfs-carrot]:not([data-xfs-hide]) #xfs-fab { bottom: max(var(--xfs-fb, 
 html[data-xfs-fabside="l"] #xfs-fab > .xfs-invite { right: auto; left: calc(100% + 9px); transform-origin: 0 50%; } html > .xfs-invite { position: fixed; z-index: 3000; right: 14px; top: auto; bottom: calc(var(--xfs-form, 110px) + 12px); }
 html[data-xfs-asking]:not([data-xfs-fab="none"]) #xfs-fab { opacity: 1; pointer-events: auto; transform: none; }
 html[data-xfs-asking]:not([data-xfs-fab="always"], [data-xfs-carrot]) #chat { padding-bottom: calc(var(--xfs-form, 110px) + 66px) !important; }
+
+/* ---------- 聊天背景 ---------- */
+#xfs-scene { position: absolute; left: 0; top: 0; width: 100%; height: max(100%, var(--xfs-sch, 100%)); z-index: -1; overflow: hidden; pointer-events: none; background: var(--xfs-bg); }
+#xfs-scene .pic { position: absolute; inset: 0; } #xfs-scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--sc-x, 50%) var(--sc-y, 50%); transform-origin: var(--sc-x, 50%) var(--sc-y, 50%); transform: scale(var(--sc-z, 1)); }
+#xfs-scene .veil { position: absolute; inset: 0; background: linear-gradient(var(--xfs-bg), color-mix(in srgb, var(--xfs-bg) 45%, transparent) 54px, transparent 130px, transparent calc(100% - 170px), color-mix(in srgb, var(--xfs-bg) 60%, transparent) calc(100% - 60px), var(--xfs-bg)), linear-gradient(color-mix(in srgb, var(--xfs-bg) var(--sc-v, 45%), transparent), color-mix(in srgb, var(--xfs-bg) var(--sc-v, 45%), transparent)); }
+html[data-xfs-scene] #sheld { isolation: isolate; background: transparent !important; }
+html[data-xfs-scene="dark"] #chat .mes_text { text-shadow: 0 1px 2px rgba(0,0,0,.45) !important; }
+html[data-xfs-scene] #xfs-bar { transition: transform .34s var(--xfs-smooth), background-color .26s, color .26s, border-color .26s; }
+html[data-xfs-scene]:not([data-xfs-wall], [data-xfs-drawer], [data-xfs-home]) :is(#xfs-bar, #top-bar) { background: transparent !important; border-bottom-color: transparent !important; }
+html[data-xfs-scene] #form_sheld { background: none; } html[data-xfs-scene] #chat { --sc-m: linear-gradient(transparent calc(var(--xfs-bar) - 8px), #000 calc(var(--xfs-bar) + 22px), #000 calc(100% - var(--xfs-form, 110px) - 14px), transparent calc(100% - var(--xfs-form, 110px) + 14px)); -webkit-mask-image: var(--sc-m); mask-image: var(--sc-m); }
+html[data-xfs-scene][data-xfs-hide] #chat { --sc-m: linear-gradient(transparent, #000 26px, #000 calc(100% - 20px), transparent); } html[data-xfs-scene]:is([data-xfs-edit], [data-xfw-play]) #chat, html[data-xfs-scene] #chat[data-tt-text-focus]:focus-within { -webkit-mask-image: linear-gradient(transparent calc(var(--xfs-bar) - 8px), #000 calc(var(--xfs-bar) + 22px)); mask-image: linear-gradient(transparent calc(var(--xfs-bar) - 8px), #000 calc(var(--xfs-bar) + 22px)); }
+html[data-xfs-scene] #chat .mes[is_user="true"] .mes_text:not(:has(textarea)) { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+#xfs-dim.clear { background: none; } #xfs-dim.clear #xfs-sheet { max-height: min(62%, 540px); box-shadow: 0 10px 40px rgba(0,0,0,.22); }
+#xfs-sheet .xfs-schd > b { flex: 1; font-size: 16px; } #xfs-sheet .xfs-scrows { display: flex; flex-direction: column; }
+#xfs-sheet .xfs-scline { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 14px; } #xfs-sheet .xfs-scline > span:first-child { flex: none; width: 46px; opacity: .7; } #xfs-sheet .xfs-scline > b { flex: none; width: 42px; text-align: right; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; } #xfs-sheet .xfs-scline.tone > .xfw-capsule { flex: 1; }
+#xfs-sheet .xfs-scline input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 30px; margin: 0; padding: 0; border: 0; background: linear-gradient(to right, var(--xfs-accent) var(--p, 50%), var(--xfs-t12) var(--p, 50%)) center / 100% 4px no-repeat; border-radius: 0; box-shadow: none; filter: none; cursor: pointer; touch-action: pan-y; }
+#xfs-sheet .xfs-scline input[type="range"]::-webkit-slider-runnable-track { background: none; border: 0; height: 30px; } #xfs-sheet .xfs-scline input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: 3px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.08); }
+#xfs-sheet .xfs-scnow { display: flex; align-items: center; gap: 13px; padding: 4px 0 10px; } #xfs-sheet .xfs-scnow img { flex: none; width: 46px; height: 62px; border-radius: 11px; object-fit: cover; background: var(--xfs-soft); } #xfs-sheet .xfs-scnow > div { min-width: 0; flex: 1; } #xfs-sheet .xfs-scnow b { font-size: 15px; font-weight: 600; } #xfs-sheet .xfs-scnow small { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.5; opacity: .6; }
+#xfs-sheet .xfs-scbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 0 8px; } #xfs-sheet .xfs-scbtns.end { justify-content: flex-end; padding: 4px 0 2px; } #xfs-sheet .xfs-scbtns > small { flex: 1; min-width: 120px; font-size: 12px; opacity: .55; text-align: right; }
+#xfs-sheet .xfs-scstrip { display: flex; gap: 9px; margin: 2px -18px 10px; padding: 2px 18px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; } #xfs-sheet .xfs-scstrip::-webkit-scrollbar { display: none; }
+#xfs-sheet :is(.xfs-scadd, .xfs-scpic) { position: relative; flex: none; width: 66px; height: 104px; border-radius: 15px; overflow: hidden; cursor: pointer; background: var(--xfs-t05); } #xfs-sheet .xfs-scadd { display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--xfs-t40); box-sizing: border-box; } #xfs-sheet .xfs-scadd .xfw-ico { width: 24px; height: 24px; opacity: .6; }
+#xfs-sheet .xfs-scpic img { display: block; width: 100%; height: 100%; object-fit: cover; } #xfs-sheet .xfs-scpic.on::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2.5px var(--xfs-accent), inset 0 0 0 4.5px var(--xfs-bg); }
+#xfs-nudge { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 12px; padding: 0 0 34px; box-sizing: border-box; touch-action: none; color: #fff; font-family: var(--xfs-ui); -webkit-user-select: none; user-select: none; } #xfs-nudge > small { font-size: 13.5px; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+#xfs-nudge > div { display: flex; gap: 10px; padding: 7px; border-radius: 999px; background: rgba(20,20,24,.46); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); } #xfs-nudge .xfs-pill { padding: 12px 22px; border-radius: 999px; font-size: 14.5px; line-height: 1; cursor: pointer; background: rgba(255,255,255,.14); color: #fff; } #xfs-nudge .xfs-pill.solid { background: #fff; color: #1b1b20; font-weight: 600; }
+html[data-xfs-nudge] :is(#chat, #form_sheld, #xfs-bar, #xfs-fab) { opacity: .12 !important; pointer-events: none !important; transition: opacity .25s; }
 `;
 const Shell = (() => {
   const KEY = 'xfw_shell';
@@ -23244,7 +23478,7 @@ const Shell = (() => {
   const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
   // 酒馆和 TT 自带的菜单项（固定的编号），别的都算自己装的
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
-  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, size: 16, lh: 1.9, font: 'skin', ink: {}, indent: false };
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, indent: false };
   const root = doc.documentElement;
   const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
   const $id = (x) => doc.getElementById(x);
@@ -23393,7 +23627,7 @@ const Shell = (() => {
     return V;
   }
   function paintColors() {
-    for (const [k, v] of Object.entries(lookNow())) root.style.setProperty('--xfs-' + k, v);
+    for (const [k, v] of Object.entries(scenePaint(lookNow()))) root.style.setProperty('--xfs-' + k, v);
     const c = cfg();
     root.toggleAttribute('data-xfs-face', !!c.on && c.font !== 'skin');
     backdrop();
@@ -23561,6 +23795,7 @@ const Shell = (() => {
         if (d.id === 'persona-management-button' && cfg().who && Personas.lock) return openPeople();
         if (d.id === 'sys-settings-button' && cfg().link && Links.usable?.()) return openLinks();
         if (d.id === 'user-settings-button' && cfg().prefs) return openPrefs();
+        if (d.id === 'backgrounds-button' && cfg().bgp) { leaveWall(); const o = opened(); if (o) o.open(); return openScene(); }
         leaveWall();
         if (!d.panel?.classList.contains('openDrawer')) d.open();
       })),
@@ -24712,6 +24947,7 @@ const Shell = (() => {
         if (id && live.home) setTimeout(() => { if (live?.home && !welcome() && ctx().getCurrentChatId?.()) closeHome(); }, 60); // 没有开场白的卡，进去是空的：首页也得让开
       }
       setTimeout(() => live?.paintBar(), 60);
+      syncScene();
     };
     for (const t of [T.CHAT_CHANGED, T.OAI_PRESET_CHANGED_AFTER, T.PRESET_CHANGED, T.CHARACTER_EDITED, T.CHARACTER_RENAMED, T.CHATCOMPLETION_MODEL_CHANGED].filter(Boolean)) {
       const fn = () => fresh(t === T.CHAT_CHANGED ? 'chat' : '');
@@ -24724,6 +24960,7 @@ const Shell = (() => {
     homeMo.observe(chat, { childList: true });
     live.off.push(() => homeMo.disconnect());
     watchGuests();
+    watchScene();
     syncHome(true);
     if (atEnd) P.requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
   }
@@ -29675,6 +29912,487 @@ const Shell = (() => {
     P.requestAnimationFrame(() => Play.open());
   }
 
+  // ---------- 聊天背景：角色图 / 自定义 / 原版 ----------
+  // 图垫在聊天那一层（#sheld）最底下，颜色整套换成配这张图的（深色底浅色字，或者反过来）；
+  // 封面墙、世界书这些整页照旧用皮肤的颜色。每张图露哪一块、哪张卡换了别的图，跟着酒馆的扩展设置走；其余只管这台设备
+  const SCENE = { kind: 'plain', tone: 'dark', dark: 0, light: 0, sat: 100, blur: 0, img: '' }; // dark、light：亮度、浓淡，0 是小兔看着图自己定
+  const sceneCfg = () => ({ ...SCENE, ...(cfg().scene || {}) });
+  const sceneBook = () => {
+    const all = ctx().extensionSettings || {};
+    const wb = all.xf_workbench && typeof all.xf_workbench === 'object' ? all.xf_workbench : (all.xf_workbench = {});
+    const s = wb.scene && typeof wb.scene === 'object' ? wb.scene : (wb.scene = {});
+    for (const k of ['spot', 'swap']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+    if (!Array.isArray(s.mine)) s.mine = [];
+    return s;
+  };
+  const bgUrl = (file) => new URL('backgrounds/' + encodeURIComponent(file), doc.baseURI).href;
+  const TINTS = 'xfw_scene_tints'; // 每张图大概什么颜色：下回一进聊天就先把颜色换好，不闪白
+  let stage = null; // 正垫着的：{ key, url, av, node, tint, w, h, times, state }
+  let turnNo = 0;
+  let badPic = ''; // 刚才没读出来的那张
+  // 现在该垫哪张
+  function sceneNow() {
+    const s = sceneCfg();
+    const c = ctx();
+    if (s.kind === 'mine') return s.img ? { key: 'bg:' + s.img, url: bgUrl(s.img), file: s.img } : null;
+    if (s.kind !== 'card') return null;
+    if (c.groupId) {
+      const g = (c.groups || []).find((x) => String(x.id) === String(c.groupId));
+      const av = g?.avatar_url && !/ai4\.png$/.test(g.avatar_url) ? '' : (g?.members || [])[0];
+      return av ? { key: 'card:' + av, url: cardUrl(av), av } : g?.avatar_url ? { key: 'group:' + g.id, url: new URL(g.avatar_url, doc.baseURI).href } : null;
+    }
+    const av = Cards.currentCardAvatar?.();
+    if (!av || av === 'none') return null;
+    const swap = sceneBook().swap[av];
+    return swap ? { key: 'bg:' + swap, url: bgUrl(swap), av, file: swap } : { key: 'card:' + av, url: cardUrl(av), av };
+  }
+  const cardUrl = (av) => new URL('characters/' + encodeURIComponent(av), doc.baseURI).href;
+  const spotOf = (key) => { const v = sceneBook().spot[key]; return Array.isArray(v) && v.length === 3 ? v.map(Number) : [50, key?.startsWith('card:') ? 30 : 50, 1]; };
+
+  const readPic = (url) => new Promise((res, rej) => {
+    const i = new P.Image();
+    i.decoding = 'async';
+    i.onload = () => res(i);
+    i.onerror = () => rej(new Error('这张图读不出来'));
+    i.src = url;
+  });
+  // 这张图大概什么颜色：avg 平均，vivid 最鲜的那一点
+  function tintOf(img) {
+    const c = doc.createElement('canvas');
+    [c.width, c.height] = [20, 30];
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 20, 30);
+    const d = g.getImageData(0, 0, 20, 30).data;
+    const px = [];
+    for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2]]);
+    const mean = (l) => [0, 1, 2].map((k) => Math.round(l.reduce((n, p) => n + p[k], 0) / l.length));
+    const pop = (p) => { const hi = Math.max(...p); return ((hi - Math.min(...p)) / (hi || 1)) * Math.sqrt(hi / 255); };
+    const mid = px.filter((p, i) => i >= 80 && i < 540); // 字多半压在中间这一大块上
+    return { avg: mean(px), vivid: mean([...px].sort((a, b) => pop(b) - pop(a)).slice(0, 40)), lum: Math.round((mid.reduce((n, p) => n + p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11, 0) / mid.length / 255) * 100) / 100 };
+  }
+  // 多亮合适：图越亮，深色底就得压得越暗，字才看得清；浅色底反过来
+  const fair = (tone) => {
+    const L = stage?.tint?.lum ?? 0.5;
+    const v = tone === 'dark' ? Math.min(0.62, 0.3 / Math.max(L, 0.05)) : Math.min(0.68, 0.2 / Math.max(1 - L, 0.05));
+    return Math.round(Math.max(0.26, v) * 100);
+  };
+  const bright = (s = sceneCfg()) => s[s.tone] || fair(s.tone);
+  // 配着这张图的一整套颜色
+  function sceneLook(V, t, tone) {
+    const dark = tone === 'dark';
+    const [avg, vivid] = [t.avg, t.vivid].map((c) => `rgb(${c.join(', ')})`);
+    const bg = dark ? mix('#0e0e12', avg, 0.2) : mix('#fdfdfe', avg, 0.06);
+    const text = dark ? '#f4f2ee' : '#26262b';
+    const far = dark ? '#ffffff' : '#000000';
+    const [hi, lo] = [Math.max(...rgb(V.accent)), Math.min(...rgb(V.accent))];
+    const flat = hi - lo < 36; // 皮肤的主色是黑白灰：主色就用浅的（深的），引号里的话跟着图的颜色走
+    const reach = (c, n) => { for (let k = 0; k < 12 && contrast(c, bg) < n; k++) c = mix(c, far, 0.14); return c; };
+    const accent = flat ? (dark ? '#eceae6' : '#2c2d33') : reach(V.accent, 4.5);
+    const quote = flat ? reach(mix(vivid, far, dark ? 0.66 : 0.3), dark ? 10 : 6) : reach(V.accent, dark ? 8 : 5);
+    const mine = cfg().ink?.[tone] || {};
+    const base = { t: text, q: quote, e: mix(text, bg, dark ? 0.24 : 0.3), s: mine.t || text };
+    return {
+      look: {
+        bg, text, line: veil(text, dark ? 0.15 : 0.12), accent, on: contrast('#17171b', accent) > contrast('#ffffff', accent) ? '#17171b' : '#ffffff', btn: veil(text, 0.08), input: veil(text, dark ? 0.09 : 0.05), soft: veil(text, dark ? 0.1 : 0.05),
+        dim: mix(text, bg, 0.32), quote, t05: veil(text, 0.06), t08: veil(text, 0.09), t12: veil(text, 0.15), t40: veil(text, 0.42),
+        ink: mine.t || text, inkq: mine.q || quote, inke: mine.e || base.e, inks: mine.s || 'inherit', scheme: tone,
+      },
+      ink: { kind: tone, bg, on: mine, base },
+    };
+  }
+  // 整页的那些（封面墙、世界书、抽屉、首页）照旧用皮肤的颜色：把皮肤那套在它们身上再写一遍
+  const PAGES = ':is([data-xfs-wall], [data-xfs-drawer], [data-xfs-home])';
+  function scenePaint(V) { // 回：根上该写哪套颜色
+    let css = $id('xfs-scene-css');
+    if (!stage?.tint) {
+      css?.remove();
+      return V;
+    }
+    const { look, ink } = sceneLook(V, stage.tint, sceneCfg().tone);
+    if (!css) doc.head.append((css = el('style', { id: 'xfs-scene-css' })));
+    const own = Object.keys(look).filter((k) => V[k] != null && V[k] !== 'inherit').map((k) => `--xfs-${k}: ${V[k]};`).join(' ');
+    const map = /html\[data-xfs\] \{([\s\S]*?)\n\}/.exec(SHELL_CSS)?.[1] || ''; // 酒馆那些变量名跟我们的对照：开头那一段
+    const S = 'html[data-xfs-scene]';
+    css.textContent = `${S} :is(#xfs-wall, #xfs-home, #top-settings-holder .drawer-content), ${S}${PAGES} :is(#xfs-bar, #xfs-fab, #top-bar, #top-settings-holder, #xfs-more, #xfs-more-out, #xfs-dim, #xfs-one, #xfw-play, #xfw-play-out, .popup, #toast-container) { ${own} ${map} color: var(--xfs-text); }\n${S}${PAGES} body { background: ${V.bg} !important; }`;
+    inkNow = ink;
+    return { ...V, ...look };
+  }
+
+  // 布局页里那段正文示例，垫的也是这张图，压得一样暗
+  const sampleBack = () => {
+    const bg = P.getComputedStyle(root).getPropertyValue('--xfs-bg').trim();
+    const v = 100 - bright();
+    const veil1 = `color-mix(in srgb, ${bg} ${v}%, transparent)`;
+    return `linear-gradient(${veil1}, ${veil1}), url("${stage.url}")`;
+  };
+  // 图怎么摆、多亮、多艳、多糊
+  function stagePaint() {
+    if (!stage?.node) return;
+    const s = sceneCfg();
+    const [x, y, z] = stage.live || spotOf(stage.key);
+    const pic = stage.node.firstChild;
+    const fx = [s.sat === 100 ? '' : `saturate(${s.sat / 100})`, s.blur ? `blur(${s.blur}px)` : ''].filter(Boolean).join(' ');
+    Object.assign(pic.style, { inset: s.blur ? `-${s.blur * 2}px` : '0', filter: fx || 'none' });
+    for (const [k, v] of Object.entries({ '--sc-x': x + '%', '--sc-y': y + '%', '--sc-z': z, '--sc-v': (100 - bright(s)) + '%' })) stage.node.style.setProperty(k, v);
+  }
+  const swapPic = (src, soft) => new Promise((res) => { // 换上一张：新的盖在旧的上面慢慢显出来
+    const box = stage.node.firstChild;
+    const i = el('img', { alt: '' });
+    i.onload = async () => {
+      await i.decode?.().catch(() => {});
+      if (!box.isConnected) return res(false);
+      const old = [...box.children];
+      box.append(i);
+      const a = soft && Feel.play(i, [{ opacity: 0 }, { opacity: 1 }], soft, 'ease-out');
+      const done = () => { for (const o of old) { if (o.src.startsWith('blob:')) URL.revokeObjectURL(o.src); o.remove(); } res(true); };
+      if (a) a.finished.then(done, done);
+      else done();
+    };
+    i.onerror = () => res(false);
+    i.src = src;
+  });
+  const heardScene = new Set(); // 开着的那张设置：图描好了告诉它一声
+  const tellScene = () => { for (const f of heardScene) f(); };
+  const setTint = (t) => {
+    const same = stage.tint && String(stage.tint.avg) === String(t.avg) && String(stage.tint.vivid) === String(t.vivid);
+    stage.tint = t;
+    root.setAttribute('data-xfs-scene', sceneCfg().tone);
+    if (!same) paintColors();
+    stagePaint();
+  };
+  function closeStage() {
+    if (!stage) return;
+    turnNo++;
+    const { node } = stage;
+    stage = null;
+    root.removeAttribute('data-xfs-scene');
+    paintColors();
+    const a = Feel.play(node, [{ opacity: 1 }, { opacity: 0 }], 260, 'ease-out', { fill: 'forwards' });
+    const gone = () => { for (const i of node.querySelectorAll('img')) if (i.src.startsWith('blob:')) URL.revokeObjectURL(i.src); node.remove(); };
+    if (a) a.finished.then(gone, gone);
+    else gone();
+    tellScene();
+  }
+  // 该垫哪张就垫哪张：换了卡、换了设置都叫它
+  async function syncScene() {
+    if (!live) return;
+    const want = sceneNow();
+    const host = $id('sheld');
+    if (!want || !host) return closeStage();
+    if (stage?.key === want.key && stage.url === want.url) {
+      if (root.getAttribute('data-xfs-scene') !== sceneCfg().tone && stage.tint) { root.setAttribute('data-xfs-scene', sceneCfg().tone); paintColors(); }
+      stage.av = want.av;
+      return stagePaint();
+    }
+    const me = ++turnNo;
+    const fresh = !stage;
+    if (fresh) {
+      const node = el('div', { id: 'xfs-scene' }, [el('div', { className: 'pic' }), el('div', { className: 'veil' })]);
+      node.setAttribute('aria-hidden', 'true');
+      stage = { node };
+      host.prepend(node);
+    }
+    Object.assign(stage, { key: want.key, url: want.url, av: want.av, live: null, w: 0, h: 0, times: 0, state: 'load' });
+    const tints = lsGet(TINTS, {}) || {};
+    if (tints[want.key]) setTint(tints[want.key]);
+    stagePaint();
+    tellScene();
+    let img = null;
+    try {
+      img = await readPic(want.url);
+    } catch (e) {
+      if (me !== turnNo) return;
+      console.warn('[工作台] 背景图没读出来', want.url, e);
+      badPic = want.url;
+      return closeStage();
+    }
+    if (me !== turnNo || !stage) return;
+    let tint = { avg: [60, 60, 68], vivid: [150, 150, 165] };
+    try { tint = tintOf(img); } catch (e) { /* 读不出颜色就用灰的 */ }
+    setTint(tint);
+    const keep = { ...tints, [want.key]: tint };
+    const names = Object.keys(keep);
+    for (const k of names.slice(0, Math.max(0, names.length - 80))) delete keep[k];
+    lsSet(TINTS, keep);
+    Object.assign(stage, { w: img.naturalWidth, h: img.naturalHeight, times: 1, state: 'raw' });
+    await swapPic(want.url, fresh ? 0 : 420);
+    if (fresh && me === turnNo && stage) Feel.play(stage.node, [{ opacity: 0 }, { opacity: 1 }], 320, 'ease-out');
+    tellScene();
+    if (me === turnNo) clearer(img, me);
+  }
+  // 原图不够铺满这块屏幕：描清楚了再换上
+  async function clearer(img, me) {
+    const k = P.devicePixelRatio || 1;
+    const out = await Sharp.fit?.(stage.url, img, { W: P.innerWidth * k, H: P.innerHeight * k, zoom: spotOf(stage.key)[2], going: () => me === turnNo && !!stage });
+    if (!out || me !== turnNo || !stage) return void (out?.url && URL.revokeObjectURL(out.url));
+    stage.need = out.need;
+    if (out.url) {
+      Object.assign(stage, { times: out.times, state: 'clear' });
+      await swapPic(out.url, 500);
+    } else stage.state = out.failed ? 'raw' : out.need > 1.12 ? 'small' : 'enough';
+    tellScene();
+  }
+  function watchScene() {
+    const tall = () => { root.style.setProperty('--xfs-sch', Math.max(P.innerHeight, $id('sheld')?.offsetHeight || 0) + 'px'); };
+    tall();
+    let w = P.innerWidth;
+    const turned = () => { if (P.innerWidth !== w) { w = P.innerWidth; root.style.setProperty('--xfs-sch', '0px'); } tall(); }; // 只在横竖换过来的时候重新量：弹键盘不算，图不跟着缩
+    on(P, 'resize', turned);
+    // 在酒馆原来那页点了一张：也算数，聊天里就用它
+    on(doc, 'click', (ev) => {
+      const one = ev.target.closest?.('#bg_menu_content .bg_example[bgfile]');
+      if (!one || !cfg().bgp || ev.target.closest('button, .jg-button, .mobile-only-menu-toggle, [data-action]')) return;
+      const file = one.getAttribute('bgfile');
+      setTimeout(() => {
+        if (!live || !file || /\.mp4$/i.test(file) || !one.classList.contains('selected-background') || (sceneCfg().kind === 'mine' && sceneCfg().img === file)) return;
+        set({ scene: { ...sceneCfg(), kind: 'mine', img: file } });
+        syncScene();
+        toast('success', '聊天背景换成这张了');
+      }, 80);
+    });
+    // 从聊天去别的页、回来：状态栏那一条的颜色也要跟着换
+    const mo = new P.MutationObserver(() => { if (stage) backdrop(); });
+    mo.observe(root, { attributes: true, attributeFilter: ['data-xfs-wall', 'data-xfs-drawer', 'data-xfs-home'] });
+    live.off.push(() => { mo.disconnect(); turnNo++; stage?.node.remove(); stage = null; $id('xfs-scene-css')?.remove(); });
+    syncScene();
+  }
+
+  // ---------- 「···」里的背景：半张面板，一边调一边看 ----------
+  async function bgFiles() {
+    const c = ctx();
+    const r = await P.fetch(new URL('api/backgrounds/all', doc.baseURI).href, { method: 'POST', headers: c.getRequestHeaders?.() || { 'Content-Type': 'application/json' }, body: '{}' });
+    if (!r.ok) throw new Error('背景列表读不出来');
+    const all = ((await r.json())?.images || []).map((x) => (typeof x === 'string' ? x : x?.filename)).filter((x) => x && !/\.mp4$/i.test(x));
+    const mine = sceneBook().mine.filter((x) => all.includes(x));
+    return [...mine, ...all.filter((x) => !mine.includes(x))];
+  }
+  const bgThumb = (file) => {
+    try {
+      const u = ctx().getThumbnailUrl?.('bg', file);
+      if (u) return u;
+    } catch (e) { /* 用下面的 */ }
+    return new URL(`thumbnail?type=bg&file=${encodeURIComponent(file)}`, doc.baseURI).href;
+  };
+  // 从手机选的：太大的先缩一缩（长边三千多像素就够铺满了），再交给酒馆存进它的背景文件夹
+  async function bgUpload(file) {
+    let blob = file;
+    let ext = (/\.(jpe?g|png|webp|gif|avif)$/i.exec(file.name)?.[1] || 'jpg').toLowerCase();
+    if (!/gif/.test(ext)) {
+      const url = URL.createObjectURL(file);
+      try {
+        const i = await readPic(url);
+        const [w, h] = [i.naturalWidth, i.naturalHeight];
+        const k = Math.min(1, 3400 / Math.max(w, h));
+        if (k < 1 || file.size > 7e6 || !/^image\/(jpeg|png|webp)$/.test(file.type)) {
+          const c = doc.createElement('canvas');
+          [c.width, c.height] = [Math.round(w * k), Math.round(h * k)];
+          const g = c.getContext('2d');
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(i, 0, 0, c.width, c.height);
+          const out = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.93));
+          c.width = c.height = 0;
+          if (out) { blob = out; ext = 'jpg'; }
+        }
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    const t = new Date();
+    const two = (n) => String(n).padStart(2, '0');
+    const base = file.name.replace(/\.[^.]+$/, '').replace(/[^\w\u4e00-\u9fff-]+/g, '_').slice(0, 40) || '背景';
+    const name = `${base}_${two(t.getMonth() + 1)}${two(t.getDate())}${two(t.getHours())}${two(t.getMinutes())}${two(t.getSeconds())}.${ext}`;
+    const form = new FormData();
+    form.append('avatar', new File([blob], name, { type: blob.type || 'image/jpeg' }));
+    const c = ctx();
+    const r = await P.fetch(new URL('api/backgrounds/upload', doc.baseURI).href, { method: 'POST', headers: c.getRequestHeaders?.({ omitContentType: true }) || {}, body: form, cache: 'no-cache' });
+    if (!r.ok) throw new Error((await r.text().catch(() => '')) || `酒馆没收下（${r.status}）`);
+    const saved = (await r.text()).trim().replace(/^"|"$/g, '') || name;
+    const b = sceneBook();
+    b.mine = [saved, ...b.mine.filter((x) => x !== saved)].slice(0, 60);
+    c.saveSettingsDebounced?.();
+    stModule('scripts/backgrounds.js').then((m) => m?.getBackgrounds?.()).catch(() => {}); // 酒馆自己那页也刷新一下
+    return saved;
+  }
+  function openScene(focus) {
+    const { dim, box } = newSheet();
+    dim.classList.add('clear'); // 上面不压暗，看得见真的效果
+    const alive = () => live?.sheet === dim;
+    const put = (patch, what) => {
+      set({ scene: { ...sceneCfg(), ...patch } });
+      if (what !== 'live') syncScene().then(() => { if (alive()) paint(); });
+      paint();
+    };
+    const tray = el('div'); // 中间那一块：角色图是哪张，或者自己的图
+    const rows = el('div', { className: 'xfs-scrows' });
+    const body = el('div', { className: 'xfs-scroll' }, []);
+    const kinds = el('div');
+    const nativeBg = () => { closeSheet(true); drawers().find((d) => d.id === 'backgrounds-button')?.open(); };
+    const head = el('div', { className: 'xfs-hd xfs-schd' }, [el('b', { textContent: '聊天背景' }), role(el('u', { textContent: '酒馆原来那页 ›', onclick: nativeBg }), '酒馆原来那页')]);
+    box.append(head, kinds, body);
+    body.append(tray, rows);
+    // 滑条：拖的时候只动图，松手才存
+    const slide = (label, key, min, max, unit = '%') => {
+      const s = sceneCfg();
+      const now = key === s.tone ? bright(s) : s[key];
+      const n = el('b', { textContent: now + unit });
+      const r = el('input', { type: 'range', min, max, step: 1, value: now });
+      const fill = () => r.style.setProperty('--p', ((r.value - min) / (max - min)) * 100 + '%');
+      fill();
+      r.setAttribute('aria-label', label);
+      r.addEventListener('input', () => { n.textContent = r.value + unit; fill(); lsSet(KEY, { ...cfg(), scene: { ...sceneCfg(), [key]: Number(r.value) } }); stagePaint(); });
+      return el('div', { className: 'xfs-scline' }, [el('span', { textContent: label }), r, n]);
+    };
+    const link = (t, fn, cls = '') => role(el('span', { className: 'xfs-pill' + (cls ? ' ' + cls : ''), textContent: t, onclick: fn }), t);
+    const sizeText = () => {
+      if (!stage?.w) return stage?.state === 'load' ? '在读…' : badPic && badPic === sceneNow()?.url ? '这张图没读出来，先用皮肤的底色' : '';
+      const s = `${stage.w} × ${stage.h}`;
+      if (stage.state === 'clear') return `原图 ${s}，铺满会糊，已经描清楚了`;
+      if (stage.state === 'enough') return `原图 ${s}，够清楚`;
+      if (stage.state === 'small') return `原图 ${s}，再大一点会更清楚`;
+      return stage.state === 'raw' && stage.need == null ? `原图 ${s}，在描清楚…` : `原图 ${s}`;
+    };
+    const canMove = () => !!stage?.w && !root.hasAttribute('data-xfs-home');
+    const moveBtn = () => (canMove() ? link('挪一挪', () => nudge(() => openScene())) : null);
+    const pickFile = (label, cls, onDone) => coverFile(role(el('div', { className: cls }, [ico('plus')]), label), { accept: 'image/*', label, onFiles: async (f) => {
+      toast('info', '小兔在收这张图…');
+      try {
+        const name = await bgUpload(f);
+        onDone(name);
+      } catch (e) {
+        toast('error', '这张图没放进来：' + errText(e));
+      }
+    } });
+    let files = null;
+    let swapping = false; // 角色图：正在给这张卡挑别的图
+    const strip = (now, choose) => {
+      const s = el('div', { className: 'xfs-scstrip' });
+      const draw = (list) => {
+        s.replaceChildren(pickFile('从手机里选一张', 'xfs-scadd', (name) => { files = [name, ...(files || []).filter((x) => x !== name)]; choose(name); }),
+          ...list.map((f) => role(el('div', { className: 'xfs-scpic' + (f === now ? ' on' : ''), onclick: () => { Feel.tick(); choose(f); } }, [el('img', { src: bgThumb(f), alt: '', loading: 'lazy' })]), f)));
+        const on1 = s.querySelector('.on');
+        if (on1) s.scrollLeft = on1.offsetLeft - s.offsetLeft - (s.clientWidth - on1.offsetWidth) / 2;
+      };
+      draw(files || []);
+      if (!files) bgFiles().then((l) => { files = l; if (s.isConnected) draw(l); }).catch((e) => { if (s.isConnected) s.append(muted(errText(e), { padding: '0 6px' })); });
+      return s;
+    };
+    const drop = async (file) => {
+      if (!(await askConfirm('删掉这张背景？', [`「${escHtml(file)}」会从酒馆的背景文件夹里删掉。`]))) return;
+      try {
+        const c = ctx();
+        const r = await P.fetch(new URL('api/backgrounds/delete', doc.baseURI).href, { method: 'POST', headers: c.getRequestHeaders?.() || { 'Content-Type': 'application/json' }, body: JSON.stringify({ bg: file }) });
+        if (!r.ok) throw new Error((await r.text().catch(() => '')) || String(r.status));
+        const b = sceneBook();
+        b.mine = b.mine.filter((x) => x !== file);
+        delete b.spot['bg:' + file];
+        for (const k of Object.keys(b.swap)) if (b.swap[k] === file) delete b.swap[k];
+        c.saveSettingsDebounced?.();
+        files = (files || []).filter((x) => x !== file);
+        stModule('scripts/backgrounds.js').then((m) => m?.getBackgrounds?.()).catch(() => {});
+        toast('success', '删掉了');
+        put(sceneCfg().img === file ? { img: '' } : {});
+      } catch (e) {
+        toast('error', '没删成：' + errText(e));
+      }
+    };
+    function paint() {
+      const s = sceneCfg();
+      kinds.replaceChildren(capsule([['card', '角色图'], ['mine', '自定义'], ['plain', '原版']], s.kind, (k) => { swapping = false; put({ kind: k }); }, { fill: true, size: '0.94em', pad: '8px 12px' }));
+      const parts = [];
+      if (s.kind === 'card') {
+        const want = sceneNow();
+        const b = sceneBook();
+        if (!want) parts.push(bunSay('进到聊天里，就会垫上那张卡的图～', { padding: '4px 2px' }));
+        else {
+          const pick = (f) => { swapping = false; b.swap[want.av] = f; ctx().saveSettingsDebounced?.(); put({}); };
+          parts.push(el('div', { className: 'xfs-scnow' }, [
+            el('img', { alt: '', src: want.file ? bgThumb(want.file) : Personas.thumbUrl('avatar', want.av), onerror: (ev) => { ev.target.style.visibility = 'hidden'; } }),
+            el('div', {}, [el('b', { textContent: want.file ? '这张卡换了别的图' : '就用卡面这张' }), el('small', { textContent: sizeText() })]),
+          ]), el('div', { className: 'xfs-scbtns' }, [moveBtn(), want.av ? link(swapping ? '不换了' : '给这张卡换一张', () => { swapping = !swapping; paint(); }) : null, want.file ? link('用回卡面', () => { delete b.swap[want.av]; ctx().saveSettingsDebounced?.(); put({}); }) : null].filter(Boolean)));
+          if (swapping) parts.push(strip(want.file || '', pick));
+        }
+      } else if (s.kind === 'mine') {
+        parts.push(strip(s.img, (f) => put({ img: f })));
+        if (s.img) parts.push(el('div', { className: 'xfs-scbtns' }, [moveBtn(), link('删掉这张', () => drop(s.img)), el('small', { textContent: sizeText() })].filter(Boolean)));
+        else parts.push(bunSay('点 ＋ 从手机里选，或者用酒馆里存着的～', { padding: '2px 2px 4px' }));
+      } else parts.push(bunSay('就是皮肤自己的底色，干干净净。', { padding: '4px 2px' }));
+      if (root.hasAttribute('data-xfs-home') && s.kind === 'mine' && s.img) parts.push(bunSay('进到聊天里就看得见了～', { padding: '0 2px 6px' }));
+      tray.replaceChildren(...parts);
+      if (s.kind === 'plain') return rows.replaceChildren();
+      const same = ['dark', 'light', 'sat', 'blur'].every((k) => s[k] === SCENE[k]);
+      rows.replaceChildren(
+        el('div', { className: 'xfs-scline tone' }, [el('span', { textContent: '底色' }), capsule([['dark', '深色底，浅色字'], ['light', '浅色底，深色字']], s.tone, (v) => put({ tone: v }), { fill: true })]),
+        s.tone === 'dark' ? slide('亮度', 'dark', 10, 100) : slide('浓淡', 'light', 10, 100),
+        slide('饱和度', 'sat', 0, 200), slide('模糊', 'blur', 0, 30, ''),
+        el('div', { className: 'xfs-scbtns end' }, [same ? null : link('滑条都调回去', () => put({ dark: SCENE.dark, light: SCENE.light, sat: SCENE.sat, blur: SCENE.blur }))].filter(Boolean)),
+      );
+    }
+    rows.addEventListener('change', (ev) => { if (ev.target.type === 'range') paint(); });
+    const again = () => { if (alive()) paint(); else heardScene.delete(again); };
+    heardScene.add(again);
+    paint();
+    if (focus === 'mine') put({ kind: 'mine' });
+  }
+  // 挪一挪：一根手指拖，两根手指放大。聊天的字先淡掉
+  function nudge(back) {
+    if (!stage?.w) return;
+    closeSheet(true);
+    const key = stage.key;
+    let [x, y, z] = spotOf(key);
+    const show = () => { stage.live = [x, y, z]; stagePaint(); };
+    const box = hold(el('div', { id: 'xfs-nudge' }, [el('small', { textContent: '一根手指拖着挪，两根手指放大' }), el('div', {}, [
+      role(el('span', { className: 'xfs-pill', textContent: '摆回去', onclick: () => { [x, y, z] = [50, key.startsWith('card:') ? 30 : 50, 1]; show(); } }), '摆回去'),
+      role(el('span', { className: 'xfs-pill solid', textContent: '好了', onclick: () => finish() }), '好了'),
+    ])]));
+    root.append(box);
+    root.setAttribute('data-xfs-nudge', '');
+    const pts = new Map();
+    let far = 0;
+    const span = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    const lim = (v, a, b) => Math.min(b, Math.max(a, v));
+    box.addEventListener('pointerdown', (ev) => {
+      if (ev.target.closest('.xfs-pill')) return;
+      pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+      try { box.setPointerCapture(ev.pointerId); } catch (e) { /* 不碍事 */ }
+      if (pts.size === 2) far = span();
+    });
+    box.addEventListener('pointermove', (ev) => {
+      const p = pts.get(ev.pointerId);
+      if (!p || !stage) return;
+      const [dx, dy] = [ev.clientX - p[0], ev.clientY - p[1]];
+      pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+      if (pts.size === 2) {
+        const now = span();
+        if (far > 0) z = lim(z * (now / far), 1, 3);
+        far = now;
+      }
+      const [W, H] = [stage.node.offsetWidth, stage.node.offsetHeight];
+      const k = Math.max(W / stage.w, H / stage.h) * z;
+      const [ox, oy] = [stage.w * k - W, stage.h * k - H]; // 图比屏幕多出来多少
+      const share = 1 / pts.size;
+      if (ox > 1) x = lim(x - (dx / ox) * 100 * share, 0, 100);
+      if (oy > 1) y = lim(y - (dy / oy) * 100 * share, 0, 100);
+      show();
+    });
+    const up = (ev) => { pts.delete(ev.pointerId); far = pts.size === 2 ? span() : 0; };
+    for (const t of ['pointerup', 'pointercancel']) box.addEventListener(t, up);
+    box.addEventListener('wheel', (ev) => { z = lim(z * (ev.deltaY < 0 ? 1.06 : 0.94), 1, 3); show(); }, { passive: true });
+    function finish() {
+      const b = sceneBook();
+      const now = [x, y, z].map((v) => Math.round(v * 100) / 100);
+      if (now[0] === 50 && now[2] === 1 && now[1] === (key.startsWith('card:') ? 30 : 50)) delete b.spot[key];
+      else b.spot[key] = now;
+      ctx().saveSettingsDebounced?.();
+      if (stage) stage.live = null;
+      stagePaint();
+      root.removeAttribute('data-xfs-nudge');
+      box.remove();
+      if (stage && now[2] > 1.15 && stage.url) readPic(stage.url).then((i) => clearer(i, turnNo)).catch(() => {}); // 放大了看：再描一遍
+      back?.();
+    }
+    Feel.play(box.lastChild, [{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], 420);
+  }
+
   // ---------- 设置 → 聊天布局 ----------
   const floorsSeen = new Set([20, 50, 100]); // 一次读几楼：原来填的那个数也留在格子里，换走了还能换回来
   function page(pane, back) {
@@ -29731,6 +30449,7 @@ const Shell = (() => {
       row('人设', [[true, '小兔的'], [false, '酒馆原生']], 'who'),
       Links.usable?.() ? row('API', [[true, '小兔的'], [false, '酒馆原生']], 'link') : null,
       row('酒馆设置', [[true, '小兔的'], [false, '酒馆原生']], 'prefs'),
+      row('背景', [[true, '小兔的'], [false, '酒馆原生']], 'bgp'),
     ]);
     part('楼层', [
       row('正文上面', [['none', '不放'], ['name', '名字'], ['avatar', '带头像']], 'head'),
@@ -29739,6 +30458,7 @@ const Shell = (() => {
       row('连点三下', [[true, '改这一楼'], [false, '不管']], 'tap3'),
     ]);
     part('正文', [
+      role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => { closePanel(); setTimeout(() => openScene(), 260); } }, [el('span', { textContent: '聊天背景' }), el('span', { className: 'xfw-linego', textContent: `${{ card: '角色图', mine: '自定义', plain: '原版' }[sceneCfg().kind]} ›` })]), '聊天背景'),
       inkLook(),
       inkBox(),
       role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave(facePage) }, [el('span', { textContent: '字体' }), el('span', { className: 'xfw-linego', textContent: `${faceName(c.font)} ›` })]), '换正文的字体'),
@@ -29764,7 +30484,7 @@ const Shell = (() => {
     box.append(el('div', { className: 'xfw-main', textContent: '去聊天里看看', style: { flex: 'none' }, onclick: closePanel }));
   }
   // 正文现在长什么样：调颜色、字体、字号的时候不用来回切
-  const inkLook = () => el('div', { className: 'xfw-inklook' }, ['旁白是这样的，', el('q', { textContent: '“双引号里的话是这样的。”' }), el('em', { textContent: '单星号里的是这样的，' }), el('strong', { textContent: '双星号里的是这样的。' })]);
+  const inkLook = () => el('div', { className: 'xfw-inklook' + (stage?.tint ? ' pic' : ''), style: stage?.tint ? { backgroundImage: sampleBack() } : {} }, ['旁白是这样的，', el('q', { textContent: '“双引号里的话是这样的。”' }), el('em', { textContent: '单星号里的是这样的，' }), el('strong', { textContent: '双星号里的是这样的。' })]);
   const PALETTE = {
     light: [['墨', '#1f2024'], ['灰', '#6b6e78'], ['蓝', '#3b6ea5'], ['绿', '#3c7d55'], ['赭', '#94631f'], ['红', '#b4473d'], ['梅', '#a2456f'], ['紫', '#7156a6']],
     dark: [['白', '#ece9e4'], ['灰', '#a5a7b0'], ['蓝', '#8fb6e6'], ['绿', '#93cba5'], ['赭', '#e0b878'], ['红', '#ee9a8f'], ['梅', '#e99bbf'], ['紫', '#bda6ec']],
