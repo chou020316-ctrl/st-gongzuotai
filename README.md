@@ -56,6 +56,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 | `.xfw-table` / `.xfw-tbar` / `.xfw-tstage` / `.xfw-deck` | 抽卡的台面 / 上面那行小字 / 摆牌的地方 / 没抽时的那叠牌 |
 | `.xfw-tone` / `.xfw-ttext` / `.xfw-tacts` / `.xfw-tabout` / `.xfw-tmore` / `.xfw-tten` / `.xfw-tsift` / `.xfw-tlist` | 单抽：左边牌右边字 / 右边的字 / 下面两个按钮 / 简介 / 牌下面那行标签 / 十张 / 从哪些卡里抽 / 里面能滚的标签 |
 | `.xfw-shelf` / `.xfw-book`（`.now` / `.stack`）/ `.xfw-cov` / `.xfw-bookname` / `.xfw-corner` | 封面书架 / 一本（正在聊 / 几个版本叠一摞）/ 封面 / 名字 / 封面角上的小字 |
+| `.xfw-mngo` / `.xfw-mng` / `.xfw-mline` / `.xfw-mchip` / `.xfw-mname` | 「管理 ⌄」「开关方案 ⌄」这几个字 / 摊开的那块 / 里面一行 / 一个小块 / 给方案、标签起名的那格 |
 | `.xfw-shelfbar` / `.xfw-find` / `.xfw-icobtn` | 书架上面那行 / 搜索框 / 小圆图标 |
 | `.xfw-tile[data-k="…"]` | 「整理」页的一格：cards / personas / books / presets / looks / saves |
 | `.xfw-line` / `.xfw-main` | 一行（细线隔开）/ 主按钮 |
@@ -124,6 +125,7 @@ SillyTavern 扩展：角色卡管理、人设管理、世界书管家、预设�
 皮肤里放的图会变成 CSS 变量 `--xfw-img-位置`（比如 `--xfw-img-tab_presets`），面板上的 `data-skin-imgs` 会列出放了哪些图。`banner`（封面图）从 1.5.0 起只用在外观页当预览图，不再放在「当前」页。
 
 ## 更新记录
+- **3.23.0**：合成一套（二）。世界书、预设各只留一页（`shelfPage`、`presetPage`），外壳跟人设页一样三种：整页（`openBooks` / `openPresets`）、工作台的一格、整页里滑进来的一层（`booksInto` / `presetsInto` + `guestBox`）。「管理」「开关方案」是一套共用的零件（`Mng`：`line` / `chip` / `bulk`，一起拨、存这套、换回、变回刚才那样），世界书的由 `Books.entryPeek` 的 `go.manage` 打开，档案页、人设页、小兔面板里的也是它；预设的由 `Presets.entryPeek` 返回的 `manage()` 画。条目设置：整页里用 `layer()`，小兔面板里用 `solo()`（一张空的整页垫着，退回来还是面板），工作台里在自己那一格往里走一层（`inside()`，原来的先藏着）。空的新条目不管从哪条路走掉都会收走（`settleNew()`）。
 - **3.22.2**：台面里能滚的两块（选卡池的 `.xfw-tlist`、简介 `.xfw-tabout`）去掉框，改成 `.xfw-brim`：上下两头还有东西时用遮罩淡出去（`.past` / `.more`，滚动时由 `edge()` 换），滑到头就不淡。单抽的标签和小兔那句话挪到牌下面一整行（`.xfw-tmore`），右边那一栏跟牌一样高。
 - **3.22.1**：选卡池那块（`.xfw-tsift`）框起来：两排胶囊固定在上面，标签单独一层 `.xfw-tlist`，只在框里滚。
 - **3.22.0**：挑卡页照小凡画的图重排（`showPick`）：台面（`drawTable`）在上，单抽｜十连、问小兔｜给灵感、全部卡在下。台面的高度不跟着内容变，按钮不会跳；牌的大小由 `fit()` 按台面算（`--one` / `--ten`），台面高时十张摆成 3-4-3，矮时两排五张。发牌、翻牌、往左让都是 CSS（`.deal` / `.on` / `.hush`），从十张里点开一张、再退回去用 `walk()` 从原位置长出来。卡池收进「几张里抽 ⌄」（`sift()`，画在台面里）。`gacha.mode`、`gacha.from` 和单独的抽卡页去掉了，`showGacha` 只画问小兔和给灵感；没开封面墙时书架是 `showShelf`（`ui.shelf` 记着现在在哪一页）。
