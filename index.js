@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.22.0': '挑卡页重新排了：抽卡不用再进一层，一点进来就是台面，点牌、点「单抽」「十连」直接抽。单抽翻开以后左边封面、右边简介；十张摆得更大，点哪张放大哪张。卡池、想要、避开收成左上角一行「几张里抽 ⌄」，点开就在台面里选。台面上摆着一张卡时点「给灵感」，直接拿这张去想。没开封面墙的话，书架搬进了「全部卡 ›」。',
   '3.21.0': '人设合成一页了：从工作台、小兔面板、「···」进去都是同一页，挂卡、跟哪本世界书、改名、换头像都在里面改，点 ‹ 回到来的地方。挑卡页下面那排书架收掉了，换成「全部卡 ›」，点开就是封面墙；封面墙里几个版本的卡收成一摞，按最新加入排会写哪天加的，简介里的词也搜得到。所有胶囊开关都是滑过去的了。',
   '3.20.2': '点了正文里的剧情选项，字一进输入框，收起来的栏就自己出来，看得见点没点到。',
   '3.20.1': '跟小兔聊剧情，右上角多了个 ⚙：可以单独配一个副 API（不设就还跟着原来的）；小兔的设定能自己改，也能换成你酒馆里正在用的那份预设。小兔要是只会道歉，那条下面直接就能换预设再试一次。从封面墙导入新卡以后，新来的排在最前面、写着「新」，不用再往下翻。',
@@ -687,9 +688,6 @@ ${sel('.menu_button')}, ${sel('.text_pole')} { border-radius: var(--xfw-radius, 
   background-color: currentColor; -webkit-mask: url("${new URL('assets/bunny-line.png', EXT_URL).href}") center / contain no-repeat;
   mask: url("${new URL('assets/bunny-line.png', EXT_URL).href}") center / contain no-repeat; }
 #xfw-root[data-skin-imgs~="mascot"] .xfw-bun { background: var(--xfw-img-mascot) center / contain no-repeat; -webkit-mask: none; mask: none; }
-.wbm-root .xfw-moon { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 0.3em; flex-shrink: 0;
-  background-color: currentColor; -webkit-mask: url("${new URL('assets/moon-line.png', EXT_URL).href}") center / contain no-repeat;
-  mask: url("${new URL('assets/moon-line.png', EXT_URL).href}") center / contain no-repeat; }
 .wbm-root .xfw-say { line-height: 1.55; }
 .wbm-root .xfw-bunhead { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: middle; flex-shrink: 0;
   background-color: currentColor; -webkit-mask: url("${new URL('assets/bunny-head-line.png', EXT_URL).href}") center / contain no-repeat;
@@ -749,22 +747,44 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-icobtn.on { opacity: 1; background: var(--xfw-soft, rgba(127, 127, 127, 0.12)); }
 .wbm-root .xfw-icobtn b { position: absolute; top: 3px; right: 2px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; border-radius: 999px; font-size: 10px; line-height: 15px; text-align: center;
   background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); }
-/* 挑卡：上面那三格 */
-.wbm-root .xfw-picks { display: grid; grid-template-columns: 1.12fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; height: 134px; flex-shrink: 0; }
-.wbm-root .xfw-pick { position: relative; overflow: hidden; border-radius: calc(var(--xfw-radius, 8px) + 6px); padding: 0 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; box-sizing: border-box;
+/* 挑卡：上面是台面，下面几排按钮；台面的大小不跟着抽到什么变，按钮一直在原来的地方 */
+.wbm-root .xfw-pickbox { gap: 10px; padding: 0 0 14px 14px; margin-left: -14px; box-sizing: border-box; } .wbm-root .xfw-pickbox > * { flex-shrink: 0; }
+.wbm-root .xfw-table { flex: 1 0 312px; min-height: 0; display: flex; flex-direction: column; }
+.wbm-root .xfw-tbar { display: flex; align-items: center; gap: 14px; height: 30px; flex-shrink: 0; font-size: 0.82em; white-space: nowrap; } .wbm-root .xfw-tbar > span { opacity: 0.6; } .wbm-root .xfw-tbar > .r { margin-left: auto; }
+.wbm-root .xfw-tbar > .xfw-tlink { cursor: pointer; opacity: 1; display: inline-flex; align-items: center; gap: 3px; padding: 6px 0; font-weight: 600; -webkit-tap-highlight-color: transparent; } .wbm-root .xfw-tlink .xfw-ico { width: 13px; height: 13px; opacity: 0.55; transition: transform .25s; } .wbm-root .xfw-tlink.on .xfw-ico { transform: rotate(180deg); }
+.wbm-root .xfw-tup > b { font-weight: 600; }
+.wbm-root .xfw-tstage { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.wbm-root .xfw-gflip { width: var(--ten, 70px); aspect-ratio: 3 / 4; } .wbm-root .xfw-gflip.big, .wbm-root .xfw-deck { width: var(--one, 190px); aspect-ratio: 3 / 4; flex-shrink: 0; }
+.wbm-root .xfw-gback { background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); } .wbm-root .xfw-gback::after { content: ""; position: absolute; inset: 5px; border-radius: 6px; border: 1px solid currentColor; opacity: 0.32; } .wbm-root .xfw-gback .xfw-ico { width: 34%; height: auto; } .wbm-root .xfw-gback .xfw-ico svg { width: 100%; height: auto; }
+.wbm-root :is(.big, .xfw-deck) > * .xfw-gback, .wbm-root .xfw-deck > * { border-radius: 16px; } .wbm-root .xfw-gflip.big .xfw-gfront { border-radius: 16px; } .wbm-root :is(.big .xfw-gback, .xfw-deck > .xfw-gback)::after { inset: 9px; border-radius: 10px; }
+.wbm-root .xfw-gfront > :is(img, .xfw-cov) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; border-radius: 0; }
+.wbm-root .xfw-gfront > b { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 0 4px; text-align: center; font-size: 0.74em; letter-spacing: 1px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); background: linear-gradient(transparent, rgba(0, 0, 0, .7)); } .wbm-root .big .xfw-gfront > b { padding: 34px 0 10px; font-size: 1.15em; letter-spacing: 2px; }
+.wbm-root .xfw-deck { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .2s; } .wbm-root .xfw-deck:active { transform: scale(.97); }
+.wbm-root .xfw-deck > * { position: absolute; inset: 0; box-sizing: border-box; backface-visibility: visible; } .wbm-root .xfw-deck > span:not(.xfw-gback) { border: 1.5px solid var(--SmartThemeBorderColor); border-color: color-mix(in srgb, var(--SmartThemeQuoteColor) 34%, var(--SmartThemeBlurTintColor)); background: var(--SmartThemeBlurTintColor); }
+.wbm-root .xfw-deck > :nth-child(1) { animation: xfwFanL .55s cubic-bezier(.2, .9, .25, 1) both; } .wbm-root .xfw-deck > :nth-child(2) { animation: xfwFanR .55s cubic-bezier(.2, .9, .25, 1) both; }
+@keyframes xfwFanL { from { transform: scale(.88); } to { transform: translateX(-25%) rotate(-12deg) scale(.88); } } @keyframes xfwFanR { from { transform: scale(.88); } to { transform: translateX(25%) rotate(12deg) scale(.88); } }
+.wbm-root .xfw-tsay { margin: 0; height: 42px; display: flex; align-items: center; font-size: 0.84em; opacity: 0.6; }
+.wbm-root .xfw-tone { width: var(--w, 100%); display: flex; align-items: flex-start; gap: 16px; } .wbm-root .xfw-ttext { flex: 1; min-width: 0; min-height: calc(var(--one) * 1.334); max-height: calc(var(--h, 400px) - 58px); overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: 7px; }
+.wbm-root .xfw-ttext > * { flex-shrink: 0; } .wbm-root .xfw-ttext > b { font-size: 1.22em; line-height: 1.35; font-weight: 700; } .wbm-root .xfw-ttext > small { font-size: 0.8em; opacity: 0.6; } .wbm-root .xfw-ttext > p { margin: 2px 0 0; font-size: 0.86em; line-height: 1.65; opacity: 0.85; }
+.wbm-root .xfw-ttags { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.wbm-root .xfw-tacts { width: var(--w, 100%); display: flex; gap: 8px; } .wbm-root .xfw-tacts > .xfw-side { justify-content: center; padding: 0 22px; }
+.wbm-root .xfw-tten, .wbm-root .xfw-tten > div { display: flex; gap: 8px; } .wbm-root .xfw-tten { flex-direction: column; align-items: center; }
+/* 发牌、翻牌：字等翻完再出来 */
+.wbm-root .xfw-tone > .xfw-gflip { transition: transform .5s cubic-bezier(.3, .85, .3, 1); } .wbm-root .hush .xfw-tone > .xfw-gflip { transform: translate(var(--dx, calc((var(--w) - var(--one)) / 2)), var(--dy, 0px)); }
+.wbm-root .xfw-tstage :is(.xfw-ttext, .xfw-tacts, .xfw-say) { transition: opacity .4s .08s, transform .5s cubic-bezier(.3, .85, .3, 1); } .wbm-root .xfw-tstage.hush :is(.xfw-ttext, .xfw-tacts, .xfw-say) { opacity: 0; pointer-events: none; } .wbm-root .hush .xfw-ttext { transform: translateX(22px); } .wbm-root .hush .xfw-tacts { transform: translateY(10px); }
+.wbm-root .deal .xfw-tten .xfw-gflip { animation: xfwDeal .44s cubic-bezier(.2, .85, .25, 1) backwards; } @keyframes xfwDeal { from { transform: translate(calc(var(--x) * (100% + 8px)), calc(var(--y) * (100% + 8px))) scale(.92); opacity: 0; } }
+.wbm-root .deal .xfw-tone > .xfw-gflip .xfw-gflip-in { animation: xfwDrop .28s ease-out; } @keyframes xfwDrop { from { translate: 0 -16px; opacity: 0; } }
+/* 从哪些卡里抽 */
+.wbm-root .xfw-tsift { width: 100%; height: 100%; overflow-y: auto; box-sizing: border-box; padding: 6px 1px 4px; display: flex; flex-direction: column; gap: 10px; } .wbm-root .xfw-tsift > * { flex-shrink: 0; } .wbm-root .xfw-tsift > p { margin: 4px 0 0; font-size: 0.78em; line-height: 1.65; opacity: 0.55; } .wbm-root .xfw-tgroup { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 4px 15px; }
+/* 下面几排 */
+.wbm-root .xfw-picks { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 54px; gap: 10px; }
+.wbm-root .xfw-pick { position: relative; overflow: hidden; border-radius: calc(var(--xfw-radius, 8px) + 6px); padding: 0 16px; display: flex; align-items: center; gap: 10px; cursor: pointer; box-sizing: border-box;
   background: var(--xfw-soft, transparent); border: 1px solid var(--SmartThemeBorderColor); -webkit-tap-highlight-color: transparent; }
 .wbm-root .xfw-pick:active, .wbm-root .xfw-tile:active, .wbm-root .xfw-mini:active { opacity: 0.7; }
-.wbm-root .xfw-pick > b { font-weight: 600; font-size: 1em; }
-.wbm-root .xfw-picks.roomy { height: 232px; } .wbm-root .xfw-picks.roomy > .xfw-pick:not(.big) { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 16px 16px 14px; } .wbm-root .xfw-picks.roomy > .big { padding: 0 18px 16px; } .wbm-root .xfw-picks.roomy .xfw-fan { right: 24px; top: 26px; transform: scale(1.5); transform-origin: 100% 0; }
-.wbm-root .xfw-allcards { height: 132px; margin-top: 10px; flex-shrink: 0; align-items: flex-end; justify-content: space-between; padding: 0 18px 14px 18px; } .wbm-root .xfw-allcards b { display: block; font-weight: 600; font-size: 1em; line-height: 1.45; white-space: nowrap; } .wbm-root .xfw-allcards small { display: block; font-size: 0.78em; line-height: 1.5; opacity: 0.55; white-space: nowrap; }
-.wbm-root .xfw-minis { align-self: flex-start; flex: none; display: flex; margin-top: 26px; } .wbm-root .xfw-minis > .xfw-cov { flex: none; width: 82px; aspect-ratio: 3 / 4; box-shadow: 0 0 0 2px var(--xfw-soft, transparent), -5px 0 12px rgba(0,0,0,.1); } .wbm-root .xfw-minis > .xfw-cov + .xfw-cov { margin-left: -36px; }
-.wbm-root .xfw-pick.big { grid-row: span 2; align-items: flex-end; padding: 0 16px 15px; background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); border-color: transparent; }
-.wbm-root .xfw-pick.big > b { font-size: 1.18em; letter-spacing: 0.04em; }
-.wbm-root .xfw-fan { position: absolute; right: 18px; top: 16px; width: 74px; height: 84px; }
-.wbm-root .xfw-fan > span { position: absolute; width: 50px; height: 70px; border-radius: 7px; border: 1px solid currentColor; box-sizing: border-box; background: var(--SmartThemeQuoteColor); display: flex; align-items: center; justify-content: center; }
-.wbm-root .xfw-fan > span:nth-child(1) { left: 0; top: 7px; transform: rotate(-11deg); opacity: 0.5; }
-.wbm-root .xfw-fan > span:nth-child(2) { left: 22px; top: 3px; transform: rotate(7deg); }
-.wbm-root .xfw-fan .xfw-ico { width: 21px; height: 21px; }
+.wbm-root .xfw-pick > b { font-weight: 600; font-size: 1em; } .wbm-root .xfw-pick > :is(.xfw-ico, .xfw-bunhead) { width: 1.6em; height: 1.6em; }
+.wbm-root .xfw-allcards { height: 104px; align-items: flex-end; justify-content: space-between; padding: 0 16px 13px; } .wbm-root .xfw-allcards b { display: block; font-weight: 600; font-size: 1em; line-height: 1.45; white-space: nowrap; } .wbm-root .xfw-allcards small { display: block; font-size: 0.78em; line-height: 1.5; opacity: 0.55; white-space: nowrap; }
+.wbm-root .xfw-minis { align-self: flex-start; flex: none; display: flex; margin-top: 18px; } .wbm-root .xfw-minis > .xfw-cov { flex: none; width: 76px; aspect-ratio: 3 / 4; box-shadow: 0 0 0 2px var(--xfw-soft, transparent), -5px 0 12px rgba(0,0,0,.1); } .wbm-root .xfw-minis > .xfw-cov + .xfw-cov { margin-left: -32px; }
+.wbm-root .xfw-pickbox.tight { gap: 8px; padding-bottom: 12px; } .wbm-root .tight > .xfw-table { flex-basis: 288px; } .wbm-root .tight > .xfw-picks { grid-auto-rows: 48px; gap: 8px; } .wbm-root .tight > .xfw-allcards { height: 82px; padding-bottom: 9px; } .wbm-root .tight .xfw-minis { margin-top: 13px; } .wbm-root .tight .xfw-tacts > * { height: 38px; } .wbm-root .tight .xfw-tstage { gap: 10px; }
 /* 今天 */
 .wbm-root .xfw-now > *, .wbm-root .xfw-tidy > * { flex-shrink: 0; }
 .wbm-root .xfw-now .xfw-cont { border-radius: calc(var(--xfw-radius, 8px) + 6px); padding: 14px; background: var(--xfw-soft, transparent); border: 1px solid var(--SmartThemeBorderColor); display: flex; flex-direction: column; gap: 14px; }
@@ -1773,13 +1793,6 @@ async function copyText(t) {
     return false;
   }
 }
-// 抽卡的小月亮（简笔画、空心，跟着字的颜色）
-function moonIcon() {
-  const s = doc.createElement('span');
-  s.className = 'xfw-moon';
-  s.setAttribute('aria-hidden', 'true');
-  return s;
-}
 // 细线图标（跟着字的颜色）
 const ICO = {
   home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1ZM10 20v-5h4v5',
@@ -1794,6 +1807,8 @@ const ICO = {
   x: 'M7 7l10 10M17 7 7 17',
   globe: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5Z',
   bulb: 'M9 17h6M10 20h4M12 4a5.500 5.500 0 0 0-3.300 9.900c.8.6 1.300 1.300 1.300 2.100h4c0-.8.5-1.500 1.300-2.100A5.500 5.500 0 0 0 12 4Z',
+  one: 'M6.600 3h10.800a1.600 1.600 0 0 1 1.600 1.600v14.800a1.600 1.600 0 0 1-1.600 1.600H6.600A1.600 1.600 0 0 1 5 19.400V4.600A1.600 1.600 0 0 1 6.600 3ZM15.900 13.400A4.200 4.200 0 1 1 10.900 8.100a3.700 3.700 0 0 0 5 5.300Z',
+  ten: 'M10.2 17.09L7.35 18.74A1.3 1.3 0 0 1 5.57 18.26L1.42 11.08A1.3 1.3 0 0 1 1.9 9.3L6.05 6.9A1.3 1.3 0 0 1 6.45 6.75M11.99 16.77L8.74 17.34A1.3 1.3 0 0 1 7.24 16.29L5.79 8.12A1.3 1.3 0 0 1 6.85 6.61L11.58 5.78A1.3 1.3 0 0 1 12 5.77M13.78 17.08L10.53 16.51A1.3 1.3 0 0 1 9.48 15.01L10.92 6.83A1.3 1.3 0 0 1 12.42 5.78L17.15 6.61A1.3 1.3 0 0 1 17.55 6.75M17.95 6.9L22.1 9.3A1.3 1.3 0 0 1 22.58 11.08L18.43 18.26A1.3 1.3 0 0 1 16.65 18.74L12.5 16.34A1.3 1.3 0 0 1 12.02 14.56L16.17 7.38A1.3 1.3 0 0 1 17.95 6.9',
   star: 'm12 4 2.500 5.100 5.500.8-4 3.900 1 5.500-5-2.600-5 2.600 1-5.500-4-3.900 5.500-.8Z',
   card: 'M7 4h10a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM9 16c.4-1.500 1.600-2 3-2s2.600.5 3 2',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 20c.6-3.600 3.400-5.500 7-5.500s6.400 1.900 7 5.500',
@@ -3150,6 +3165,7 @@ const Cards = safeModule('角色卡', () => {
     ui.query = '';
     ui.group = '';
     ui.scroll = 0;
+    ui.shelf = false;
     showHome(card);
   }
 
@@ -3274,73 +3290,99 @@ const Cards = safeModule('角色卡', () => {
     }
     return wrap;
   }
-  // 上面三格：抽卡 / 问小兔 / 给灵感，各进各的页；下面就是书架
-  function pickTiles(card) {
-    const go = (mode, sub) => () => {
-      gacha.mode = mode;
-      if (sub) gacha.sub = sub;
-      gacha.from = '';
-      showGacha(card);
-    };
-    const tile = (cls, kids, fn, label) => {
-      const t = el('div', { className: 'xfw-pick' + cls, onclick: fn }, kids);
-      t.setAttribute('role', 'button');
-      t.setAttribute('aria-label', label);
-      return t;
-    };
-    const bun = el('span', { className: 'xfw-bunhead', style: { width: '1.55em', height: '1.55em' } });
-    const lamp = ico('bulb');
-    Object.assign(lamp.style, { width: '1.5em', height: '1.5em' });
-    return el('div', { className: 'xfw-picks' }, [
-      tile(' big', [el('span', { className: 'xfw-fan' }, [el('span'), el('span', {}, [ico('moon')])]), el('b', { textContent: '抽卡' })], go('draw'), '抽卡'),
-      tile('', [bun, el('b', { textContent: '问小兔' })], go('ai', 'pick'), '问小兔'),
-      tile('', [lamp, el('b', { textContent: '给灵感' })], go('ai', 'muse'), '小兔给灵感'),
-    ]);
+  // ==========================================================
+  //  挑卡：上面是台面（抽卡就在这儿抽），下面 单抽｜十连、问小兔｜给灵感、全部卡
+  // ==========================================================
+  // 小兔布局有封面墙：找卡、筛标签、排顺序都在那边；没有的话「全部卡」是工作台里的一页书架
+  const wallOn = () => !!(Shell.on() && Shell.cfg().wall);
+  function showHome(card) {
+    return ui.shelf && !wallOn() ? showShelf(card) : showPick(card);
   }
-  // 全部卡：小兔布局的封面墙。点 ‹ 回到这一页
+  function pickBtn(icon, text, fn) {
+    const t = el('div', { className: 'xfw-pick', onclick: fn }, [icon, el('b', { textContent: text })]);
+    t.setAttribute('role', 'button');
+    t.setAttribute('aria-label', text);
+    return t;
+  }
   function allTile(card, all) {
-    const faces = [...all].sort((a, b) => b.last - a.last || b.added - a.added).slice(0, 5).reverse(); // 最近玩过的摆在最上面
-    const t = el('div', { className: 'xfw-pick xfw-allcards', onclick: () => stepAside((after, gone) => Shell.openWall({ after, gone }), () => showHome(card)) }, [
+    const faces = [...all].sort((a, b) => b.last - a.last || b.added - a.added).slice(0, card.clientWidth && card.clientWidth < 380 ? 4 : 5).reverse(); // 最近玩过的摆在最上面
+    const go = () => {
+      if (wallOn()) return stepAside((after, gone) => Shell.openWall({ after, gone }), () => showHome(card));
+      ui.shelf = true;
+      showHome(card);
+    };
+    const t = el('div', { className: 'xfw-pick xfw-allcards', onclick: go }, [
       el('div', {}, [el('b', { textContent: '全部卡 ›' }), el('small', { textContent: all.length ? `${all.length} 张` : '还没有卡' })]),
-      el('div', { className: 'xfw-minis' }, faces.map((c) => Covers.node(c.avatar, c.name, thumbUrl('avatar', c.avatar), { borderRadius: '12px' }))),
+      el('div', { className: 'xfw-minis' }, faces.map((c) => Covers.node(c.avatar, c.name, thumbUrl('avatar', c.avatar), { borderRadius: '10px' }))),
     ]);
     t.setAttribute('role', 'button');
     t.setAttribute('aria-label', `全部卡，${all.length} 张`);
     return t;
   }
-  function showHome(card) {
+  // 刚导入的卡：提醒一下可以让小兔贴标签
+  function freshBar(card, store) {
+    const fresh = lastImported.filter((av) => charIndex(av) >= 0 && !hasScheme(store, av));
+    if (!fresh.length) return null;
+    return el('div', {
+      className: 'pm-freshbar',
+      onclick: () => { aiRange = 'new'; showSorter(card, 'ai'); },
+      style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 12px', borderRadius: '10px', cursor: 'pointer', flexShrink: '0', fontSize: '0.85em',
+        background: 'var(--xfw-soft, transparent)', border: '1px solid var(--SmartThemeBorderColor, #ccc)' },
+    }, [
+      el('span', { style: { flex: '1', minWidth: '0' } }, [bunIcon(), `刚搬进来 ${fresh.length} 张卡，要小兔帮忙贴标签吗？›`]),
+      chip('×', false, () => { lastImported = []; showHome(card); }, { padding: '2px 8px', border: 'none' }),
+    ]);
+  }
+  function showPick(card) {
+    gacha.back = null;
+    sorterHome = null;
+    card.innerHTML = '';
+    holdPool('draw');
+    const store = loadStore();
+    const all = cardList();
+    header(card, '挑卡');
+    const box = scrollBox();
+    box.classList.add('xfw-pickbox');
+    card.append(box);
+    const T = drawTable(card, store, all);
+    const go = (sub) => () => {
+      const r = sub === 'muse' && !muse.busy ? T.picked() : null;
+      if (r) Object.assign(muse, { tab: 'muse', av: r.av, from: 'draw', err: null, essay: new Set() }); // 台面上摆着一张，就拿它去想
+      gacha.sub = sub;
+      showGacha(card);
+    };
+    box.append(...[
+      importBar(),
+      freshBar(card, store),
+      T.node,
+      el('div', { className: 'xfw-picks' }, [
+        pickBtn(ico('one'), '单抽', () => T.draw(1)),
+        pickBtn(ico('ten'), '十连', () => T.draw(10)),
+        pickBtn(el('span', { className: 'xfw-bunhead' }), '问小兔', go('pick')),
+        pickBtn(ico('bulb'), '给灵感', go('muse')),
+      ]),
+      allTile(card, all),
+    ].filter(Boolean));
+    const size = () => { // 矮的屏幕：下面几排收紧一点，尽量一页摆得下
+      if (box.clientHeight) box.classList.toggle('tight', box.clientHeight < 610);
+      T.fit();
+    };
+    size();
+    if (P.ResizeObserver) new P.ResizeObserver(size).observe(box);
+  }
+  // 全部卡（没开封面墙的时候）：工作台里的一页书架
+  function showShelf(card) {
     gacha.back = null;
     card.innerHTML = '';
     sorterHome = null;
     const store = loadStore();
-    header(card, '挑卡');
+    header(card, '全部卡', () => { ui.shelf = false; showHome(card); });
     const all = cardList();
     const curAv = currentCardAvatar();
     const box = scrollBox();
     box.classList.add('xfw-shelfbox');
     card.append(box);
-    const picks = pickTiles(card);
-    box.append(picks);
-    const ib = importBar();
-    if (ib) { ib.style.marginTop = '10px'; box.append(ib); }
-    // 刚导入的卡：提醒一下可以让 AI 贴标签
-    const fresh = lastImported.filter((av) => charIndex(av) >= 0 && !hasScheme(store, av));
-    if (fresh.length) {
-      box.append(el('div', {
-        className: 'pm-freshbar',
-        onclick: () => { aiRange = 'new'; showSorter(card, 'ai'); },
-        style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 12px', borderRadius: '10px', cursor: 'pointer', flexShrink: '0', fontSize: '0.85em', marginTop: '10px',
-          background: 'var(--xfw-soft, transparent)', border: '1px solid var(--SmartThemeBorderColor, #ccc)' },
-      }, [
-        el('span', { style: { flex: '1', minWidth: '0' } }, [bunIcon(), `刚搬进来 ${fresh.length} 张卡，要小兔帮忙贴标签吗？›`]),
-        chip('×', false, () => { lastImported = []; showHome(card); }, { padding: '2px 8px', border: 'none' }),
-      ]));
-    }
-    // 小兔布局有封面墙：找卡、筛标签、排顺序都在那边，这里不再摆一排书架
-    if (Shell.on() && Shell.cfg().wall) {
-      picks.classList.add('roomy');
-      return void picks.after(allTile(card, all));
-    }
+    for (const b of [importBar(), freshBar(card, store)]) if (b) { b.style.marginBottom = '10px'; box.append(b); }
     // 一行工具：找卡 · 筛选 · 排序和样子 · 导入
     const search = el('input', { className: 'text_pole', type: 'search', placeholder: `找一找这 ${all.length} 张卡`, value: ui.query });
     search.setAttribute('aria-label', '搜卡名、简介、作者备注、标签');
@@ -3577,7 +3619,6 @@ const Cards = safeModule('角色卡', () => {
     function render() {
       shelf.innerHTML = '';
       const q = ui.query.trim().toLowerCase();
-      picks.style.display = q || ui.group ? 'none' : '';
       const group = ui.group && !q ? store.groups.find((g) => g.id === ui.group) : null;
       if (!group) ui.group = '';
       const asList = ui.look === 'list' || !!q; // 搜的时候排成一行行：能看见是哪里对上的
@@ -3585,7 +3626,7 @@ const Cards = safeModule('角色卡', () => {
       const list = all.filter((c) => (group ? group.members.includes(c.avatar) : matchFilter(c) && matchQuery(c, q))).sort(sorters[ui.sort] || sorters.recent);
       shownN = list.length;
       if (group) shelf.append(el('div', { className: 'xfw-crumb', style: { display: 'flex', alignItems: 'baseline', gap: '10px' } }, [
-        linkText('‹ 书架', () => { ui.group = ''; render(); }),
+        linkText('‹ 全部', () => { ui.group = ''; render(); }),
         el('b', { textContent: group.name, style: { fontWeight: '600' } }),
         muted(`${list.length} 个版本`),
       ]));
@@ -3819,7 +3860,7 @@ const Cards = safeModule('角色卡', () => {
     const nb = importBar();
     if (old && nb) old.replaceWith(nb);
     else if (old) old.remove();
-    else if (nb && Hub.active === 'cards' && card.querySelector('.pm-filter')) showHome(card); // 在列表页但还没有这一条：重画一下
+    else if (nb && Hub.active === 'cards' && card.querySelector('.pm-filter, .xfw-pickbox')) showHome(card); // 在列表页但还没有这一条：重画一下
   }
   // 导入角色卡：先选文件、看看酒馆里有没有一样的，再一个个交给酒馆的导入接口（一次选几百个也行，有进度、有失败原因）
   const cardAccept = () => doc.getElementById('character_import_file')?.accept || '.png,.json,.charx,.byaf,.yaml,.yml';
@@ -4113,7 +4154,7 @@ const Cards = safeModule('角色卡', () => {
     if ((loreOk || loreNew) && loreNeedsReload) toast('info', '卡里的世界书存好啦。重进一次酒馆，世界书里才看得到内容');
     toast(fails || stopped ? 'warning' : 'success', `搬好啦：${added.length} 张新卡${updated.length ? `，更新了 ${updated.length} 张` : ''}${loreOk + loreNew ? `，${loreOk + loreNew} 本卡里的世界书` : ''}${fails ? `，${fails} 个没搬进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没搬（停下了）` : ''}`);
     if (!fails && !stopped) importState = null; // 全部成功就不留这一条了，上面会出现「要小兔帮忙贴标签吗」
-    if (card.isConnected && Hub.active === 'cards' && (card.querySelector('.pm-filter') || card.querySelector('.pm-importbar'))) showHome(card);
+    if (card.isConnected && Hub.active === 'cards' && card.querySelector('.pm-filter, .xfw-pickbox, .pm-importbar')) showHome(card);
   }
 
   // ==========================================================
@@ -4127,7 +4168,7 @@ const Cards = safeModule('角色卡', () => {
   const PITY_SSR = 50;
   const TIER_COLOR = { R: '#7d8fa8', SR: '#9b6bd6', SSR: '#d9a21b' };
   // want：想要的标签；avoid：不想抽到的标签；panel：哪个面板开着（want / avoid / null）
-  const gacha = { want: new Set(), avoid: new Set(), dust: false, open: new Set(), panel: null, last: null, pick: 0, ask: '', ai: null, aiBusy: false, aiNote: null, mode: 'draw', aiSel: 0, sub: 'pick', from: '', held: 'draw', pools: {}, redraw: null };
+  const gacha = { want: new Set(), avoid: new Set(), dust: false, open: new Set(), panel: null, last: null, pick: 0, ask: '', ai: null, aiBusy: false, aiNote: null, aiSel: 0, sub: 'pick', sift: false, held: 'draw', pools: {}, redraw: null };
   // 抽卡和问小兔各有各的卡池：在这边选的标签不会跑到那边去
   function holdPool(k) {
     if (gacha.held === k) return;
@@ -4224,60 +4265,286 @@ const Cards = safeModule('角色卡', () => {
   }
   const fullImg = (av) => stUrl('characters/' + encodeURIComponent(av));
   function bigImg(av) {
-    const i = el('img', { src: fullImg(av), alt: '', style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } });
+    const i = el('img', { src: fullImg(av), alt: '' });
     i.addEventListener('error', () => {
       const t = thumbUrl('avatar', av);
       if (i.src !== t) i.src = t;
     }, { once: true });
     return i;
   }
-  // 一张翻牌：背面是卡背，翻过来是头像 + 档位
-  function flipCard(r, size, onTap) {
+  // 一张翻牌：背面是带月亮的卡背，翻过来是封面 + 档位
+  function flipCard(r, big, onTap) {
     const c = chars()[charIndex(r.av)];
-    const color = TIER_COLOR[r.tier];
-    const front = el('div', { className: 'xfw-gfront', style: { border: `2px solid ${color}` } }, [
-      size === 'big' ? bigImg(r.av) : img(thumbUrl('avatar', r.av), '100%'),
-      el('div', {
-        style: { position: 'absolute', left: '0', right: '0', bottom: '0', padding: size === 'big' ? '22px 10px 8px' : '10px 3px 3px', textAlign: 'center',
-          background: 'linear-gradient(transparent, rgba(0,0,0,0.72))', color: '#fff' },
-      }, [
-        el('div', { textContent: r.tier, style: { fontWeight: 'bold', fontSize: size === 'big' ? '1.1em' : '0.72em', color: r.tier === 'R' ? '#fff' : color, textShadow: '0 1px 3px rgba(0,0,0,.6)', letterSpacing: '1px' } }),
-        size === 'big' ? el('div', { textContent: c?.name || '', style: { fontWeight: 'bold', fontSize: '1.05em', marginTop: '2px' } }) : null,
+    const box = el('div', { className: `xfw-gflip t-${r.tier}${big ? ' big' : ''}`, onclick: onTap || null, style: { cursor: onTap ? 'pointer' : 'default' } }, [
+      el('div', { className: 'xfw-gflip-in' }, [
+        el('div', { className: 'xfw-gback' }, [ico('moon')]),
+        el('div', { className: 'xfw-gfront', style: { borderColor: TIER_COLOR[r.tier] } }, [
+          big ? bigImg(r.av) : Covers.node(r.av, c?.name || '', thumbUrl('avatar', r.av)),
+          el('b', { textContent: r.tier, style: r.tier === 'R' ? {} : { color: TIER_COLOR[r.tier] } }),
+        ]),
       ]),
     ]);
-    const box = el('div', {
-      className: `xfw-gflip t-${r.tier}`, onclick: onTap || null,
-      style: size === 'big' ? { width: '190px', height: '266px', cursor: onTap ? 'pointer' : 'default' } : { width: '100%', aspectRatio: '5 / 7', cursor: 'pointer' },
-    }, [el('div', { className: 'xfw-gflip-in' }, [el('div', { className: 'xfw-gback' }, [el('span', { textContent: '✦' })]), front])]);
-    if (size !== 'big') {
-      const fix = box.querySelector('.xfw-gfront img');
-      if (fix) Object.assign(fix.style, { width: '100%', height: '100%', objectFit: 'cover', borderRadius: '0', border: 'none' });
-    }
+    if (onTap) box.setAttribute('role', 'button');
+    box.setAttribute('aria-label', c?.name || '');
     return box;
   }
-  // 卡面下面的说明：上次聊天、标签、作者备注、按钮
-  function gachaInfo(card, store, r, redraw) {
-    const c = chars()[charIndex(r.av)];
+  const meetOf = (r) => (r.tier === 'SSR' ? (r.last ? `久别重逢 · 上次聊天 ${ago(r.last)}` : '初次见面 · 还没聊过') : r.last ? `上次聊天 ${ago(r.last)}` : '还没聊过');
+  const toldOf = (store, av) => {
+    const said = verdictOf(store)(av);
+    if (!SHY[said?.a]) return '';
+    return said.stars ? `你给它打过 ${said.stars} 星……要不要再给它一次机会？` : said.a === 'bad' ? '上回你说它不好玩……要不要再给它一次机会？' : '上回你说它一般般，这次说不定不一样？';
+  };
+  const aboutCard = (store, c) => {
+    const sum = sums(store)[c.avatar] ? fill(sums(store)[c.avatar], c.name) : '';
+    if (sum) return sum;
+    const t = fill(c.data?.creator_notes || c.creatorcomment || '', c.name).replace(/\s+/g, ' ').trim();
+    return t.length > 90 ? t.slice(0, 90) + '……' : t;
+  };
+  // 台面：没抽的时候摆着几张牌；单抽左边封面、右边字；十连两排五张，点哪张放大哪张。「13 张里抽 ⌄」点开就在台面里选从哪些卡里抽
+  function drawTable(card, store, all) {
+    const up = todayUp(store, all); // 用全部卡来挑，一天里不会因为换卡池而变
+    const words = new Map(schemeEntries(store.scheme).map((e) => ['i:' + e.it.n, e]));
+    for (const set of [gacha.want, gacha.avoid]) for (const k of [...set]) if (!words.has(k)) set.delete(k);
+    if (gacha.last) {
+      if (Date.now() - gacha.last.at > 3600000 || gacha.last.list.some((r) => charIndex(r.av) < 0)) gacha.last = null; // 隔久了、卡没了，就把牌收起来
+      else gacha.last.fresh = false;
+    }
+    gacha.sift = false;
+    const bar = el('div', { className: 'xfw-tbar' });
+    const stage = el('div', { className: 'xfw-tstage' });
+    const node = el('div', { className: 'xfw-table' }, [bar, stage]);
+    let waits = [];
+    const later = (ms, fn) => waits.push(setTimeout(() => { if (node.isConnected) fn(); }, ms));
+    const calm = () => { waits.forEach(clearTimeout); waits = []; };
+    const poolNow = () => {
+      const now = Date.now();
+      const p = all.filter(gachaMatch(store));
+      return gacha.dust ? p.filter((c) => isDusty(c, now)) : p;
+    };
+    const picked = () => {
+      const L = gacha.last;
+      if (!L || L.fresh || gacha.sift) return null;
+      return (L.n === 1 ? L.list[0] : L.list[gacha.pick]) || null;
+    };
+    // 十张怎么摆：台面高就 3-4-3，牌能大一圈；矮就两排五张
+    let rows = [3, 4, 3];
+    const seat = () => {
+      const g = stage.querySelector('.xfw-tten');
+      const all10 = [...g.querySelectorAll('.xfw-gflip')];
+      let k = 0;
+      g.replaceChildren(...rows.map((m, y) => el('div', {}, all10.slice(k, k += m).map((f, x) => {
+        f.style.setProperty('--x', (m - 1) / 2 - x);
+        f.style.setProperty('--y', (rows.length - 1) / 2 - y);
+        return f;
+      }))));
+    };
+    // 牌的大小跟着台面走
+    const fit = () => {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (!w || !h) return;
+      const set = (k, v) => stage.style.setProperty(k, Math.floor(v) + 'px');
+      set('--w', Math.min(w, 460));
+      set('--h', h);
+      set('--one', Math.max(120, Math.min(204, w * 0.5, (h - 64) * 0.75)));
+      const two = Math.min(110, (w - 32) / 5, (h - 50) * 0.375);
+      const three = Math.min(110, (w - 24) / 4, (h - 66) * 0.25);
+      set('--ten', Math.max(40, two, three));
+      const was = rows;
+      rows = three > two * 1.05 ? [3, 4, 3] : [5, 5];
+      if (was.length !== rows.length && stage.querySelector('.xfw-tten')) seat();
+    };
+    if (P.ResizeObserver) new P.ResizeObserver(fit).observe(stage);
+    const tap = (text, fn, cls = '') => {
+      const t = el('span', { className: 'xfw-tlink' + cls, onclick: fn }, [].concat(text));
+      t.setAttribute('role', 'button');
+      return t;
+    };
+    const paintBar = () => {
+      const n = poolNow().length;
+      const kids = [];
+      if (!gacha.sift && gacha.last?.n > 1 && gacha.pick >= 0) kids.push(tap('‹ 这十张', back));
+      else kids.push(tap([`${n < all.length ? n + ' / ' : ''}${all.length} 张里抽`, ico('down')], () => { gacha.sift = !gacha.sift; paint(); }, gacha.sift ? ' on' : ''));
+      if (gacha.sift) {
+        if (gacha.dust || gacha.want.size || gacha.avoid.size) kids.push(tap('清空', () => { gacha.dust = false; gacha.want.clear(); gacha.avoid.clear(); paint(); }, ' r'));
+      } else {
+        if (up) kids.push(el('span', { className: 'xfw-tup' }, ['今日 UP ', el('b', { textContent: up.it.n })]));
+        kids.push(el('span', { className: 'r', textContent: `再抽 ${Math.max(1, PITY_SSR - gstate(store).pity)} 次必出 SSR` }));
+      }
+      bar.replaceChildren(...kids);
+    };
+    const deck = () => {
+      const d = el('div', { className: 'xfw-deck', onclick: () => draw(1) }, [el('span'), el('span'), el('span', { className: 'xfw-gback' }, [ico('moon')])]);
+      d.setAttribute('role', 'button');
+      d.setAttribute('aria-label', '抽一张');
+      return [d, el('p', { className: 'xfw-tsay', textContent: '点点牌，看今天会遇见谁' })];
+    };
+    const one = (r) => {
+      const c = chars()[charIndex(r.av)];
+      if (!c) return [muted('这张卡不见了')];
+      const told = toldOf(store, r.av);
+      const shown = shownTagsOf(store, r.av);
+      const about = aboutCard(store, c);
+      return [
+        el('div', { className: 'xfw-tone' }, [flipCard(r, true), el('div', { className: 'xfw-ttext' }, [
+          el('b', { textContent: c.name }),
+          el('small', { textContent: meetOf(r) + (r.up ? ' · 今日 UP' : ''), style: r.tier === 'SSR' ? { color: TIER_COLOR.SSR, opacity: '1' } : {} }),
+          shown.length ? el('div', { className: 'xfw-ttags' }, shown.map((e) => colorTag(e.it.n, e.g.color, true))) : null,
+          about ? el('p', { textContent: about }) : null,
+          told ? bunSay(told, { fontSize: '0.82em', opacity: '0.85' }) : null,
+        ])]),
+        el('div', { className: 'xfw-tacts' }, [
+          el('div', { className: 'xfw-main', textContent: '就你了', onclick: () => openCard(r.av).then(() => { gacha.last = null; }).catch((e) => toast('error', errText(e))) }),
+          el('div', { className: 'xfw-side', textContent: '档案', onclick: () => showProfile(card, r.av, () => showHome(card)) }),
+        ]),
+      ];
+    };
+    const ten = (L) => {
+      const best = L.list.some((r) => r.tier === 'SSR') ? 'SSR' : L.list.some((r) => r.tier === 'SR') ? 'SR' : 'R';
+      return [
+        el('div', { className: 'xfw-tten' }, L.list.map((r, i) => {
+          const f = flipCard(r, false, () => open(i));
+          f.style.animationDelay = i * 32 + 'ms';
+          return f;
+        })),
+        bunSay(`这次最好的是 ${best}，点一张看看～`),
+      ];
+    };
+    // 从哪些卡里抽
+    const sift = () => {
+      const y = stage.querySelector('.xfw-tsift')?.scrollTop || 0;
+      const avoid = gacha.panel === 'avoid';
+      const set = avoid ? gacha.avoid : gacha.want;
+      const other = avoid ? gacha.want : gacha.avoid;
+      const flip = (k) => {
+        if (set.has(k)) set.delete(k);
+        else {
+          set.add(k);
+          other.delete(k);
+        }
+        paint();
+      };
+      const word = (g, it, bold) => {
+        const k = 'i:' + it.n;
+        const n = all.filter((c) => hasItem(c.avatar, it)).length;
+        return n || set.has(k) ? sChip(`${it.n} ${n}`, set.has(k), g.color, () => flip(k), bold ? { fontWeight: 'bold' } : {}) : null;
+      };
+      const row = (kids) => {
+        const list = kids.filter(Boolean);
+        return list.length ? el('div', { className: 'xfw-ttags' }, list) : null;
+      };
+      const groups = store.scheme.groups.map((g) => {
+        const lines = g.nest
+          ? g.items.map((it) => {
+            const head = word(g, it, true);
+            return head && row([head, ...(it.kids || []).map((k) => word(g, k))]);
+          })
+          : [row(g.items.map((it) => word(g, it)))];
+        if (!lines.some(Boolean)) return null;
+        const key = (avoid ? 'avoid:' : 'want:') + g.id;
+        const on = [...set].filter((k) => words.get(k)?.g === g).map((k) => colorTag(k.slice(2), g.color, true));
+        return el('div', { className: 'pm-taggroup' }, [
+          foldHead(key, { ...g, note: '' }, on, paint, gacha.open, '没选'),
+          gacha.open.has(key) ? el('div', { className: 'xfw-tgroup' }, lines.filter(Boolean)) : null,
+        ]);
+      }).filter(Boolean);
+      const box = el('div', { className: 'xfw-tsift' }, [
+        capsule([['', '全部卡'], ['1', `${DUST_DAYS} 天没聊的`]], gacha.dust ? '1' : '', (k) => { gacha.dust = !!k; paint(); }, { fill: true }),
+        groups.length ? capsule([['want', '只要这些'], ['avoid', '避开这些']], avoid ? 'avoid' : 'want', (k) => { gacha.panel = k; paint(); }, { fill: true }) : null,
+        ...groups,
+        el('p', { textContent: 'R 70% 随便一张 · SR 25% 吃灰的 · SSR 5% 吃灰最久或从没聊过的。十连必出 SR。刚聊过的、你说过一般般或不好玩的会少出现，过阵子慢慢回来。' }),
+      ].filter(Boolean));
+      stage.replaceChildren(box);
+      box.scrollTop = y;
+    };
+    // how：'' 平时；hush 刚抽、还没翻完（字先藏着）；deal 顺带发牌。先挂上再画，不然字会闪一下
+    function paint(how = '') {
+      calm();
+      const L = gacha.last;
+      paintBar();
+      stage.classList.toggle('hush', !!how);
+      stage.classList.toggle('deal', how === 'deal');
+      if (gacha.sift) return sift();
+      if (!L) return stage.replaceChildren(...deck());
+      const r = L.n === 1 ? L.list[0] : L.list[gacha.pick];
+      stage.replaceChildren(...(r ? one(r) : ten(L)));
+      if (!r) seat();
+      if (!L.fresh) stage.querySelectorAll('.xfw-gflip').forEach((f) => f.classList.add('on'));
+    }
+    // 从小牌长成大牌、再缩回去：从原来那个位置走过去
+    const walk = (f, a) => {
+      const b = f?.getBoundingClientRect();
+      if (!b?.width || !a?.width || !f.animate) return;
+      f.style.zIndex = '2';
+      f.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 340, easing: 'cubic-bezier(.3, .85, .3, 1)' });
+    };
+    const open = (i) => {
+      const a = stage.querySelectorAll('.xfw-gflip')[i]?.getBoundingClientRect();
+      gacha.last.fresh = false;
+      gacha.pick = i;
+      paint();
+      walk(stage.querySelector('.xfw-gflip'), a);
+    };
+    const back = () => {
+      const a = stage.querySelector('.xfw-gflip')?.getBoundingClientRect();
+      const i = gacha.pick;
+      gacha.pick = -1;
+      paint();
+      walk(stage.querySelectorAll('.xfw-gflip')[i], a);
+    };
+    const draw = (n) => {
+      if (!all.length) return toast('info', '还没有卡呢，先去「全部卡」搬几张进来～');
+      const pool = poolNow();
+      if (!pool.length) return toast('warning', '卡池空啦，少选几个标签试试？');
+      const L = gacha.last = { list: drawCards(store, pool, n, up), at: Date.now(), n, fresh: true };
+      const old = n === 1 && stage.querySelector('.xfw-deck'); // 台面上本来就摆着牌：直接翻最上面那张
+      const top = old ? [old.offsetLeft, old.offsetTop] : null;
+      gacha.pick = n === 1 ? 0 : -1;
+      gacha.sift = false;
+      paint(top ? 'hush' : 'deal');
+      const f = top && stage.querySelector('.xfw-gflip');
+      if (f) { // 翻的时候还在牌堆那个位置，不跳
+        f.style.transition = 'none';
+        f.style.setProperty('--dx', top[0] - f.offsetLeft + 'px');
+        f.style.setProperty('--dy', top[1] - f.offsetTop + 'px');
+        void f.offsetWidth;
+        f.style.transition = '';
+      }
+      const t0 = n > 1 ? 640 : top ? 160 : 340;
+      const flips = [...stage.querySelectorAll('.xfw-gflip')];
+      flips.forEach((f, i) => later(t0 + i * 110, () => f.classList.add('on')));
+      const end = t0 + (flips.length - 1) * 110;
+      later(end + 330, () => {
+        try {
+          Sfx.play(L.list.some((r) => r.tier === 'SSR') ? 4 : L.list.some((r) => r.tier === 'SR') ? 3 : 1);
+        } catch (e) { /* 没声音也没关系 */ }
+      });
+      later(end + 600, () => {
+        L.fresh = false;
+        stage.classList.remove('hush');
+      });
+    };
+    paint();
+    return { node, draw, fit, picked };
+  }
+  // 小兔挑的那几张，点开看：上次聊天、标签、简介、按钮
+  function gachaInfo(card, store, av) {
+    const c = chars()[charIndex(av)];
     if (!c) return muted('这张卡不见了');
-    const shown = shownTagsOf(store, r.av);
-    const sum = sums(store)[r.av] ? fill(sums(store)[r.av], c.name) : '';
-    const notes = sum ? '📝 ' + sum : fill(c.data?.creator_notes || c.creatorcomment || '', c.name).replace(/\s+/g, ' ').trim();
-    const meet = r.tier === 'SSR' ? (r.last ? `✨ 久别重逢 · 上次聊天 ${ago(r.last)}` : '✨ 初次见面 · 还没聊过') : r.last ? `上次聊天：${ago(r.last)}` : '还没聊过';
-    const extra = r.up ? '今日 UP' : '';
-    const said = verdictOf(store)(r.av);
-    const told = SHY[said?.a] ? said.a : '';
+    const last = Number(c.date_last_chat) || 0;
+    const shown = shownTagsOf(store, av);
+    const told = toldOf(store, av);
+    const about = aboutCard(store, c);
     return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', textAlign: 'center' } }, [
       el('b', { textContent: c.name, style: { fontSize: '1.15em' } }),
-      el('div', { textContent: meet + (extra ? ' · ' + extra : ''), style: { fontSize: '0.85em', color: r.tier === 'SSR' ? TIER_COLOR.SSR : 'inherit', opacity: r.tier === 'SSR' ? '1' : '0.7' } }),
-      r.why ? bunSay(r.why) : null,
-      told ? bunSay(said.stars ? `你给它打过 ${said.stars} 星……要不要再给它一次机会？` : told === 'bad' ? '上回你说它不好玩……要不要再给它一次机会？' : '上回你说它一般般，这次说不定不一样？', { opacity: '0.85' }) : null,
+      el('div', { textContent: last ? `上次聊天：${ago(last)}` : '还没聊过', style: { fontSize: '0.85em', opacity: '0.7' } }),
+      told ? bunSay(told, { opacity: '0.85' }) : null,
       shown.length ? el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap', justifyContent: 'center' } }, shown.map((e) => colorTag(e.it.n, e.g.color, true))) : null,
-      notes ? el('div', { textContent: !sum && notes.length > 90 ? notes.slice(0, 90) + '……' : notes, style: { fontSize: '0.85em', lineHeight: '1.55', opacity: '0.8', padding: '8px 10px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)', textAlign: 'left', alignSelf: 'stretch' } }) : null,
+      about ? el('div', { textContent: about, style: { fontSize: '0.85em', lineHeight: '1.55', opacity: '0.8', padding: '8px 10px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)', textAlign: 'left', alignSelf: 'stretch' } }) : null,
       el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' } }, [
-        btn('💬 就你了', () => openCard(r.av).catch((e) => toast('error', errText(e))), { fontWeight: 'bold', padding: '8px 16px' }),
-        btn('档案', () => showProfile(card, r.av, () => showGacha(card)), { padding: '8px 12px' }),
-        redraw ? btn('再抽一次', redraw, { padding: '8px 12px' }) : null,
-      ].filter(Boolean)),
+        btn('💬 就你了', () => openCard(av).catch((e) => toast('error', errText(e))), { fontWeight: 'bold', padding: '8px 16px' }),
+        btn('档案', () => showProfile(card, av, () => showGacha(card)), { padding: '8px 12px' }),
+      ]),
     ].filter(Boolean));
   }
 
@@ -5200,24 +5467,20 @@ const Cards = safeModule('角色卡', () => {
 
   function showGacha(card) {
     card.innerHTML = '';
-    // 三页各是各的：抽卡 / 问小兔 / 给灵感；从抽卡页最下面那行进灵感的，返回时回抽卡
-    const kind = gacha.mode !== 'ai' ? 'draw' : gacha.sub === 'muse' ? 'muse' : 'ask';
+    // 两页各是各的：问小兔 / 给灵感（抽卡就在挑卡页的台面上抽，见 drawTable）
+    const kind = gacha.sub === 'muse' ? 'muse' : 'ask';
     muse.turn = () => { if (card.isConnected) showGacha(card); };
     const two = kind === 'muse' && Plot.board ? el('span', { className: 'xfw-musetabs' }, [capsule([['muse', '给灵感'], ['plan', '写大纲']], muse.tab, (k) => { muse.tab = k; showGacha(card); }, { fill: true, size: '0.82em', pad: '5px 4px' })]) : '给灵感';
-    header(card, { draw: [moonIcon(), '抽卡'], ask: [bunIcon(), '问小兔'], muse: [two] }[kind], () => {
+    header(card, { ask: [bunIcon(), '问小兔'], muse: [two] }[kind], () => {
       if (gacha.back) { // 从大纲面板、聊剧情过来的，返回就回去
         const f = gacha.back;
         gacha.back = null;
         return f();
       }
-      if (gacha.from !== 'draw') return showHome(card);
-      gacha.from = '';
-      gacha.mode = 'draw';
-      return showGacha(card);
+      return showHome(card);
     });
-    holdPool(kind === 'draw' ? 'draw' : 'ask');
+    holdPool('ask');
     const store = loadStore();
-    const gs = gstate(store);
     const all = cardList();
     const box = scrollBox();
     box.style.gap = '10px';
@@ -5314,7 +5577,6 @@ const Cards = safeModule('角色卡', () => {
       const now = Date.now();
       const pool = poolNow();
       const P = gachaPools(pool, now);
-      const up = todayUp(store, all); // 用全部卡来挑，一天里不会因为换卡池而变
       // 卡池：全部 / 吃灰池 + 想要 / 避开 两个标签面板
       const keyEntry = new Map(schemeEntries(store.scheme).map((e) => ['i:' + e.it.n, e]));
       for (const set of [gacha.want, gacha.avoid]) for (const k of [...set]) if (!keyEntry.has(k)) set.delete(k);
@@ -5329,9 +5591,7 @@ const Cards = safeModule('角色卡', () => {
       };
       const flipWant = flipIn(gacha.want, gacha.avoid);
       const flipAvoid = flipIn(gacha.avoid, gacha.want);
-      const ai = kind !== 'draw';
-      const museOn = kind === 'muse';
-      if (museOn) {
+      if (kind === 'muse') {
         museView(box, card, store, redraw);
         box.scrollTop = y;
         return;
@@ -5386,149 +5646,56 @@ const Cards = safeModule('角色卡', () => {
         ]));
       }
       box.append(muted(`卡池 ${pool.length} 张 · 吃灰 ${P.SR.length} 张 · 从没聊过 ${pool.filter((c) => !c.last).length} 张`));
-      if (up && !ai) box.append(el('div', { style: { fontSize: '0.85em' } }, ['🎐 今日 UP：', colorTag(up.it.n, up.g.color, true), el('span', { textContent: '  概率 ×3', style: { opacity: '0.6', fontSize: '0.9em', whiteSpace: 'pre' } })]));
-      // 抽
-      const go = (n) => {
-        if (!pool.length) return toast('warning', '卡池空啦，少选几个标签试试？');
-        gacha.last = { list: drawCards(store, pool, n, up), at: Date.now(), n, fresh: true };
-        gacha.pick = n === 1 ? 0 : -1;
-        paint();
-        reveal();
-      };
-      if (!ai) box.append(el('div', { style: { display: 'flex', gap: '8px' } }, [
-        btn('✦ 抽一次', () => go(1), { flex: '1', textAlign: 'center', fontWeight: 'bold', padding: '10px' }),
-        btn('✦✦ 十连', () => go(10), { flex: '1', textAlign: 'center', fontWeight: 'bold', padding: '10px' }),
-      ]));
-      if (!ai) {
-        box.append(el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [
-          bunSay(`十连必出 SR · 再抽 ${Math.max(1, PITY_SSR - gs.pity)} 次必出 SSR`, { flex: '1', fontSize: '0.8em', opacity: '0.8' }),
-          linkText(gacha.rates ? '收起' : '概率 ›', () => { gacha.rates = !gacha.rates; paint(); }),
-        ]));
-        if (gacha.rates) box.append(muted('R 70%：卡池里随便一张 · SR 25%：吃灰的卡 · SSR 5%：吃灰最久或从没聊过的。刚聊过的、你说过一般般、不好玩，或者只打了 1～2 星的少出现，过阵子会慢慢回来。', { fontSize: '0.75em', lineHeight: '1.5' }));
-      }
       // 问问 AI
-      if (ai) {
-        const askBox = el('textarea', { className: 'text_pole', rows: 2, placeholder: '跟小兔说说今天想玩什么～比如：虐一点的古风，男主是师尊', value: gacha.ask, style: { width: '100%', boxSizing: 'border-box', margin: '0', resize: 'vertical' } });
-        askBox.addEventListener('input', () => { gacha.ask = askBox.value; });
-        box.append(el('div', { className: 'xfw-gask', style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
-          askBox,
-          el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
-            chip('先筛标签再挑', store.ai.pick !== 'one', () => { store.ai.pick = 'two'; saveStore(store); paint(); }, { fontSize: '0.8em', padding: '3px 10px' }),
-            chip('直接挑', store.ai.pick === 'one', () => { store.ai.pick = 'one'; saveStore(store); paint(); }, { fontSize: '0.8em', padding: '3px 10px' }),
-          ]),
-          el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
-            btn(gacha.aiBusy || '✨ 帮我挑', () => askAi(store.ai.pick !== 'one'), { padding: '6px 14px', fontWeight: 'bold' }),
-            muted(store.ai.pick !== 'one' ? '先按标签筛一遍，再细细挑 · 2 次请求' : `直接从 ${pool.length} 张里挑 · 1 次请求`, { flex: '1', fontSize: '0.78em', lineHeight: '1.45' }),
-          ]),
-          sumLine(),
-        ]));
-      }
+      const askBox = el('textarea', { className: 'text_pole', rows: 2, placeholder: '跟小兔说说今天想玩什么～比如：虐一点的古风，男主是师尊', value: gacha.ask, style: { width: '100%', boxSizing: 'border-box', margin: '0', resize: 'vertical' } });
+      askBox.addEventListener('input', () => { gacha.ask = askBox.value; });
+      box.append(el('div', { className: 'xfw-gask', style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', borderRadius: '12px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
+        askBox,
+        el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
+          chip('先筛标签再挑', store.ai.pick !== 'one', () => { store.ai.pick = 'two'; saveStore(store); paint(); }, { fontSize: '0.8em', padding: '3px 10px' }),
+          chip('直接挑', store.ai.pick === 'one', () => { store.ai.pick = 'one'; saveStore(store); paint(); }, { fontSize: '0.8em', padding: '3px 10px' }),
+        ]),
+        el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
+          btn(gacha.aiBusy || '✨ 帮我挑', () => askAi(store.ai.pick !== 'one'), { padding: '6px 14px', fontWeight: 'bold' }),
+          muted(store.ai.pick !== 'one' ? '先按标签筛一遍，再细细挑 · 2 次请求' : `直接从 ${pool.length} 张里挑 · 1 次请求`, { flex: '1', fontSize: '0.78em', lineHeight: '1.45' }),
+        ]),
+        sumLine(),
+      ]));
       // AI 挑的
-      if (ai) {
-        if (!gacha.ai) {
-          box.scrollTop = y;
-          return;
-        }
-        const stage = el('div', { className: 'xfw-gacha', style: { display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '4px' } });
-        const N = gacha.aiNote;
-        if (N) {
-          stage.append(el('div', { className: 'xfw-gnote', style: { fontSize: '0.82em', lineHeight: '1.6', padding: '8px 10px', borderRadius: '10px', background: 'rgba(127,127,127,0.08)' } }, [
-            bunSay(`小兔猜你：${N.want.length ? '想要 ' + N.want.join('、') : '没什么特别想要的'}${N.avoid.length ? ' · 避开 ' + N.avoid.join('、') : ''}`, { fontSize: '1em' }),
-            N.loose.length ? el('div', { textContent: `「${N.loose.join('、')}」的卡太少，小兔先放宽了`, style: { opacity: '0.75' } }) : null,
-            el('div', { textContent: `${N.again ? '按你改过的标签' : '筛到'} ${N.n} 张${N.n <= PICK_RICH_MAX ? '，每张都细细看过' : ''}。不对的话改改上面的标签，再挑一次～`, style: { opacity: '0.75' } }),
-          ].filter(Boolean)));
-        }
-        stage.append(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
-          bunSay(`小兔挑出了 ${gacha.ai.length} 张，也许有你想要的`, { fontSize: '0.9em', fontWeight: 'bold', flex: '1' }),
-          btn('🔁 再挑一次', () => askAi(false), { padding: '4px 10px', fontSize: '0.8em' }),
+      if (!gacha.ai) {
+        box.scrollTop = y;
+        return;
+      }
+      const stage = el('div', { className: 'xfw-gacha', style: { display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '4px' } });
+      const N = gacha.aiNote;
+      if (N) {
+        stage.append(el('div', { className: 'xfw-gnote', style: { fontSize: '0.82em', lineHeight: '1.6', padding: '8px 10px', borderRadius: '10px', background: 'rgba(127,127,127,0.08)' } }, [
+          bunSay(`小兔猜你：${N.want.length ? '想要 ' + N.want.join('、') : '没什么特别想要的'}${N.avoid.length ? ' · 避开 ' + N.avoid.join('、') : ''}`, { fontSize: '1em' }),
+          N.loose.length ? el('div', { textContent: `「${N.loose.join('、')}」的卡太少，小兔先放宽了`, style: { opacity: '0.75' } }) : null,
+          el('div', { textContent: `${N.again ? '按你改过的标签' : '筛到'} ${N.n} 张${N.n <= PICK_RICH_MAX ? '，每张都细细看过' : ''}。不对的话改改上面的标签，再挑一次～`, style: { opacity: '0.75' } }),
+        ].filter(Boolean)));
+      }
+      stage.append(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [
+        bunSay(`小兔挑出了 ${gacha.ai.length} 张，也许有你想要的`, { fontSize: '0.9em', fontWeight: 'bold', flex: '1' }),
+        btn('🔁 再挑一次', () => askAi(false), { padding: '4px 10px', fontSize: '0.8em' }),
+      ]));
+      gacha.ai.forEach((p, i) => {
+        const sel = gacha.aiSel === i;
+        stage.append(el('div', {
+          onclick: () => { gacha.aiSel = i; paint(); },
+          style: { display: 'flex', gap: '10px', alignItems: 'center', padding: '8px', borderRadius: '10px', cursor: 'pointer',
+            border: `1px solid ${sel ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'var(--SmartThemeBorderColor, #555)'}` },
+        }, [
+          img(thumbUrl('avatar', p.c.avatar), '44px'),
+          el('div', { style: { flex: '1', minWidth: '0' } }, [
+            el('b', { textContent: `${i + 1}. ${p.c.name}` }),
+            el('div', { textContent: p.why, style: { fontSize: '0.82em', opacity: '0.8', lineHeight: '1.5' } }),
+          ]),
         ]));
-        gacha.ai.forEach((p, i) => {
-          const sel = gacha.aiSel === i;
-          stage.append(el('div', {
-            onclick: () => { gacha.aiSel = i; paint(); },
-            style: { display: 'flex', gap: '10px', alignItems: 'center', padding: '8px', borderRadius: '10px', cursor: 'pointer',
-              border: `1px solid ${sel ? 'var(--SmartThemeQuoteColor, #c8885a)' : 'var(--SmartThemeBorderColor, #555)'}` },
-          }, [
-            img(thumbUrl('avatar', p.c.avatar), '44px'),
-            el('div', { style: { flex: '1', minWidth: '0' } }, [
-              el('b', { textContent: `${i + 1}. ${p.c.name}` }),
-              el('div', { textContent: p.why, style: { fontSize: '0.82em', opacity: '0.8', lineHeight: '1.5' } }),
-            ]),
-          ]));
-          if (sel) stage.append(gachaInfo(card, store, { av: p.c.avatar, tier: 'R', last: p.c.last }, null));
-        });
-        box.append(stage);
-        box.scrollTop = y;
-        return;
-      }
-      // 抽到的
-      const L = gacha.last;
-      // 抽卡页最下面：没灵感的话，拿抽到的（或者当前的）卡去问小兔
-      const museLink = () => el('div', { className: 'xfw-gmuse', style: { textAlign: 'center', fontSize: '0.8em', padding: '6px 0 2px' } }, [linkText('没什么灵感？让小兔和你一起想 ›', () => {
-        const r = L ? (L.n === 1 ? L.list[0] : L.list[gacha.pick]) : null;
-        muse.av = r?.av || currentCardAvatar() || '';
-        muse.from = r?.av ? 'draw' : 'cur';
-        muse.err = null;
-        muse.essay = new Set();
-        gacha.mode = 'ai';
-        gacha.sub = 'muse';
-        gacha.from = 'draw';
-        showGacha(card);
-      })]);
-      if (!L) {
-        box.append(museLink());
-        box.scrollTop = y;
-        return;
-      }
-      const stage = el('div', { className: 'xfw-gacha', style: { display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center', paddingTop: '6px' } });
+        if (sel) stage.append(gachaInfo(card, store, p.c.avatar));
+      });
       box.append(stage);
-      if (L.n === 1) {
-        const r = L.list[0];
-        stage.append(flipCard(r, 'big'));
-        const info = gachaInfo(card, store, r, () => go(1));
-        info.classList.add('xfw-ginfo');
-        if (L.fresh) info.style.opacity = '0'; // 翻过来以后再出现，不提前剧透
-        stage.append(info);
-      } else {
-        const best = L.list.some((r) => r.tier === 'SSR') ? 'SSR' : L.list.some((r) => r.tier === 'SR') ? 'SR' : 'R';
-        stage.append(el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: '6px', width: '100%' } },
-          L.list.map((r, i) => {
-            const f = flipCard(r, 'small', () => {
-              gacha.pick = i;
-              L.fresh = false;
-              paint();
-            });
-            if (gacha.pick === i) f.style.outline = `2px solid ${TIER_COLOR[r.tier]}`;
-            return f;
-          })));
-        stage.append(gacha.pick < 0 ? bunSay(`这次最好的是 ${best}，点一张看看～`, { textAlign: 'center', opacity: '0.8' }) : muted('点别的卡换着看', { textAlign: 'center' }));
-        if (gacha.pick >= 0) stage.append(gachaInfo(card, store, L.list[gacha.pick], () => go(10)));
-        else stage.append(btn('再来十连', () => go(10), { padding: '8px 16px' }));
-      }
-      box.append(museLink());
-      // 已经翻开的直接显示正面；刚抽的由 reveal() 一张张翻
-      if (!L.fresh) stage.querySelectorAll('.xfw-gflip').forEach((f) => f.classList.add('on'));
       box.scrollTop = y;
-    };
-    // 刚抽完：一张张翻过来，最后按最好的档位响一声
-    const reveal = () => {
-      const L = gacha.last;
-      if (!L) return;
-      const flips = [...box.querySelectorAll('.xfw-gacha .xfw-gflip')];
-      flips[0]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      flips.forEach((f, i) => setTimeout(() => f.classList.add('on'), 250 + i * 140));
-      const best = L.list.some((r) => r.tier === 'SSR') ? 4 : L.list.some((r) => r.tier === 'SR') ? 3 : 1;
-      setTimeout(() => {
-        L.fresh = false;
-        const info = box.querySelector('.xfw-ginfo');
-        if (info) {
-          info.style.transition = 'opacity .4s';
-          info.style.opacity = '1';
-        }
-        try {
-          Sfx.play(best);
-        } catch (e) { /* 没声音也没关系 */ }
-      }, 250 + flips.length * 140 + 300);
     };
     paint();
   }
@@ -9062,7 +9229,7 @@ const Cards = safeModule('角色卡', () => {
     store: loadStore, context: museContext, dirs: museDirs, sel: museSel, rec: museRec, ask: (sys, user) => museAsk(null, sys, user), modIn, maskNote, tame, setTame,
     readCardBooks, bindCardBooks, presetPage: showPresetPage, errBox: (store, err, repaint) => museErrBox(store, repaint, err),
     forget: () => { wbCache.clear(); muse.books = null; }, // 世界书改过了，下次重新读
-    go: (tab, av, back) => { gacha.mode = 'ai'; gacha.sub = 'muse'; gacha.back = back || null; muse.tab = tab; if (av) { muse.av = av; muse.from = av === currentCardAvatar() ? 'cur' : 'pick'; } },
+    go: (tab, av, back) => { gacha.sub = 'muse'; gacha.back = back || null; muse.tab = tab; if (av) { muse.av = av; muse.from = av === currentCardAvatar() ? 'cur' : 'pick'; } },
   };
   return { mount, kit, showIdea: (card) => showGacha(card), quick: quickApi, wall: wallApi, importCards, profile: (card, avatar, back, w) => showProfile(card, avatar, back, w), saves: (card, back) => showSaves(card, back), journal, journalCards, batchReview, reviewBody: (r, o) => reviewBody(r, o), recentSaves, unfinishedSaves, book: bookApi, letters: lettersApi, notes: notesApi, saveTitle: (s) => saveTitle(loadStore(), s), enterSave, snipOf, snipFor: async (x) => snipOf(x.mes) || lastLineOf(x), todo: () => todoOf(loadStore()), worldNames,
     sorter: (card, tab, back) => { if (!tab) return showSortMenu(card, back); sorterHome = back; showSorter(card, tab); }, dupes: (card, back) => showDupes(card, back), cardList, currentCardAvatar, ago, thumbUrl, openCard, personasOfCard, init, dispose };

@@ -61,13 +61,8 @@
 .xfw-gflip-in { position: relative; width: 100%; height: 100%; transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); transform-style: preserve-3d; }
 .xfw-gflip.on .xfw-gflip-in { transform: rotateY(180deg); }
 .xfw-gback, .xfw-gfront { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; overflow: hidden; box-sizing: border-box; }
-.xfw-gfront { transform: rotateY(180deg); background: var(--SmartThemeBlurTintColor, #222); }
-.xfw-gback {
-  display: flex; align-items: center; justify-content: center;
-  border: 2px solid var(--SmartThemeQuoteColor, #c8885a);
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.08) 0 6px, transparent 6px 12px), var(--SmartThemeQuoteColor, #c8885a);
-  color: #fff; font-size: 1.6em; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-}
+.xfw-gfront { transform: rotateY(180deg); background: var(--SmartThemeBlurTintColor, #222); border: 2px solid transparent; }
+.xfw-gback { display: flex; align-items: center; justify-content: center; }
 @keyframes xfwGold { 0%, 100% { box-shadow: 0 0 8px rgba(217, 162, 27, 0.55); } 50% { box-shadow: 0 0 20px rgba(255, 205, 80, 0.95); } }
 @keyframes xfwPurple { 0%, 100% { box-shadow: 0 0 6px rgba(155, 107, 214, 0.45); } 50% { box-shadow: 0 0 14px rgba(185, 140, 240, 0.85); } }
 .xfw-gflip.on.t-SSR .xfw-gfront { animation: xfwGold 1.8s ease-in-out infinite; }
