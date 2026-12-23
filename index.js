@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.28.2': '小游戏没玩完就走了，下回进来先问一句：继续上一局，还是新开一局，下面写着上回玩到哪。已经输掉的不留，进来就是新的一局。',
   '3.28.1': '小游戏里划完马上去点按钮，安卓上有时候没反应，修好了。聊天背景调亮、调暗，记的是「比小兔定的再亮多少」，换哪张卡都是你喜欢的那个亮度。',
   '3.28.0': '小游戏又来了五个：2048、倒汽水、放方块、合成小点心、叠蛋糕。点面板左上角的名字，就能换一个玩，没玩完的都写着玩到哪了，下回接着来。倒汽水能选轻松 / 刚好 / 烧脑，倒不动了有提示、能加一个空瓶；小点心一路往上合，最大的是小兔大福；蛋糕叠歪了会被切掉，叠完小兔坐到最上面。每一局都是新的，最高分会记着。',
   '3.27.0': '聊天能垫背景图啦：「···」里点「背景」，角色图 / 自定义 / 原版来回切。选角色图，开哪张卡就垫哪张卡的图，字和按钮的颜色自己配好；亮度、饱和度、模糊能调，「挪一挪」拖着摆位置、两根手指放大，想给某张卡单独换一张也行。用的都是原图，不够大的小兔会先描清楚再铺上，不会糊。另外，预设和世界书「管理」里那行一起开关（全开 / 全关）拿掉了。',
@@ -22530,6 +22531,7 @@ const PLAY_CSS = String.raw`
 .pl-bun { width: 58px; height: 58px; margin-bottom: 8px; background: currentColor; -webkit-mask: var(--pl-bun) center / contain no-repeat; mask: var(--pl-bun) center / contain no-repeat; }
 .pl-cover b { font-size: 20px; font-weight: 700; } .pl-cover small { display: block; margin-top: 6px; font-size: 13.5px; opacity: .6; font-variant-numeric: tabular-nums; }
 .pl-main { width: 100%; height: 46px; line-height: 46px; margin-top: 18px; border-radius: 23px; background: var(--pl-acc); color: var(--pl-on); font-size: 15.5px; font-weight: 600; cursor: pointer; }
+.pl-main.soft { margin-top: 10px; background: var(--pl-t2); color: var(--pl-ink); }
 .pl-cover u { margin-top: 14px; padding: 4px 8px; text-decoration: none; font-size: 13.5px; opacity: .6; cursor: pointer; }
 .su-lv { width: 100%; margin-top: 16px; } .pl-cover > div > div:has(> .su-lv) { width: 100%; } .su-lv + small { margin-top: 10px; }
 .su { position: relative; width: 100%; height: 100%; display: grid; }
@@ -22664,7 +22666,7 @@ const Play = safeModule('小游戏', () => {
     doc.activeElement?.blur?.();
     for (const a of ['data-xfs-hide', 'data-xfs-read']) root.removeAttribute(a);
     const label = el('b');
-    const name = role(el('span', { className: 'pl-name', onclick: () => { Feel.tick(); show(u.id ? '' : u.back || '', true); } }, [label, ico('down')]), '换一个玩');
+    const name = role(el('span', { className: 'pl-name', onclick: () => { Feel.tick(); show(u.id ? '' : u.back || '', true, true); } }, [label, ico('down')]), '换一个玩');
     const note = el('small', { className: 'pl-note' });
     const side = el('div', { className: 'pl-side' });
     const top = el('div', { className: 'pl-top' }, [el('div', { className: 'pl-grab' }), el('div', { className: 'pl-hd' }, [name, note, side])]);
@@ -22782,15 +22784,16 @@ const Play = safeModule('小游戏', () => {
     for (const t of ['pointerup', 'pointercancel']) listen(top, t, end);
     listen(top, 'click', (ev) => { if (ev.target.closest('.pl-grab') && u.g.half !== u.g.tall) settle(u.mode === 'tall' ? 'half' : 'tall', 520); });
 
-    const apiFor = (id) => ({
-      box, body, title: (t) => { label.textContent = t; },
+    const apiFor = (id, back) => ({
+      box, body, back: !!back, // back：只是点开「玩哪个」又点回来
+      title: (t) => { label.textContent = t; },
       note: (t, soft) => { if (note.textContent === t) return; note.textContent = t; if (soft) Feel.play(note, [{ opacity: 0, translate: '0 4px' }, { opacity: P.getComputedStyle(note).opacity, translate: '0 0' }], 260, 'ease-out'); },
       hint: (on) => note.classList.toggle('say', on),
       ink: u.ink, tall: () => u.mode === 'tall',
       store: saved(id), stats: stats(id), keepStats, alive: () => ui === u && u.id === id,
     });
     // 换上一个游戏；id 空着就是挑游戏那页
-    function show(id, soft) {
+    function show(id, soft, back) {
       u.game?.off?.();
       body.replaceChildren();
       note.textContent = '';
@@ -22798,7 +22801,7 @@ const Play = safeModule('小游戏', () => {
       if (u.id) u.back = u.id;
       u.id = id;
       if (id) lsSet(LAST, id);
-      const api = apiFor(id);
+      const api = apiFor(id, back);
       label.textContent = id ? GAMES[id].name : '玩哪个';
       name.classList.toggle('open', !id);
       name.classList.toggle('one', ids.length < 2);
@@ -22858,10 +22861,11 @@ const Play = safeModule('小游戏', () => {
     } };
   }
   // 盖在棋盘上的一张：开新的、玩完了
-  function cover(api, { title, lines = [], extra = null, main, minor }) {
+  function cover(api, { title, lines = [], extra = null, main, second, minor }) {
     const c = el('div', { className: 'pl-cover' }, [el('div', {}, [
       el('i', { className: 'pl-bun' }), el('b', { textContent: title }), ...lines.filter(Boolean).map((t) => el('small', { textContent: t })), extra,
       main ? role(el('div', { className: 'pl-main', textContent: main[0], onclick: main[1] }), main[0]) : null,
+      second ? role(el('div', { className: 'pl-main soft', textContent: second[0], onclick: second[1] }), second[0]) : null,
       minor ? role(el('u', { textContent: minor[0], onclick: minor[1] }), minor[0]) : null,
     ])]);
     api.body.querySelector('.pl-cover')?.remove();
@@ -22869,6 +22873,12 @@ const Play = safeModule('小游戏', () => {
     Feel.play(c, [{ opacity: 0 }, { opacity: 1 }], 220, 'ease-out');
     Feel.play(c.firstChild, [{ translate: '0 14px' }, { translate: '0 0' }], 480);
     return c;
+  }
+  // 上一局没玩完就走了：回来先问一句，接着玩还是新开。已经输掉的不留
+  function resume(api, line, go, fresh) {
+    if (api.back) return void go?.();
+    let c = null;
+    c = cover(api, { title: '上一局还留着', lines: [line], main: ['继续上一局', () => { uncover(c); go?.(); }], second: ['新开一局', () => fresh()] });
   }
   const uncover = (c) => { // 拿掉那张
     if (!c?.isConnected) return;
@@ -23205,7 +23215,13 @@ const Play = safeModule('小游戏', () => {
       });
     }
 
-    if (cur) { quiet(); paint(); run(true); } else start(false);
+    if (!cur) start(false);
+    else {
+      quiet();
+      paint();
+      if (cur.u.length) resume(api, `${LEVELS[cur.d].name} · 还差 ${cur.v.filter((x) => !x).length} 格 · 用了 ${clockText(cur.t)}`, () => run(true), () => start(true));
+      else run(true);
+    }
     return {
       fit, pause: (off) => { if (off && cur) save(); },
       off: () => { run(false); clearTimeout(said); },
@@ -23243,7 +23259,7 @@ const Play = safeModule('小游戏', () => {
 
       function load() {
         const x = api.store.get();
-        return Array.isArray(x?.b) && x.b.length === 16 ? { b: x.b.map(Number), s: Number(x.s) || 0, u: Array.isArray(x.u) ? x.u : [], w: !!x.w, over: !!x.over } : null;
+        return Array.isArray(x?.b) && x.b.length === 16 && !x.over ? { b: x.b.map(Number), s: Number(x.s) || 0, u: Array.isArray(x.u) ? x.u : [], w: !!x.w, over: false } : null;
       }
       const save = () => api.store.set(cur);
       const best = () => Math.max(Number(api.stats.best) || 0, cur?.s || 0);
@@ -23406,9 +23422,10 @@ const Play = safeModule('小游戏', () => {
 
       let tipped = !cur && !api.stats.best;
       if (tipped) api.note('滑一下，一样的会合到一起');
-      if (cur) rebuild(false);
-      else fresh();
-      if (cur.over) lost();
+      if (cur) {
+        rebuild(false);
+        if (cur.u.length) resume(api, `${cur.s} 分 · 最大合到 ${Math.max(...cur.b)}`, null, fresh);
+      } else fresh();
       return {
         fit, off: () => { settle(); record(); },
         key: (k) => { const d = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[k]; if (d) push(d); return !!d; },
@@ -23921,6 +23938,7 @@ const Play = safeModule('小游戏', () => {
       quiet();
       if (!cur) start(false);
       else if (Soda.won(all)) { busy = true; setTimeout(done, 300); } // 上回倒齐了，还没来得及说就关了
+      else if (cur.m.length) resume(api, `${LEVELS[cur.d].name} · 倒了 ${cur.m.length} 步`, null, () => start(true));
       return { fit, pause: (off) => { if (!off) pad.wake(); }, off: () => { pad.stop(); clearTimeout(said); } };
     } };
   // ---------- 放方块 ----------
@@ -23943,7 +23961,7 @@ const Play = safeModule('小游戏', () => {
 
       function load() {
         const x = api.store.get();
-        return Array.isArray(x?.b) && x.b.length === N * N && Array.isArray(x.t) ? { b: x.b.map(Number), t: x.t, s: Number(x.s) || 0, k: Number(x.k) || 0, u: Array.isArray(x.u) ? x.u : [], over: !!x.over } : null;
+        return Array.isArray(x?.b) && x.b.length === N * N && Array.isArray(x.t) && !x.over ? { b: x.b.map(Number), t: x.t, s: Number(x.s) || 0, k: Number(x.k) || 0, u: Array.isArray(x.u) ? x.u : [], over: false } : null;
       }
       const save = () => api.store.set(cur);
       const best = () => Math.max(Number(api.stats.best) || 0, cur?.s || 0);
@@ -24169,10 +24187,11 @@ const Play = safeModule('小游戏', () => {
         }
       }
 
-      if (cur) paint();
-      else fresh();
+      if (cur) {
+        paint();
+        if (cur.b.some(Boolean)) resume(api, `${cur.s} 分`, null, fresh);
+      } else fresh();
       if (!api.stats.best && !cur.s) api.note('拖进格子里，填满一行就消');
-      if (cur.over) lost();
       return { fit, off: () => { if (g0) { g0.n.remove(); g0 = null; } record(); } };
     } };
   // ---------- 合成小点心 ----------
@@ -24336,9 +24355,9 @@ const Play = safeModule('小游戏', () => {
 
       function load() {
         const x = api.store.get();
-        if (!Array.isArray(x?.b)) return null;
+        if (!Array.isArray(x?.b) || x.over) return null;
         balls = x.b.filter((b) => R[b?.[0]]).map(([q, bx, by, a]) => Merge.make(q, bx, by, { a, age: 1 }));
-        return { s: Number(x.s) || 0, h: x.h < 5 ? x.h : any(), n: x.n < 5 ? x.n : any(), m: Number(x.m) || 0, over: !!x.over };
+        return { s: Number(x.s) || 0, h: x.h < 5 ? x.h : any(), n: x.n < 5 ? x.n : any(), m: Number(x.m) || 0, over: false };
       }
       function deal() { balls = []; return { s: 0, h: any(), n: any(), m: 0, over: false }; }
       const save = () => { clearTimeout(saving); saving = 0; const f = (v) => Math.round(v * 100) / 100; api.store.set({ ...cur, b: balls.map((b) => [b.k, f(b.x), f(b.y), f(b.a)]) }); };
@@ -24557,7 +24576,7 @@ const Play = safeModule('小游戏', () => {
       }
       paint();
       if (!balls.length && !api.stats.best) api.note('左右挪，松手就掉下去');
-      if (cur.over) full(300);
+      if (balls.length) resume(api, cur.s ? `${cur.s} 分 · 最大合到${Treats.NAMES[cur.m]}` : `放了 ${balls.length} 个`, null, fresh);
       return {
         fit, pause: (off) => { if (off) save(); else pad.wake(); },
         off: () => { pad.stop(); save(); record(); setTimeout(() => Treats.clear(), 700); },
@@ -24835,6 +24854,7 @@ const Play = safeModule('小游戏', () => {
       paint();
       if (cur.l.length > 1) tip.textContent = '点一下，接着叠';
       tip.classList.add('on');
+      if (n()) resume(api, `叠到第 ${n()} 层`, api.back ? null : () => { go = true; tip.classList.remove('on'); pad.wake(); }, fresh);
       return {
         fit, pause: (off) => { if (off) { go = false; save(); tip.textContent = '点一下，接着叠'; tip.classList.add('on'); } pad.wake(); },
         off: () => { pad.stop(); if (!cur.over) save(); record(); },
