@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.14.0': '换接口不用再去翻原来那页啦：API 页最上面，模型名字旁边多了个小圈，点一下就露出「地址」和「密钥」两格，填好按「连接」，下面的名单马上变成新接口的，挑好模型再起个名字存下来。没连上也不怕，一下就能换回原来那套。密钥还是酒馆自己在存。正文字体那页，每一款都用自己的样子写名字了，看过一次就记住，不会每回都重新下载～',
   '3.13.2': '别的插件弹出来的窗口，现在都浮在最上面，标题和 ✕ 不会再被顶栏盖住。人设页点「用生成器改」，就在这一页上打开；装了两个生成器，会先问你用哪个。酒馆设置页空白修好了。正则和酒馆助手的分组，点标题就能折起来，下次来还折着。小兔这几页上弹的提示，也看得见了～',
   '3.13.1': '从首页点进一张没有开场白的卡，首页不会再挡在上面了。更新说明也能翻啦：设置最底下点「更新了什么」，一口气跨了好几版也看得全～',
   '3.13.0': '换模型不用跑来跑去啦：预设页名字下面多了一行，写着现在用的是哪个模型，点开就能换成存好的另一套，密钥跟着走，也能只换模型。API 页和酒馆设置也换成小兔的了，常用的设置挑出来、写成了人话，找不到就搜一下～',
@@ -618,7 +619,7 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .xfw-inkpal :is(span, label) { position: relative; width: 25px; height: 25px; box-sizing: border-box; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(128,128,128,.25); } .wbm-root .xfw-inkpal :is(span, label).on { outline: 2px solid var(--SmartThemeBodyColor); outline-offset: 2.5px; }
 .wbm-root .xfw-inkpal span::before { content: ''; position: absolute; inset: -9px -4px; } .wbm-root .xfw-inkpal .auto::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--SmartThemeBlurTintColor, #fff); }
 .wbm-root .xfw-inkpal .own { background: conic-gradient(#e5574f, #e0a43c, #5fae62, #3f9fb5, #5a78d6, #a45fc4, #e5574f); } .wbm-root .xfw-inkpal .own input { position: absolute; left: -4px; top: -9px; width: calc(100% + 8px); height: calc(100% + 18px); margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
-.wbm-root .xfw-facerow { display: flex; align-items: center; gap: 10px; min-height: 54px; cursor: pointer; } .wbm-root .xfw-facerow + .xfw-facerow { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-facerow > span { flex: 1; min-width: 0; font-size: 1.12em; } .wbm-root .xfw-facerow > small { font-size: 0.78em; opacity: 0.5; } .wbm-root .xfw-facerow > .xfw-ico { width: 1.1em; height: 1.1em; visibility: hidden; } .wbm-root .xfw-facerow.on > .xfw-ico { visibility: visible; } .wbm-root .xfw-facerow.on > span { font-weight: 600; }
+.wbm-root .xfw-facerow { display: flex; align-items: center; gap: 10px; min-height: 54px; cursor: pointer; } .wbm-root .xfw-facerow + .xfw-facerow { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-facerow > span { flex: 1; min-width: 0; font-size: 1.12em; } .wbm-root .xfw-facerow > small { font-size: 0.78em; opacity: 0.5; } .wbm-root .xfw-facerow > .xfw-ico { width: 1.1em; height: 1.1em; visibility: hidden; } .wbm-root .xfw-facerow.on > .xfw-ico { visibility: visible; } .wbm-root .xfw-facerow.on > span { font-weight: 600; } .wbm-root .xfw-facerow.pic > span { flex: none; font-size: 0; background: currentColor; -webkit-mask: left center / 100% 100% no-repeat; mask: left center / 100% 100% no-repeat; margin: 0 auto 0 -2px; }
 .wbm-root .xfw-label { font-size: 0.78em; opacity: 0.55; letter-spacing: 1px; padding: 0 2px; }
 .wbm-root .xfw-notes section { padding: 13px 2px 14px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
 .wbm-root .xfw-notes section:has(+ .xfw-label), .wbm-root .xfw-notes section:last-child { border-bottom: 0; }
@@ -18766,6 +18767,16 @@ const Links = safeModule('连接', () => {
     const o = [...doc.querySelectorAll('#chat_completion_source option')].find((x) => x.value === k);
     return (o?.textContent || k).trim();
   };
+  // 自定义接口问不到回应时，酒馆写「状态检查已绕过」，照样亮绿灯。其实可能根本没连上，单独算「没回应」
+  const skipped = (s) => {
+    try {
+      return !!s && (s === 'Status check bypassed' || s === ctx().translate?.('Status check bypassed'));
+    } catch (e) {
+      return false;
+    }
+  };
+  // 局域网里的地址：离开那个 Wi-Fi 就连不上
+  const inside = (h) => /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?(::1|f[cd]))|\.local(:|$)/i.test(h);
   // 现在连着的
   function now() {
     const c = ctx();
@@ -18776,7 +18787,7 @@ const Links = safeModule('连接', () => {
     try {
       model = String((cc ? c.getChatCompletionModel?.() : c.onlineStatus !== 'no_connection' && c.onlineStatus) || '');
     } catch (e) { /* 读不到就不写 */ }
-    return { cc, src, api: srcName(src), host: host(src === 'custom' ? s.custom_url : s.reverse_proxy), model, ok: !!c.onlineStatus && c.onlineStatus !== 'no_connection' };
+    return { cc, src, api: srcName(src), host: host(src === 'custom' ? s.custom_url : s.reverse_proxy), model, ok: !!c.onlineStatus && c.onlineStatus !== 'no_connection' && !skipped(c.onlineStatus), mute: skipped(c.onlineStatus) };
   }
   // 存着的：只存模型的在前，整套的（连预设一起换）在后
   function list() {
@@ -18808,11 +18819,19 @@ const Links = safeModule('连接', () => {
     await done;
     await settle();
   }
-  // 等它连上：最多等几秒，连没连上都照实说
-  async function settle(ms = 9000) {
+  // 正在连：酒馆这时把「连接」按钮按灰
+  const pending = () => !!doc.querySelector('#api_button_openai.disabled');
+  // 等它连出个结果：连上、没连上都照实说。按钮灰着就一直等；两秒多没动静，算没连上
+  async function settle(ms = 25000) {
     const t0 = Date.now();
+    let idle = 0;
     await new Promise((r) => setTimeout(r, 350));
-    while (!now().ok && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 300));
+    while (Date.now() - t0 < ms) {
+      if (now().ok && !pending()) break;
+      idle = pending() ? 0 : idle + 1;
+      if (idle > 8) break;
+      await new Promise((r) => setTimeout(r, 300));
+    }
     return now().ok;
   }
 
@@ -18915,6 +18934,41 @@ const Links = safeModule('连接', () => {
     b.click();
     return settle();
   }
+  // ---------- 换一个接口：地址、密钥都填在酒馆自己的格子里 ----------
+  // 密钥是哪一家的格子：自定义接口是 #api_key_custom，别家在它自己那块表单里
+  const urlBox = () => (String(now().src).startsWith('custom') ? doc.getElementById('custom_api_url_text') : null);
+  const keyBox = () => {
+    if (urlBox()) return doc.getElementById('api_key_custom');
+    const l = [...doc.querySelectorAll('#openai_api input[id^="api_key_"]')].filter((n) => n.closest('[data-source]')?.dataset.source.split(',').includes(now().src));
+    return l[0] || null;
+  };
+  // 记下现在这套（地址、用的是第几把密钥，不碰内容），没连成好换回来
+  async function snap() {
+    const m = await stModule('scripts/secrets.js');
+    const k = keyBox()?.id || '';
+    const l = m?.secret_state?.[k];
+    return { url: urlBox()?.value ?? null, key: k, id: Array.isArray(l) ? l.find((x) => x.active)?.id || '' : '', set: list().find((x) => x.on)?.v || '' };
+  }
+  // 自定义接口有好几种说话的格式，默认那种（OpenAI 的）不用提；别的写出来，换了一家没回应可能就是因为它
+  const format = () => {
+    const o = doc.getElementById('chat_completion_source')?.selectedOptions?.[0];
+    return urlBox() && /^custom_/.test(o?.value || '') ? o.textContent.trim() : '';
+  };
+  const putUrl = (v) => {
+    const n = urlBox();
+    if (!n || v === null || n.value === v) return;
+    n.value = v;
+    n.dispatchEvent(new P.Event('input', { bubbles: true }));
+  };
+  async function restore(old) {
+    if (old.set && list().some((x) => x.v === old.set)) return use(old.set);
+    putUrl(old.url);
+    const m = await stModule('scripts/secrets.js');
+    const l = m?.secret_state?.[old.key];
+    if (old.id && Array.isArray(l) && l.some((x) => x.id === old.id && !x.active)) await m.rotateSecret(old.key, old.id);
+    await connect();
+  }
+
   // 换了接口、模型、连上断开都会说一声
   function watch(fn) {
     const es = ctx().eventSource;
@@ -18924,7 +18978,7 @@ const Links = safeModule('连接', () => {
     for (const n of names) es?.on?.(n, hit);
     return () => { clearTimeout(t); for (const n of names) (es?.removeListener || es?.off)?.call(es, n, hit); };
   }
-  return { usable, now, list, use, save, rename, cover, remove, models, setModel, connect, watch, slim: () => Array.isArray(cm()?.modelTargets) };
+  return { usable, now, list, use, save, rename, cover, remove, models, setModel, connect, watch, pending, inside, urlBox, keyBox, format, putUrl, snap, restore, slim: () => Array.isArray(cm()?.modelTargets) };
 });
 
 // ==========================================================
@@ -19041,6 +19095,8 @@ html[data-xfs] #chat > .mes { content-visibility: visible !important; contain-in
 html[data-xfs] #chat .mes.selected { background: color-mix(in srgb, #d8453e 14%, transparent) !important; border-radius: 12px !important; }
 html[data-xfs] #chat .mes_block { width: 100%; padding: 0 !important; margin: 0; overflow: visible; display: flex; flex-direction: column; align-items: stretch; box-sizing: border-box; }
 html[data-xfs] #chat .mes_text { font-family: var(--xfs-font) !important; font-size: var(--xfs-size) !important; line-height: var(--xfs-lh) !important; color: var(--xfs-ink) !important; --SmartThemeQuoteColor: var(--xfs-inkq) !important; --SmartThemeEmColor: var(--xfs-inke) !important; padding: 0 !important; margin: 0; max-width: 100%; min-height: 0; letter-spacing: .01em; }
+/* 自己挑了正文字体：有的字体插件给整页每个元素都写死了字体，这里写得比它重一点；卡自带的状态栏不动 */
+html[data-xfs][data-xfs-face] #chat .mes_text:not(#xfs-a#xfs-b), html[data-xfs][data-xfs-face] #chat .mes_text:not(#xfs-a#xfs-b) :is(p, li, ul, ol, blockquote, q, em, i, strong, b, u, s, del, span, font, h1, h2, h3, h4, h5, h6):not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *) { font-family: var(--xfs-font) !important; }
 html[data-xfs] #chat .mes_text > p { margin: 0 0 .62em; } html[data-xfs] #chat .mes_text > p:last-child { margin-bottom: 0; }
 html[data-xfs-indent] #chat .mes_text > p { text-indent: 2em; } html[data-xfs-indent] #chat .mes_text > p:has(> :is(img, video, iframe, div)) { text-indent: 0; }
 html[data-xfs] #chat .mes_text :is(em, i) { font-style: normal; }
@@ -19359,7 +19415,12 @@ html[data-xfs-swap] :is(#sheld, #xfs-home) { opacity: 0 !important; }
 #xfs-wall .xfs-lsets, #xfs-wall .xfs-lall { background: var(--xfs-bg); border-radius: 18px; padding: 0 14px; margin: 0 0 10px; } #xfs-wall .xfs-lall { max-height: 44dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; } #xfs-wall .xfs-lall::-webkit-scrollbar { display: none; } #xfs-wall .xfs-lall > .text_pole { position: sticky; top: 0; z-index: 2; margin: 12px 0 4px; min-height: 38px; background: var(--xfs-soft) !important; border: 0 !important; } #xfs-wall .xfs-lk:not(.whole) > .xfs-pacts { padding: 0 0 14px; } #xfs-wall .xfs-lk .xfs-pill.lit { box-shadow: inset 0 0 0 1.5px var(--xfs-accent); }
 #xfs-wall .xfs-lr { display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; } #xfs-wall .xfs-lr + .xfs-lr, #xfs-wall .xfs-lr + .xfs-lname, #xfs-wall .xfs-lr + .xfs-xmore { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-lr .xfs-bt { padding: 9px 0; } #xfs-wall .xfs-lr .xfs-bt b { font-size: 14.5px; line-height: 20px; white-space: normal; overflow-wrap: anywhere; } #xfs-wall .xfs-lr .xfs-bt small { white-space: normal; overflow-wrap: anywhere; } #xfs-wall .xfs-lr.one { min-height: 48px; } #xfs-wall .xfs-lr.one .xfs-bt b { font-weight: 400; font-size: 14px; } #xfs-wall .xfs-lr.one.on .xfs-bt b { font-weight: 600; } #xfs-wall .xfs-lr.busy { opacity: .55; } #xfs-wall .xfs-lr > small { flex: none; font-size: 12px; opacity: .6; } #xfs-wall .xfs-lr > .xfs-vm { flex: none; display: flex; align-items: center; justify-content: center; margin-right: -10px; } #xfs-wall .xfs-lr > .xfs-vm .xfw-ico { display: flex; }
 #xfs-wall .xfs-lname { display: flex; align-items: center; gap: 8px; padding: 10px 0; } #xfs-wall .xfs-lname input { flex: 1; min-width: 0; height: 38px; box-sizing: border-box; margin: 0; padding: 0 14px; border: 0 !important; border-radius: 19px; background: var(--xfs-bg) !important; color: var(--xfs-text); font: 400 16px/1.3 var(--xfs-ui); outline: 0; box-shadow: none !important; -webkit-user-select: auto; user-select: auto; } #xfs-wall .xfs-lname .xfs-pill { line-height: 38px; border-radius: 19px; padding: 0 16px; }
-#xfs-wall .xfs-links .xfs-phero { padding: 6px 3px 24px; } #xfs-wall .xfs-links .xfs-phero > b { cursor: default; } #xfs-wall .xfs-links .xfs-phero small { gap: 0 8px; padding-top: 4px; } #xfs-wall .xfs-links .xfs-xmore { padding: 4px 3px 20px; } #xfs-wall .xfs-links .xfs-bbox .xfs-xmore { padding: 14px 0 16px; }
+#xfs-wall .xfs-links .xfs-phero { padding: 6px 3px 24px; } #xfs-wall .xfs-links .xfs-phero.on { padding-bottom: 14px; }
+.xfs-ldot.un { background: none !important; box-shadow: inset 0 0 0 1.6px #d3a04a !important; }
+#xfs-wall .xfs-lform:empty { display: none; } #xfs-wall .xfs-lform { background: var(--xfs-soft); border-radius: 22px; padding: 16px 16px 16px; margin: 0 0 24px; } #xfs-wall .xfs-lform label { display: block; margin: 0 0 12px; } #xfs-wall .xfs-lform label > small { display: block; padding: 0 0 6px 4px; font-size: 12.5px; opacity: .55; }
+#xfs-wall .xfs-lform .xfs-lin { display: block; width: 100%; height: 44px; box-sizing: border-box; margin: 0; padding: 0 15px; border: 0 !important; border-radius: 15px; background: var(--xfs-bg) !important; color: var(--xfs-text); font: 400 16px/1.3 var(--xfs-ui); outline: 0; box-shadow: none !important; -webkit-user-select: auto; user-select: auto; } #xfs-wall .xfs-lform .xfs-lin::placeholder { color: var(--xfs-text); opacity: .32; }
+#xfs-wall .xfs-lform .xfs-lnote { margin: 0 4px 12px; font-size: 13px; line-height: 1.75; opacity: .6; } #xfs-wall .xfs-lform .xfs-lnote.bad { opacity: .9; } #xfs-wall .xfs-lform .xfs-pacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 0; } #xfs-wall .xfs-lform .xfs-pill { background: var(--xfs-bg); line-height: 34px; padding: 0 16px; border-radius: 17px; } #xfs-wall .xfs-lform .xfs-pill.solid { background: var(--xfs-accent); }
+#xfs-wall .xfs-lkeep { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 14px 4px; font-size: 13px; line-height: 1.6; } #xfs-wall .xfs-lkeep > span:first-child { opacity: .6; } #xfs-wall .xfs-links .xfs-phero small { gap: 0 8px; padding-top: 4px; } #xfs-wall .xfs-links .xfs-xmore { padding: 4px 3px 20px; } #xfs-wall .xfs-links .xfs-bbox .xfs-xmore { padding: 14px 0 16px; }
 
 /* 酒馆设置页 */
 #xfs-wall .xfs-prefs { padding-top: 6px; } #xfs-wall .xfs-sr + .xfs-sr { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-sr > label { display: flex; align-items: center; gap: 12px; min-height: 54px; margin: 0; cursor: pointer; } #xfs-wall .xfs-sr .xfs-bt { padding: 9px 0; } #xfs-wall .xfs-sr .xfs-bt b { font-size: 14.5px; font-weight: 500; line-height: 21px; white-space: normal; overflow-wrap: anywhere; } #xfs-wall .xfs-sr .xfs-bt small { white-space: normal; } #xfs-wall .xfs-sr .xfw-switch { flex: none; }
@@ -19460,12 +19521,34 @@ const Shell = (() => {
     });
     return job;
   }
-  // 挑完字体：没选上的那些从页面里拿掉
-  function dropFaces() {
+  // 一款字的名字长什么样：下载好了照着画成一张小图（只有形状，颜色跟着皮肤走），存在手机里。onlyKept：只看存着的
+  async function facePic(n, name, onlyKept) {
+    const key = `facepic:${n}`;
+    const kept = await IDB.get(key).catch(() => null);
+    if (kept?.v === 1 && kept.name === name) return kept;
+    if (onlyKept) return null;
+    const px = 57; // 按三倍画，屏幕上是 19
+    const font = `${px}px "xfs-z${n}"`;
+    await loadFace(n);
+    await inTime(doc.fonts.load(font, name), 25000);
+    const c = doc.createElement('canvas');
+    const g = c.getContext('2d');
+    g.font = font;
+    c.width = Math.ceil(g.measureText(name).width) + 12;
+    c.height = Math.round(px * 1.6);
+    g.font = font; // 改了大小，画笔会忘掉字体
+    g.fillText(name, 6, Math.round(px * 1.18));
+    const pic = { v: 1, name, w: Math.round(c.width / 3), h: Math.round(c.height / 3), src: c.toDataURL('image/png') };
+    IDB.set(key, pic).catch(() => {});
+    dropFaces(n); // 画完就用不着整套字体了，页面轻一点
+    return pic;
+  }
+  // 没选上的字体从页面里拿掉（only：只拿这一款）
+  function dropFaces(only) {
     const keep = webFace(cfg().font);
     for (const node of doc.querySelectorAll('style[data-xfs-face]')) {
       const n = Number(node.dataset.xfsFace);
-      if (n === keep) continue;
+      if (n === keep || (only && n !== only)) continue;
       node.remove();
       faceJobs.delete(n);
     }
@@ -19500,6 +19583,7 @@ const Shell = (() => {
     if (!loaded && !skin && String(mode).startsWith('skin:')) Object.assign(V, lsGet(LAST, {}));
     else lsSet(LAST, V);
     for (const [k, v] of Object.entries(V)) root.style.setProperty('--xfs-' + k, v);
+    root.toggleAttribute('data-xfs-face', !!c.on && c.font !== 'skin');
     backdrop();
   }
   // TT 在 iPhone 上把状态栏那一条涂成酒馆背景的颜色：换了底色要跟它说一声
@@ -23569,18 +23653,21 @@ const Shell = (() => {
     let busy = ''; // 正在换哪一个
     let shown = 40;
     const home = () => { closePanel(); draw(); };
-    const say = (n) => (n.model ? `${n.ok ? '连着' : '没连上'} · ${[n.api, n.host].filter(Boolean).join(' · ')}` : '还没选模型');
-    const dot = (n) => el('i', { className: 'xfs-ldot' + (n.ok ? ' ok' : '') });
+    const say = (n) => (n.model ? `${Links.pending() ? '正在连' : n.ok ? '连着' : n.mute ? '没回应' : '没连上'} · ${[n.api, n.host].filter(Boolean).join(' · ')}` : '还没选模型');
+    const dot = (n) => el('i', { className: 'xfs-ldot' + (n.ok ? ' ok' : n.mute ? ' un' : '') });
+    const lan = (n) => `${n.host} 是局域网里的地址，要和那台电脑连着同一个 Wi-Fi 才连得上`;
     const pill = (t, fn, cls = '') => role(el('span', { className: 'xfs-pill' + (cls ? ' ' + cls : ''), textContent: t, onclick: (ev) => { ev.stopPropagation(); Feel.tick(); fn(); } }), t);
 
     async function run(key, fn) {
       if (busy) return;
+      endForm();
       busy = key;
       draw();
       try {
         await fn();
         Feel.tick();
-        if (!Links.now().ok) toast('warning', '换好了，但是还没连上，过一会儿再看看，或者去原来那页瞧一眼');
+        const n = Links.now();
+        if (!n.ok) toast('warning', n.mute ? `换好了，但是它没回应。${Links.inside(n.host) ? lan(n) : '发一句试试，不行就换一套'}` : '换好了，但是还没连上，过一会儿再看看，或者去原来那页瞧一眼');
       } catch (e) {
         toast('error', errText(e));
       }
@@ -23614,6 +23701,7 @@ const Shell = (() => {
           draw();
         }),
         pop.mi('用现在的盖掉它', async () => {
+          endForm();
           const n = Links.now();
           if (!(await askConfirm(`「${x.name}」换成现在这套？`, [`以后点它，换过去的就是 ${n.model}（${n.host || n.api}）。`]))) return;
           try {
@@ -23657,18 +23745,19 @@ const Shell = (() => {
       setTimeout(() => { if (input.isConnected) input.select(); }, 60);
       return el('div', { className: 'xfs-lname' }, [input, pill('存下来', ok, 'solid')]);
     }
-    const askName = () => { naming = !naming; Feel.grow(node, draw); };
+    const askName = () => { naming = !naming; Feel.grow(node, () => { endForm(); draw(); }); };
 
     // ---------- 这个接口里的模型 ----------
     function modelRows() {
-      const now = Links.now().model;
+      const n = Links.now();
+      const now = n.model;
       const w = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      const hit = (all || []).filter((m) => w.every((k) => m.toLowerCase().includes(k)));
+      const hit = (n.mute ? [] : all || []).filter((m) => w.every((k) => m.toLowerCase().includes(k)));
       hit.sort((a, b) => (b === now) - (a === now));
-      const rows = hit.slice(0, shown).map((m) => role(el('div', { className: 'xfs-lr one' + (m === now ? ' on' : '') + (busy === 'm:' + m ? ' busy' : ''), onclick: () => { if (m !== now) run('m:' + m, () => Links.setModel(m)); } }, [
+      const rows = hit.slice(0, shown).map((m) => role(el('div', { className: 'xfs-lr one' + (m === now ? ' on' : '') + (busy === 'm:' + m ? ' busy' : ''), onclick: () => { if (m !== now) run('m:' + m, () => Links.setModel(m)).then(offer); } }, [
         el('div', { className: 'xfs-bt' }, [el('b', { textContent: m })]), busy === 'm:' + m ? el('small', { textContent: '正在换…' }) : m === now ? el('span', { className: 'xfs-unow' }, [ico('check')]) : null,
       ].filter(Boolean)), m === now ? `${m}，正在用` : `换成 ${m}`));
-      if (!hit.length) rows.push(muted(all === null ? '小兔在问接口…' : q ? '没有这个模型' : '接口没给名单，要先连上才看得到', { padding: '15px 0' }));
+      if (!hit.length) rows.push(muted(all === null || Links.pending() ? '小兔在问接口…' : n.mute ? (Links.inside(n.host) ? `没问到名单。${lan(n)}。` : '没问到名单：可能没连上，也可能它就是不给。发一句试试就知道了。') : q ? '没有这个模型' : '接口没给名单，要先连上才看得到', { padding: '15px 0', lineHeight: '1.7' }));
       else if (hit.length > shown) rows.push(role(el('div', { className: 'xfs-xmore', textContent: `还有 ${hit.length - shown} 个，再列一些`, onclick: () => { shown += 60; draw(); } }), '再列一些'));
       return { rows, n: hit.length };
     }
@@ -23679,6 +23768,141 @@ const Shell = (() => {
       if (node.isConnected && !typing()) draw();
     }
     const typing = () => node.contains(doc.activeElement) && doc.activeElement.matches('input');
+
+    // ---------- 换一个接口：名字旁边那个小圈点一下，地址和密钥两格就在底下展开 ----------
+    // 两格都是酒馆自己的输入框，借过来用，用完放回去：填进去还是酒馆在存，密钥是什么这里不看
+    const form = el('div', { className: 'xfs-lform' });
+    let old = null; // 展开之前的那一套，没连成好换回来
+    let tried = false;
+    let fresh = false; // 刚换了新接口：挑好模型就问要不要存
+    const lent = [];
+    const borrow = (n, hint, enter) => {
+      const mark = doc.createComment('xfs');
+      const was = { cls: n.className, hint: n.placeholder };
+      const key = (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); enter(); } };
+      n.replaceWith(mark);
+      n.className = 'xfs-lin';
+      n.placeholder = hint;
+      n.addEventListener('keydown', key);
+      lent.push(() => {
+        n.removeEventListener('keydown', key);
+        n.className = was.cls;
+        if (n.placeholder === hint) n.placeholder = was.hint;
+        if (mark.isConnected || mark.parentNode) mark.replaceWith(n);
+        else (doc.getElementById('custom_form') || doc.getElementById('openai_api'))?.append(n);
+      });
+      return n;
+    };
+    const giveBack = () => { for (const f of lent.splice(0)) f(); };
+    const formOn = () => !!old;
+    // 收起来。没连过就当没动过：地址改回去，密钥那格清空
+    function shutForm() {
+      if (!old) return;
+      if (!tried) {
+        Links.putUrl(old.url);
+        const k = Links.keyBox();
+        if (k?.value) k.value = '';
+      }
+      giveBack();
+      old = null;
+      tried = false;
+    }
+    const endForm = () => { shutForm(); form.replaceChildren(); };
+    async function toggleForm() {
+      if (busy) return;
+      Feel.tick();
+      if (formOn()) return Feel.grow(node, () => { endForm(); draw(); });
+      if (!Links.keyBox()) { // 有几家不是填一把密钥就行的
+        toast('info', `${Links.now().api || '这家'}要在酒馆原来那页填，带你过去`);
+        leaveWall();
+        return nativeApi()?.open();
+      }
+      old = await Links.snap();
+      naming = false;
+      Feel.grow(node, () => { drawForm(); draw(); });
+    }
+    function drawForm() {
+      const n = Links.now();
+      const kept = Links.list().some((x) => x.on);
+      const url = Links.urlBox();
+      const key = Links.keyBox();
+      const note = el('p', { className: 'xfs-lnote' });
+      const acts = el('div', { className: 'xfs-pacts' });
+      const tell = (t, bad) => { note.textContent = t; note.classList.toggle('bad', !!bad); note.style.display = t ? '' : 'none'; };
+      const go = async () => {
+        if (busy) return;
+        const u = url ? url.value.trim() : '';
+        if (url && !u) { tell('先把地址填上', true); return url.focus(); }
+        if (url && !tried && !key.value && u !== old.url && !(await askConfirm('密钥空着，还用原来那把？', ['新地址会收到你原来那把密钥。同一家换了个地址没关系；换了一家，就先把新密钥填上。']))) return key.focus();
+        doc.activeElement?.blur?.();
+        busy = 'form';
+        tried = true;
+        buttons();
+        tell('正在连，等它回话…');
+        setTimeout(() => { if (busy === 'form' && node.isConnected) draw(); }, 60);
+        let ok = false;
+        let err = '';
+        try {
+          ok = await Links.connect();
+        } catch (e) {
+          err = errText(e);
+        }
+        busy = '';
+        if (!node.isConnected) return;
+        if (ok) return landed();
+        const now = Links.now();
+        const fmt = Links.format();
+        tell(err || (now.mute || now.host ? `没回应。${Links.inside(now.host) ? lan(now) : '看看地址对不对、密钥有没有少复制一截'}。${fmt ? `现在是按「${fmt}」连的，这家要是不认，去最下面那行换成普通的那种。` : ''}` : '没连上，看看密钥对不对。'), true);
+        buttons();
+        draw();
+      };
+      // 连上了：收起来，看看新接口里有没有现在这个模型
+      async function landed() {
+        Feel.tick();
+        all = await Links.models().catch(() => []);
+        fresh = true;
+        shown = 40;
+        const now = Links.now().model;
+        const has = !all.length || all.includes(now);
+        Feel.grow(node, () => { endForm(); draw(); });
+        toast('success', has ? '连上啦' : '连上啦，在下面挑一个模型');
+        if (has) offer();
+      }
+      const v1 = () => url && !/\/v\d\w*\/?$/.test(url.value.trim()) && !Links.inside(Links.now().host);
+      function buttons() {
+        acts.replaceChildren(...(busy === 'form' ? [pill('正在连…', () => {}, 'solid')] : [
+          pill(tried ? '再连一次' : '连接', go, 'solid'),
+          tried && v1() ? pill('地址加上 /v1 再试', () => { Links.putUrl(url.value.trim().replace(/\/+$/, '') + '/v1'); go(); }) : null,
+          tried ? pill('换回原来那套', async () => {
+            const o = old;
+            giveBack();
+            old = null;
+            tried = false;
+            form.replaceChildren();
+            run('form', () => Links.restore(o));
+          }) : pill('算了', toggleForm),
+        ].filter(Boolean)));
+      }
+      const row = (t, box) => el('label', {}, [el('small', { textContent: t }), box]);
+      form.replaceChildren(...[
+        kept || !n.model ? null : el('div', { className: 'xfs-lkeep' }, [el('span', { textContent: '现在这套还没存，换掉就找不回来了' }), pill('先存下来', () => { naming = true; Feel.grow(node, () => { endForm(); draw(); }); })]),
+        url ? row('地址', borrow(url, 'https://…', () => key.focus())) : null,
+        row(url ? '密钥' : `${n.api} 的密钥`, borrow(key, '不填就用原来那把', go)),
+        note, acts,
+      ].filter(Boolean));
+      tell(url ? '' : `现在用的是 ${n.api}，不用填地址。想换成自定义接口，去最下面那行。`);
+      buttons();
+    }
+    // 新接口、新模型都定了，还没存过：把起名字那行打开
+    function offer() {
+      if (!fresh || !node.isConnected || naming) return;
+      const n = Links.now();
+      if (!n.ok || !n.model || (all?.length && !all.includes(n.model))) return;
+      fresh = false;
+      if (Links.list().some((x) => x.on)) return;
+      naming = true;
+      Feel.grow(node, draw);
+    }
 
     // ---------- 画出来 ----------
     function draw() {
@@ -23718,8 +23942,9 @@ const Shell = (() => {
     function drawWhole(n, sets) {
       const w = !!q.trim();
       hero.classList.toggle('long', [...(n.model || '')].length > 20);
-      hero.replaceChildren(el('b', {}, [el('span', { textContent: n.model || '还没选模型' })]), el('small', {}, [dot(n), el('span', { textContent: say(n) })]));
-      hero.style.display = setsBox.style.display = w ? 'none' : '';
+      hero.classList.toggle('on', formOn());
+      hero.replaceChildren(role(el('b', { onclick: toggleForm }, [el('span', { textContent: n.model || '还没选模型' }), ico('swap')]), formOn() ? '不换了' : '换一个接口'), el('small', {}, [dot(n), el('span', { textContent: say(n) })]));
+      hero.style.display = setsBox.style.display = form.style.display = w ? 'none' : '';
       const plus = n.model ? role(el('span', { className: 'xfs-bplus' + (naming ? ' on' : ''), onclick: () => { Feel.tick(); askName(); } }, [ico('plus')]), naming ? '不存了' : '把现在这套存下来') : null;
       setsBox.replaceChildren(sec('存好的', '点一下就换，密钥跟着走', plus, [
         ...sets.map(setRow), naming ? nameRow() : null,
@@ -23727,9 +23952,10 @@ const Shell = (() => {
       ].filter(Boolean)));
       const m = modelRows();
       modsBox.replaceChildren(sec(w ? '找到的' : '这个接口里的', all?.length ? `${m.n} 个模型` : '', null, m.rows));
-      if (!hero.isConnected) node.replaceChildren(hero, setsBox, modsBox);
+      if (!hero.isConnected) node.replaceChildren(hero, form, setsBox, modsBox);
     }
-    const off = Links.watch(() => { if (!busy && node.isConnected && !typing()) { draw(); load(); } });
+    const unwatch = Links.watch(() => { if ((!busy || busy === 'form') && node.isConnected && !typing()) { draw(); load(); } });
+    const off = () => { unwatch(); shutForm(); };
     draw();
     if (whole) load();
     return { node, draw, off, find: (v) => { q = v; shown = 40; draw(); }, home };
@@ -23744,7 +23970,7 @@ const Shell = (() => {
     const { pop, alive } = newWall('links', page, { title: () => 'API', again: () => pane.draw(), bye: () => pane.off() });
     const native = () => { leaveWall(); nativeApi()?.open(); };
     const pane = linkPane({ whole: true, pop });
-    body.append(pane.node, role(el('div', { className: 'xfs-xmore', textContent: '换接口、改地址、填密钥，在酒馆原来那页 ›', onclick: native }), '酒馆原来那页'));
+    body.append(pane.node, role(el('div', { className: 'xfs-xmore', textContent: '换成别家、反向代理、附加参数，在酒馆原来那页 ›', onclick: native }), '酒馆原来那页'));
     function menu(m) {
       m.append(pop.mi('重新连一次', async () => {
         const ok = await Links.connect().catch((e) => { toast('error', errText(e)); return null; });
@@ -24132,7 +24358,7 @@ const Shell = (() => {
     paint();
     return node;
   }
-  // 挑字体：滑到哪儿，哪儿的字体才去下载
+  // 挑字体：每一行的名字用它自己的字体写。滑到哪儿，哪儿的才去下载；看过的画成小图存着，下次直接贴出来
   function facePage(pane, back) {
     pane.innerHTML = '';
     wbHeader(pane, '正文字体', () => { dropFaces(); back(); });
@@ -24144,7 +24370,13 @@ const Shell = (() => {
     pane.append(look, box);
     const eye = new P.IntersectionObserver((all) => { for (const x of all) if (x.isIntersecting) { eye.unobserve(x.target); x.target.wake?.(); } }, { root: box, rootMargin: '80px' });
     const rows = [];
-    const paint = () => { for (const r of rows) r.classList.toggle('on', r.dataset.k === cfg().font); };
+    // 有的字体插件会给整页每个字都写上「一定用我的」，写在元素自己身上才压得过它
+    const wear = (n, face) => { if (face) n.style.setProperty('font-family', face, 'important'); else n.style.removeProperty('font-family'); };
+    const paint = () => {
+      for (const r of rows) r.classList.toggle('on', r.dataset.k === cfg().font);
+      for (const n of [look, ...look.children]) wear(n, cfg().font === 'skin' ? '' : 'var(--xfs-font)');
+    };
+    let lane = Promise.resolve(); // 一款一款排队下，别一口气全拉
     const line = (k, name) => {
       const n = webFace(k);
       const state = el('small');
@@ -24164,11 +24396,26 @@ const Shell = (() => {
         }
       } }, [el('span', { textContent: name }), state, ico('check')]), `用${name}`);
       r.dataset.k = k;
-      if (k !== 'skin') r.firstChild.style.fontFamily = n ? `"xfs-z${n}", var(--xfs-ui)` : k === 'serif' ? SERIF : SANS;
+      if (k === 'serif' || k === 'sans') wear(r.firstChild, k === 'serif' ? SERIF : SANS);
       if (n) {
-        r.wake = () => {
-          state.textContent = '下载中…';
-          loadFace(n).then(() => { state.textContent = ''; }, () => { state.textContent = '没下载下来'; });
+        const show = (pic) => {
+          Object.assign(r.firstChild.style, { width: pic.w + 'px', height: pic.h + 'px', maskImage: `url(${pic.src})`, webkitMaskImage: `url(${pic.src})` });
+          r.classList.add('pic');
+          state.textContent = '';
+        };
+        r.wake = async () => {
+          const kept = await facePic(n, name, true);
+          if (kept) return show(kept);
+          state.textContent = '等着下载…';
+          lane = lane.then(async () => {
+            if (!r.isConnected) return;
+            state.textContent = '下载中…';
+            try {
+              show(await facePic(n, name));
+            } catch (e) {
+              state.textContent = '没下载下来';
+            }
+          });
         };
         eye.observe(r);
       }
@@ -24177,7 +24424,7 @@ const Shell = (() => {
     };
     const part = (title, list) => [el('div', { className: 'xfw-label', textContent: title, style: { padding: '14px 2px 6px' } }), el('div', { className: 'xfw-laybox' }, list)];
     box.append(...part('系统里的', HOME_FACES.map(([k, name]) => line(k, name))), ...FACES.flatMap(([title, list]) => part(title, list.map(([n, name]) => line('z' + n, name)))),
-      muted('除了「系统里的」，别的都由 ZeoSeven Fonts 在线提供，要联网才看得到。没网的时候先用皮肤的字体顶着。', { lineHeight: '1.7', padding: '12px 2px 0' }));
+      muted('除了「系统里的」，别的都由 ZeoSeven Fonts 在线提供，第一次看要联网下一小点，看过的就记住了。没网的时候正文先用皮肤的字体顶着。', { lineHeight: '1.7', padding: '12px 2px 0' }));
     paint();
   }
   // 收纳箱：扩展菜单里哪些收起来
