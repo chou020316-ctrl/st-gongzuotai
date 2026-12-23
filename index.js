@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.21.0': '人设合成一页了：从工作台、小兔面板、「···」进去都是同一页，挂卡、跟哪本世界书、改名、换头像都在里面改，点 ‹ 回到来的地方。挑卡页下面那排书架收掉了，换成「全部卡 ›」，点开就是封面墙；封面墙里几个版本的卡收成一摞，按最新加入排会写哪天加的，简介里的词也搜得到。所有胶囊开关都是滑过去的了。',
   '3.20.2': '点了正文里的剧情选项，字一进输入框，收起来的栏就自己出来，看得见点没点到。',
   '3.20.1': '跟小兔聊剧情，右上角多了个 ⚙：可以单独配一个副 API（不设就还跟着原来的）；小兔的设定能自己改，也能换成你酒馆里正在用的那份预设。小兔要是只会道歉，那条下面直接就能换预设再试一次。从封面墙导入新卡以后，新来的排在最前面、写着「新」，不用再往下翻。',
   '3.20.0': '导入重名的卡，能看到哪里不一样了：开场白加了几个、世界书多了哪几条、设定改了哪一句，一行一样，点开就是原文（绿的是新加的，划掉的是删掉的）。只差个版本号的、名字里带着原名的也认得出来。带 MVU 变量的卡，更新前会告诉你新加了哪些变量、旧存档要不要补。「找重复的卡」里同名的几张也能这样比。聊天布局里的「只留图标／带字」改叫「图标名称注释」，第一次换上小兔布局时默认开着。',
@@ -539,46 +540,72 @@ const Feel = (() => {
     P.addEventListener('pointerdown', press, { capture: true, passive: true });
     for (const t of ['pointerup', 'pointercancel']) P.addEventListener(t, release, { capture: true, passive: true });
   };
-  // 胶囊分段：点了以后这一块多半会整个重画，所以记下原来那格在哪，新画出来的从那儿滑过去
+  // 胶囊分段（还有一排里只亮一个的标签）：点了以后这一块多半会整个重画，所以记下原来亮着的那格在哪，新画出来的从那儿滑过去。
+  // 一页上字一样的可能有好几个（「开启｜关闭」「小兔的｜酒馆原生」），要认准是点的那一个：记着它是第几个
   let from = null;
-  const seg = (node, sig) => {
-    node.addEventListener('click', (ev) => {
+  const sigOf = new WeakMap();
+  const kin = (sig) => [...doc.querySelectorAll('.xfw-seg, .xfs-btabs')].filter((n) => sigOf.get(n) === sig);
+  const edge = (node) => node.querySelector(':scope > :not(.xfw-slide)')?.getBoundingClientRect().left || 0; // 从第一格的左边量起：能左右滑的那种，滑到哪都不影响
+  const fly = (node, was) => {
+    const now = node.querySelector(':scope > .on');
+    if (!now?.offsetWidth) return;
+    const dx = was.x - (now.getBoundingClientRect().left - edge(node));
+    if (Math.abs(dx) < 1 && Math.abs(was.w - now.offsetWidth) < 1) return;
+    const cs = P.getComputedStyle(now);
+    const fixed = P.getComputedStyle(node).position === 'static';
+    if (fixed) node.style.position = 'relative';
+    const pill = el('i', { className: 'xfw-slide', style: { position: 'absolute', zIndex: '0', left: now.offsetLeft + 'px', top: now.offsetTop + 'px', width: now.offsetWidth + 'px', height: now.offsetHeight + 'px', background: cs.background, borderRadius: cs.borderRadius, boxShadow: cs.boxShadow, pointerEvents: 'none' } });
+    const keep = { bg: now.style.background, pos: fixed ? '' : node.style.position, npos: now.style.position, nz: now.style.zIndex };
+    const rest = node.querySelector(':scope > :not(.on):not(.xfw-slide)');
+    if (rest) play(now, [{ color: P.getComputedStyle(rest).color }, { color: cs.color }], 200, 'ease-out'); // 字的颜色也跟着过去，不先白一下
+    Object.assign(now.style, { position: 'relative', zIndex: '1' });
+    now.style.setProperty('background', 'transparent', 'important');
+    node.prepend(pill);
+    const done = () => {
+      pill.remove();
+      now.style.removeProperty('background');
+      now.style.background = keep.bg;
+      Object.assign(now.style, { position: keep.npos, zIndex: keep.nz });
+      node.style.position = keep.pos;
+    };
+    const a = play(pill, [{ transform: `translateX(${dx}px)`, width: was.w + 'px' }, { transform: 'none', width: now.offsetWidth + 'px' }], 460);
+    if (a) a.finished.then(done, done);
+    else done();
+  };
+  const seg = (node, sig) => { // 同一个 node 里的格子重画以后再叫一次也行
+    const first = !sigOf.has(node);
+    sigOf.set(node, sig);
+    if (first) node.addEventListener('click', (ev) => {
       const now = node.querySelector(':scope > .on');
-      if (!now || !ev.target.closest('.xfw-segitem') || ev.target.closest('.on')) return;
-      from = { sig, x: now.getBoundingClientRect().left - node.getBoundingClientRect().left, w: now.offsetWidth, t: Date.now() };
+      let hit = ev.target;
+      while (hit && hit.parentElement !== node) hit = hit.parentElement;
+      if (!now || !hit || hit === now) return;
+      const at = (node.querySelector(':scope > .xfw-slide') || now).getBoundingClientRect(); // 还在滑的时候又点了：从它现在的地方接着滑
+      const all = kin(sig);
+      from = { sig, nth: all.indexOf(node), many: all.length > 1, x: at.left - edge(node), w: at.width, t: Date.now() };
       tick();
     }, true);
-    if (!from || from.sig !== sig || Date.now() - from.t > 700 || calm()) return node;
+    if (!from || from.sig !== sig || Date.now() - from.t > 2500 || calm()) return node;
     const was = from;
-    from = null;
-    P.requestAnimationFrame(() => {
-      const now = node.querySelector(':scope > .on');
-      if (!now || !node.isConnected || !now.offsetWidth) return;
-      const cs = P.getComputedStyle(now);
-      const fixed = P.getComputedStyle(node).position === 'static';
-      if (fixed) node.style.position = 'relative';
-      const pill = el('i', { style: { position: 'absolute', zIndex: '0', left: now.offsetLeft + 'px', top: now.offsetTop + 'px', width: now.offsetWidth + 'px', height: now.offsetHeight + 'px', background: cs.background, borderRadius: cs.borderRadius, boxShadow: cs.boxShadow, pointerEvents: 'none' } });
-      const keep = { bg: now.style.background, pos: fixed ? '' : node.style.position, npos: now.style.position, nz: now.style.zIndex };
-      Object.assign(now.style, { position: 'relative', zIndex: '1' });
-      now.style.setProperty('background', 'transparent', 'important');
-      node.prepend(pill);
-      const done = () => {
-        pill.remove();
-        now.style.removeProperty('background');
-        now.style.background = keep.bg;
-        Object.assign(now.style, { position: keep.npos, zIndex: keep.nz });
-        node.style.position = keep.pos;
-      };
-      const a = play(pill, [{ transform: `translateX(${was.x - (now.getBoundingClientRect().left - node.getBoundingClientRect().left)}px)`, width: was.w + 'px' }, { transform: 'none', width: now.offsetWidth + 'px' }], 460);
-      if (a) a.finished.then(done, done);
-      else done();
+    const wait = (n) => P.requestAnimationFrame(() => {
+      if (from !== was) return; // 已经滑过去了，或者又点了别的
+      if (!node.isConnected) return n ? wait(n - 1) : undefined;
+      if (was.many && kin(sig).indexOf(node) !== was.nth) return; // 字一样，不是刚点的那一个
+      from = null;
+      fly(node, was);
     });
+    wait(20);
     return node;
   };
-  return { spring, smooth, play, grow, tick, init, seg, calm };
+  // 拨了开关以后要整块重画的：先让那颗圆点滑到头，再画
+  const slid = (box, then) => {
+    clearTimeout(box.xfwSlid);
+    box.xfwSlid = setTimeout(() => { if (box.isConnected) then(); }, calm() ? 0 : 260);
+  };
+  return { spring, smooth, play, grow, tick, init, seg, slid, calm };
 })();
 // 日间 / 夜间时盖过美化主题给按钮、输入框加的样式（用 id 提高优先级，美化主题里带 id 的规则也压得住）
-const FIXED = ['day', 'night', 'skin'].map((m) => `#xfw-root[data-wbm-theme="${m}"]`);
+const FIXED = [...['day', 'night', 'skin'].map((m) => `#xfw-root[data-wbm-theme="${m}"]`), '#xfs-wall .xfs-lpane']; // 最后一个：整页里滑进来的一层，装的也是工作台的页
 const sel = (tail) => FIXED.map((r) => `${r} ${tail}`).join(', ');
 const THEME_CSS = `
 ${sel('.menu_button')} { background: var(--wbm-btn) !important; color: var(--SmartThemeBodyColor) !important;
@@ -598,7 +625,7 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .pm-row:active { opacity: 0.7; }
 .wbm-root .pm-chips::-webkit-scrollbar { display: none; }
 .wbm-root .xfw-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 14px 8px; }
-#xfw-root .wbm-card .xfw-stage .xfw-scroll { margin-right: calc(-1 * var(--xfw-padr, 14px)) !important; padding-right: var(--xfw-padr, 14px) !important; box-sizing: border-box; }
+:is(#xfw-root .wbm-card, #xfs-wall .xfs-lpane) .xfw-stage .xfw-scroll { margin-right: calc(-1 * var(--xfw-padr, 14px)) !important; padding-right: var(--xfw-padr, 14px) !important; box-sizing: border-box; }
 .wbm-root .xfw-pane { flex: 1; min-height: 0; flex-direction: column; gap: 8px; }
 .wbm-root .xfw-tabs { display: flex; flex-shrink: 0; border-top: 1px solid var(--SmartThemeBorderColor, #555); padding: 2px 6px 4px; }
 .wbm-root .xfw-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 4px;
@@ -683,7 +710,7 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-ico { display: inline-flex; width: 1.25em; height: 1.25em; flex-shrink: 0; font-style: normal; }
 .wbm-root .xfw-ico svg { width: 100%; height: 100%; display: block; }
 .wbm-root .xfw-tab .xfw-ico { font-size: 1.55em; }
-#xfw-root .wbm-card .xfw-tabs .xfw-tab[data-k="house"] { opacity: 1; padding: 0; justify-content: flex-start; background: none !important; border-color: transparent !important; box-shadow: none !important; }
+:is(#xfw-root .wbm-card, #xfs-wall .xfs-lpane) .xfw-tabs .xfw-tab[data-k="house"] { opacity: 1; padding: 0; justify-content: flex-start; background: none !important; border-color: transparent !important; box-shadow: none !important; }
 .wbm-root .xfw-tab[data-k="house"]::before { content: none !important; }
 .wbm-root .xfw-tab[data-k="house"] .xfw-bunnav { width: 52px; height: 52px; margin-top: -14px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center;
   justify-content: center; position: relative; background: var(--SmartThemeBlurTintColor, #fff); border: 1px solid var(--SmartThemeBorderColor, #ccc); color: var(--SmartThemeBodyColor); }
@@ -700,7 +727,7 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; padding: 5px 3px 14px; margin: 0 -3px; }
 .wbm-root .xfw-shelf .xfw-day, .wbm-root .xfw-shelf .xfw-empty, .wbm-root .xfw-shelf .pm-more, .wbm-root .xfw-shelf .xfw-crumb { grid-column: 1 / -1; }
 .wbm-root .xfw-shelf .xfw-day { padding: 6px 2px 0; }
-#xfw-root .wbm-card .xfw-shelfbox { padding-left: 5px; margin-left: -5px; }
+:is(#xfw-root .wbm-card, #xfs-wall .xfs-lpane) .xfw-shelfbox { padding-left: 5px; margin-left: -5px; }
 .wbm-root .xfw-book { cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
 .wbm-root .xfw-book:active { opacity: 0.7; }
 .wbm-root .xfw-bookname { font-size: 0.82em; line-height: 1.35; margin-top: 7px; padding: 0 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -716,7 +743,7 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-shelfbar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 8px 0; flex-shrink: 0; background: var(--SmartThemeBlurTintColor); }
 .wbm-root .xfw-find { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; margin-right: 6px; }
 .wbm-root .xfw-find > .xfw-ico { position: absolute; left: 11px; opacity: 0.45; width: 1.05em; height: 1.05em; pointer-events: none; z-index: 1; }
-#xfw-root .wbm-card .xfw-find input.text_pole[type="search"] { padding: 0 10px 0 34px !important; height: 38px; min-height: 0 !important; margin: 0 !important; width: 100%; box-sizing: border-box; font-size: 0.95em;
+:is(#xfw-root .wbm-card, #xfs-wall .xfs-lpane) .xfw-find input.text_pole[type="search"] { padding: 0 10px 0 34px !important; height: 38px; min-height: 0 !important; margin: 0 !important; width: 100%; box-sizing: border-box; font-size: 0.95em;
   border-color: transparent !important; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)) !important; border-radius: 999px !important; }
 .wbm-root .xfw-icobtn { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; position: relative; flex-shrink: 0; opacity: 0.75; -webkit-tap-highlight-color: transparent; }
 .wbm-root .xfw-icobtn.on { opacity: 1; background: var(--xfw-soft, rgba(127, 127, 127, 0.12)); }
@@ -728,6 +755,9 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
   background: var(--xfw-soft, transparent); border: 1px solid var(--SmartThemeBorderColor); -webkit-tap-highlight-color: transparent; }
 .wbm-root .xfw-pick:active, .wbm-root .xfw-tile:active, .wbm-root .xfw-mini:active { opacity: 0.7; }
 .wbm-root .xfw-pick > b { font-weight: 600; font-size: 1em; }
+.wbm-root .xfw-picks.roomy { height: 232px; } .wbm-root .xfw-picks.roomy > .xfw-pick:not(.big) { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 16px 16px 14px; } .wbm-root .xfw-picks.roomy > .big { padding: 0 18px 16px; } .wbm-root .xfw-picks.roomy .xfw-fan { right: 24px; top: 26px; transform: scale(1.5); transform-origin: 100% 0; }
+.wbm-root .xfw-allcards { height: 132px; margin-top: 10px; flex-shrink: 0; align-items: flex-end; justify-content: space-between; padding: 0 18px 14px 18px; } .wbm-root .xfw-allcards b { display: block; font-weight: 600; font-size: 1em; line-height: 1.45; white-space: nowrap; } .wbm-root .xfw-allcards small { display: block; font-size: 0.78em; line-height: 1.5; opacity: 0.55; white-space: nowrap; }
+.wbm-root .xfw-minis { align-self: flex-start; flex: none; display: flex; margin-top: 26px; } .wbm-root .xfw-minis > .xfw-cov { flex: none; width: 82px; aspect-ratio: 3 / 4; box-shadow: 0 0 0 2px var(--xfw-soft, transparent), -5px 0 12px rgba(0,0,0,.1); } .wbm-root .xfw-minis > .xfw-cov + .xfw-cov { margin-left: -36px; }
 .wbm-root .xfw-pick.big { grid-row: span 2; align-items: flex-end; padding: 0 16px 15px; background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); border-color: transparent; }
 .wbm-root .xfw-pick.big > b { font-size: 1.18em; letter-spacing: 0.04em; }
 .wbm-root .xfw-fan { position: absolute; right: 18px; top: 16px; width: 74px; height: 84px; }
@@ -751,7 +781,7 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-sec + .xfw-bookline, .wbm-root .xfw-tabline + .xfw-bookline { border-top: 0; }
 .wbm-root .xfw-line { flex-shrink: 0; display: flex; align-items: center; gap: 12px; min-height: 46px; cursor: pointer; border-top: 1px solid var(--SmartThemeBorderColor); }
 .wbm-root .xfw-line:first-child { border-top: 0; }
-#xfw-root .wbm-card .pm-row.xfw-line { border-radius: 0 !important; }
+:is(#xfw-root .wbm-card, #xfs-wall .xfs-lpane) .pm-row.xfw-line { border-radius: 0 !important; }
 .wbm-root .xfw-line:active { opacity: 0.7; }
 .wbm-root .xfw-linek { width: 3.6em; flex-shrink: 0; font-size: 0.82em; opacity: 0.6; }
 .wbm-root .xfw-linev { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.94em; }
@@ -774,7 +804,7 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-tile b { font-weight: 600; font-size: 0.96em; white-space: nowrap; }
 .wbm-root .xfw-tile small { font-size: 0.78em; opacity: 0.5; }
 /* 里面几页公用：搜索框、小标题、细线行 */
-#xfw-root .wbm-card input[type="search"].text_pole { height: 38px; min-height: 0 !important; padding: 0 15px !important; font-size: 0.95em; border-color: transparent !important; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)) !important; border-radius: 999px !important; }
+:is(#xfw-root .wbm-card, #xfs-wall .xfs-lpane) input[type="search"].text_pole { height: 38px; min-height: 0 !important; padding: 0 15px !important; font-size: 0.95em; border-color: transparent !important; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)) !important; border-radius: 999px !important; }
 .wbm-root .xfw-bar { position: static; padding: 0; background: none; }
 .wbm-root .xfw-sec { display: flex; align-items: baseline; gap: 6px; padding: 14px 2px 4px; font-size: 0.8em; flex-shrink: 0; }
 .wbm-root .xfw-sec > span:first-child { opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -809,13 +839,13 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-cellv { font-size: 0.94em; font-weight: 600; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wbm-root .xfw-cellv.none { font-weight: 400; opacity: 0.45; }
 .wbm-root .xfw-hero > .xfw-cov { cursor: pointer; }
-#xfw-root .wbm-card .xfw-cell > input.text_pole { border: 0 !important; background: none !important; padding: 0 !important; margin: 2px 0 0 !important; height: 24px; min-height: 0 !important; width: 100%; font-weight: 600; font-size: 0.94em; }
+:is(#xfw-root .wbm-card, #xfs-wall .xfs-lpane) .xfw-cell > input.text_pole { border: 0 !important; background: none !important; padding: 0 !important; margin: 2px 0 0 !important; height: 24px; min-height: 0 !important; width: 100%; font-weight: 600; font-size: 0.94em; }
 .wbm-root .xfw-field { display: flex; flex-direction: column; gap: 6px; }
 .wbm-root .xfw-field > span:first-child { font-size: 0.8em; opacity: 0.6; }
-#xfw-root .wbm-card .xfw-field > .text_pole { padding: 9px 12px !important; min-height: 42px; background: var(--xfw-soft, transparent) !important; }
+:is(#xfw-root .wbm-card, #xfs-wall .xfs-lpane) .xfw-field > .text_pole { padding: 9px 12px !important; min-height: 42px; background: var(--xfw-soft, transparent) !important; }
 .wbm-root .xfw-cell > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0 !important; margin: 0; cursor: pointer; font-size: 16px; }
 .wbm-root .xfw-quadpanel { margin-top: 10px; padding: 4px 13px 10px; border-radius: calc(var(--xfw-radius, 8px) + 4px); background: var(--xfw-soft, transparent); border: 1px solid var(--SmartThemeBorderColor); }
-#xfw-root .wbm-card .xfw-quadpanel input[type="search"].text_pole { background: var(--SmartThemeBlurTintColor) !important; margin: 8px 0 2px !important; width: 100%; box-sizing: border-box; }
+:is(#xfw-root .wbm-card, #xfs-wall .xfs-lpane) .xfw-quadpanel input[type="search"].text_pole { background: var(--SmartThemeBlurTintColor) !important; margin: 8px 0 2px !important; width: 100%; box-sizing: border-box; }
 .wbm-root .xfw-picklist { max-height: 236px; overflow-y: auto; }
 .wbm-root .xfw-peekhead { display: flex; align-items: center; min-height: 46px; }
 .wbm-root * + .xfw-peekhead { border-top: 1px solid var(--SmartThemeBorderColor); }
@@ -2110,6 +2140,10 @@ function img(src, size) {
 // ---------- 面板外壳 ----------
 let overlay = null;
 function closePanel() {
+  if (!overlay && typeof Shell !== 'undefined' && Shell.deep?.()) return Shell.leaveWall(); // 这一页是在整页里滑进来的一层：没有面板可关，收的是那一整页
+  shutPanel();
+}
+function shutPanel() {
   const was = !!overlay;
   if (overlay) {
     if (overlay.__cleanup) overlay.__cleanup();
@@ -2117,19 +2151,53 @@ function closePanel() {
   }
   overlay = null;
   if (Drawers.woke.size) Drawers.rest();
-  Hub.panes = {};
-  Hub.mounted = {};
-  Hub.tabs = {};
-  Hub.active = null;
-  Hub.nav = 'now';
-  Hub.from = {};
-  Hub.backs = {};
-  Hub.jumped = {};
-  Hub.note = null;
-  Hub.noteP = null;
-  Hub.roomNote = null;
+  blankHub();
   if (typeof Shell !== 'undefined') Shell.sync();
   if (was) doc.dispatchEvent(new P.CustomEvent('xfw-closed')); // 底下那一页听着：有的东西要跟着重画
+}
+const blankHub = () => Object.assign(Hub, { panes: {}, mounted: {}, tabs: {}, active: null, nav: 'now', from: {}, backs: {}, jumped: {}, note: null, noteP: null, roomNote: null });
+// ---------- 工作台先让到一边 ----------
+// 从工作台点进人设、封面墙这种整页：面板收起来等着，不拆；点 ‹ 回来，还是刚才那一页、刚才滚到的地方
+let aside = null;
+function dropAside() {
+  if (!aside) return;
+  aside.node.__cleanup?.();
+  aside.node.remove();
+  aside = null;
+}
+// open(after, gone)：把那一整页打开。after 点 ‹ 回来时跑，gone 从那一页去了别处、不回来了时跑。back：回来以后把原来那页重画一遍（在那边可能改了东西）
+function stepAside(open, back) {
+  if (!overlay) return;
+  dropAside();
+  const key = Hub.active;
+  const y = scrollOf(Hub.panes[key])?.scrollTop || 0;
+  const mine = { node: overlay, hub: { ...Hub } };
+  aside = mine;
+  overlay = null;
+  blankHub();
+  const home = () => {
+    aside = null;
+    Object.assign(Hub, mine.hub);
+    overlay = mine.node;
+    overlay.style.display = '';
+    overlay.__fit?.();
+    Shell.sync();
+  };
+  try {
+    open(async () => {
+      if (aside !== mine) return; // 中途又重新开过工作台：那边已经收掉了
+      home();
+      await back?.();
+      const box = scrollOf(Hub.panes[key]);
+      if (box) box.scrollTop = y;
+    }, () => { if (aside === mine) dropAside(); });
+  } catch (e) {
+    console.error('[工作台] 那一页没打开', e);
+    home();
+    return toast('error', '没打开：' + errText(e));
+  }
+  mine.node.style.display = 'none';
+  Shell.sync();
 }
 function applyTheme(mode) {
   if (!overlay) return;
@@ -2208,6 +2276,7 @@ function buildShell() {
     overlay.style.height = vv.height + 'px';
   };
   fit();
+  overlay.__fit = fit;
   if (vv) {
     vv.addEventListener('resize', fit);
     vv.addEventListener('scroll', fit);
@@ -2242,6 +2311,8 @@ async function openSettings() {
 }
 // 每一页顶上的一行：‹ 返回 / 标题 / 页面自己的按钮 / ☀ / ✕
 function wbHeader(container, titleText, backFn, extra) {
+  const lay = container.closest?.('.xfs-layer');
+  if (lay) return lay.xfwHead(titleText, backFn, extra, container); // 整页里滑进来的一层：标题和返回都在顶栏上
   const at = container.dataset?.k || container.closest?.('.xfw-pane')?.dataset.k;
   if (!backFn && SUBS.some(([k]) => k === at)) backFn = () => (Hub.backs[at] ? Hub.backs[at]() : showTab(Hub.from[at] || 'tidy'));
   container.append(
@@ -2311,6 +2382,10 @@ async function showTab(key, { fresh = false, from = '' } = {}) {
   syncPad();
   if (!overlay) return;
   const isNav = !!Hub.tabs[key];
+  if (key === 'personas' && Shell.on() && !Shell.layered()) {
+    const at = Hub.active === key ? 'tidy' : Hub.active || 'now';
+    return goWho('', () => showTab(at));
+  }
   if (!isNav && key !== 'settings') {
     Hub.from[key] = from || Hub.from[key] || 'tidy';
     delete Hub.backs[key];
@@ -2336,7 +2411,7 @@ function paintMail() {
 // 跳到别的页签里某一页；返回时先把那个页签放回首页，再回到原来那页
 const scrollOf = (pane) => pane?.querySelector('div[style*="overflow-y: auto"]');
 async function jumpTo(key, render, back) {
-  if (!overlay) return;
+  if (!overlay) return Shell.layered() ? Shell.layer(render, back) : undefined; // 整页里没有页签：滑进来盖一层
   const from = Hub.active;
   const y = scrollOf(Hub.panes[from])?.scrollTop || 0; // 记下原来那页滚到哪了，回来时接着看
   selectTab(key, Hub.nav);
@@ -2353,7 +2428,9 @@ async function jumpTo(key, render, back) {
   await renderSafe(key, Hub.panes[key], (pane) => render(pane, goBack));
 }
 const jumpCard = (avatar, back) => jumpTo('cards', (pane, b) => Cards.profile(pane, avatar, b), back);
-const jumpPersona = (avatar, back) => jumpTo('personas', (pane, b) => Personas.detail(pane, avatar, b), back);
+// 人设只有一页。小兔布局开着就是那一整页，没开就在工作台里
+const goWho = (avatar, back) => stepAside((after, gone) => Shell.openPeople({ show: avatar, after, gone }), back);
+const jumpPersona = (avatar, back) => (overlay && Shell.on() && !Shell.layered() ? goWho(avatar, back) : jumpTo('personas', (pane, b) => Shell.who(pane, { show: avatar, back: b }), back));
 const jumpBook = (name, back) => jumpTo('books', (pane, b) => Books.openBook(pane, name, b), back);
 
 function buildWorkbench() {
@@ -2393,7 +2470,8 @@ function buildWorkbench() {
 }
 async function openPanel() {
   await Promise.race([Skins.load(), new Promise((r) => setTimeout(r, 1500))]);
-  closePanel();
+  shutPanel();
+  dropAside();
   buildWorkbench();
   Shell.learn();
   // 顺便悄悄查一下有没有新版本（半小时内查过就不再查）
@@ -3219,6 +3297,17 @@ const Cards = safeModule('角色卡', () => {
       tile('', [lamp, el('b', { textContent: '给灵感' })], go('ai', 'muse'), '小兔给灵感'),
     ]);
   }
+  // 全部卡：小兔布局的封面墙。点 ‹ 回到这一页
+  function allTile(card, all) {
+    const faces = [...all].sort((a, b) => b.last - a.last || b.added - a.added).slice(0, 5).reverse(); // 最近玩过的摆在最上面
+    const t = el('div', { className: 'xfw-pick xfw-allcards', onclick: () => stepAside((after, gone) => Shell.openWall({ after, gone }), () => showHome(card)) }, [
+      el('div', {}, [el('b', { textContent: '全部卡 ›' }), el('small', { textContent: all.length ? `${all.length} 张` : '还没有卡' })]),
+      el('div', { className: 'xfw-minis' }, faces.map((c) => Covers.node(c.avatar, c.name, thumbUrl('avatar', c.avatar), { borderRadius: '12px' }))),
+    ]);
+    t.setAttribute('role', 'button');
+    t.setAttribute('aria-label', `全部卡，${all.length} 张`);
+    return t;
+  }
   function showHome(card) {
     gacha.back = null;
     card.innerHTML = '';
@@ -3246,6 +3335,11 @@ const Cards = safeModule('角色卡', () => {
         el('span', { style: { flex: '1', minWidth: '0' } }, [bunIcon(), `刚搬进来 ${fresh.length} 张卡，要小兔帮忙贴标签吗？›`]),
         chip('×', false, () => { lastImported = []; showHome(card); }, { padding: '2px 8px', border: 'none' }),
       ]));
+    }
+    // 小兔布局有封面墙：找卡、筛标签、排顺序都在那边，这里不再摆一排书架
+    if (Shell.on() && Shell.cfg().wall) {
+      picks.classList.add('roomy');
+      return void picks.after(allTile(card, all));
     }
     // 一行工具：找卡 · 筛选 · 排序和样子 · 导入
     const search = el('input', { className: 'text_pole', type: 'search', placeholder: `找一找这 ${all.length} 张卡`, value: ui.query });
@@ -8876,9 +8970,16 @@ const Cards = safeModule('角色卡', () => {
       const cur = currentCardAvatar();
       const c = ctx();
       const words = (ids) => ids.map((id) => tagById(id)?.name || '').join(' ');
+      const store = loadStore();
+      const S = sums(store);
       const cards = cardList().map((x) => {
         const tagIds = cardTagIds(x.avatar);
-        return { ...x, now: x.avatar === cur, tagIds, text: `${x.name} ${words(tagIds)}`.toLowerCase() };
+        const text = `${x.name} ${words(tagIds)} ${groupOf(store, x.avatar)?.name || ''}`.toLowerCase();
+        const sum = String(S[x.avatar] || '').toLowerCase();
+        const note = x.notes.toLowerCase();
+        // 名字、标签里没有，是在简介或者作者备注里搜到的：说一声，不然不知道为什么有它
+        const why = (ws) => { const l = ws.filter((w) => !text.includes(w)); return !l.length ? '' : l.every((w) => sum.includes(w)) ? '简介里提到' : '作者备注里提到'; };
+        return { ...x, now: x.avatar === cur, tagIds, text, deep: `${sum}\n${note}`, why };
       });
       const groups = (c.groups || []).filter((g) => g && g.id).map((g) => {
         const members = (g.members || []).map((m) => chars()[charIndex(m)]).filter(Boolean).map((m) => ({ avatar: m.avatar, name: m.name }));
@@ -8944,6 +9045,12 @@ const Cards = safeModule('角色卡', () => {
       return out;
     },
     editTags: (pane, back) => sorterFrom(pane, 'zone', back),
+    // 同一张卡的几个版本：哪张卡在哪一摞
+    piles: () => {
+      const list = loadStore().groups;
+      return { list, of: new Map(list.flatMap((g) => g.members.map((av) => [av, g]))) };
+    },
+    day: dayLabel,
     open: openCard,
     openGroup: async (id) => {
       const m = await stModule('scripts/group-chats.js');
@@ -9993,7 +10100,14 @@ const Personas = safeModule('人设', () => {
     markSeen(store, avatar);
     saveStore(store);
   }
-  return { mount, detail: (card, avatar, back) => showDetail(card, avatar, back), linkCard, personaList, currentAvatar, lockedAvatar, chatOpen, thumbUrl, fullUrl, switchTo, setDescription, setTitle, changeAvatar,
+  // 手动挂着哪几张卡。卡改了名跟着改；卡删掉了的留着，标一下
+  function links(avatar) {
+    const store = loadStore();
+    resolveCards(store);
+    const chars = new Map((ctx().characters || []).filter(Boolean).map((c) => [c.avatar, c.name]));
+    return cardsOf(store, avatar).map((r) => ({ avatar: r.avatar, name: chars.get(r.avatar) || r.name, gone: !chars.has(r.avatar) }));
+  }
+  return { mount, detail: (card, avatar, back) => showDetail(card, avatar, back), linkCard, links, setLorebook, worldNames, junk: junkList, cleanJunk, personaList, currentAvatar, lockedAvatar, chatOpen, thumbUrl, fullUrl, switchTo, setDescription, setTitle, changeAvatar,
     refresh: refreshAvatarFiles, rename: renamePersona, duplicate: duplicatePersona, remove: deletePersona, lock: lockApi, makers };
 });
 
@@ -12828,7 +12942,7 @@ const Presets = safeModule('预设', () => {
             at.dirty = true;
             box.classList.toggle('off', !g.powered);
             paintInfo();
-            paintGroups();
+            Feel.slid(power, paintGroups);
             remind();
           } catch (x) {
             power.checked = !power.checked;
@@ -15593,7 +15707,7 @@ MODS.house = (pane) => showBunnyRoom(pane);
 MODS.diary = (pane) => Comp.mount(pane, null, { view: 'journal' });
 MODS.tidy = showTidy;
 MODS.cards = (pane) => Cards.mount(pane);
-MODS.personas = (pane) => Personas.mount(pane);
+MODS.personas = (pane) => (Shell.who ? Shell.who(pane) : Personas.mount(pane));
 MODS.books = (pane) => Books.mount(pane);
 MODS.presets = (pane) => Presets.mount(pane);
 MODS.settings = (pane, back) => Looks.settings(pane, back);
@@ -20311,7 +20425,7 @@ const Plot = safeModule('大纲', () => {
     num.setAttribute('aria-label', '读最近几楼');
     const sw = (t, on2, fn, sub) => {
       const c = el('input', { type: 'checkbox', className: 'xfw-switch', checked: on2 });
-      c.addEventListener('change', () => { Feel.tick(); fn(c.checked); repaint(); });
+      c.addEventListener('change', () => { Feel.tick(); fn(c.checked); Feel.slid(c, repaint); });
       return el('label', { className: 'xfw-plsw' }, [el('span', {}, kid(t, sub ? el('small', { textContent: sub }) : null)), c]);
     };
     const pick = pills(PRE.map((n) => [n, n < 0 ? '全部' : n ? `${n} 楼` : '不读']), o.floors, (n) => { setOpt({ floors: n }); repaint(); });
@@ -20332,7 +20446,7 @@ const Plot = safeModule('大纲', () => {
     const now = live ? p.now : 0;
     const end = live && done(p);
     const sw = el('input', { type: 'checkbox', className: 'xfw-switch', checked: o.hush });
-    sw.addEventListener('change', () => { Feel.tick(); setOpt({ hush: sw.checked }); ui.show.clear(); ui.gist = false; repaint(); });
+    sw.addEventListener('change', () => { Feel.tick(); setOpt({ hush: sw.checked }); ui.show.clear(); ui.gist = false; Feel.slid(sw, repaint); });
     const head = el('div', { className: 'xfw-plhead' }, [
       el('div', {}, kid(el('b', { textContent: p.title }), el('small', { textContent: live ? (end ? `${p.beats.length} 拍都演完了` : `${p.rest ? '先停着 · ' : ''}${beatName(now)} · 一共${cn(p.beats.length)}拍`) : `一共${cn(p.beats.length)}拍` }))),
       el('label', {}, [el('span', { textContent: '防剧透' }), sw]),
@@ -21425,55 +21539,56 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 
 /* 角色卡页：封面墙 */
 #xfs-wall { position: fixed; inset: 0; z-index: 2992; background: var(--xfs-bg); color: var(--xfs-text); font-family: var(--xfs-ui); font-size: 15px; line-height: 1.5; text-shadow: none; overflow: hidden; --drop: 112px; -webkit-user-select: none; user-select: none; }
-#xfs-wall .xfs-wallpage { position: absolute; inset: 52px 0 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; } #xfs-wall .xfs-wallpage::-webkit-scrollbar { display: none; }
-#xfs-wall .xfs-walltop { position: sticky; top: 0; z-index: 4; display: flex; gap: 10px; align-items: center; padding: 12px 18px 14px; background: linear-gradient(var(--xfs-bg) 74%, transparent); }
-#xfs-wall .xfs-find { flex: 1; min-width: 0; height: 42px; margin: 0; border-radius: 21px; background: var(--xfs-soft); display: flex; align-items: center; gap: 9px; padding: 0 15px; box-sizing: border-box; cursor: text; } #xfs-wall .xfs-find svg { width: 18px; height: 18px; opacity: .45; } #xfs-wall .xfs-find .xfw-ico { display: flex; flex: none; }
-#xfs-wall .xfs-find input { flex: 1; min-width: 0; width: 100%; height: 40px; margin: 0; padding: 0; border: 0 !important; outline: 0; background: none !important; box-shadow: none !important; color: var(--xfs-text); font: 400 16px/1.4 var(--xfs-ui); -webkit-appearance: none; appearance: none; -webkit-user-select: auto; user-select: auto; } #xfs-wall .xfs-find input::placeholder { color: var(--xfs-text); opacity: .42; } #xfs-wall .xfs-find input::-webkit-search-cancel-button { -webkit-appearance: none; }
-#xfs-wall .xfs-rd { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--xfs-soft); flex: none; cursor: pointer; transition: background-color .2s, color .2s; } #xfs-wall .xfs-rd .xfw-ico { display: flex; } #xfs-wall .xfs-rd svg { width: 20px; height: 20px; } #xfs-wall .xfs-rd.lit { box-shadow: inset 0 0 0 1.5px var(--xfs-accent); } #xfs-wall .xfs-rd.on { background: var(--xfs-accent); color: var(--xfs-on); }
-#xfs-wall .xfs-wallbody { position: relative; padding: 6px 18px calc(var(--drop) + 12px); }
-#xfs-wall .xfs-num { position: absolute; left: 21px; top: 24px; width: calc(50% - 30px); height: 76px; overflow: hidden; } #xfs-wall .xfs-num b { display: block; font: 400 40px/46px var(--xfs-font); letter-spacing: .5px; } #xfs-wall .xfs-num span { display: block; font-size: 12.5px; opacity: .5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#xfs-wall .xfs-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 15px; align-items: start; }
-#xfs-wall .xfs-none { grid-column: 1 / -1; margin-top: calc(var(--drop) + 40px); text-align: center; opacity: .5; font-size: 14px; }
-#xfs-wall .xfs-cell { margin: 0 0 18px; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; } #xfs-wall .xfs-cell:nth-child(odd) { position: relative; top: var(--drop); }
-#xfs-wall .xfs-cell > .xfw-cov { width: 100%; aspect-ratio: 3 / 4; border-radius: 20px; background: var(--xfs-soft); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 22px rgba(0,0,0,.09); transform: translateZ(0); } #xfs-wall .xfs-cell img { pointer-events: none; -webkit-touch-callout: none; }
-#xfs-wall .xfs-gcov { display: grid !important; grid-template: 1fr 1fr / 1fr 1fr; gap: 2px; } #xfs-wall .xfs-gcov[data-n="1"] { display: flex !important; } #xfs-wall .xfs-gcov[data-n="2"] { grid-template: 1fr / 1fr 1fr; } #xfs-wall .xfs-gcov > .xfw-cov { width: 100%; height: 100%; } #xfs-wall .xfs-gcov[data-n="3"] > .xfw-cov:first-child { grid-row: span 2; }
-#xfs-wall .xfs-cn { display: flex; align-items: center; gap: 6px; height: 20px; margin: 10px 3px 0; font-size: 14.5px; font-weight: 600; } #xfs-wall .xfs-cn > span:not(.xfw-ico) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; } #xfs-wall .xfs-cn > i:not(.xfw-ico) { width: 6px; height: 6px; border-radius: 50%; background: var(--xfs-accent); flex: none; } #xfs-wall .xfs-cn small { font-weight: 400; font-size: 11.5px; opacity: .5; flex: none; } #xfs-wall .xfs-cn .xfw-ico { display: flex; flex: none; margin-left: auto; opacity: .8; } #xfs-wall .xfs-cn svg { width: 13px; height: 13px; }
-#xfs-wall .xfs-fog { position: absolute; left: -1px; right: -1px; bottom: -1px; z-index: 2; box-sizing: border-box; max-height: 88%; padding: 64px 12px 11px; display: flex; flex-direction: column; justify-content: flex-end; color: var(--xfs-text); background: linear-gradient(to top, var(--xfs-bg) 8%, color-mix(in srgb, var(--xfs-bg) 90%, transparent) 46%, color-mix(in srgb, var(--xfs-bg) 52%, transparent) 74%, transparent); }
-#xfs-wall .xfs-fog::before { content: ''; position: absolute; inset: 0; z-index: -1; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); -webkit-mask-image: linear-gradient(to top, #000 52%, transparent 96%); mask-image: linear-gradient(to top, #000 52%, transparent 96%); }
-#xfs-wall .xfs-fogtags { display: flex; flex-wrap: wrap; gap: 5px; overflow: hidden; } #xfs-wall .xfs-fogtags span { font-size: 11.5px; line-height: 21px; padding: 0 8px; border-radius: 11px; background: color-mix(in srgb, var(--xfs-text) 8%, transparent); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; } #xfs-wall .xfs-fogtags small { font-size: 12px; opacity: .6; }
-#xfs-wall .xfs-fog > i { align-self: flex-end; margin-top: 8px; font-style: normal; font-size: 12px; line-height: 16px; font-weight: 600; flex: none; }
-#xfs-wall .xfs-wallend { text-align: center; font-size: 12px; opacity: .4; padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)); min-height: 18px; }
-#xfs-wall .xfs-popveil { position: absolute; inset: 0; z-index: 5; } #xfs-wall .xfs-pop { position: absolute; right: 18px; top: 114px; z-index: 6; width: 204px; box-sizing: border-box; background: var(--xfs-bg); border: 1px solid var(--xfs-line); border-radius: 22px; padding: 7px 0; box-shadow: 0 14px 40px rgba(0,0,0,.15); transform-origin: calc(100% - 46px) 0; overflow: hidden; }
-#xfs-wall .xfs-pi { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 43px; padding: 0 18px; font-size: 14.5px; cursor: pointer; } #xfs-wall .xfs-pi.on { font-weight: 600; } #xfs-wall .xfs-pi small { font-size: 12.5px; opacity: .5; font-weight: 400; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-pi .xfw-ico { display: flex; } #xfs-wall .xfs-pi svg { width: 16px; height: 16px; } #xfs-wall .xfs-pi.iced { justify-content: flex-start; gap: 12px; } #xfs-wall .xfs-pi.iced > span { flex: 1; } #xfs-wall .xfs-pi.iced > .xfw-ico:first-child svg { width: 18px; height: 18px; } #xfs-wall .xfs-pi.iced > .xfw-ico:first-child { opacity: .75; } #xfs-wall .xfs-pop hr { border: 0; border-top: 1px solid var(--xfs-line); margin: 5px 0; background: none; height: 0; }
-#xfs-wall .xfs-pback { justify-content: flex-start; font-weight: 600; } #xfs-wall .xfs-ptags { display: flex; flex-wrap: wrap; gap: 7px; padding: 4px 14px 10px; max-height: 46dvh; overflow-y: auto; } #xfs-wall .xfs-ptags > span { font-size: 13px; line-height: 28px; padding: 0 11px; border-radius: 14px; background: var(--xfs-soft); cursor: pointer; } #xfs-wall .xfs-ptags > span.on { background: var(--xfs-accent); color: var(--xfs-on); } #xfs-wall .xfs-ptags small { opacity: .5; font-size: 11px; }
-#xfs-wall .xfs-detail { position: absolute; inset: 0; z-index: 8; background: var(--xfs-bg); overflow: hidden; } #xfs-wall .xfs-dscroll { position: absolute; inset: 52px 0 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; -webkit-user-select: auto; user-select: auto; } #xfs-wall .xfs-dscroll::-webkit-scrollbar { display: none; }
-#xfs-wall .xfs-hero { position: relative; } #xfs-wall .xfs-hpic { width: 100%; height: min(112vw, 54dvh); overflow: hidden; -webkit-mask-image: linear-gradient(#000 58%, transparent); mask-image: linear-gradient(#000 58%, transparent); } #xfs-wall .xfs-hpic img { width: 100%; height: 100%; object-fit: cover; object-position: center 16%; display: block; pointer-events: none; }
-#xfs-wall .xfs-hname { margin: -58px 20px 0; position: relative; font: 600 27px/1.3 var(--xfs-font); overflow-wrap: anywhere; }
-#xfs-wall .xfs-dbody { padding: 6px 20px 116px; display: flex; flex-direction: column; gap: 14px; }
-#xfs-wall .xfs-dbar { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 20px calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--xfs-bg) 46%); pointer-events: none; } #xfs-wall .xfs-go { pointer-events: auto; height: 50px; border-radius: 25px; display: flex; align-items: center; justify-content: center; background: var(--xfs-accent); color: var(--xfs-on); font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+:is(#xfs-wall, .xfs-in) .xfs-wallpage { position: absolute; inset: 52px 0 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; } :is(#xfs-wall, .xfs-in) .xfs-wallpage::-webkit-scrollbar { display: none; }
+:is(#xfs-wall, .xfs-in) .xfs-walltop { position: sticky; top: 0; z-index: 4; display: flex; gap: 10px; align-items: center; padding: 12px 18px 14px; background: linear-gradient(var(--xfs-bg) 74%, transparent); }
+:is(#xfs-wall, .xfs-in) .xfs-find { flex: 1; min-width: 0; height: 42px; margin: 0; border-radius: 21px; background: var(--xfs-soft); display: flex; align-items: center; gap: 9px; padding: 0 15px; box-sizing: border-box; cursor: text; } :is(#xfs-wall, .xfs-in) .xfs-find svg { width: 18px; height: 18px; opacity: .45; } :is(#xfs-wall, .xfs-in) .xfs-find .xfw-ico { display: flex; flex: none; }
+:is(#xfs-wall, .xfs-in) .xfs-find input { flex: 1; min-width: 0; width: 100%; height: 40px; margin: 0; padding: 0; border: 0 !important; outline: 0; background: none !important; box-shadow: none !important; color: var(--xfs-text); font: 400 16px/1.4 var(--xfs-ui); -webkit-appearance: none; appearance: none; -webkit-user-select: auto; user-select: auto; } :is(#xfs-wall, .xfs-in) .xfs-find input::placeholder { color: var(--xfs-text); opacity: .42; } :is(#xfs-wall, .xfs-in) .xfs-find input::-webkit-search-cancel-button { -webkit-appearance: none; }
+:is(#xfs-wall, .xfs-in) .xfs-rd { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--xfs-soft); flex: none; cursor: pointer; transition: background-color .2s, color .2s; } :is(#xfs-wall, .xfs-in) .xfs-rd .xfw-ico { display: flex; } :is(#xfs-wall, .xfs-in) .xfs-rd svg { width: 20px; height: 20px; } :is(#xfs-wall, .xfs-in) .xfs-rd.lit { box-shadow: inset 0 0 0 1.5px var(--xfs-accent); } :is(#xfs-wall, .xfs-in) .xfs-rd.on { background: var(--xfs-accent); color: var(--xfs-on); }
+:is(#xfs-wall, .xfs-in) .xfs-wallbody { position: relative; padding: 6px 18px calc(var(--drop) + 12px); }
+:is(#xfs-wall, .xfs-in) .xfs-num { position: absolute; left: 21px; top: 24px; width: calc(50% - 30px); height: 76px; overflow: hidden; } :is(#xfs-wall, .xfs-in) .xfs-num b { display: block; font: 400 40px/46px var(--xfs-font); letter-spacing: .5px; } :is(#xfs-wall, .xfs-in) .xfs-num span { display: block; font-size: 12.5px; opacity: .5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#xfs-wall, .xfs-in) .xfs-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 15px; align-items: start; }
+:is(#xfs-wall, .xfs-in) .xfs-none { grid-column: 1 / -1; margin-top: calc(var(--drop) + 40px); text-align: center; opacity: .5; font-size: 14px; }
+:is(#xfs-wall, .xfs-in) .xfs-cell { margin: 0 0 18px; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; } :is(#xfs-wall, .xfs-in) .xfs-cell:nth-child(odd) { position: relative; top: var(--drop); }
+:is(#xfs-wall, .xfs-in) .xfs-cell > .xfw-cov { width: 100%; aspect-ratio: 3 / 4; border-radius: 20px; background: var(--xfs-soft); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 22px rgba(0,0,0,.09); transform: translateZ(0); } :is(#xfs-wall, .xfs-in) .xfs-cell img { pointer-events: none; -webkit-touch-callout: none; }
+:is(#xfs-wall, .xfs-in) .xfs-gcov { display: grid !important; grid-template: 1fr 1fr / 1fr 1fr; gap: 2px; } :is(#xfs-wall, .xfs-in) .xfs-gcov[data-n="1"] { display: flex !important; } :is(#xfs-wall, .xfs-in) .xfs-gcov[data-n="2"] { grid-template: 1fr / 1fr 1fr; } :is(#xfs-wall, .xfs-in) .xfs-gcov > .xfw-cov { width: 100%; height: 100%; } :is(#xfs-wall, .xfs-in) .xfs-gcov[data-n="3"] > .xfw-cov:first-child { grid-row: span 2; }
+:is(#xfs-wall, .xfs-in) .xfs-cn { display: flex; align-items: center; gap: 6px; height: 20px; margin: 10px 3px 0; font-size: 14.5px; font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-cn > span:not(.xfw-ico) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; } :is(#xfs-wall, .xfs-in) .xfs-cn > i:not(.xfw-ico) { width: 6px; height: 6px; border-radius: 50%; background: var(--xfs-accent); flex: none; } :is(#xfs-wall, .xfs-in) .xfs-cn small { font-weight: 400; font-size: 11.5px; opacity: .5; flex: none; } :is(#xfs-wall, .xfs-in) .xfs-cn .xfw-ico { display: flex; flex: none; margin-left: auto; opacity: .8; } :is(#xfs-wall, .xfs-in) .xfs-cn svg { width: 13px; height: 13px; }
+:is(#xfs-wall, .xfs-in) .xfs-cd { margin: 1px 3px 0; font-size: 12px; line-height: 17px; opacity: .5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-cell.pile > .xfw-cov { overflow: visible; box-shadow: 0 0 0 1.5px var(--xfs-bg), 0 -12px 0 -7px color-mix(in srgb, var(--xfs-text) 30%, var(--xfs-bg)), 0 -12px 0 -5.5px var(--xfs-bg), 0 -24px 0 -14px color-mix(in srgb, var(--xfs-text) 17%, var(--xfs-bg)), 0 8px 22px rgba(0,0,0,.09); } :is(#xfs-wall, .xfs-in) .xfs-cell.pile > .xfw-cov > * { border-radius: 20px; }
+:is(#xfs-wall, .xfs-in) .xfs-fog { position: absolute; left: -1px; right: -1px; bottom: -1px; z-index: 2; box-sizing: border-box; max-height: 88%; padding: 64px 12px 11px; display: flex; flex-direction: column; justify-content: flex-end; color: var(--xfs-text); background: linear-gradient(to top, var(--xfs-bg) 8%, color-mix(in srgb, var(--xfs-bg) 90%, transparent) 46%, color-mix(in srgb, var(--xfs-bg) 52%, transparent) 74%, transparent); }
+:is(#xfs-wall, .xfs-in) .xfs-fog::before { content: ''; position: absolute; inset: 0; z-index: -1; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); -webkit-mask-image: linear-gradient(to top, #000 52%, transparent 96%); mask-image: linear-gradient(to top, #000 52%, transparent 96%); }
+:is(#xfs-wall, .xfs-in) .xfs-fogtags { display: flex; flex-wrap: wrap; gap: 5px; overflow: hidden; } :is(#xfs-wall, .xfs-in) .xfs-fogtags span { font-size: 11.5px; line-height: 21px; padding: 0 8px; border-radius: 11px; background: color-mix(in srgb, var(--xfs-text) 8%, transparent); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; } :is(#xfs-wall, .xfs-in) .xfs-fogtags small { font-size: 12px; opacity: .6; }
+:is(#xfs-wall, .xfs-in) .xfs-fog > i { align-self: flex-end; margin-top: 8px; font-style: normal; font-size: 12px; line-height: 16px; font-weight: 600; flex: none; }
+:is(#xfs-wall, .xfs-in) .xfs-wallend { text-align: center; font-size: 12px; opacity: .4; padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)); min-height: 18px; }
+:is(#xfs-wall, .xfs-in) .xfs-popveil { position: absolute; inset: 0; z-index: 5; } :is(#xfs-wall, .xfs-in) .xfs-pop { position: absolute; right: 18px; top: 114px; z-index: 6; width: 204px; box-sizing: border-box; background: var(--xfs-bg); border: 1px solid var(--xfs-line); border-radius: 22px; padding: 7px 0; box-shadow: 0 14px 40px rgba(0,0,0,.15); transform-origin: calc(100% - 46px) 0; overflow: hidden; }
+:is(#xfs-wall, .xfs-in) .xfs-pi { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 43px; padding: 0 18px; font-size: 14.5px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-pi.on { font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-pi small { font-size: 12.5px; opacity: .5; font-weight: 400; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-pi .xfw-ico { display: flex; } :is(#xfs-wall, .xfs-in) .xfs-pi svg { width: 16px; height: 16px; } :is(#xfs-wall, .xfs-in) .xfs-pi.iced { justify-content: flex-start; gap: 12px; } :is(#xfs-wall, .xfs-in) .xfs-pi.iced > span { flex: 1; } :is(#xfs-wall, .xfs-in) .xfs-pi.iced > .xfw-ico:first-child svg { width: 18px; height: 18px; } :is(#xfs-wall, .xfs-in) .xfs-pi.iced > .xfw-ico:first-child { opacity: .75; } :is(#xfs-wall, .xfs-in) .xfs-pop hr { border: 0; border-top: 1px solid var(--xfs-line); margin: 5px 0; background: none; height: 0; }
+:is(#xfs-wall, .xfs-in) .xfs-pback { justify-content: flex-start; font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-ptags { display: flex; flex-wrap: wrap; gap: 7px; padding: 4px 14px 10px; max-height: 46dvh; overflow-y: auto; } :is(#xfs-wall, .xfs-in) .xfs-ptags > span { font-size: 13px; line-height: 28px; padding: 0 11px; border-radius: 14px; background: var(--xfs-soft); cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-ptags > span.on { background: var(--xfs-accent); color: var(--xfs-on); } :is(#xfs-wall, .xfs-in) .xfs-ptags small { opacity: .5; font-size: 11px; }
+:is(#xfs-wall, .xfs-in) .xfs-detail { position: absolute; inset: 0; z-index: 8; background: var(--xfs-bg); overflow: hidden; } :is(#xfs-wall, .xfs-in) .xfs-dscroll { position: absolute; inset: 52px 0 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; -webkit-user-select: auto; user-select: auto; } :is(#xfs-wall, .xfs-in) .xfs-dscroll::-webkit-scrollbar { display: none; }
+:is(#xfs-wall, .xfs-in) .xfs-hero { position: relative; } :is(#xfs-wall, .xfs-in) .xfs-hpic { width: 100%; height: min(112vw, 54dvh); overflow: hidden; -webkit-mask-image: linear-gradient(#000 58%, transparent); mask-image: linear-gradient(#000 58%, transparent); } :is(#xfs-wall, .xfs-in) .xfs-hpic img { width: 100%; height: 100%; object-fit: cover; object-position: center 16%; display: block; pointer-events: none; }
+:is(#xfs-wall, .xfs-in) .xfs-hname { margin: -58px 20px 0; position: relative; font: 600 27px/1.3 var(--xfs-font); overflow-wrap: anywhere; }
+:is(#xfs-wall, .xfs-in) .xfs-dbody { padding: 6px 20px 116px; display: flex; flex-direction: column; gap: 14px; }
+:is(#xfs-wall, .xfs-in) .xfs-dbar { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 20px calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--xfs-bg) 46%); pointer-events: none; } :is(#xfs-wall, .xfs-in) .xfs-go { pointer-events: auto; height: 50px; border-radius: 25px; display: flex; align-items: center; justify-content: center; background: var(--xfs-accent); color: var(--xfs-on); font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
 html[data-xfs-wall] #xfs-fab { opacity: 0 !important; pointer-events: none !important; }
 
 /* 世界书页 */
-#xfs-wall .xfs-shelf { padding: 2px 18px 60px; } #xfs-wall .xfs-bnum { padding: 6px 3px 18px; } #xfs-wall .xfs-bnum b { display: block; font: 400 40px/46px var(--xfs-font); } #xfs-wall .xfs-bnum span { font-size: 12.5px; opacity: .5; }
-#xfs-wall .xfs-bsec { margin: 0 0 20px; } #xfs-wall .xfs-bh { display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 0 3px 8px; } #xfs-wall .xfs-bh b { font-size: 15px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-bh small { flex: 1; font-size: 12px; opacity: .5; white-space: nowrap; }
-#xfs-wall .xfs-bplus { width: 32px; height: 32px; border-radius: 50%; background: var(--xfs-soft); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; } #xfs-wall .xfs-bplus .xfw-ico { display: flex; transition: rotate .34s var(--xfs-spring); } #xfs-wall .xfs-bplus svg { width: 17px; height: 17px; } #xfs-wall .xfs-bplus.on .xfw-ico { rotate: 45deg; }
-#xfs-wall .xfs-bbox { background: var(--xfs-soft); border-radius: 22px; padding: 0 16px; overflow: hidden; overflow: clip; } #xfs-wall .xfs-bbox:empty { display: none; }
-#xfs-wall .xfs-br { display: flex; align-items: center; gap: 12px; min-height: 58px; cursor: pointer; } #xfs-wall .xfs-bk + .xfs-br, #xfs-wall .xfs-br + .xfs-bk, #xfs-wall .xfs-badd { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-br.gone { cursor: default; } #xfs-wall .xfs-blist > .xfs-br { min-height: 68px; padding: 0 3px; }
-#xfs-wall .xfs-btag { flex: none; width: 76px; box-sizing: border-box; text-align: center; font-size: 11.5px; line-height: 23px; border-radius: 12px; background: color-mix(in srgb, var(--xfs-text) 8%, transparent); }
-#xfs-wall .xfs-bt { flex: 1; min-width: 0; } #xfs-wall .xfs-bt b { display: block; font-size: 15px; font-weight: 600; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-bt small { display: block; font-size: 12px; line-height: 18px; opacity: .52; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-br.gone small { white-space: normal; }
-#xfs-wall .xfs-bn { font-size: 12.5px; opacity: .5; flex: none; } #xfs-wall .xfs-bgo { opacity: .4; font-size: 17px; flex: none; } #xfs-wall .xfs-bx { width: 36px; height: 44px; margin-right: -9px; display: flex; align-items: center; justify-content: center; opacity: .55; cursor: pointer; flex: none; } #xfs-wall .xfs-bx .xfw-ico { display: flex; } #xfs-wall .xfs-bx svg { width: 16px; height: 16px; }
-#xfs-wall .xfs-bf { width: 36px; height: 48px; border-radius: 10px; overflow: hidden; flex: none; display: flex; align-items: center; justify-content: center; background: var(--xfs-soft); } #xfs-wall .xfs-bf img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; } #xfs-wall .xfs-bf .xfw-ico { display: flex; opacity: .5; } #xfs-wall .xfs-bf svg { width: 18px; height: 18px; }
-#xfs-wall .xfs-bk + .xfs-bk { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-br > .xfw-ico { display: flex; width: 16px; height: 16px; flex: none; opacity: .4; transition: rotate .34s var(--xfs-spring); } #xfs-wall .xfs-br > .xfw-ico svg { width: 100%; height: 100%; } #xfs-wall .xfs-bk.on > .xfs-br > .xfw-ico { rotate: 180deg; } #xfs-wall .xfs-bk.on > .xfs-br > .xfs-bn { display: none; } #xfs-wall .xfs-blist > .xfs-bk > .xfs-br { min-height: 68px; padding: 0 3px; }
-#xfs-wall .xfs-bin { padding: 2px 0 12px; } #xfs-wall .xfs-bin .xfw-peeklist { max-height: none; overflow: visible; } #xfs-wall .xfs-bin .xfw-peekinfo { gap: 14px; font-size: 12.5px; opacity: 1; padding: 0 0 8px; } #xfs-wall .xfs-bin .xfw-peekinfo > span:first-child { margin-right: auto; padding: 0; opacity: .5; } #xfs-wall .xfs-bin .xfw-peekinfo > u { padding: 6px 0; opacity: .62; }
-#xfs-wall .xfs-btabs { display: flex; gap: 8px; margin: 4px -18px 6px; padding: 0 18px; overflow-x: auto; scrollbar-width: none; } #xfs-wall .xfs-btabs::-webkit-scrollbar { display: none; } #xfs-wall .xfs-btabs > span { flex: none; font-size: 13.5px; line-height: 32px; padding: 0 14px; border-radius: 16px; background: var(--xfs-soft); cursor: pointer; white-space: nowrap; } #xfs-wall .xfs-btabs > span.on { background: var(--xfs-accent); color: var(--xfs-on); font-weight: 600; } #xfs-wall .xfs-btabs small { color: inherit; margin-left: 6px; font-size: 11px; opacity: .55; font-weight: 400; } #xfs-wall .xfs-bfound { font-size: 12.5px; opacity: .5; padding: 10px 3px 4px; }
-#xfs-wall .xfs-badd { padding: 12px 0 10px; } #xfs-wall .xfw-picklist { max-height: 38dvh; overflow-y: auto; }
-#xfs-wall .text_pole { width: 100%; box-sizing: border-box; min-height: 40px; margin: 0 0 4px; padding: 0 15px; border-radius: 20px; font-size: 16px; }
-#xfs-wall .xfs-pnew { display: flex; align-items: center; gap: 8px; padding: 5px 12px 7px 14px; } #xfs-wall .xfs-pnew input { flex: 1; min-width: 0; height: 34px; margin: 0; padding: 0 12px; border: 0 !important; border-radius: 17px; background: var(--xfs-soft) !important; color: var(--xfs-text); font: 400 16px/1.3 var(--xfs-ui); outline: 0; box-shadow: none !important; -webkit-user-select: auto; user-select: auto; }
-#xfs-wall .xfs-pill { flex: none; font-size: 13px; line-height: 30px; padding: 0 13px; border-radius: 15px; background: color-mix(in srgb, var(--xfs-text) 7%, transparent); cursor: pointer; white-space: nowrap; } #xfs-wall .xfs-pill.solid { background: var(--xfs-accent); color: var(--xfs-on); }
-#xfs-wall .xfs-bookd { padding: 20px 20px 60px; } #xfs-wall .xfs-bname { font: 600 26px/1.35 var(--xfs-font); overflow-wrap: anywhere; } #xfs-wall .xfs-bwho { display: flex; align-items: center; gap: 7px; min-height: 36px; margin: 10px 0 14px; font-size: 13px; } #xfs-wall .xfs-bwho .xfs-bf { width: 27px; height: 36px; border-radius: 8px; } #xfs-wall .xfs-bwho > span:last-child { margin-left: 4px; opacity: .62; line-height: 1.5; }
-#xfs-wall .xfs-btagbox { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 2px; } #xfs-wall .xfs-btagbox > span { font-size: 13px; line-height: 30px; padding: 0 13px; border-radius: 15px; background: var(--xfs-soft); cursor: pointer; } #xfs-wall .xfs-btagbox > span.on { background: var(--xfs-accent); color: var(--xfs-on); }
-#xfs-wall .xfs-bent { padding-top: 16px; } #xfs-wall .xfs-bent .xfw-peeklist { max-height: none; overflow: visible; } #xfs-wall .xfs-bent .xfw-peekinfo { gap: 16px; font-size: 13px; opacity: 1; padding-bottom: 10px; } #xfs-wall .xfs-bent .xfw-peekinfo > span:first-child { margin-right: auto; padding: 0; opacity: .55; } #xfs-wall .xfs-bent .xfw-peekinfo > u { padding: 6px 0; opacity: .62; }
-#xfs-wall .xfs-ptags small { color: inherit; }
+:is(#xfs-wall, .xfs-in) .xfs-shelf { padding: 2px 18px 60px; } :is(#xfs-wall, .xfs-in) .xfs-bnum { padding: 6px 3px 18px; } :is(#xfs-wall, .xfs-in) .xfs-bnum b { display: block; font: 400 40px/46px var(--xfs-font); } :is(#xfs-wall, .xfs-in) .xfs-bnum span { font-size: 12.5px; opacity: .5; }
+:is(#xfs-wall, .xfs-in) .xfs-bsec { margin: 0 0 20px; } :is(#xfs-wall, .xfs-in) .xfs-bh { display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 0 3px 8px; } :is(#xfs-wall, .xfs-in) .xfs-bh b { font-size: 15px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-bh small { flex: 1; font-size: 12px; opacity: .5; white-space: nowrap; }
+:is(#xfs-wall, .xfs-in) .xfs-bplus { width: 32px; height: 32px; border-radius: 50%; background: var(--xfs-soft); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; } :is(#xfs-wall, .xfs-in) .xfs-bplus .xfw-ico { display: flex; transition: rotate .34s var(--xfs-spring); } :is(#xfs-wall, .xfs-in) .xfs-bplus svg { width: 17px; height: 17px; } :is(#xfs-wall, .xfs-in) .xfs-bplus.on .xfw-ico { rotate: 45deg; }
+:is(#xfs-wall, .xfs-in) .xfs-bbox { background: var(--xfs-soft); border-radius: 22px; padding: 0 16px; overflow: hidden; overflow: clip; } :is(#xfs-wall, .xfs-in) .xfs-bbox:empty { display: none; }
+:is(#xfs-wall, .xfs-in) .xfs-br { display: flex; align-items: center; gap: 12px; min-height: 58px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-bk + .xfs-br, :is(#xfs-wall, .xfs-in) .xfs-br + .xfs-bk, :is(#xfs-wall, .xfs-in) .xfs-badd { border-top: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-br.gone { cursor: default; } :is(#xfs-wall, .xfs-in) .xfs-blist > .xfs-br { min-height: 68px; padding: 0 3px; }
+:is(#xfs-wall, .xfs-in) .xfs-btag { flex: none; width: 76px; box-sizing: border-box; text-align: center; font-size: 11.5px; line-height: 23px; border-radius: 12px; background: color-mix(in srgb, var(--xfs-text) 8%, transparent); }
+:is(#xfs-wall, .xfs-in) .xfs-bt { flex: 1; min-width: 0; } :is(#xfs-wall, .xfs-in) .xfs-bt b { display: block; font-size: 15px; font-weight: 600; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-bt small { display: block; font-size: 12px; line-height: 18px; opacity: .52; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-br.gone small { white-space: normal; }
+:is(#xfs-wall, .xfs-in) .xfs-bn { font-size: 12.5px; opacity: .5; flex: none; } :is(#xfs-wall, .xfs-in) .xfs-bgo { opacity: .4; font-size: 17px; flex: none; } :is(#xfs-wall, .xfs-in) .xfs-bx { width: 36px; height: 44px; margin-right: -9px; display: flex; align-items: center; justify-content: center; opacity: .55; cursor: pointer; flex: none; } :is(#xfs-wall, .xfs-in) .xfs-bx .xfw-ico { display: flex; } :is(#xfs-wall, .xfs-in) .xfs-bx svg { width: 16px; height: 16px; }
+:is(#xfs-wall, .xfs-in) .xfs-bf { width: 36px; height: 48px; border-radius: 10px; overflow: hidden; flex: none; display: flex; align-items: center; justify-content: center; background: var(--xfs-soft); } :is(#xfs-wall, .xfs-in) .xfs-bf img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; } :is(#xfs-wall, .xfs-in) .xfs-bf .xfw-ico { display: flex; opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-bf svg { width: 18px; height: 18px; }
+:is(#xfs-wall, .xfs-in) .xfs-bk + .xfs-bk { border-top: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-br > .xfw-ico { display: flex; width: 16px; height: 16px; flex: none; opacity: .4; transition: rotate .34s var(--xfs-spring); } :is(#xfs-wall, .xfs-in) .xfs-br > .xfw-ico svg { width: 100%; height: 100%; } :is(#xfs-wall, .xfs-in) .xfs-bk.on > .xfs-br > .xfw-ico { rotate: 180deg; } :is(#xfs-wall, .xfs-in) .xfs-bk.on > .xfs-br > .xfs-bn { display: none; } :is(#xfs-wall, .xfs-in) .xfs-blist > .xfs-bk > .xfs-br { min-height: 68px; padding: 0 3px; }
+:is(#xfs-wall, .xfs-in) .xfs-bin { padding: 2px 0 12px; } :is(#xfs-wall, .xfs-in) .xfs-bin .xfw-peeklist { max-height: none; overflow: visible; } :is(#xfs-wall, .xfs-in) .xfs-bin .xfw-peekinfo { gap: 14px; font-size: 12.5px; opacity: 1; padding: 0 0 8px; } :is(#xfs-wall, .xfs-in) .xfs-bin .xfw-peekinfo > span:first-child { margin-right: auto; padding: 0; opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-bin .xfw-peekinfo > u { padding: 6px 0; opacity: .62; }
+:is(#xfs-wall, .xfs-in) .xfs-btabs { display: flex; gap: 8px; margin: 4px -18px 6px; padding: 0 18px; overflow-x: auto; scrollbar-width: none; } :is(#xfs-wall, .xfs-in) .xfs-btabs::-webkit-scrollbar { display: none; } :is(#xfs-wall, .xfs-in) .xfs-btabs > span { flex: none; font-size: 13.5px; line-height: 32px; padding: 0 14px; border-radius: 16px; background: var(--xfs-soft); cursor: pointer; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-btabs > span.on { background: var(--xfs-accent); color: var(--xfs-on); font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-btabs small { color: inherit; margin-left: 6px; font-size: 11px; opacity: .55; font-weight: 400; } :is(#xfs-wall, .xfs-in) .xfs-bfound { font-size: 12.5px; opacity: .5; padding: 10px 3px 4px; }
+:is(#xfs-wall, .xfs-in) .xfs-badd { padding: 12px 0 10px; } :is(#xfs-wall, .xfs-in) .xfw-picklist { max-height: 38dvh; overflow-y: auto; }
+:is(#xfs-wall, .xfs-in) .text_pole:where(:not(.xfs-layer *), .xfs-in *) { width: 100%; box-sizing: border-box; min-height: 40px; margin: 0 0 4px; padding: 0 15px; border-radius: 20px; font-size: 16px; }
+:is(#xfs-wall, .xfs-in) .xfs-pnew { display: flex; align-items: center; gap: 8px; padding: 5px 12px 7px 14px; } :is(#xfs-wall, .xfs-in) .xfs-pnew input { flex: 1; min-width: 0; height: 34px; margin: 0; padding: 0 12px; border: 0 !important; border-radius: 17px; background: var(--xfs-soft) !important; color: var(--xfs-text); font: 400 16px/1.3 var(--xfs-ui); outline: 0; box-shadow: none !important; -webkit-user-select: auto; user-select: auto; }
+:is(#xfs-wall, .xfs-in) .xfs-pill { flex: none; font-size: 13px; line-height: 30px; padding: 0 13px; border-radius: 15px; background: color-mix(in srgb, var(--xfs-text) 7%, transparent); cursor: pointer; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-pill.solid { background: var(--xfs-accent); color: var(--xfs-on); }
+:is(#xfs-wall, .xfs-in) .xfs-bookd { padding: 20px 20px 60px; } :is(#xfs-wall, .xfs-in) .xfs-bname { font: 600 26px/1.35 var(--xfs-font); overflow-wrap: anywhere; } :is(#xfs-wall, .xfs-in) .xfs-bwho { display: flex; align-items: center; gap: 7px; min-height: 36px; margin: 10px 0 14px; font-size: 13px; } :is(#xfs-wall, .xfs-in) .xfs-bwho .xfs-bf { width: 27px; height: 36px; border-radius: 8px; } :is(#xfs-wall, .xfs-in) .xfs-bwho > span:last-child { margin-left: 4px; opacity: .62; line-height: 1.5; }
+:is(#xfs-wall, .xfs-in) .xfs-btagbox { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 2px; } :is(#xfs-wall, .xfs-in) .xfs-btagbox > span { font-size: 13px; line-height: 30px; padding: 0 13px; border-radius: 15px; background: var(--xfs-soft); cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-btagbox > span.on { background: var(--xfs-accent); color: var(--xfs-on); }
+:is(#xfs-wall, .xfs-in) .xfs-bent { padding-top: 16px; } :is(#xfs-wall, .xfs-in) .xfs-bent .xfw-peeklist { max-height: none; overflow: visible; } :is(#xfs-wall, .xfs-in) .xfs-bent .xfw-peekinfo { gap: 16px; font-size: 13px; opacity: 1; padding-bottom: 10px; } :is(#xfs-wall, .xfs-in) .xfs-bent .xfw-peekinfo > span:first-child { margin-right: auto; padding: 0; opacity: .55; } :is(#xfs-wall, .xfs-in) .xfs-bent .xfw-peekinfo > u { padding: 6px 0; opacity: .62; }
+:is(#xfs-wall, .xfs-in) .xfs-ptags small { color: inherit; }
 
 #xfs-sheet .xfw-bindbar { font-size: 13px; padding: 8px 12px; margin: 0 0 8px; border-radius: 14px; background: var(--xfs-t05); } #xfs-sheet .xfw-bindrow > span + span { font-weight: 600; padding: 3px 5px; }
 
@@ -21484,74 +21599,74 @@ html[data-xfs-tall] #send_form :is(#leftSendForm, #rightSendForm) { flex: none; 
 html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden]) { position: relative; inset: auto; order: 8; flex: none; width: 38px; height: 40px; justify-content: center; }
 
 /* 摊开的书：书名一直贴在搜索框底下，看到哪儿都能收 */
-#xfs-wall .xfs-bk.on > .xfs-br { position: sticky; top: 60px; z-index: 3; background: linear-gradient(var(--xfs-soft), var(--xfs-soft)), var(--xfs-bg); } #xfs-wall .xfs-blist > .xfs-bk.on > .xfs-br { background: var(--xfs-bg); }
+:is(#xfs-wall, .xfs-in) .xfs-bk.on > .xfs-br { position: sticky; top: 60px; z-index: 3; background: linear-gradient(var(--xfs-soft), var(--xfs-soft)), var(--xfs-bg); } :is(#xfs-wall, .xfs-in) .xfs-blist > .xfs-bk.on > .xfs-br { background: var(--xfs-bg); }
 
 /* 长按封面进聊天：抬手之前不让系统去选底下的字 */
-#xfs-hold { position: fixed; inset: 0; z-index: 9500; background: transparent; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } html[data-xfs-hold] :is(#chat, #chat *, #xfs-wall *) { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+#xfs-hold { position: fixed; inset: 0; z-index: 9500; background: transparent; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } html[data-xfs-hold] :is(#chat, #chat *, :is(#xfs-wall, .xfs-in) *) { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
 /* 标签浮上来时封面自己也淡下去，圆角边上不露深色的细线 */
-#xfs-wall .xfs-cell.on > .xfw-cov > img { -webkit-mask-image: linear-gradient(#000 62%, transparent 94%); mask-image: linear-gradient(#000 62%, transparent 94%); }
+:is(#xfs-wall, .xfs-in) .xfs-cell.on > .xfw-cov > img { -webkit-mask-image: linear-gradient(#000 62%, transparent 94%); mask-image: linear-gradient(#000 62%, transparent 94%); }
 
 /* 封面墙的标签：单独一个按钮，从底下升起来，按组排 */
-#xfs-wall .xfs-walltop { gap: 8px; }
-#xfs-wall .xfs-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 2px 18px 8px; } #xfs-wall .xfs-picked > span { font-size: 13px; line-height: 28px; padding: 0 8px 0 12px; border-radius: 14px; background: var(--xfs-soft); cursor: pointer; } #xfs-wall .xfs-picked i { font-style: normal; opacity: .6; margin-left: 6px; } #xfs-wall .xfs-picked u { text-decoration: none; font-size: 12.5px; opacity: .55; padding: 6px; cursor: pointer; }
-#xfs-wall .xfs-tagveil { position: absolute; inset: 52px 0 0; z-index: 6; background: rgba(0,0,0,.22); }
-#xfs-wall .xfs-tagbox { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; max-height: min(78dvh, 680px); display: flex; flex-direction: column; background: var(--xfs-bg); border-radius: 26px 26px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.14); }
-#xfs-wall .xfs-tagh { display: flex; align-items: center; gap: 18px; padding: 18px 22px 8px; flex: none; } #xfs-wall .xfs-tagh b { flex: 1; font-size: 17px; font-weight: 600; } #xfs-wall .xfs-tagh u { text-decoration: none; font-size: 13px; opacity: .6; cursor: pointer; padding: 4px 0; }
-#xfs-wall .xfs-tagbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 20px 8px; scrollbar-width: none; } #xfs-wall .xfs-tagbody::-webkit-scrollbar { display: none; } #xfs-wall .xfs-tagbody section { padding: 10px 0 8px; } #xfs-wall .xfs-tagbody section + section { border-top: 1px solid var(--xfs-line); }
-#xfs-wall .xfs-tgh { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 2px 6px; font-size: 13.5px; } #xfs-wall .xfs-tgh i { width: 8px; height: 8px; border-radius: 50%; flex: none; } #xfs-wall .xfs-tgh b { font-weight: 600; }
-#xfs-wall .xfs-tgr { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; } #xfs-wall .xfs-tg { font-size: 13.5px; line-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--xfs-soft); cursor: pointer; white-space: nowrap; } #xfs-wall .xfs-tg small { color: inherit; font-size: 11px; opacity: .5; margin-left: 5px; } #xfs-wall .xfs-tg.big { font-weight: 600; background: color-mix(in srgb, var(--xfs-text) 9%, transparent); } #xfs-wall .xfs-tg.on { background: var(--xfs-accent); color: var(--xfs-on); font-weight: 600; } #xfs-wall .xfs-tg.on small { opacity: .75; } #xfs-wall .xfs-tg.zero { opacity: .34; }
-#xfs-wall .xfs-tagf { flex: none; padding: 10px 20px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-tagf .xfs-go { height: 48px; box-shadow: none; }
+:is(#xfs-wall, .xfs-in) .xfs-walltop { gap: 8px; }
+:is(#xfs-wall, .xfs-in) .xfs-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 2px 18px 8px; } :is(#xfs-wall, .xfs-in) .xfs-picked > span { font-size: 13px; line-height: 28px; padding: 0 8px 0 12px; border-radius: 14px; background: var(--xfs-soft); cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-picked i { font-style: normal; opacity: .6; margin-left: 6px; } :is(#xfs-wall, .xfs-in) .xfs-picked u { text-decoration: none; font-size: 12.5px; opacity: .55; padding: 6px; cursor: pointer; }
+:is(#xfs-wall, .xfs-in) .xfs-tagveil { position: absolute; inset: 52px 0 0; z-index: 6; background: rgba(0,0,0,.22); }
+:is(#xfs-wall, .xfs-in) .xfs-tagbox { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; max-height: min(78dvh, 680px); display: flex; flex-direction: column; background: var(--xfs-bg); border-radius: 26px 26px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.14); }
+:is(#xfs-wall, .xfs-in) .xfs-tagh { display: flex; align-items: center; gap: 18px; padding: 18px 22px 8px; flex: none; } :is(#xfs-wall, .xfs-in) .xfs-tagh b { flex: 1; font-size: 17px; font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-tagh u { text-decoration: none; font-size: 13px; opacity: .6; cursor: pointer; padding: 4px 0; }
+:is(#xfs-wall, .xfs-in) .xfs-tagbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 20px 8px; scrollbar-width: none; } :is(#xfs-wall, .xfs-in) .xfs-tagbody::-webkit-scrollbar { display: none; } :is(#xfs-wall, .xfs-in) .xfs-tagbody section { padding: 10px 0 8px; } :is(#xfs-wall, .xfs-in) .xfs-tagbody section + section { border-top: 1px solid var(--xfs-line); }
+:is(#xfs-wall, .xfs-in) .xfs-tgh { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 2px 6px; font-size: 13.5px; } :is(#xfs-wall, .xfs-in) .xfs-tgh i { width: 8px; height: 8px; border-radius: 50%; flex: none; } :is(#xfs-wall, .xfs-in) .xfs-tgh b { font-weight: 600; }
+:is(#xfs-wall, .xfs-in) .xfs-tgr { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; } :is(#xfs-wall, .xfs-in) .xfs-tg { font-size: 13.5px; line-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--xfs-soft); cursor: pointer; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-tg small { color: inherit; font-size: 11px; opacity: .5; margin-left: 5px; } :is(#xfs-wall, .xfs-in) .xfs-tg.big { font-weight: 600; background: color-mix(in srgb, var(--xfs-text) 9%, transparent); } :is(#xfs-wall, .xfs-in) .xfs-tg.on { background: var(--xfs-accent); color: var(--xfs-on); font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-tg.on small { opacity: .75; } :is(#xfs-wall, .xfs-in) .xfs-tg.zero { opacity: .34; }
+:is(#xfs-wall, .xfs-in) .xfs-tagf { flex: none; padding: 10px 20px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-tagf .xfs-go { height: 48px; box-shadow: none; }
 
 /* 预设页 */
-#xfs-wall .xfs-rd.stand svg { rotate: 90deg; }
-#xfs-wall .xfs-pset { padding-top: 4px; } #xfs-wall .xfs-pset.batch { padding-bottom: 130px; }
-#xfs-wall .xfs-phero { padding: 0 3px 16px; } #xfs-wall .xfs-phero > b { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; cursor: pointer; font: 600 27px/1.36 var(--xfs-font); } #xfs-wall .xfs-phero.long > b { font-size: 21px; } #xfs-wall .xfs-phero > b > span { min-width: 0; overflow-wrap: anywhere; } #xfs-wall .xfs-phero > b > .xfw-ico { display: flex; align-items: center; justify-content: center; flex: none; width: 19px; height: 19px; opacity: .42; position: relative; top: 1px; } #xfs-wall .xfs-phero svg { width: 19px; height: 19px; } #xfs-wall .xfs-phero.on > b > .xfw-ico { rotate: 180deg; }
-#xfs-wall .xfs-phero small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 24px; font-size: 12.5px; line-height: 24px; } #xfs-wall .xfs-phero small > span { opacity: .5; } #xfs-wall .xfs-phero small > span:empty { display: none; } #xfs-wall .xfs-phero small > u { text-decoration: none; font-weight: 600; cursor: pointer; padding: 4px 0; }
-#xfs-wall .xfs-pset .xfw-bindbar { margin: 0 0 12px; padding: 0 16px; border: 0; border-radius: 21px; background: var(--xfs-soft); font-size: 13px; } #xfs-wall .xfs-pset .xfw-bindrow { gap: 14px; min-height: 42px; } #xfs-wall .xfs-pset .xfw-bindrow > .xfw-ico { display: none; } #xfs-wall .xfs-pset .xfw-bindrow > span { padding: 8px 0; } #xfs-wall .xfs-pset .xfw-bindrow > span + span { flex: none; opacity: 1; font-weight: 600; font-size: 13px !important; color: inherit; cursor: pointer; }
-#xfs-wall .xfs-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--xfs-soft); border-radius: 22px; padding: 6px; margin: 0 0 14px; }
-#xfs-wall .xfs-nc { text-align: center; padding: 10px 2px 9px; border-radius: 17px; cursor: pointer; transition: background-color .22s, box-shadow .22s; } #xfs-wall .xfs-nc.on { background: var(--xfs-bg); box-shadow: 0 1px 3px rgba(0,0,0,.07); } #xfs-wall .xfs-nc small { display: block; font-size: 11.5px; line-height: 16px; opacity: .5; white-space: nowrap; } #xfs-wall .xfs-nc b { display: block; font: 400 20px/28px var(--xfs-font); white-space: nowrap; }
-#xfs-wall .xfs-tune { grid-column: 1 / -1; padding: 14px 12px 8px; } #xfs-wall .xfs-tr { display: flex; align-items: center; gap: 14px; } #xfs-wall .xfs-ts { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 6px; } #xfs-wall .xfs-ts .xfs-pill { background: var(--xfs-bg); padding: 0 10.5px; } #xfs-wall .xfs-ts .xfs-pill.solid { background: var(--xfs-accent); }
-#xfs-wall .xfs-tune input[type="number"] { flex: none; width: 68px; height: 34px; margin: 0; padding: 0 6px; text-align: center; border: 0 !important; border-radius: 17px; background: var(--xfs-bg) !important; color: var(--xfs-text); font: 400 16px/1 var(--xfs-font); outline: 0; box-shadow: none !important; -webkit-appearance: none; appearance: textfield; -webkit-user-select: auto; user-select: auto; } #xfs-wall .xfs-ts input[type="number"] { width: 76px; height: 30px; font-size: 16px; } #xfs-wall .xfs-ts input[type="number"]::placeholder { color: var(--xfs-text); opacity: .45; font-size: 13px; } #xfs-wall .xfs-ts input[type="number"].solid { background: var(--xfs-accent) !important; color: var(--xfs-on); } #xfs-wall .xfs-tune input[type="number"]::-webkit-inner-spin-button { display: none; }
-#xfs-wall .xfs-tune input.xfs-slide { --at: 50%; flex: 1; min-width: 0; width: 100%; height: 34px; margin: 0; padding: 0; border: 0; background: none !important; box-shadow: none; outline: 0; -webkit-appearance: none; appearance: none; touch-action: none; cursor: pointer; filter: none; transition: none; }
-#xfs-wall .xfs-slide::-webkit-slider-runnable-track { height: 4px; border: 0; border-radius: 2px; box-shadow: none; background: linear-gradient(90deg, var(--xfs-accent) var(--at), color-mix(in srgb, var(--xfs-text) 13%, transparent) var(--at)); }
-#xfs-wall .xfs-slide::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px !important; height: 26px !important; margin-top: -11px !important; border: 0 !important; border-radius: 50% !important; background: #fff !important; box-shadow: 0 1px 3px rgba(0,0,0,.2), 0 3px 10px rgba(0,0,0,.13) !important; filter: none !important; opacity: 1 !important; }
-#xfs-wall .xfs-tn { display: flex; align-items: center; gap: 12px; min-height: 30px; margin-top: 8px; font-size: 12px; line-height: 17px; } #xfs-wall .xfs-tn > span { flex: 1; opacity: .5; } #xfs-wall .xfs-tn > u { flex: none; text-decoration: none; opacity: .68; cursor: pointer; padding: 6px 0; }
-#xfs-wall .xfs-pent .xfw-peeklist { max-height: none; overflow: visible; --pk-top: 54px; --pk-bg: var(--xfs-soft); --pk-box: var(--xfs-bg); } #xfs-wall .xfs-pent .xfw-peekgroup { min-height: 52px; } #xfs-wall .xfs-pent .xfw-peeklist > :first-child { border-top: 0; } #xfs-wall .xfs-pent .xfw-pkgrp.on > .xfw-peekgroup { margin: 0 -16px; padding: 0 16px; } #xfs-wall .xfs-bin { --pk-box: var(--xfs-bg); }
-#xfs-wall .xfs-plist .xfs-bt b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; } #xfs-wall .xfs-plist .xfs-br { min-height: 62px; } #xfs-wall .xfs-plist .xfs-bt { padding: 8px 0; } #xfs-wall .xfs-plist :is(.xfs-bk, .xfs-v).busy { opacity: .45; }
-#xfs-wall .xfs-pr { flex: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding-left: 14px; margin-right: -4px; cursor: pointer; } #xfs-wall .xfs-pr em { font-style: normal; font-size: 12px; line-height: 24px; padding: 0 10px; border-radius: 12px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in srgb, var(--xfs-text) 6%, transparent); }
-#xfs-wall .xfs-plist i:not(.xfw-ico) { display: flex; align-items: center; justify-content: center; font-style: normal; } #xfs-wall .xfs-plist i .xfw-ico { display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; } #xfs-wall .xfs-pok svg, #xfs-wall .xfs-pgo svg { width: 16px; height: 16px; } #xfs-wall .xfs-pok { opacity: .9; } #xfs-wall .xfs-pgo { width: 24px; height: 32px; opacity: .4; transition: rotate .34s var(--xfs-spring); } #xfs-wall .xfs-bk.on > .xfs-br .xfs-pgo { rotate: 180deg; }
-#xfs-wall .xfs-vers { background: var(--xfs-bg); border-radius: 17px; overflow: hidden; } #xfs-wall .xfs-v { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 2px 0 14px; cursor: pointer; } #xfs-wall .xfs-v + .xfs-v { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-v b { flex: none; min-width: 42px; max-width: 46%; font: 600 14px/20px var(--xfs-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-v.bare b { flex: 1; max-width: none; } #xfs-wall .xfs-v > span { flex: 1; min-width: 0; font-size: 12.5px; opacity: .5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-vm { width: 38px; height: 44px; opacity: .5; cursor: pointer; } #xfs-wall .xfs-vm svg { width: 16px; height: 16px; rotate: 90deg; }
-#xfs-wall .xfs-pacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 0; } #xfs-wall .xfs-plist .xfs-bin { padding: 0 0 14px; } #xfs-wall .xfs-plist .xfs-btagbox > span { background: var(--xfs-bg); } #xfs-wall .xfs-plist .xfs-btagbox > span.on { background: var(--xfs-accent); } #xfs-wall .xfs-plist .xfs-badd { border-top: 0; padding-bottom: 0; }
-#xfs-wall .xfs-pck { flex: none; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 26%, transparent); display: flex; align-items: center; justify-content: center; } #xfs-wall .xfs-pck.on { background: var(--xfs-accent); border-color: var(--xfs-accent); color: var(--xfs-on); } #xfs-wall .xfs-pck .xfw-ico { display: flex; align-items: center; justify-content: center; width: 13px; height: 13px; } #xfs-wall .xfs-pck svg { width: 13px; height: 13px; stroke-width: 2.6; }
-#xfs-wall .xfs-pfoot { position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 5; border-radius: 28px; background: var(--xfs-bg); border: 1px solid var(--xfs-line); box-shadow: 0 10px 34px rgba(0,0,0,.16); overflow: hidden; } #xfs-wall .xfs-pfoot .xfs-btagbox { padding: 16px 16px 4px; max-height: 34dvh; overflow-y: auto; } #xfs-wall .xfs-pfr { display: flex; align-items: center; height: 54px; padding: 0 8px 0 16px; } #xfs-wall .xfs-pfr small { flex: none; min-width: 58px; margin-right: 10px; font-size: 12.5px; opacity: .5; white-space: nowrap; } #xfs-wall .xfs-pfr span { flex: 1; text-align: center; font-size: 14px; font-weight: 600; line-height: 40px; border-radius: 20px; cursor: pointer; white-space: nowrap; } #xfs-wall .xfs-pfr span.on { background: var(--xfs-soft); }
+:is(#xfs-wall, .xfs-in) .xfs-rd.stand svg { rotate: 90deg; }
+:is(#xfs-wall, .xfs-in) .xfs-pset { padding-top: 4px; } :is(#xfs-wall, .xfs-in) .xfs-pset.batch { padding-bottom: 130px; }
+:is(#xfs-wall, .xfs-in) .xfs-phero { padding: 0 3px 16px; } :is(#xfs-wall, .xfs-in) .xfs-phero > b { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; cursor: pointer; font: 600 27px/1.36 var(--xfs-font); } :is(#xfs-wall, .xfs-in) .xfs-phero.long > b { font-size: 21px; } :is(#xfs-wall, .xfs-in) .xfs-phero > b > span { min-width: 0; overflow-wrap: anywhere; } :is(#xfs-wall, .xfs-in) .xfs-phero > b > .xfw-ico { display: flex; align-items: center; justify-content: center; flex: none; width: 19px; height: 19px; opacity: .42; position: relative; top: 1px; } :is(#xfs-wall, .xfs-in) .xfs-phero svg { width: 19px; height: 19px; } :is(#xfs-wall, .xfs-in) .xfs-phero.on > b > .xfw-ico { rotate: 180deg; }
+:is(#xfs-wall, .xfs-in) .xfs-phero small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 24px; font-size: 12.5px; line-height: 24px; } :is(#xfs-wall, .xfs-in) .xfs-phero small > span { opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-phero small > span:empty { display: none; } :is(#xfs-wall, .xfs-in) .xfs-phero small > u { text-decoration: none; font-weight: 600; cursor: pointer; padding: 4px 0; }
+:is(#xfs-wall, .xfs-in) .xfs-pset .xfw-bindbar { margin: 0 0 12px; padding: 0 16px; border: 0; border-radius: 21px; background: var(--xfs-soft); font-size: 13px; } :is(#xfs-wall, .xfs-in) .xfs-pset .xfw-bindrow { gap: 14px; min-height: 42px; } :is(#xfs-wall, .xfs-in) .xfs-pset .xfw-bindrow > .xfw-ico { display: none; } :is(#xfs-wall, .xfs-in) .xfs-pset .xfw-bindrow > span { padding: 8px 0; } :is(#xfs-wall, .xfs-in) .xfs-pset .xfw-bindrow > span + span { flex: none; opacity: 1; font-weight: 600; font-size: 13px !important; color: inherit; cursor: pointer; }
+:is(#xfs-wall, .xfs-in) .xfs-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--xfs-soft); border-radius: 22px; padding: 6px; margin: 0 0 14px; }
+:is(#xfs-wall, .xfs-in) .xfs-nc { text-align: center; padding: 10px 2px 9px; border-radius: 17px; cursor: pointer; transition: background-color .22s, box-shadow .22s; } :is(#xfs-wall, .xfs-in) .xfs-nc.on { background: var(--xfs-bg); box-shadow: 0 1px 3px rgba(0,0,0,.07); } :is(#xfs-wall, .xfs-in) .xfs-nc small { display: block; font-size: 11.5px; line-height: 16px; opacity: .5; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-nc b { display: block; font: 400 20px/28px var(--xfs-font); white-space: nowrap; }
+:is(#xfs-wall, .xfs-in) .xfs-tune { grid-column: 1 / -1; padding: 14px 12px 8px; } :is(#xfs-wall, .xfs-in) .xfs-tr { display: flex; align-items: center; gap: 14px; } :is(#xfs-wall, .xfs-in) .xfs-ts { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 6px; } :is(#xfs-wall, .xfs-in) .xfs-ts .xfs-pill { background: var(--xfs-bg); padding: 0 10.5px; } :is(#xfs-wall, .xfs-in) .xfs-ts .xfs-pill.solid { background: var(--xfs-accent); }
+:is(#xfs-wall, .xfs-in) .xfs-tune input[type="number"] { flex: none; width: 68px; height: 34px; margin: 0; padding: 0 6px; text-align: center; border: 0 !important; border-radius: 17px; background: var(--xfs-bg) !important; color: var(--xfs-text); font: 400 16px/1 var(--xfs-font); outline: 0; box-shadow: none !important; -webkit-appearance: none; appearance: textfield; -webkit-user-select: auto; user-select: auto; } :is(#xfs-wall, .xfs-in) .xfs-ts input[type="number"] { width: 76px; height: 30px; font-size: 16px; } :is(#xfs-wall, .xfs-in) .xfs-ts input[type="number"]::placeholder { color: var(--xfs-text); opacity: .45; font-size: 13px; } :is(#xfs-wall, .xfs-in) .xfs-ts input[type="number"].solid { background: var(--xfs-accent) !important; color: var(--xfs-on); } :is(#xfs-wall, .xfs-in) .xfs-tune input[type="number"]::-webkit-inner-spin-button { display: none; }
+:is(#xfs-wall, .xfs-in) .xfs-tune input.xfs-slide { --at: 50%; flex: 1; min-width: 0; width: 100%; height: 34px; margin: 0; padding: 0; border: 0; background: none !important; box-shadow: none; outline: 0; -webkit-appearance: none; appearance: none; touch-action: none; cursor: pointer; filter: none; transition: none; }
+:is(#xfs-wall, .xfs-in) .xfs-slide::-webkit-slider-runnable-track { height: 4px; border: 0; border-radius: 2px; box-shadow: none; background: linear-gradient(90deg, var(--xfs-accent) var(--at), color-mix(in srgb, var(--xfs-text) 13%, transparent) var(--at)); }
+:is(#xfs-wall, .xfs-in) .xfs-slide::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px !important; height: 26px !important; margin-top: -11px !important; border: 0 !important; border-radius: 50% !important; background: #fff !important; box-shadow: 0 1px 3px rgba(0,0,0,.2), 0 3px 10px rgba(0,0,0,.13) !important; filter: none !important; opacity: 1 !important; }
+:is(#xfs-wall, .xfs-in) .xfs-tn { display: flex; align-items: center; gap: 12px; min-height: 30px; margin-top: 8px; font-size: 12px; line-height: 17px; } :is(#xfs-wall, .xfs-in) .xfs-tn > span { flex: 1; opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-tn > u { flex: none; text-decoration: none; opacity: .68; cursor: pointer; padding: 6px 0; }
+:is(#xfs-wall, .xfs-in) .xfs-pent .xfw-peeklist { max-height: none; overflow: visible; --pk-top: 54px; --pk-bg: var(--xfs-soft); --pk-box: var(--xfs-bg); } :is(#xfs-wall, .xfs-in) .xfs-pent .xfw-peekgroup { min-height: 52px; } :is(#xfs-wall, .xfs-in) .xfs-pent .xfw-peeklist > :first-child { border-top: 0; } :is(#xfs-wall, .xfs-in) .xfs-pent .xfw-pkgrp.on > .xfw-peekgroup { margin: 0 -16px; padding: 0 16px; } :is(#xfs-wall, .xfs-in) .xfs-bin { --pk-box: var(--xfs-bg); }
+:is(#xfs-wall, .xfs-in) .xfs-plist .xfs-bt b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; } :is(#xfs-wall, .xfs-in) .xfs-plist .xfs-br { min-height: 62px; } :is(#xfs-wall, .xfs-in) .xfs-plist .xfs-bt { padding: 8px 0; } :is(#xfs-wall, .xfs-in) .xfs-plist :is(.xfs-bk, .xfs-v).busy { opacity: .45; }
+:is(#xfs-wall, .xfs-in) .xfs-pr { flex: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding-left: 14px; margin-right: -4px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-pr em { font-style: normal; font-size: 12px; line-height: 24px; padding: 0 10px; border-radius: 12px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in srgb, var(--xfs-text) 6%, transparent); }
+:is(#xfs-wall, .xfs-in) .xfs-plist i:not(.xfw-ico) { display: flex; align-items: center; justify-content: center; font-style: normal; } :is(#xfs-wall, .xfs-in) .xfs-plist i .xfw-ico { display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; } :is(#xfs-wall, .xfs-in) .xfs-pok svg, :is(#xfs-wall, .xfs-in) .xfs-pgo svg { width: 16px; height: 16px; } :is(#xfs-wall, .xfs-in) .xfs-pok { opacity: .9; } :is(#xfs-wall, .xfs-in) .xfs-pgo { width: 24px; height: 32px; opacity: .4; transition: rotate .34s var(--xfs-spring); } :is(#xfs-wall, .xfs-in) .xfs-bk.on > .xfs-br .xfs-pgo { rotate: 180deg; }
+:is(#xfs-wall, .xfs-in) .xfs-vers { background: var(--xfs-bg); border-radius: 17px; overflow: hidden; } :is(#xfs-wall, .xfs-in) .xfs-v { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 2px 0 14px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-v + .xfs-v { border-top: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-v b { flex: none; min-width: 42px; max-width: 46%; font: 600 14px/20px var(--xfs-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-v.bare b { flex: 1; max-width: none; } :is(#xfs-wall, .xfs-in) .xfs-v > span { flex: 1; min-width: 0; font-size: 12.5px; opacity: .5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-vm { width: 38px; height: 44px; opacity: .5; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-vm svg { width: 16px; height: 16px; rotate: 90deg; }
+:is(#xfs-wall, .xfs-in) .xfs-pacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-plist .xfs-bin { padding: 0 0 14px; } :is(#xfs-wall, .xfs-in) .xfs-plist .xfs-btagbox > span { background: var(--xfs-bg); } :is(#xfs-wall, .xfs-in) .xfs-plist .xfs-btagbox > span.on { background: var(--xfs-accent); } :is(#xfs-wall, .xfs-in) .xfs-plist .xfs-badd { border-top: 0; padding-bottom: 0; }
+:is(#xfs-wall, .xfs-in) .xfs-pck { flex: none; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 26%, transparent); display: flex; align-items: center; justify-content: center; } :is(#xfs-wall, .xfs-in) .xfs-pck.on { background: var(--xfs-accent); border-color: var(--xfs-accent); color: var(--xfs-on); } :is(#xfs-wall, .xfs-in) .xfs-pck .xfw-ico { display: flex; align-items: center; justify-content: center; width: 13px; height: 13px; } :is(#xfs-wall, .xfs-in) .xfs-pck svg { width: 13px; height: 13px; stroke-width: 2.6; }
+:is(#xfs-wall, .xfs-in) .xfs-pfoot { position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 5; border-radius: 28px; background: var(--xfs-bg); border: 1px solid var(--xfs-line); box-shadow: 0 10px 34px rgba(0,0,0,.16); overflow: hidden; } :is(#xfs-wall, .xfs-in) .xfs-pfoot .xfs-btagbox { padding: 16px 16px 4px; max-height: 34dvh; overflow-y: auto; } :is(#xfs-wall, .xfs-in) .xfs-pfr { display: flex; align-items: center; height: 54px; padding: 0 8px 0 16px; } :is(#xfs-wall, .xfs-in) .xfs-pfr small { flex: none; min-width: 58px; margin-right: 10px; font-size: 12.5px; opacity: .5; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-pfr span { flex: 1; text-align: center; font-size: 14px; font-weight: 600; line-height: 40px; border-radius: 20px; cursor: pointer; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-pfr span.on { background: var(--xfs-soft); }
 
 /* 扩展页 */
-#xfs-wall .xfs-xhead { position: sticky; top: 0; z-index: 4; background: linear-gradient(var(--xfs-bg) 90%, transparent); } #xfs-wall .xfs-xhead .xfs-walltop { position: static; background: none; padding: 10px 18px 14px; } #xfs-wall .xfs-xhead .xfs-xface { display: flex; }
-.xfs-xseg .xfw-capsule { border: 0 !important; background: var(--xfs-soft) !important; border-radius: 22px !important; } .xfs-xseg .xfw-segitem { line-height: 21px; } #xfs-wall .xfs-xseg { padding: 12px 18px 0; }
-.xfs-xsubs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .xfs-xsubs::-webkit-scrollbar, .xfs-xsubs:empty { display: none; } .xfs-xsubs > span { flex: none; font-size: 14.5px; line-height: 40px; padding: 0 9px; opacity: .45; cursor: pointer; transition: opacity .2s; } .xfs-xsubs > span.on { opacity: 1; font-weight: 600; } #xfs-wall .xfs-xsubs { padding: 6px 13px 0; } #xfs-wall .xfs-xsubs:not(:empty) + .xfs-walltop { padding-top: 4px; }
-#xfs-wall .xfs-xbody.batch { padding-bottom: 130px; } #xfs-wall .xfs-xlist { display: flow-root; margin: 0 0 14px; }
+:is(#xfs-wall, .xfs-in) .xfs-xhead { position: sticky; top: 0; z-index: 4; background: linear-gradient(var(--xfs-bg) 90%, transparent); } :is(#xfs-wall, .xfs-in) .xfs-xhead .xfs-walltop { position: static; background: none; padding: 10px 18px 14px; } :is(#xfs-wall, .xfs-in) .xfs-xhead .xfs-xface { display: flex; }
+.xfs-xseg .xfw-capsule { border: 0 !important; background: var(--xfs-soft) !important; border-radius: 22px !important; } .xfs-xseg .xfw-segitem { line-height: 21px; } :is(#xfs-wall, .xfs-in) .xfs-xseg { padding: 12px 18px 0; }
+.xfs-xsubs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .xfs-xsubs::-webkit-scrollbar, .xfs-xsubs:empty { display: none; } .xfs-xsubs > span { flex: none; font-size: 14.5px; line-height: 40px; padding: 0 9px; opacity: .45; cursor: pointer; transition: opacity .2s; } .xfs-xsubs > span.on { opacity: 1; font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-xsubs { padding: 6px 13px 0; } :is(#xfs-wall, .xfs-in) .xfs-xsubs:not(:empty) + .xfs-walltop { padding-top: 4px; }
+:is(#xfs-wall, .xfs-in) .xfs-xbody.batch { padding-bottom: 130px; } :is(#xfs-wall, .xfs-in) .xfs-xlist { display: flow-root; margin: 0 0 14px; }
 /* 按住标签拖着排 */
-#xfs-wall :is(.xfs-btabs, .xfs-btagbox) > span { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #xfs-wall :is(.xfs-btabs, .xfs-btagbox) > span.xfs-chipheld { position: absolute; opacity: 0 !important; } #xfs-wall :is(.xfs-btabs, .xfs-btagbox) > span.xfs-chipgap { flex: none; padding: 0; background: color-mix(in srgb, var(--xfs-text) 5%, transparent); }
-#xfs-wall .xfs-chipghost { position: absolute; z-index: 30; display: block; margin: 0; padding: 0; overflow: visible; max-height: none; pointer-events: none; scale: 1.1; will-change: translate; } #xfs-wall .xfs-chipghost > span { display: block; box-shadow: 0 0 0 1px var(--xfs-line), 0 10px 26px rgba(0, 0, 0, .2); }
+:is(#xfs-wall, .xfs-in) :is(.xfs-btabs, .xfs-btagbox) > span { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } :is(#xfs-wall, .xfs-in) :is(.xfs-btabs, .xfs-btagbox) > span.xfs-chipheld { position: absolute; opacity: 0 !important; } :is(#xfs-wall, .xfs-in) :is(.xfs-btabs, .xfs-btagbox) > span.xfs-chipgap { flex: none; padding: 0; background: color-mix(in srgb, var(--xfs-text) 5%, transparent); }
+:is(#xfs-wall, .xfs-in) .xfs-chipghost { position: absolute; z-index: 30; display: block; margin: 0; padding: 0; overflow: visible; max-height: none; pointer-events: none; scale: 1.1; will-change: translate; } :is(#xfs-wall, .xfs-in) .xfs-chipghost > span { display: block; box-shadow: 0 0 0 1px var(--xfs-line), 0 10px 26px rgba(0, 0, 0, .2); }
 /* 按住三条杠拖着排顺序 */
-#xfs-wall .xfs-grip.still { visibility: hidden; } #xfs-wall .xfs-grip { flex: none; align-self: stretch; display: flex; align-items: center; width: 30px; margin: 0 2px 0 -5px; padding: 0 0 0 4px; opacity: .3; cursor: grab; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } #xfs-wall .xfs-grip .xfw-ico { display: flex; width: 18px; height: 18px; pointer-events: none; } #xfs-wall .xfs-grip svg { width: 100%; height: 100%; }
-#xfs-wall :is(.xfs-xlist, .xfs-pent) :is(.xfw-entry, .xfw-pkgrp).xfs-held { position: absolute !important; left: 0; height: 0; overflow: hidden; border: 0; opacity: 0 !important; } #xfs-wall .xfs-sorting > .xfs-held:first-child + :is(.xfw-entry, .xfw-pkgrp) { border-top-color: transparent; } #xfs-wall .xfs-gap { position: relative; } #xfs-wall .xfs-gap::before { content: ""; position: absolute; inset: 5px -6px; border-radius: 14px; background: color-mix(in srgb, var(--xfs-text) 5%, transparent); }
-#xfs-wall .xfs-sorting { -webkit-user-select: none; user-select: none; } #xfs-wall :is(.xfs-xlist, .xfs-pent) .xfs-into { margin: 0 -10px; padding: 0 10px; border-radius: 18px; border-top-color: transparent; box-shadow: inset 0 0 0 1.5px var(--xfs-accent); } #xfs-wall .xfs-into > .xfw-peekgroup > small, #xfs-wall .xfs-into > .xfw-entryrow .xfw-entryname > small { font-size: 0; } #xfs-wall .xfs-into > .xfw-peekgroup > small::after, #xfs-wall .xfs-into > .xfw-entryrow .xfw-entryname > small::after { content: "松手放进去"; font-size: 12px; } #xfs-wall .xfs-into > .xfw-peekgroup > span { flex: 0 1 auto; } #xfs-wall .xfs-into > .xfw-peekgroup > small { flex: 1; margin-left: 8px; }
-#xfs-wall .xfs-ghost { position: absolute; z-index: 30; margin: 0 !important; box-sizing: border-box; pointer-events: none; border-radius: 18px; background: linear-gradient(var(--xfs-soft) 0 0) var(--xfs-bg); box-shadow: 0 0 0 1px var(--xfs-line), 0 12px 34px rgba(0, 0, 0, .16), 0 1px 4px rgba(0, 0, 0, .08); scale: 1.02; transform-origin: 100% 50%; will-change: translate; transition: scale .2s ease, opacity .2s ease; } #xfs-wall .xfs-ghost.in { scale: .44; } #xfs-wall .xfs-ghost .xfw-entry { border-top: 0; } #xfs-wall .xfs-ghost .xfs-xin.kids { margin: 0 !important; background: none; box-shadow: none; } #xfs-wall .xfs-ghost:has(> .kids) { padding: 0; }
+:is(#xfs-wall, .xfs-in) .xfs-grip.still { visibility: hidden; } :is(#xfs-wall, .xfs-in) .xfs-grip { flex: none; align-self: stretch; display: flex; align-items: center; width: 30px; margin: 0 2px 0 -5px; padding: 0 0 0 4px; opacity: .3; cursor: grab; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } :is(#xfs-wall, .xfs-in) .xfs-grip .xfw-ico { display: flex; width: 18px; height: 18px; pointer-events: none; } :is(#xfs-wall, .xfs-in) .xfs-grip svg { width: 100%; height: 100%; }
+:is(#xfs-wall, .xfs-in) :is(.xfs-xlist, .xfs-pent) :is(.xfw-entry, .xfw-pkgrp).xfs-held { position: absolute !important; left: 0; height: 0; overflow: hidden; border: 0; opacity: 0 !important; } :is(#xfs-wall, .xfs-in) .xfs-sorting > .xfs-held:first-child + :is(.xfw-entry, .xfw-pkgrp) { border-top-color: transparent; } :is(#xfs-wall, .xfs-in) .xfs-gap { position: relative; } :is(#xfs-wall, .xfs-in) .xfs-gap::before { content: ""; position: absolute; inset: 5px -6px; border-radius: 14px; background: color-mix(in srgb, var(--xfs-text) 5%, transparent); }
+:is(#xfs-wall, .xfs-in) .xfs-sorting { -webkit-user-select: none; user-select: none; } :is(#xfs-wall, .xfs-in) :is(.xfs-xlist, .xfs-pent) .xfs-into { margin: 0 -10px; padding: 0 10px; border-radius: 18px; border-top-color: transparent; box-shadow: inset 0 0 0 1.5px var(--xfs-accent); } :is(#xfs-wall, .xfs-in) .xfs-into > .xfw-peekgroup > small, :is(#xfs-wall, .xfs-in) .xfs-into > .xfw-entryrow .xfw-entryname > small { font-size: 0; } :is(#xfs-wall, .xfs-in) .xfs-into > .xfw-peekgroup > small::after, :is(#xfs-wall, .xfs-in) .xfs-into > .xfw-entryrow .xfw-entryname > small::after { content: "松手放进去"; font-size: 12px; } :is(#xfs-wall, .xfs-in) .xfs-into > .xfw-peekgroup > span { flex: 0 1 auto; } :is(#xfs-wall, .xfs-in) .xfs-into > .xfw-peekgroup > small { flex: 1; margin-left: 8px; }
+:is(#xfs-wall, .xfs-in) .xfs-ghost { position: absolute; z-index: 30; margin: 0 !important; box-sizing: border-box; pointer-events: none; border-radius: 18px; background: linear-gradient(var(--xfs-soft) 0 0) var(--xfs-bg); box-shadow: 0 0 0 1px var(--xfs-line), 0 12px 34px rgba(0, 0, 0, .16), 0 1px 4px rgba(0, 0, 0, .08); scale: 1.02; transform-origin: 100% 50%; will-change: translate; transition: scale .2s ease, opacity .2s ease; } :is(#xfs-wall, .xfs-in) .xfs-ghost.in { scale: .44; } :is(#xfs-wall, .xfs-in) .xfs-ghost .xfw-entry { border-top: 0; } :is(#xfs-wall, .xfs-in) .xfs-ghost .xfs-xin.kids { margin: 0 !important; background: none; box-shadow: none; } :is(#xfs-wall, .xfs-in) .xfs-ghost:has(> .kids) { padding: 0; }
 /* 预设条目：三条杠、浮起来的那张、从别处拿条目 */
-#xfs-wall .xfw-peekgroup > .xfs-grip { margin-right: -6px; } #xfs-wall .xfs-pent .xfw-peekgroup > .xfw-entrytick { margin-right: -8px; } #xfs-wall .xfs-ghost.xfs-pent { overflow: hidden; } #xfs-wall .xfs-ghost.xfs-pent.kid { padding: 0; } #xfs-wall .xfs-ghost.kid .xfw-pkgrp.on { padding: 0; } #xfs-wall .xfs-ghost.kid .xfw-pkbox { background: none; box-shadow: none; } #xfs-wall .xfs-ghost.xfs-pent .xfw-pkgrp { border-top: 0; } #xfs-wall .xfs-pent .xfw-entryrow { min-height: 50px; } #xfs-wall .xfs-pent .xfw-pkbox .xfw-entryrow { min-height: 44px; }
-#xfs-wall .xfs-pck.some { border-color: var(--xfs-accent); border-width: 2px; } #xfs-wall .xfs-take .xfw-entryname { gap: 12px; } #xfs-wall .xfs-take .xfw-peekgroup > .xfw-entrytick { padding-left: 0; margin-right: -8px; } #xfs-wall .xfs-take .xfw-pkbox .xfs-pck { width: 19px; height: 19px; } #xfs-wall .xfs-take .xfw-entryset.fold { padding-left: 18px; } #xfs-wall .xfs-take .xfw-entry.on .xfw-entryset.fold > .xfw-ico { rotate: 180deg; } #xfs-wall .xfs-take .xfw-entrytext { padding-left: 34px; } #xfs-wall .xfs-take .xfw-pkbox .xfw-entrytext { padding-left: 31px; }
-#xfs-wall .xfs-pfr.take { gap: 10px; padding: 0 8px 0 18px; } #xfs-wall .xfs-pfr.take > span { flex: none; padding: 0 18px; } #xfs-wall .xfs-pfr.take > span.dim { opacity: .45; } #xfs-wall .xfs-spot { position: relative; flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 6px; cursor: pointer; } #xfs-wall .xfs-pfr.take .xfs-spot > small { flex: none; min-width: 0; margin: 0; } #xfs-wall .xfs-spot > b { min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #xfs-wall .xfs-spot > .xfw-ico { flex: none; display: flex; width: 13px; height: 13px; opacity: .5; } #xfs-wall .xfs-spot .xfs-over { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: .001; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
-#xfs-wall .xfs-xsec.bare .xfs-bh { padding-bottom: 0; } #xfs-wall .xfs-xends { display: flex; flex-wrap: wrap; justify-content: space-between; } #xfs-wall .xfs-xends .xfs-xmore { position: relative; } #xfs-wall .xfs-xends .xfs-over { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: .001; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; } #xfs-wall .xfs-bsec > .xfs-xlist { margin: 0; }
-#xfs-wall .xfs-xline { display: flex; align-items: center; min-height: 36px; padding: 0 3px 8px; font-size: 12.5px; } #xfs-wall .xfs-xline span { flex: 1; opacity: .5; } #xfs-wall .xfs-xline u { text-decoration: none; font-weight: 600; padding: 8px 0 8px 16px; cursor: pointer; }
-#xfs-wall .xfs-xr { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; } #xfs-wall .xfs-xr + .xfs-xr { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-xr b { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 20px; padding: 8px 0; overflow-wrap: anywhere; } #xfs-wall .xfs-xr.off b { opacity: .45; } #xfs-wall .xfs-xr small { flex: none; font-size: 12px; opacity: .52; } #xfs-wall .xfs-xr small.up { opacity: 1; color: color-mix(in srgb, var(--xfs-text) 62%, transparent); } #xfs-wall .xfs-xr small.up::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d8534f; margin-right: 8px; vertical-align: 1px; } #xfs-wall .xfs-xr > .xfw-ico { display: flex; flex: none; width: 15px; height: 15px; opacity: .36; rotate: -90deg; } #xfs-wall .xfs-xr > .xfw-ico svg { width: 100%; height: 100%; }
-#xfs-wall .xfs-xbox { flex: none; display: flex; opacity: .5; } #xfs-wall .xfs-xbox .xfw-ico { display: flex; width: 20px; height: 20px; } #xfs-wall .xfs-xbox svg { width: 100%; height: 100%; } #xfs-wall .xfs-xdot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #d8534f; } #xfs-wall .xfs-xlist .xfs-br { gap: 11px; } #xfs-wall .xfs-xlist .xfs-vm { display: none; flex: none; align-items: center; justify-content: center; margin-right: -8px; } #xfs-wall .xfs-xlist .xfs-vm .xfw-ico { display: flex; } #xfs-wall .xfs-bk.on > .xfs-br > .xfs-vm { display: flex; } #xfs-wall .xfs-xlist .xfs-bk.on > .xfs-br { top: 112px; border-bottom: 1px solid var(--xfs-line); } #xfs-wall .xfs-xlist .xfs-bin { padding: 0; } #xfs-wall .xfs-xlist .xfs-bin > :not(.xfs-xr) { padding: 16px 0 !important; }
-#xfs-wall .xfs-xlist .xfw-entry:first-child { border-top: 0; } #xfs-wall .xfs-xlist .xfw-entryrow { min-height: 52px; font-size: 14.5px; } #xfs-wall .xfs-xlist .xfw-entryname > span { font-weight: 600; } #xfs-wall .xfs-xlist .xfw-entry.off > .xfw-entryrow .xfw-entryname { opacity: .45; } #xfs-wall .xfs-xlist .xfw-entryset.fold .xfw-ico { width: 16px; height: 16px; transition: rotate .34s var(--xfs-spring); } #xfs-wall .xfs-xlist .xfw-entry.on > .xfw-entryrow .xfw-entryset.fold .xfw-ico { rotate: 180deg; } #xfs-wall .xfs-xlist.mute .xfw-entryrow { opacity: .5; }
-#xfs-wall .xfs-xin { padding: 0 0 16px; } #xfs-wall .xfs-xin.kids { --pk-box: var(--xfs-bg); margin: 0 0 14px; padding: 0 12px; } #xfs-wall .xfs-xlist .xfs-xin.kids .xfw-entryrow { min-height: 44px; font-size: 13.5px; } #xfs-wall .xfs-xlist .xfs-xin.kids .xfw-entryname > span { font-weight: 400; } #xfs-wall .xfs-xf { padding: 0 0 10px; } #xfs-wall .xfs-xf small { display: block; font-size: 12px; opacity: .5; line-height: 20px; } #xfs-wall .xfs-xf p { margin: 0; font-size: 13.5px; line-height: 1.65; }
-#xfs-wall .xfs-xf :is(pre, .xfs-xtext) { margin: 2px 0 0; padding: 9px 12px; max-height: 34dvh; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border: 0; border-radius: 13px; background: var(--xfs-bg); color: inherit; font: 400 12.5px/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } #xfs-wall .xfs-xf .xfs-xtext { font: 400 13.5px/1.7 var(--xfs-ui); }
-#xfs-wall .xfs-xin .xfs-pacts { padding: 4px 0 0; } #xfs-wall .xfs-xmore { padding: 6px 3px 20px; font-size: 13px; opacity: .55; cursor: pointer; } #xfs-wall .xfs-bh > .xfw-switch { flex: none; }
-#xfs-wall .xfs-xh { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; min-height: 32px; cursor: pointer; } #xfs-wall .xfs-xarr { flex: none; width: 34px; height: 32px; margin: 0 6px 0 0; display: flex; align-items: center; justify-content: center; opacity: .45; cursor: pointer; } #xfs-wall .xfs-xarr .xfw-ico { display: flex; align-items: center; margin: 0; } #xfs-wall .xfs-xarr svg { transform: rotate(180deg); transition: transform .3s var(--xfs-smooth); } #xfs-wall .xfs-xsec.shut { margin-bottom: 6px; } #xfs-wall .xfs-xsec.shut .xfs-xarr svg { transform: none; }
-#xfs-wall .xfs-pfr.wait small { flex: 1; font-size: 13px; opacity: .62; } #xfs-wall .xfs-pfr span.solid { flex: none; padding: 0 22px; background: var(--xfs-accent); color: var(--xfs-on); }
+:is(#xfs-wall, .xfs-in) .xfw-peekgroup > .xfs-grip { margin-right: -6px; } :is(#xfs-wall, .xfs-in) .xfs-pent .xfw-peekgroup > .xfw-entrytick { margin-right: -8px; } :is(#xfs-wall, .xfs-in) .xfs-ghost.xfs-pent { overflow: hidden; } :is(#xfs-wall, .xfs-in) .xfs-ghost.xfs-pent.kid { padding: 0; } :is(#xfs-wall, .xfs-in) .xfs-ghost.kid .xfw-pkgrp.on { padding: 0; } :is(#xfs-wall, .xfs-in) .xfs-ghost.kid .xfw-pkbox { background: none; box-shadow: none; } :is(#xfs-wall, .xfs-in) .xfs-ghost.xfs-pent .xfw-pkgrp { border-top: 0; } :is(#xfs-wall, .xfs-in) .xfs-pent .xfw-entryrow { min-height: 50px; } :is(#xfs-wall, .xfs-in) .xfs-pent .xfw-pkbox .xfw-entryrow { min-height: 44px; }
+:is(#xfs-wall, .xfs-in) .xfs-pck.some { border-color: var(--xfs-accent); border-width: 2px; } :is(#xfs-wall, .xfs-in) .xfs-take .xfw-entryname { gap: 12px; } :is(#xfs-wall, .xfs-in) .xfs-take .xfw-peekgroup > .xfw-entrytick { padding-left: 0; margin-right: -8px; } :is(#xfs-wall, .xfs-in) .xfs-take .xfw-pkbox .xfs-pck { width: 19px; height: 19px; } :is(#xfs-wall, .xfs-in) .xfs-take .xfw-entryset.fold { padding-left: 18px; } :is(#xfs-wall, .xfs-in) .xfs-take .xfw-entry.on .xfw-entryset.fold > .xfw-ico { rotate: 180deg; } :is(#xfs-wall, .xfs-in) .xfs-take .xfw-entrytext { padding-left: 34px; } :is(#xfs-wall, .xfs-in) .xfs-take .xfw-pkbox .xfw-entrytext { padding-left: 31px; }
+:is(#xfs-wall, .xfs-in) .xfs-pfr.take { gap: 10px; padding: 0 8px 0 18px; } :is(#xfs-wall, .xfs-in) .xfs-pfr.take > span { flex: none; padding: 0 18px; } :is(#xfs-wall, .xfs-in) .xfs-pfr.take > span.dim { opacity: .45; } :is(#xfs-wall, .xfs-in) .xfs-spot { position: relative; flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 6px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-pfr.take .xfs-spot > small { flex: none; min-width: 0; margin: 0; } :is(#xfs-wall, .xfs-in) .xfs-spot > b { min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } :is(#xfs-wall, .xfs-in) .xfs-spot > .xfw-ico { flex: none; display: flex; width: 13px; height: 13px; opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-spot .xfs-over { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: .001; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
+:is(#xfs-wall, .xfs-in) .xfs-xsec.bare .xfs-bh { padding-bottom: 0; } :is(#xfs-wall, .xfs-in) .xfs-xends { display: flex; flex-wrap: wrap; justify-content: space-between; } :is(#xfs-wall, .xfs-in) .xfs-xends .xfs-xmore { position: relative; } :is(#xfs-wall, .xfs-in) .xfs-xends .xfs-over { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: .001; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; } :is(#xfs-wall, .xfs-in) .xfs-bsec > .xfs-xlist { margin: 0; }
+:is(#xfs-wall, .xfs-in) .xfs-xline { display: flex; align-items: center; min-height: 36px; padding: 0 3px 8px; font-size: 12.5px; } :is(#xfs-wall, .xfs-in) .xfs-xline span { flex: 1; opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-xline u { text-decoration: none; font-weight: 600; padding: 8px 0 8px 16px; cursor: pointer; }
+:is(#xfs-wall, .xfs-in) .xfs-xr { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-xr + .xfs-xr { border-top: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-xr b { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 20px; padding: 8px 0; overflow-wrap: anywhere; } :is(#xfs-wall, .xfs-in) .xfs-xr.off b { opacity: .45; } :is(#xfs-wall, .xfs-in) .xfs-xr small { flex: none; font-size: 12px; opacity: .52; } :is(#xfs-wall, .xfs-in) .xfs-xr small.up { opacity: 1; color: color-mix(in srgb, var(--xfs-text) 62%, transparent); } :is(#xfs-wall, .xfs-in) .xfs-xr small.up::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #d8534f; margin-right: 8px; vertical-align: 1px; } :is(#xfs-wall, .xfs-in) .xfs-xr > .xfw-ico { display: flex; flex: none; width: 15px; height: 15px; opacity: .36; rotate: -90deg; } :is(#xfs-wall, .xfs-in) .xfs-xr > .xfw-ico svg { width: 100%; height: 100%; }
+:is(#xfs-wall, .xfs-in) .xfs-xbox { flex: none; display: flex; opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-xbox .xfw-ico { display: flex; width: 20px; height: 20px; } :is(#xfs-wall, .xfs-in) .xfs-xbox svg { width: 100%; height: 100%; } :is(#xfs-wall, .xfs-in) .xfs-xdot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #d8534f; } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfs-br { gap: 11px; } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfs-vm { display: none; flex: none; align-items: center; justify-content: center; margin-right: -8px; } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfs-vm .xfw-ico { display: flex; } :is(#xfs-wall, .xfs-in) .xfs-bk.on > .xfs-br > .xfs-vm { display: flex; } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfs-bk.on > .xfs-br { top: 112px; border-bottom: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfs-bin { padding: 0; } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfs-bin > :not(.xfs-xr) { padding: 16px 0 !important; }
+:is(#xfs-wall, .xfs-in) .xfs-xlist .xfw-entry:first-child { border-top: 0; } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfw-entryrow { min-height: 52px; font-size: 14.5px; } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfw-entryname > span { font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfw-entry.off > .xfw-entryrow .xfw-entryname { opacity: .45; } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfw-entryset.fold .xfw-ico { width: 16px; height: 16px; transition: rotate .34s var(--xfs-spring); } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfw-entry.on > .xfw-entryrow .xfw-entryset.fold .xfw-ico { rotate: 180deg; } :is(#xfs-wall, .xfs-in) .xfs-xlist.mute .xfw-entryrow { opacity: .5; }
+:is(#xfs-wall, .xfs-in) .xfs-xin { padding: 0 0 16px; } :is(#xfs-wall, .xfs-in) .xfs-xin.kids { --pk-box: var(--xfs-bg); margin: 0 0 14px; padding: 0 12px; } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfs-xin.kids .xfw-entryrow { min-height: 44px; font-size: 13.5px; } :is(#xfs-wall, .xfs-in) .xfs-xlist .xfs-xin.kids .xfw-entryname > span { font-weight: 400; } :is(#xfs-wall, .xfs-in) .xfs-xf { padding: 0 0 10px; } :is(#xfs-wall, .xfs-in) .xfs-xf small { display: block; font-size: 12px; opacity: .5; line-height: 20px; } :is(#xfs-wall, .xfs-in) .xfs-xf p { margin: 0; font-size: 13.5px; line-height: 1.65; }
+:is(#xfs-wall, .xfs-in) .xfs-xf :is(pre, .xfs-xtext) { margin: 2px 0 0; padding: 9px 12px; max-height: 34dvh; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border: 0; border-radius: 13px; background: var(--xfs-bg); color: inherit; font: 400 12.5px/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } :is(#xfs-wall, .xfs-in) .xfs-xf .xfs-xtext { font: 400 13.5px/1.7 var(--xfs-ui); }
+:is(#xfs-wall, .xfs-in) .xfs-xin .xfs-pacts { padding: 4px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-xmore { padding: 6px 3px 20px; font-size: 13px; opacity: .55; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-bh > .xfw-switch { flex: none; }
+:is(#xfs-wall, .xfs-in) .xfs-xh { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; min-height: 32px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-xarr { flex: none; width: 34px; height: 32px; margin: 0 6px 0 0; display: flex; align-items: center; justify-content: center; opacity: .45; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-xarr .xfw-ico { display: flex; align-items: center; margin: 0; } :is(#xfs-wall, .xfs-in) .xfs-xarr svg { transform: rotate(180deg); transition: transform .3s var(--xfs-smooth); } :is(#xfs-wall, .xfs-in) .xfs-xsec.shut { margin-bottom: 6px; } :is(#xfs-wall, .xfs-in) .xfs-xsec.shut .xfs-xarr svg { transform: none; }
+:is(#xfs-wall, .xfs-in) .xfs-pfr.wait small { flex: 1; font-size: 13px; opacity: .62; } :is(#xfs-wall, .xfs-in) .xfs-pfr span.solid { flex: none; padding: 0 22px; background: var(--xfs-accent); color: var(--xfs-on); }
 /* 扩展自己原来的设置：别的先藏起来，只露出它那一块 */
 html[data-xfs-one] #xfs-wall { visibility: hidden; } html[data-xfs-one] #rm_extensions_block { transition: none !important; clip-path: none !important; translate: none !important; padding: 0 0 60px !important; scrollbar-width: none; } html[data-xfs-one] #rm_extensions_block::-webkit-scrollbar { display: none; }
 html[data-xfs-one] #rm_extensions_block > :not([data-xfs-way]), html[data-xfs-one] #rm_extensions_block [data-xfs-way] > :not([data-xfs-way], [data-xfs-show], #xfs-one), html[data-xfs-one] [data-xfs-gone], html[data-xfs-one] [data-xfs-show].inline-drawer > :is(.inline-drawer-header, .inline-drawer-toggle) { display: none !important; }
@@ -21562,31 +21677,44 @@ html[data-xfs-one] #rm_extensions_block [data-xfs-way] { display: block; width: 
 #xfs-one .xfs-btagbox { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 2px; } #xfs-one .xfs-btagbox > span { font-size: 13px; line-height: 30px; padding: 0 13px; border-radius: 15px; background: var(--xfs-soft); cursor: pointer; } #xfs-one .xfs-btagbox > span.on { background: var(--xfs-accent); color: var(--xfs-on); }
 
 /* 人设页 */
-#xfs-wall .xfs-people { padding-bottom: 80px; } #xfs-wall .xfs-people.typing { padding-bottom: 56dvh; } #xfs-wall .xfs-utop { padding: 0 0 26px; }
-#xfs-wall .xfs-uduo { display: flex; align-items: flex-start; gap: 11px; padding: 4px 0 0; }
-#xfs-wall .xfs-upic { flex: none; width: 99px; height: 132px; box-sizing: border-box; border-radius: 20px; overflow: hidden; background: var(--xfs-soft); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 22px rgba(0,0,0,.09); transform: translateZ(0); display: flex; align-items: center; justify-content: center; } #xfs-wall .xfs-upic > img, #xfs-wall .xfs-upic > .xfw-cov { width: 100%; height: 100%; border-radius: 0; object-fit: cover; object-position: center 18%; display: block; pointer-events: none; -webkit-touch-callout: none; } #xfs-wall .xfs-upic.none { background: none; box-shadow: none; border: 1.5px dashed color-mix(in srgb, var(--xfs-text) 20%, transparent); }
-#xfs-wall .xfs-umid { flex: 1; min-width: 0; min-height: 132px; display: flex; flex-direction: column; } #xfs-wall .xfs-ukeys { flex: 1; min-height: 76px; margin: 0 -5px; display: flex; flex-direction: column; justify-content: center; }
-#xfs-wall .xfs-uk { flex: 1; max-height: 41px; display: flex; align-items: center; } #xfs-wall .xfs-uk > span { flex: none; position: relative; width: 32px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; } #xfs-wall .xfs-uk > span::after { content: ''; position: absolute; inset: 0 -12px; } #xfs-wall .xfs-uk svg { width: 24px; height: 24px; display: block; overflow: visible; } #xfs-wall .xfs-uk.heart svg { width: 28px; height: 28px; stroke-width: 1.5; }
-#xfs-wall .xfs-uk > i { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; } #xfs-wall .xfs-uk > i:first-child { flex-direction: row-reverse; }
-#xfs-wall .xfs-uk.heart > i { height: 1.6px; border-radius: 1px; background: linear-gradient(to right, #d9534a, rgba(217,83,74,.75) 45%, rgba(217,83,74,0)); transform: scaleX(0); transform-origin: 0 50%; opacity: 0; transition: transform .52s var(--xfs-smooth), opacity .3s; } #xfs-wall .xfs-uk.heart > i:first-child { background: linear-gradient(to left, #d9534a, rgba(217,83,74,.75) 45%, rgba(217,83,74,0)); transform-origin: 100% 50%; } #xfs-wall .xfs-uk.heart.on > i { transform: none; opacity: 1; }
-#xfs-wall .xfs-uk.heart .o { opacity: .34; transition: opacity .2s; } #xfs-wall .xfs-uk.heart .f { fill: #d9534a; stroke: #d9534a; opacity: 0; transition: opacity .2s; } #xfs-wall .xfs-uk.heart.on .o { opacity: 0; } #xfs-wall .xfs-uk.heart.on .f { opacity: 1; }
-#xfs-wall .xfs-uk.lock > i { gap: 6px; padding: 0 2px; } #xfs-wall .xfs-uk.lock b { flex: none; width: 3.4px; height: 3.4px; border-radius: 50%; background: var(--xfs-text); opacity: var(--a); transition: opacity .3s; } #xfs-wall .xfs-uk.lock.on b { opacity: var(--b); }
-#xfs-wall .xfs-uk.lock b:nth-child(1) { --a: .2; --b: .62; } #xfs-wall .xfs-uk.lock b:nth-child(2) { --a: .17; --b: .52; transition-delay: .04s; } #xfs-wall .xfs-uk.lock b:nth-child(3) { --a: .13; --b: .4; transition-delay: .08s; } #xfs-wall .xfs-uk.lock b:nth-child(4) { --a: .09; --b: .28; transition-delay: .12s; } #xfs-wall .xfs-uk.lock b:nth-child(5) { --a: .05; --b: .16; transition-delay: .16s; } #xfs-wall .xfs-uk.lock b:nth-child(6) { --a: .02; --b: .07; transition-delay: .2s; }
-#xfs-wall .xfs-uk.lock svg { opacity: .32; transition: opacity .2s; } #xfs-wall .xfs-uk.lock.on svg { opacity: 1; } #xfs-wall .xfs-uk.lock .f, #xfs-wall .xfs-uk.lock.on .o { opacity: 0; } #xfs-wall .xfs-uk.lock.on .f { opacity: 1; } #xfs-wall .xfs-uk.lock rect { fill: transparent; transition: fill .2s; } #xfs-wall .xfs-uk.lock.on rect { fill: currentColor; } #xfs-wall .xfs-uk.lock .k { stroke-width: 1.7; } #xfs-wall .xfs-uk.lock.on .k { stroke: var(--xfs-bg); } #xfs-wall .xfs-uk.no { opacity: .45; }
-#xfs-wall .xfs-un { --n: 18px; display: grid; align-items: start; gap: 10px; padding: 2px 0 3px; } #xfs-wall .xfs-un.one b { white-space: nowrap; } #xfs-wall .xfs-un > div { min-width: 0; } #xfs-wall .xfs-un > div:last-child { text-align: right; } #xfs-wall .xfs-un b { display: block; font: 600 var(--n)/1.34 var(--xfs-font); overflow-wrap: anywhere; } #xfs-wall .xfs-un small { display: block; font-size: 12px; line-height: 17px; opacity: .55; overflow-wrap: anywhere; }
-#xfs-wall .xfs-upen { display: inline-block; position: relative; width: 15px; height: 1px; margin: 0 0 0 6px; cursor: pointer; } #xfs-wall .xfs-upen .xfw-ico { position: absolute; left: -9px; top: calc(-.36em - 18px); display: flex; width: 33px; padding: 10px 9px; box-sizing: border-box; opacity: .5; } #xfs-wall .xfs-upen svg { width: 15px; height: 15px; }
-#xfs-wall .xfs-uedit > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 8px; align-items: end; padding: 16px 0 0; } #xfs-wall .xfs-uedit label { display: block; margin: 0; min-width: 0; } #xfs-wall .xfs-uedit small { display: block; font-size: 12px; opacity: .5; padding: 0 0 5px 5px; } #xfs-wall .xfs-uedit input { display: block; width: 100%; height: 42px; box-sizing: border-box; margin: 0; padding: 0 15px; border: 0 !important; border-radius: 21px; background: var(--xfs-soft) !important; color: var(--xfs-text); font: 400 16px/1.3 var(--xfs-ui); outline: 0; box-shadow: none !important; -webkit-appearance: none; appearance: none; -webkit-user-select: auto; user-select: auto; } #xfs-wall .xfs-uedit input:focus { box-shadow: inset 0 0 0 1.5px var(--xfs-accent) !important; } #xfs-wall .xfs-uedit input::placeholder { color: var(--xfs-text); opacity: .38; } #xfs-wall .xfs-uedit .xfs-pill { line-height: 42px; border-radius: 21px; padding: 0 17px; font-size: 14px; font-weight: 600; }
-#xfs-wall .xfs-unote { display: flex; align-items: center; gap: 14px; margin: 16px 0 0; padding: 11px 17px; border-radius: 20px; background: var(--xfs-soft); font-size: 13px; line-height: 1.6; } #xfs-wall .xfs-unote:empty { display: none; } #xfs-wall .xfs-unote span { flex: 1; opacity: .62; } #xfs-wall .xfs-unote u { flex: none; text-decoration: none; font-weight: 600; cursor: pointer; padding: 6px 0; }
-#xfs-wall .xfs-uacts { display: grid; gap: 8px; margin: 18px 0 14px; } #xfs-wall .xfs-uacts > div { display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; border-radius: 22px; background: var(--xfs-soft); font-size: 13.5px; cursor: pointer; overflow: hidden; } #xfs-wall .xfs-uacts .xfw-ico { display: flex; opacity: .8; } #xfs-wall .xfs-uacts svg { width: 18px; height: 18px; }
-#xfs-wall .xfs-udesc { background: var(--xfs-soft); border-radius: 22px; padding: 15px 18px 5px; } #xfs-wall .xfs-ut { font-size: 14.5px; line-height: 1.75; max-height: 178px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } #xfs-wall .xfs-ut.long { cursor: pointer; } #xfs-wall .xfs-ut.long:not(.all) { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); } #xfs-wall .xfs-ut.all { max-height: none; } #xfs-wall .xfs-ut.none { opacity: .45; }
-#xfs-wall .xfs-uf { display: flex; align-items: center; gap: 18px; min-height: 44px; font-size: 13px; } #xfs-wall .xfs-uf small { opacity: .45; font-size: 12px; } #xfs-wall .xfs-uf i { flex: 1; } #xfs-wall .xfs-uf u { text-decoration: none; opacity: .62; padding: 10px 0; cursor: pointer; }
-#xfs-wall .xfs-udesc > textarea { display: block; width: 100%; min-height: 120px; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: 0; box-shadow: none; background: none; color: var(--xfs-text); font: 400 16px/1.75 var(--xfs-ui); resize: none; overscroll-behavior: contain; -webkit-user-select: auto; user-select: auto; } #xfs-wall .xfs-udesc > textarea[hidden] { display: none; }
-#xfs-wall .xfs-utop > .xfs-bbox { margin: 12px 0 0; } #xfs-wall .xfs-utop > .xfs-bbox .xfs-br { gap: 11px; }
-#xfs-wall .xfs-uface { flex: none; width: 40px; height: 40px; border-radius: 13px; overflow: hidden; background: color-mix(in srgb, var(--xfs-text) 7%, transparent); } #xfs-wall .xfs-uface.sm { width: 34px; height: 34px; border-radius: 11px; } #xfs-wall .xfs-uface img { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; display: block; }
-#xfs-wall .xfs-ulist .xfs-br { min-height: 62px; gap: 13px; } #xfs-wall .xfs-ulist .xfs-bt { padding: 9px 0; } #xfs-wall .xfs-ulist .xfs-bt b { white-space: normal; line-height: 20px; overflow-wrap: anywhere; } #xfs-wall .xfs-ulist .xfs-bt small { white-space: normal; overflow-wrap: anywhere; } #xfs-wall .xfs-ulist em { flex: none; font-style: normal; font-size: 12px; line-height: 24px; padding: 0 10px; border-radius: 12px; background: color-mix(in srgb, var(--xfs-text) 6%, transparent); }
-#xfs-wall .xfs-unow, #xfs-wall .xfs-utied { flex: none; display: flex; } #xfs-wall .xfs-unow { opacity: .55; } #xfs-wall .xfs-unow .xfw-ico, #xfs-wall .xfs-utied .xfw-ico { display: flex; } #xfs-wall .xfs-unow svg { width: 17px; height: 17px; } #xfs-wall .xfs-utied { color: #d9534a; display: none; } #xfs-wall .tied > .xfs-br > .xfs-utied { display: flex; } #xfs-wall .xfs-utied svg { width: 14px; height: 14px; }
-#xfs-wall .xfs-uin { padding: 0 0 16px; } #xfs-wall .xfs-uin .xfs-udesc { background: var(--xfs-bg); border-radius: 17px; padding: 12px 15px 2px; } #xfs-wall .xfs-uin .xfs-ut { max-height: 126px; font-size: 14px; } #xfs-wall .xfs-uin .xfs-ut.all { max-height: none; }
-#xfs-wall .xfs-uvers { background: var(--xfs-bg); border-radius: 18px; padding: 0 14px; margin: 0 0 14px; } #xfs-wall .xfs-uvers .xfs-br { min-height: 54px; } #xfs-wall .xfs-uvers .xfs-bk.on > .xfs-br { position: static; background: none; } #xfs-wall .xfs-uvers .xfs-uin .xfs-udesc { background: var(--xfs-soft); }
+:is(#xfs-wall, .xfs-in) .xfs-people { padding-bottom: 80px; } :is(#xfs-wall, .xfs-in) .xfs-people.typing { padding-bottom: 56dvh; } :is(#xfs-wall, .xfs-in) .xfs-utop { padding: 0 0 26px; }
+:is(#xfs-wall, .xfs-in) .xfs-uduo { display: flex; align-items: flex-start; gap: 11px; padding: 4px 0 0; }
+:is(#xfs-wall, .xfs-in) .xfs-upic { flex: none; width: 99px; height: 132px; box-sizing: border-box; border-radius: 20px; overflow: hidden; background: var(--xfs-soft); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 22px rgba(0,0,0,.09); transform: translateZ(0); display: flex; align-items: center; justify-content: center; } :is(#xfs-wall, .xfs-in) .xfs-upic > img, :is(#xfs-wall, .xfs-in) .xfs-upic > .xfw-cov { width: 100%; height: 100%; border-radius: 0; object-fit: cover; object-position: center 18%; display: block; pointer-events: none; -webkit-touch-callout: none; } :is(#xfs-wall, .xfs-in) .xfs-upic.none { background: none; box-shadow: none; border: 1.5px dashed color-mix(in srgb, var(--xfs-text) 20%, transparent); }
+:is(#xfs-wall, .xfs-in) .xfs-umid { flex: 1; min-width: 0; min-height: 132px; display: flex; flex-direction: column; } :is(#xfs-wall, .xfs-in) .xfs-ukeys { flex: 1; min-height: 76px; margin: 0 -5px; display: flex; flex-direction: column; justify-content: center; }
+:is(#xfs-wall, .xfs-in) .xfs-uk { flex: 1; max-height: 41px; display: flex; align-items: center; } :is(#xfs-wall, .xfs-in) .xfs-uk > span { flex: none; position: relative; width: 32px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; } :is(#xfs-wall, .xfs-in) .xfs-uk > span::after { content: ''; position: absolute; inset: 0 -12px; } :is(#xfs-wall, .xfs-in) .xfs-uk svg { width: 24px; height: 24px; display: block; overflow: visible; } :is(#xfs-wall, .xfs-in) .xfs-uk.heart svg { width: 28px; height: 28px; stroke-width: 1.5; }
+:is(#xfs-wall, .xfs-in) .xfs-uk > i { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; } :is(#xfs-wall, .xfs-in) .xfs-uk > i:first-child { flex-direction: row-reverse; }
+:is(#xfs-wall, .xfs-in) .xfs-uk.heart > i { height: 1.6px; border-radius: 1px; background: linear-gradient(to right, #d9534a, rgba(217,83,74,.75) 45%, rgba(217,83,74,0)); transform: scaleX(0); transform-origin: 0 50%; opacity: 0; transition: transform .52s var(--xfs-smooth), opacity .3s; } :is(#xfs-wall, .xfs-in) .xfs-uk.heart > i:first-child { background: linear-gradient(to left, #d9534a, rgba(217,83,74,.75) 45%, rgba(217,83,74,0)); transform-origin: 100% 50%; } :is(#xfs-wall, .xfs-in) .xfs-uk.heart.on > i { transform: none; opacity: 1; }
+:is(#xfs-wall, .xfs-in) .xfs-uk.heart .o { opacity: .34; transition: opacity .2s; } :is(#xfs-wall, .xfs-in) .xfs-uk.heart .f { fill: #d9534a; stroke: #d9534a; opacity: 0; transition: opacity .2s; } :is(#xfs-wall, .xfs-in) .xfs-uk.heart.on .o { opacity: 0; } :is(#xfs-wall, .xfs-in) .xfs-uk.heart.on .f { opacity: 1; }
+:is(#xfs-wall, .xfs-in) .xfs-uk.lock > i { gap: 6px; padding: 0 2px; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock b { flex: none; width: 3.4px; height: 3.4px; border-radius: 50%; background: var(--xfs-text); opacity: var(--a); transition: opacity .3s; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock.on b { opacity: var(--b); }
+:is(#xfs-wall, .xfs-in) .xfs-uk.lock b:nth-child(1) { --a: .2; --b: .62; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock b:nth-child(2) { --a: .17; --b: .52; transition-delay: .04s; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock b:nth-child(3) { --a: .13; --b: .4; transition-delay: .08s; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock b:nth-child(4) { --a: .09; --b: .28; transition-delay: .12s; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock b:nth-child(5) { --a: .05; --b: .16; transition-delay: .16s; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock b:nth-child(6) { --a: .02; --b: .07; transition-delay: .2s; }
+:is(#xfs-wall, .xfs-in) .xfs-uk.lock svg { opacity: .32; transition: opacity .2s; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock.on svg { opacity: 1; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock .f, :is(#xfs-wall, .xfs-in) .xfs-uk.lock.on .o { opacity: 0; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock.on .f { opacity: 1; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock rect { fill: transparent; transition: fill .2s; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock.on rect { fill: currentColor; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock .k { stroke-width: 1.7; } :is(#xfs-wall, .xfs-in) .xfs-uk.lock.on .k { stroke: var(--xfs-bg); } :is(#xfs-wall, .xfs-in) .xfs-uk.no { opacity: .45; }
+:is(#xfs-wall, .xfs-in) .xfs-un { --n: 18px; display: grid; align-items: start; gap: 10px; padding: 2px 0 3px; } :is(#xfs-wall, .xfs-in) .xfs-un.one b { white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-un > div { min-width: 0; } :is(#xfs-wall, .xfs-in) .xfs-un > div:last-child { text-align: right; } :is(#xfs-wall, .xfs-in) .xfs-un b { display: block; font: 600 var(--n)/1.34 var(--xfs-font); overflow-wrap: anywhere; } :is(#xfs-wall, .xfs-in) .xfs-un small { display: block; font-size: 12px; line-height: 17px; opacity: .55; overflow-wrap: anywhere; }
+:is(#xfs-wall, .xfs-in) .xfs-upen { display: inline-block; position: relative; width: 15px; height: 1px; margin: 0 0 0 6px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-upen .xfw-ico { position: absolute; left: -9px; top: calc(-.36em - 18px); display: flex; width: 33px; padding: 10px 9px; box-sizing: border-box; opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-upen svg { width: 15px; height: 15px; }
+:is(#xfs-wall, .xfs-in) .xfs-uedit > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 8px; align-items: end; padding: 16px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-uedit label { display: block; margin: 0; min-width: 0; } :is(#xfs-wall, .xfs-in) .xfs-uedit small { display: block; font-size: 12px; opacity: .5; padding: 0 0 5px 5px; } :is(#xfs-wall, .xfs-in) .xfs-uedit input { display: block; width: 100%; height: 42px; box-sizing: border-box; margin: 0; padding: 0 15px; border: 0 !important; border-radius: 21px; background: var(--xfs-soft) !important; color: var(--xfs-text); font: 400 16px/1.3 var(--xfs-ui); outline: 0; box-shadow: none !important; -webkit-appearance: none; appearance: none; -webkit-user-select: auto; user-select: auto; } :is(#xfs-wall, .xfs-in) .xfs-uedit input:focus { box-shadow: inset 0 0 0 1.5px var(--xfs-accent) !important; } :is(#xfs-wall, .xfs-in) .xfs-uedit input::placeholder { color: var(--xfs-text); opacity: .38; } :is(#xfs-wall, .xfs-in) .xfs-uedit .xfs-pill { line-height: 42px; border-radius: 21px; padding: 0 17px; font-size: 14px; font-weight: 600; }
+:is(#xfs-wall, .xfs-in) .xfs-unote { display: flex; align-items: center; gap: 14px; margin: 16px 0 0; padding: 11px 17px; border-radius: 20px; background: var(--xfs-soft); font-size: 13px; line-height: 1.6; } :is(#xfs-wall, .xfs-in) .xfs-unote:empty { display: none; } :is(#xfs-wall, .xfs-in) .xfs-unote span { flex: 1; opacity: .62; } :is(#xfs-wall, .xfs-in) .xfs-unote u { flex: none; text-decoration: none; font-weight: 600; cursor: pointer; padding: 6px 0; }
+:is(#xfs-wall, .xfs-in) .xfs-uacts { display: grid; gap: 8px; margin: 18px 0 14px; } :is(#xfs-wall, .xfs-in) .xfs-uacts > div { display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; border-radius: 22px; background: var(--xfs-soft); font-size: 13.5px; cursor: pointer; overflow: hidden; } :is(#xfs-wall, .xfs-in) .xfs-uacts .xfw-ico { display: flex; opacity: .8; } :is(#xfs-wall, .xfs-in) .xfs-uacts svg { width: 18px; height: 18px; }
+:is(#xfs-wall, .xfs-in) .xfs-udesc { background: var(--xfs-soft); border-radius: 22px; padding: 15px 18px 5px; } :is(#xfs-wall, .xfs-in) .xfs-ut { font-size: 14.5px; line-height: 1.75; max-height: 178px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } :is(#xfs-wall, .xfs-in) .xfs-ut.long { cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-ut.long:not(.all) { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); } :is(#xfs-wall, .xfs-in) .xfs-ut.all { max-height: none; } :is(#xfs-wall, .xfs-in) .xfs-ut.none { opacity: .45; }
+:is(#xfs-wall, .xfs-in) .xfs-uf { display: flex; align-items: center; gap: 18px; min-height: 44px; font-size: 13px; } :is(#xfs-wall, .xfs-in) .xfs-uf small { opacity: .45; font-size: 12px; } :is(#xfs-wall, .xfs-in) .xfs-uf i { flex: 1; } :is(#xfs-wall, .xfs-in) .xfs-uf u { text-decoration: none; opacity: .62; padding: 10px 0; cursor: pointer; }
+:is(#xfs-wall, .xfs-in) .xfs-udesc > textarea { display: block; width: 100%; min-height: 120px; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: 0; box-shadow: none; background: none; color: var(--xfs-text); font: 400 16px/1.75 var(--xfs-ui); resize: none; overscroll-behavior: contain; -webkit-user-select: auto; user-select: auto; } :is(#xfs-wall, .xfs-in) .xfs-udesc > textarea[hidden] { display: none; }
+:is(#xfs-wall, .xfs-in) .xfs-utop > .xfs-bbox { margin: 12px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-utop > .xfs-bbox .xfs-br { gap: 11px; }
+/* 挂在哪几张卡、跟着哪本世界书 */
+:is(#xfs-wall, .xfs-in) .xfs-umore .xfs-br.none { color: color-mix(in srgb, var(--xfs-text) 62%, transparent); } :is(#xfs-wall, .xfs-in) .xfs-umore .xfs-br.none span { font-size: 14px; } :is(#xfs-wall, .xfs-in) .xfs-umore .xfs-bk.on > .xfs-br { position: static; background: none; } :is(#xfs-wall, .xfs-in) .xfs-umore .xfs-bk.on > .xfs-br.none > .xfw-ico { rotate: none; } :is(#xfs-wall, .xfs-in) .xfs-umore .xfs-bk.on > .xfs-br.none > .xfw-ico:last-child { rotate: 45deg; } :is(#xfs-wall, .xfs-in) .xfs-umore .xfs-bk.on > .xfs-br:not(.none) > .xfw-ico:first-child { rotate: none; }
+:is(#xfs-wall, .xfs-in) .xfs-umore .text_pole { background: var(--xfs-bg) !important; border: 0 !important; margin: 0 0 6px; } :is(#xfs-wall, .xfs-in) .xfs-umore .xfs-bin { padding-bottom: 14px; } :is(#xfs-wall, .xfs-in) .xfs-ubswap { padding: 10px 0 0; } :is(#xfs-wall, .xfs-in) .xfw-picklist > .xfw-line:last-child { border-bottom: 0; } :is(#xfs-wall, .xfs-in) .xfs-ubswap:empty { display: none; }
+:is(#xfs-wall, .xfs-in) .xfs-uhang { border-top: 1px solid var(--xfs-line); padding: 14px 0 15px; } :is(#xfs-wall, .xfs-in) .xfs-uhh { display: flex; align-items: baseline; gap: 10px; } :is(#xfs-wall, .xfs-in) .xfs-uhh b { font-size: 14px; font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-uhh small { font-size: 12px; opacity: .5; }
+:is(#xfs-wall, .xfs-in) .xfs-uchips { display: flex; flex-wrap: wrap; gap: 8px; padding: 11px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-uchip { display: inline-flex; align-items: center; height: 32px; max-width: 100%; box-sizing: border-box; border-radius: 16px; background: color-mix(in srgb, var(--xfs-text) 7%, transparent); cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-uchip b { min-width: 0; padding: 0 0 0 13px; font-size: 13.5px; font-weight: 400; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } :is(#xfs-wall, .xfs-in) .xfs-uchip.gone b { opacity: .5; }
+:is(#xfs-wall, .xfs-in) .xfs-uchip > i:not(.xfw-ico) { flex: none; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-style: normal; } :is(#xfs-wall, .xfs-in) .xfs-uchip .xfw-ico { display: flex; align-items: center; justify-content: center; flex: none; width: 12px; height: 12px; opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-uchip svg { width: 12px; height: 12px; } :is(#xfs-wall, .xfs-in) .xfs-uchip.add { background: none; box-shadow: inset 0 0 0 1px var(--xfs-line); padding: 0 14px 0 11px; } :is(#xfs-wall, .xfs-in) .xfs-uchip.add b { padding: 0 0 0 6px; } :is(#xfs-wall, .xfs-in) .xfs-uchip.add .xfw-ico { transition: rotate .34s var(--xfs-spring); } :is(#xfs-wall, .xfs-in) .xfs-uchip.add.on .xfw-ico { rotate: 45deg; }
+:is(#xfs-wall, .xfs-in) .xfs-ufind { padding: 12px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-uhits { max-height: 38dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; } :is(#xfs-wall, .xfs-in) .xfs-uhits::-webkit-scrollbar { display: none; } :is(#xfs-wall, .xfs-in) .xfs-uhits > div[role] { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-uhits > div[role] + div[role] { border-top: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-uhits b { flex: 1; min-width: 0; font-size: 14px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-uhits small { flex: none; font-size: 12px; opacity: .5; }
+:is(#xfs-wall, .xfs-in) .xfs-uin .xfs-umore { background: var(--xfs-bg); border-radius: 17px; padding: 0 15px; margin: 10px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-uvers .xfs-uin .xfs-umore { background: var(--xfs-soft); } :is(#xfs-wall, .xfs-in) .xfs-uin .xfs-umore .xfs-br { min-height: 50px; gap: 11px; } :is(#xfs-wall, .xfs-in) .xfs-uin .xfs-umore .text_pole { background: var(--xfs-soft) !important; } :is(#xfs-wall, .xfs-in) .xfs-uvers .xfs-uin .xfs-umore .text_pole { background: var(--xfs-bg) !important; } :is(#xfs-wall, .xfs-in) .xfs-uin > .xfs-pacts { padding: 14px 0 0; }
+:is(#xfs-wall, .xfs-in) .xfs-urename[hidden] { display: none; } :is(#xfs-wall, .xfs-in) .xfs-urename input { background: var(--xfs-bg) !important; } :is(#xfs-wall, .xfs-in) .xfs-uvers .xfs-urename input { background: var(--xfs-soft) !important; }
+/* 往里走的一层：盖在整页上面滑进来 */
+#xfs-wall .xfs-layer { position: absolute; inset: 0; z-index: 9; background: var(--xfs-bg); } #xfs-wall .xfs-lpane { position: absolute; inset: 52px 0 0; display: flex; flex-direction: column; box-sizing: border-box; padding: 14px 18px 0; --xfw-padr: 18px; --xfw-radius: 12px; } #xfs-wall .xfs-lpane > div[style*="overflow-y: auto"]:last-child { padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)) !important; } #xfs-wall .xfs-lpane > :last-child:not([style*="overflow-y: auto"]):not(.xfs-in) { margin-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); } #xfs-wall .xfs-lhead { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex: none; margin: 0 0 8px; }
+/* 同一页放进工作台里 */
+.xfs-in { position: relative; flex: 1; min-height: 0; margin: 0 calc(0px - var(--xfw-padr, 14px)) 0 0; color: var(--xfs-text); font-family: var(--xfs-ui); font-size: 15px; line-height: 1.5; text-shadow: none; -webkit-user-select: none; user-select: none; } :is(.xfs-in, #xfs-no) .xfs-wallpage { inset: 0; padding: 0 var(--xfw-padr, 14px) 0 0; } :is(.xfs-in, #xfs-no) .xfs-walltop { position: static; padding: 2px 0 12px; background: none; } :is(.xfs-in, #xfs-no) .xfs-shelf { padding: 2px 0 60px; } :is(.xfs-in, #xfs-no) .xfs-shelf.typing { padding-bottom: 56dvh; } :is(.xfs-in, #xfs-no) .xfs-bk.on > .xfs-br { position: static; background: none; }
+:is(#xfs-wall, .xfs-in) .xfs-uface { flex: none; width: 40px; height: 40px; border-radius: 13px; overflow: hidden; background: color-mix(in srgb, var(--xfs-text) 7%, transparent); } :is(#xfs-wall, .xfs-in) .xfs-uface.sm { width: 34px; height: 34px; border-radius: 11px; } :is(#xfs-wall, .xfs-in) .xfs-uface img { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; display: block; }
+:is(#xfs-wall, .xfs-in) .xfs-ulist .xfs-br { min-height: 62px; gap: 13px; } :is(#xfs-wall, .xfs-in) .xfs-ulist .xfs-bt { padding: 9px 0; } :is(#xfs-wall, .xfs-in) .xfs-ulist .xfs-bt b { white-space: normal; line-height: 20px; overflow-wrap: anywhere; } :is(#xfs-wall, .xfs-in) .xfs-ulist .xfs-bt small { white-space: normal; overflow-wrap: anywhere; } :is(#xfs-wall, .xfs-in) .xfs-ulist em { flex: none; font-style: normal; font-size: 12px; line-height: 24px; padding: 0 10px; border-radius: 12px; background: color-mix(in srgb, var(--xfs-text) 6%, transparent); }
+:is(#xfs-wall, .xfs-in) .xfs-unow, :is(#xfs-wall, .xfs-in) .xfs-utied { flex: none; display: flex; } :is(#xfs-wall, .xfs-in) .xfs-unow { opacity: .55; } :is(#xfs-wall, .xfs-in) .xfs-unow .xfw-ico, :is(#xfs-wall, .xfs-in) .xfs-utied .xfw-ico { display: flex; } :is(#xfs-wall, .xfs-in) .xfs-unow svg { width: 17px; height: 17px; } :is(#xfs-wall, .xfs-in) .xfs-utied { color: #d9534a; display: none; } :is(#xfs-wall, .xfs-in) .tied > .xfs-br > .xfs-utied { display: flex; } :is(#xfs-wall, .xfs-in) .xfs-utied svg { width: 14px; height: 14px; }
+:is(#xfs-wall, .xfs-in) .xfs-uin { padding: 0 0 16px; } :is(#xfs-wall, .xfs-in) .xfs-uin .xfs-udesc { background: var(--xfs-bg); border-radius: 17px; padding: 12px 15px 2px; } :is(#xfs-wall, .xfs-in) .xfs-uin .xfs-ut { max-height: 126px; font-size: 14px; } :is(#xfs-wall, .xfs-in) .xfs-uin .xfs-ut.all { max-height: none; }
+:is(#xfs-wall, .xfs-in) .xfs-uvers { background: var(--xfs-bg); border-radius: 18px; padding: 0 14px; margin: 0 0 14px; } :is(#xfs-wall, .xfs-in) .xfs-uvers .xfs-br { min-height: 54px; } :is(#xfs-wall, .xfs-in) .xfs-uvers .xfs-bk.on > .xfs-br { position: static; background: none; } :is(#xfs-wall, .xfs-in) .xfs-uvers .xfs-uin .xfs-udesc { background: var(--xfs-soft); }
 #xfs-wall > .xfw-bigedit { padding: 16px 18px calc(12px + env(safe-area-inset-bottom, 0px)) !important; gap: 12px !important; border-radius: 0 !important; } #xfs-wall > .xfw-bigedit > textarea { padding: 16px 18px !important; border: 0 !important; border-radius: 22px !important; background: var(--xfs-soft) !important; box-shadow: none !important; outline: 0; color: var(--xfs-text); font-size: 16px !important; line-height: 1.8 !important; -webkit-user-select: auto; user-select: auto; } #xfs-wall > .xfw-bigedit .menu_button { min-width: 84px; padding: 0 20px !important; line-height: 42px; border: 0 !important; border-radius: 21px !important; background: var(--xfs-soft) !important; text-align: center; font-size: 14.5px; box-sizing: border-box; } #xfs-wall > .xfw-bigedit .menu_button:last-child { background: var(--xfs-accent) !important; color: var(--xfs-on) !important; }
 
 /* 首页 */
@@ -21611,29 +21739,29 @@ html[data-xfs-swap] :is(#sheld, #xfs-home) { opacity: 0 !important; }
 
 /* 连接：预设页名字下面那一行，和 API 页 */
 .xfs-ldot { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #d8534f; } .xfs-ldot.ok { background: #4a9d68; }
-#xfs-wall .xfs-lk:not(.whole) { margin: 0 0 12px; padding: 0 16px; border-radius: 22px; background: var(--xfs-soft); overflow: hidden; overflow: clip; } #xfs-wall .xfs-lh { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; } #xfs-wall .xfs-lh .xfs-bt b { font-size: 14px; line-height: 19px; } #xfs-wall .xfs-lh .xfs-bt small { font-size: 11.5px; line-height: 16px; } #xfs-wall .xfs-lh > .xfw-ico { display: flex; flex: none; opacity: .42; transition: rotate .34s var(--xfs-spring); } #xfs-wall .xfs-lh > .xfw-ico svg { width: 18px; height: 18px; } #xfs-wall .xfs-lk.on > .xfs-lh > .xfw-ico { rotate: 180deg; } #xfs-wall .xfs-lk.on > .xfs-lh .xfs-bt b { white-space: normal; overflow-wrap: anywhere; padding: 8px 0; }
-#xfs-wall .xfs-lsets, #xfs-wall .xfs-lall { background: var(--xfs-bg); border-radius: 18px; padding: 0 14px; margin: 0 0 10px; } #xfs-wall .xfs-lall { max-height: 44dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; } #xfs-wall .xfs-lall::-webkit-scrollbar { display: none; } #xfs-wall .xfs-lall > .text_pole { position: sticky; top: 0; z-index: 2; margin: 12px 0 4px; min-height: 38px; background: var(--xfs-soft) !important; border: 0 !important; } #xfs-wall .xfs-lk:not(.whole) > .xfs-pacts { padding: 0 0 14px; } #xfs-wall .xfs-lk .xfs-pill.lit { box-shadow: inset 0 0 0 1.5px var(--xfs-accent); }
-#xfs-wall .xfs-lr { display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; } #xfs-wall .xfs-lr + .xfs-lr, #xfs-wall .xfs-lr + .xfs-lname, #xfs-wall .xfs-lr + .xfs-xmore { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-lr .xfs-bt { padding: 9px 0; } #xfs-wall .xfs-lr .xfs-bt b { font-size: 14.5px; line-height: 20px; white-space: normal; overflow-wrap: anywhere; } #xfs-wall .xfs-lr .xfs-bt small { white-space: normal; overflow-wrap: anywhere; } #xfs-wall .xfs-lr.one { min-height: 48px; } #xfs-wall .xfs-lr.one .xfs-bt b { font-weight: 400; font-size: 14px; } #xfs-wall .xfs-lr.one.on .xfs-bt b { font-weight: 600; } #xfs-wall .xfs-lr.busy { opacity: .55; } #xfs-wall .xfs-lr > small { flex: none; font-size: 12px; opacity: .6; } #xfs-wall .xfs-lr > .xfs-vm { flex: none; display: flex; align-items: center; justify-content: center; margin-right: -10px; } #xfs-wall .xfs-lr > .xfs-vm .xfw-ico { display: flex; }
-#xfs-wall .xfs-lname { display: flex; align-items: center; gap: 8px; padding: 10px 0; } #xfs-wall .xfs-lname input { flex: 1; min-width: 0; height: 38px; box-sizing: border-box; margin: 0; padding: 0 14px; border: 0 !important; border-radius: 19px; background: var(--xfs-bg) !important; color: var(--xfs-text); font: 400 16px/1.3 var(--xfs-ui); outline: 0; box-shadow: none !important; -webkit-user-select: auto; user-select: auto; } #xfs-wall .xfs-lname .xfs-pill { line-height: 38px; border-radius: 19px; padding: 0 16px; }
-#xfs-wall .xfs-links .xfs-phero { padding: 6px 3px 24px; } #xfs-wall .xfs-links .xfs-phero.on { padding-bottom: 14px; }
+:is(#xfs-wall, .xfs-in) .xfs-lk:not(.whole) { margin: 0 0 12px; padding: 0 16px; border-radius: 22px; background: var(--xfs-soft); overflow: hidden; overflow: clip; } :is(#xfs-wall, .xfs-in) .xfs-lh { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-lh .xfs-bt b { font-size: 14px; line-height: 19px; } :is(#xfs-wall, .xfs-in) .xfs-lh .xfs-bt small { font-size: 11.5px; line-height: 16px; } :is(#xfs-wall, .xfs-in) .xfs-lh > .xfw-ico { display: flex; flex: none; opacity: .42; transition: rotate .34s var(--xfs-spring); } :is(#xfs-wall, .xfs-in) .xfs-lh > .xfw-ico svg { width: 18px; height: 18px; } :is(#xfs-wall, .xfs-in) .xfs-lk.on > .xfs-lh > .xfw-ico { rotate: 180deg; } :is(#xfs-wall, .xfs-in) .xfs-lk.on > .xfs-lh .xfs-bt b { white-space: normal; overflow-wrap: anywhere; padding: 8px 0; }
+:is(#xfs-wall, .xfs-in) .xfs-lsets, :is(#xfs-wall, .xfs-in) .xfs-lall { background: var(--xfs-bg); border-radius: 18px; padding: 0 14px; margin: 0 0 10px; } :is(#xfs-wall, .xfs-in) .xfs-lall { max-height: 44dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; } :is(#xfs-wall, .xfs-in) .xfs-lall::-webkit-scrollbar { display: none; } :is(#xfs-wall, .xfs-in) .xfs-lall > .text_pole { position: sticky; top: 0; z-index: 2; margin: 12px 0 4px; min-height: 38px; background: var(--xfs-soft) !important; border: 0 !important; } :is(#xfs-wall, .xfs-in) .xfs-lk:not(.whole) > .xfs-pacts { padding: 0 0 14px; } :is(#xfs-wall, .xfs-in) .xfs-lk .xfs-pill.lit { box-shadow: inset 0 0 0 1.5px var(--xfs-accent); }
+:is(#xfs-wall, .xfs-in) .xfs-lr { display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-lr + .xfs-lr, :is(#xfs-wall, .xfs-in) .xfs-lr + .xfs-lname, :is(#xfs-wall, .xfs-in) .xfs-lr + .xfs-xmore { border-top: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-lr .xfs-bt { padding: 9px 0; } :is(#xfs-wall, .xfs-in) .xfs-lr .xfs-bt b { font-size: 14.5px; line-height: 20px; white-space: normal; overflow-wrap: anywhere; } :is(#xfs-wall, .xfs-in) .xfs-lr .xfs-bt small { white-space: normal; overflow-wrap: anywhere; } :is(#xfs-wall, .xfs-in) .xfs-lr.one { min-height: 48px; } :is(#xfs-wall, .xfs-in) .xfs-lr.one .xfs-bt b { font-weight: 400; font-size: 14px; } :is(#xfs-wall, .xfs-in) .xfs-lr.one.on .xfs-bt b { font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-lr.busy { opacity: .55; } :is(#xfs-wall, .xfs-in) .xfs-lr > small { flex: none; font-size: 12px; opacity: .6; } :is(#xfs-wall, .xfs-in) .xfs-lr > .xfs-vm { flex: none; display: flex; align-items: center; justify-content: center; margin-right: -10px; } :is(#xfs-wall, .xfs-in) .xfs-lr > .xfs-vm .xfw-ico { display: flex; }
+:is(#xfs-wall, .xfs-in) .xfs-lname { display: flex; align-items: center; gap: 8px; padding: 10px 0; } :is(#xfs-wall, .xfs-in) .xfs-lname input { flex: 1; min-width: 0; height: 38px; box-sizing: border-box; margin: 0; padding: 0 14px; border: 0 !important; border-radius: 19px; background: var(--xfs-bg) !important; color: var(--xfs-text); font: 400 16px/1.3 var(--xfs-ui); outline: 0; box-shadow: none !important; -webkit-user-select: auto; user-select: auto; } :is(#xfs-wall, .xfs-in) .xfs-lname .xfs-pill { line-height: 38px; border-radius: 19px; padding: 0 16px; }
+:is(#xfs-wall, .xfs-in) .xfs-links .xfs-phero { padding: 6px 3px 24px; } :is(#xfs-wall, .xfs-in) .xfs-links .xfs-phero.on { padding-bottom: 14px; }
 .xfs-ldot.un { background: none !important; box-shadow: inset 0 0 0 1.6px #d3a04a !important; }
-#xfs-wall .xfs-lform:empty { display: none; } #xfs-wall .xfs-lform { background: var(--xfs-soft); border-radius: 22px; padding: 16px 16px 16px; margin: 0 0 24px; } #xfs-wall .xfs-lform label { display: block; margin: 0 0 12px; } #xfs-wall .xfs-lform label > small { display: block; padding: 0 0 6px 4px; font-size: 12.5px; opacity: .55; }
-#xfs-wall .xfs-lform .xfs-lin { display: block; width: 100%; height: 44px; box-sizing: border-box; margin: 0; padding: 0 15px; border: 0 !important; border-radius: 15px; background: var(--xfs-bg) !important; color: var(--xfs-text); font: 400 16px/1.3 var(--xfs-ui); outline: 0; box-shadow: none !important; -webkit-user-select: auto; user-select: auto; } #xfs-wall .xfs-lform .xfs-lin::placeholder { color: var(--xfs-text); opacity: .32; }
-#xfs-wall .xfs-lkey { position: relative; display: block; } #xfs-wall .xfs-lform .xfs-lkey .xfs-lin { padding-right: 50px; } #xfs-wall .xfs-lkey:not(.open) .xfs-lin { -webkit-text-security: disc; } #xfs-wall .xfs-lkey.over .xfs-lin::placeholder { opacity: 0 !important; }
-#xfs-wall .xfs-lveil { position: absolute; left: 15px; right: 48px; top: 0; bottom: 0; display: none; align-items: center; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font: 400 16px/1.3 var(--xfs-ui); letter-spacing: 1.5px; pointer-events: none; } #xfs-wall .xfs-lveil::-webkit-scrollbar { display: none; } #xfs-wall .xfs-lkey.over .xfs-lveil { display: flex; } #xfs-wall .xfs-lkey.open .xfs-lin, #xfs-wall .xfs-lveil.text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; } #xfs-wall .xfs-lveil.text { font-size: 15px; letter-spacing: 0; pointer-events: auto; -webkit-user-select: text; user-select: text; }
-#xfs-wall .xfs-leye { position: absolute; right: 0; top: 0; width: 48px; height: 44px; display: flex; align-items: center; justify-content: center; opacity: .5; cursor: pointer; } #xfs-wall .xfs-lkey.open .xfs-leye { opacity: .85; } #xfs-wall .xfs-leye .xfw-ico { display: flex; width: 20px; height: 20px; pointer-events: none; } #xfs-wall .xfs-leye svg { width: 100%; height: 100%; }
-#xfs-wall .xfs-lform .xfs-lnote u { margin-left: 6px; text-decoration: none; font-weight: 600; cursor: pointer; white-space: nowrap; }
-#xfs-wall .xfs-lform .xfs-lnote { margin: 0 4px 12px; font-size: 13px; line-height: 1.75; opacity: .6; } #xfs-wall .xfs-lform .xfs-lnote.bad { opacity: .9; } #xfs-wall .xfs-lform .xfs-pacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 0; } #xfs-wall .xfs-lform .xfs-pill { background: var(--xfs-bg); line-height: 34px; padding: 0 16px; border-radius: 17px; } #xfs-wall .xfs-lform .xfs-pill.solid { background: var(--xfs-accent); }
-#xfs-wall .xfs-lkeep { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 14px 4px; font-size: 13px; line-height: 1.6; } #xfs-wall .xfs-lkeep > span:first-child { opacity: .6; } #xfs-wall .xfs-links .xfs-phero small { gap: 0 8px; padding-top: 4px; } #xfs-wall .xfs-links .xfs-xmore { padding: 4px 3px 20px; } #xfs-wall .xfs-links .xfs-bbox .xfs-xmore { padding: 14px 0 16px; }
+:is(#xfs-wall, .xfs-in) .xfs-lform:empty { display: none; } :is(#xfs-wall, .xfs-in) .xfs-lform { background: var(--xfs-soft); border-radius: 22px; padding: 16px 16px 16px; margin: 0 0 24px; } :is(#xfs-wall, .xfs-in) .xfs-lform label { display: block; margin: 0 0 12px; } :is(#xfs-wall, .xfs-in) .xfs-lform label > small { display: block; padding: 0 0 6px 4px; font-size: 12.5px; opacity: .55; }
+:is(#xfs-wall, .xfs-in) .xfs-lform .xfs-lin { display: block; width: 100%; height: 44px; box-sizing: border-box; margin: 0; padding: 0 15px; border: 0 !important; border-radius: 15px; background: var(--xfs-bg) !important; color: var(--xfs-text); font: 400 16px/1.3 var(--xfs-ui); outline: 0; box-shadow: none !important; -webkit-user-select: auto; user-select: auto; } :is(#xfs-wall, .xfs-in) .xfs-lform .xfs-lin::placeholder { color: var(--xfs-text); opacity: .32; }
+:is(#xfs-wall, .xfs-in) .xfs-lkey { position: relative; display: block; } :is(#xfs-wall, .xfs-in) .xfs-lform .xfs-lkey .xfs-lin { padding-right: 50px; } :is(#xfs-wall, .xfs-in) .xfs-lkey:not(.open) .xfs-lin { -webkit-text-security: disc; } :is(#xfs-wall, .xfs-in) .xfs-lkey.over .xfs-lin::placeholder { opacity: 0 !important; }
+:is(#xfs-wall, .xfs-in) .xfs-lveil { position: absolute; left: 15px; right: 48px; top: 0; bottom: 0; display: none; align-items: center; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font: 400 16px/1.3 var(--xfs-ui); letter-spacing: 1.5px; pointer-events: none; } :is(#xfs-wall, .xfs-in) .xfs-lveil::-webkit-scrollbar { display: none; } :is(#xfs-wall, .xfs-in) .xfs-lkey.over .xfs-lveil { display: flex; } :is(#xfs-wall, .xfs-in) .xfs-lkey.open .xfs-lin, :is(#xfs-wall, .xfs-in) .xfs-lveil.text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; } :is(#xfs-wall, .xfs-in) .xfs-lveil.text { font-size: 15px; letter-spacing: 0; pointer-events: auto; -webkit-user-select: text; user-select: text; }
+:is(#xfs-wall, .xfs-in) .xfs-leye { position: absolute; right: 0; top: 0; width: 48px; height: 44px; display: flex; align-items: center; justify-content: center; opacity: .5; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-lkey.open .xfs-leye { opacity: .85; } :is(#xfs-wall, .xfs-in) .xfs-leye .xfw-ico { display: flex; width: 20px; height: 20px; pointer-events: none; } :is(#xfs-wall, .xfs-in) .xfs-leye svg { width: 100%; height: 100%; }
+:is(#xfs-wall, .xfs-in) .xfs-lform .xfs-lnote u { margin-left: 6px; text-decoration: none; font-weight: 600; cursor: pointer; white-space: nowrap; }
+:is(#xfs-wall, .xfs-in) .xfs-lform .xfs-lnote { margin: 0 4px 12px; font-size: 13px; line-height: 1.75; opacity: .6; } :is(#xfs-wall, .xfs-in) .xfs-lform .xfs-lnote.bad { opacity: .9; } :is(#xfs-wall, .xfs-in) .xfs-lform .xfs-pacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-lform .xfs-pill { background: var(--xfs-bg); line-height: 34px; padding: 0 16px; border-radius: 17px; } :is(#xfs-wall, .xfs-in) .xfs-lform .xfs-pill.solid { background: var(--xfs-accent); }
+:is(#xfs-wall, .xfs-in) .xfs-lkeep { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 14px 4px; font-size: 13px; line-height: 1.6; } :is(#xfs-wall, .xfs-in) .xfs-lkeep > span:first-child { opacity: .6; } :is(#xfs-wall, .xfs-in) .xfs-links .xfs-phero small { gap: 0 8px; padding-top: 4px; } :is(#xfs-wall, .xfs-in) .xfs-links .xfs-xmore { padding: 4px 3px 20px; } :is(#xfs-wall, .xfs-in) .xfs-links .xfs-bbox .xfs-xmore { padding: 14px 0 16px; }
 
 /* 酒馆设置页 */
-#xfs-wall .xfs-prefs { padding-top: 6px; } #xfs-wall .xfs-sr + .xfs-sr { border-top: 1px solid var(--xfs-line); } #xfs-wall .xfs-sr > label { display: flex; align-items: center; gap: 12px; min-height: 54px; margin: 0; cursor: pointer; } #xfs-wall .xfs-sr .xfs-bt { padding: 9px 0; } #xfs-wall .xfs-sr .xfs-bt b { font-size: 14.5px; font-weight: 500; line-height: 21px; white-space: normal; overflow-wrap: anywhere; } #xfs-wall .xfs-sr .xfs-bt small { white-space: normal; } #xfs-wall .xfs-sr .xfw-switch { flex: none; }
-#xfs-wall .xfs-sr em { flex: none; max-width: 46%; font-style: normal; font-size: 13.5px; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-wall .xfs-sr > label > .xfw-ico { display: flex; flex: none; width: 15px; height: 15px; opacity: .36; margin-left: -4px; transition: rotate .34s var(--xfs-spring); } #xfs-wall .xfs-sr > label > .xfw-ico svg { width: 100%; height: 100%; } #xfs-wall .xfs-sr.on > label > .xfw-ico { rotate: 180deg; }
-#xfs-wall .xfs-sr .xfs-tr { padding: 0 2px 14px; } #xfs-wall .xfs-sr .xfs-tr input.xfs-slide { --at: 50%; flex: 1; width: 100%; height: 34px; margin: 0; padding: 0; border: 0; background: none !important; box-shadow: none; outline: 0; filter: none; -webkit-appearance: none; appearance: none; touch-action: none; }
-#xfs-wall .xfs-ask { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin: 0 0 0 7px; border-radius: 50%; background: color-mix(in srgb, var(--xfs-text) 8%, transparent); font: 500 11px/1 var(--xfs-ui); font-style: normal; opacity: .6; vertical-align: 1px; position: relative; cursor: pointer; } #xfs-wall .xfs-ask::after { content: ''; position: absolute; inset: -13px -10px; } #xfs-wall .xfs-stip { margin: 0; padding: 0 0 14px; font-size: 13px; line-height: 1.7; opacity: .6; }
-#xfs-wall .xfs-prefs .xfs-bin { padding: 0 0 4px; } #xfs-wall .xfs-prefs .xfs-xmore { padding: 0 3px 20px; } #xfs-wall .xfs-pi .xfs-over { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0.001; cursor: pointer; font-size: 16px; }
-#xfs-wall .xfs-sew { padding: 14px 0 0; } #xfs-wall .xfs-pfr.take > .xfs-keepall { flex: none; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: var(--xfs-soft); font-style: normal; cursor: pointer; } #xfs-wall .xfs-keepall .xfw-ico { display: flex; } #xfs-wall .xfs-keepall svg { width: 18px; height: 18px; }
-#xfs-wall .xfs-nokeep { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 58px 26px 40px; text-align: center; font-size: 13.5px; line-height: 1.75; } #xfs-wall .xfs-nokeep > .xfw-ico { display: flex; opacity: .35; margin-bottom: 8px; } #xfs-wall .xfs-nokeep > .xfw-ico svg { width: 30px; height: 30px; } #xfs-wall .xfs-nokeep > p { margin: 0; opacity: .6; max-width: 19em; } #xfs-wall .xfs-nokeep > p:first-of-type { opacity: .85; font-size: 14.5px; font-weight: 600; }
+:is(#xfs-wall, .xfs-in) .xfs-prefs { padding-top: 6px; } :is(#xfs-wall, .xfs-in) .xfs-sr + .xfs-sr { border-top: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-sr > label { display: flex; align-items: center; gap: 12px; min-height: 54px; margin: 0; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-sr .xfs-bt { padding: 9px 0; } :is(#xfs-wall, .xfs-in) .xfs-sr .xfs-bt b { font-size: 14.5px; font-weight: 500; line-height: 21px; white-space: normal; overflow-wrap: anywhere; } :is(#xfs-wall, .xfs-in) .xfs-sr .xfs-bt small { white-space: normal; } :is(#xfs-wall, .xfs-in) .xfs-sr .xfw-switch { flex: none; }
+:is(#xfs-wall, .xfs-in) .xfs-sr em { flex: none; max-width: 46%; font-style: normal; font-size: 13.5px; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-sr > label > .xfw-ico { display: flex; flex: none; width: 15px; height: 15px; opacity: .36; margin-left: -4px; transition: rotate .34s var(--xfs-spring); } :is(#xfs-wall, .xfs-in) .xfs-sr > label > .xfw-ico svg { width: 100%; height: 100%; } :is(#xfs-wall, .xfs-in) .xfs-sr.on > label > .xfw-ico { rotate: 180deg; }
+:is(#xfs-wall, .xfs-in) .xfs-sr .xfs-tr { padding: 0 2px 14px; } :is(#xfs-wall, .xfs-in) .xfs-sr .xfs-tr input.xfs-slide { --at: 50%; flex: 1; width: 100%; height: 34px; margin: 0; padding: 0; border: 0; background: none !important; box-shadow: none; outline: 0; filter: none; -webkit-appearance: none; appearance: none; touch-action: none; }
+:is(#xfs-wall, .xfs-in) .xfs-ask { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin: 0 0 0 7px; border-radius: 50%; background: color-mix(in srgb, var(--xfs-text) 8%, transparent); font: 500 11px/1 var(--xfs-ui); font-style: normal; opacity: .6; vertical-align: 1px; position: relative; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-ask::after { content: ''; position: absolute; inset: -13px -10px; } :is(#xfs-wall, .xfs-in) .xfs-stip { margin: 0; padding: 0 0 14px; font-size: 13px; line-height: 1.7; opacity: .6; }
+:is(#xfs-wall, .xfs-in) .xfs-prefs .xfs-bin { padding: 0 0 4px; } :is(#xfs-wall, .xfs-in) .xfs-prefs .xfs-xmore { padding: 0 3px 20px; } :is(#xfs-wall, .xfs-in) .xfs-pi .xfs-over { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0.001; cursor: pointer; font-size: 16px; }
+:is(#xfs-wall, .xfs-in) .xfs-sew { padding: 14px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-pfr.take > .xfs-keepall { flex: none; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: var(--xfs-soft); font-style: normal; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-keepall .xfw-ico { display: flex; } :is(#xfs-wall, .xfs-in) .xfs-keepall svg { width: 18px; height: 18px; }
+:is(#xfs-wall, .xfs-in) .xfs-nokeep { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 58px 26px 40px; text-align: center; font-size: 13.5px; line-height: 1.75; } :is(#xfs-wall, .xfs-in) .xfs-nokeep > .xfw-ico { display: flex; opacity: .35; margin-bottom: 8px; } :is(#xfs-wall, .xfs-in) .xfs-nokeep > .xfw-ico svg { width: 30px; height: 30px; } :is(#xfs-wall, .xfs-in) .xfs-nokeep > p { margin: 0; opacity: .6; max-width: 19em; } :is(#xfs-wall, .xfs-in) .xfs-nokeep > p:first-of-type { opacity: .85; font-size: 14.5px; font-weight: 600; }
 #xfs-fab { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #xfs-fab.press { scale: .93; transition: opacity .2s, transform .46s var(--xfs-spring), scale .3s, bottom .34s var(--xfs-smooth); }
 #xfs-fab .xfs-carrot { position: absolute; top: calc(100% - 1px); left: calc(50% - 23.4px); width: 53px; height: 53px; transform-origin: 23.4px 0; cursor: pointer; color: var(--xfs-text); } #xfs-fab .xfs-carrot svg { display: block; width: 100%; height: 100%; pointer-events: none; } #xfs-fab .xfs-carrot .b { fill: color-mix(in srgb, #f0a368 30%, var(--xfs-bg)); } #xfs-fab .xfs-carrot .l { fill: color-mix(in srgb, #7fb56b 26%, var(--xfs-bg)); } #xfs-fab .xfs-carrot.rest { opacity: .4; } #xfs-fab .xfs-crumb { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #eda46c; pointer-events: none; }
 html[data-xfs-carrot]:not([data-xfs-hide]) #xfs-fab { bottom: max(var(--xfs-fb, 22px), calc(var(--xfs-form, 110px) + 58px)); } html[data-xfs-carrot][data-xfs-hide] #xfs-fab { bottom: max(var(--xfs-fb, 22px), 62px); } html[data-xfs-carrot][data-xfs-fab="scroll"] #xfs-fab { opacity: 1; pointer-events: auto; transform: none; } html[data-xfs-carrot]:is([data-xfs-fab="scroll"], [data-xfs-fab="always"]) #chat { padding-bottom: calc(var(--xfs-form, 110px) + 114px) !important; }
@@ -21768,7 +21896,7 @@ const Shell = (() => {
   // 正文四种字的颜色：t 旁白、q 双引号里、e 单星号里、s 双星号里。浅色和深色皮肤各记一份
   const INKS = [['t', '旁白'], ['q', '双引号'], ['e', '单星号'], ['s', '双星号']];
   let inkNow = { kind: 'light', bg: '#fff', base: {}, on: {} };
-  function paintColors() {
+  function lookNow() { // 现在这套皮肤的颜色和字，写成 --xfs- 开头的那些
     const c = cfg();
     const mode = loaded ? loadTheme() : lsRaw(THEME_KEY) || loadTheme();
     const skin = skinOf(mode);
@@ -21794,7 +21922,11 @@ const Shell = (() => {
     // 刚打开酒馆时皮肤还在读：先用上次的颜色顶着，免得闪一下
     if (!loaded && !skin && String(mode).startsWith('skin:')) Object.assign(V, lsGet(LAST, {}));
     else lsSet(LAST, V);
-    for (const [k, v] of Object.entries(V)) root.style.setProperty('--xfs-' + k, v);
+    return V;
+  }
+  function paintColors() {
+    for (const [k, v] of Object.entries(lookNow())) root.style.setProperty('--xfs-' + k, v);
+    const c = cfg();
     root.toggleAttribute('data-xfs-face', !!c.on && c.font !== 'skin');
     backdrop();
   }
@@ -21876,8 +22008,10 @@ const Shell = (() => {
     } }, [face, el('div', { className: 'xfs-nm' }, [name, sub])]), '看这张卡的档案');
     const back = ib('back', '返回', () => {
       const d = opened();
+      const lay = live.wall?.layers?.at(-1);
       if (live.one) live.one.back();
       else if (d) d.open();
+      else if (lay) (lay.back || lay.out)();
       else if (live.wall) live.wall.back();
       else if (cfg().wall) openWall();
       else bench(() => showTab('cards'));
@@ -21898,7 +22032,7 @@ const Shell = (() => {
       if (live.home) live.home.over = over;
       const c = ctx();
       root.toggleAttribute('data-xfs-group', !!c.groupId);
-      const info = live.one ? { name: live.one.title(), sub: '', face: '' } : d ? { name: d.name, sub: '', face: '' } : live.wall ? { name: live.wall.title(), sub: '', face: '' } : nowInfo();
+      const info = live.one ? { name: live.one.title(), sub: '', face: '' } : d ? { name: d.name, sub: '', face: '' } : live.wall ? { name: live.wall.layers?.length ? live.wall.layers.at(-1).title : live.wall.title(), sub: '', face: '' } : nowInfo();
       name.textContent = info.name;
       sub.textContent = info.sub;
       sub.style.display = info.sub ? '' : 'none';
@@ -21949,7 +22083,7 @@ const Shell = (() => {
     live.closePlus?.();
     const row = cfg().more === 'row';
     const bare = cfg().moreText ? '' : ' bare';
-    const item = (x, fn, sep) => role(el('div', { className: 'xfs-mi' + (x.warn ? ' warn' : '') + (sep ? ' sep' : ''), title: x.name, onclick: () => { closeMore(); if (opened() || live.wall) swap(); fn(); } }, [x.face(), el('span', { textContent: x.name })]), x.name);
+    const item = (x, fn, sep) => role(el('div', { className: 'xfs-mi' + (x.warn ? ' warn' : '') + (sep ? ' sep' : ''), title: x.name, onclick: () => { closeMore(); if (opened() || live.wall) swap(); dropLayers(); fn(); } }, [x.face(), el('span', { textContent: x.name })]), x.name);
     const box = hold(el('div', { id: 'xfs-more', className: (row ? 'row' : 'col') + bare }, [
       ...drawers().map((d) => item(d, () => {
         if (d.id === 'rightNavHolder' && cfg().wall) return openWall();
@@ -22947,9 +23081,10 @@ const Shell = (() => {
           });
           const big = role(el('span', { className: 'xfs-zoom', title: '放大', onclick: () => bigEditor(ta, p.name) }, [ico('zoom')]), '放大看、放大改');
           wrap.append(el('div', { className: 'xfs-desc' }, [el('div', { className: 'xfs-ta' }, [ta, big]), el('div', { className: 'xfs-descbar' }, [
-            n, el('i'), keep, role(el('span', { className: 'xfs-pill', textContent: '详情 ›', onclick: () => bench(() => jumpPersona(p.avatar, () => { closePanel(); openSheet({ page: 'user' }); })) }), '打开这个人设的详情'),
+            n, el('i'), keep, ...(Personas.lock ? [role(el('span', { className: 'xfs-pill', textContent: '去人设页 ›', onclick: () => openPeople({ show: p.avatar, after: () => openSheet({ page: 'user' }) }) }), '在人设页里看这一份')] : []),
           ])]));
           count();
+          if (!ta.isConnected) P.requestAnimationFrame(count); // 面板一打开就摊着的：放上去了再量高度
         };
         paint();
         return wrap;
@@ -23333,12 +23468,13 @@ const Shell = (() => {
       btnNode.classList.add('on');
       host().append(veil, box);
       const r = btnNode.getBoundingClientRect(); // 贴着按钮下沿，右边跟页边对齐
-      const up = r.bottom + 8 + box.offsetHeight > P.innerHeight - 14;
-      const mid = r.left + r.width / 2;
-      const left = mid < P.innerWidth * 0.36;
-      box.style.top = Math.max(60, up ? r.top - 8 - box.offsetHeight : r.bottom + 8) + 'px';
+      const o = host().getBoundingClientRect(); // 整页就是整个屏幕；放进工作台里是那一格
+      const up = r.bottom + 8 + box.offsetHeight > Math.min(P.innerHeight - 14, o.bottom - 6);
+      const mid = r.left + r.width / 2 - o.left;
+      const left = mid < o.width * 0.36;
+      box.style.top = Math.max(o.top ? 6 : 60, (up ? r.top - 8 - box.offsetHeight : r.bottom + 8) - o.top) + 'px';
       if (left) Object.assign(box.style, { left: '18px', right: 'auto' });
-      box.style.transformOrigin = `${left ? Math.max(16, mid - 18) + 'px' : `calc(100% - ${Math.max(16, P.innerWidth - mid - 18)}px)`} ${up ? '100%' : '0'}`;
+      box.style.transformOrigin = `${left ? Math.max(16, mid - 18) + 'px' : `calc(100% - ${Math.max(16, o.width - mid - 18)}px)`} ${up ? '100%' : '0'}`;
       Feel.play(box, [{ opacity: 0, scale: 0.4 }, { opacity: 1, offset: 0.3 }, { scale: 1 }], 420);
     };
     const mi = (name, fn, { on: lit = false, side = '', keep = false, icon = '' } = {}) => role(el('div', { className: 'xfs-pi' + (lit ? ' on' : '') + (icon ? ' iced' : ''), onclick: () => { if (!keep) close(); fn(); } }, [icon ? ico(icon) : null, el('span', { textContent: name }), lit && !side ? ico('check') : el('small', { textContent: side })].filter(Boolean)), name);
@@ -23536,7 +23672,7 @@ const Shell = (() => {
       });
       rest.replaceChildren(...[
         w ? el('div', { className: 'xfs-bfound', textContent: list.length ? `找到 ${list.length} 本` : '没找到这本，换个词试试' })
-          : el('div', { className: 'xfs-btabs' }, tabs.map((t) => role(el('span', { className: t.id === at.tab ? 'on' : '', onclick: () => { at.tab = t.id; shown = 60; lsSet(SHELF, { tab: t.id }); Feel.tick(); paintRest(); } }, [t.name, el('small', { textContent: String(t.list.length) })]), t.name))),
+          : Feel.seg(el('div', { className: 'xfs-btabs' }, tabs.map((t) => role(el('span', { className: t.id === at.tab ? 'on' : '', onclick: () => { at.tab = t.id; shown = 60; lsSet(SHELF, { tab: t.id }); paintRest(); } }, [t.name, el('small', { textContent: String(t.list.length) })]), t.name))), 'books'),
         el('div', { className: 'xfs-blist' }, rows.length || w ? rows : [muted('这一栏还是空的', { padding: '18px 3px' })]),
       ]);
       rest.querySelector('.xfs-btabs > .on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
@@ -23721,12 +23857,17 @@ const Shell = (() => {
     for (const t of ['touchend', 'touchcancel', 'pointerup']) node.addEventListener(t, free, { passive: true }); // 墙拿掉以后，抬手还是会告诉原来按的那一格
     setTimeout(free, 8000);
   }
-  function openWall() {
+  // after、gone：跟别的整页一样，从工作台「挑卡」进来的，点 ‹ 回挑卡
+  function openWall({ after, gone } = {}) {
     closeMore();
     closeSheet();
     live.closePlus?.();
     opened()?.open();
-    if (live.wall?.kind === 'cards') return live.wall.top(); // 已经在这页：收掉详情，回到开头
+    if (live.wall?.kind === 'cards') { // 已经在这页：收掉详情，回到开头
+      dropLayers();
+      if (after) Object.assign(live.wall, { after, gone });
+      return live.wall.top();
+    }
     leaveWall(); // 开着的是别的页（比如世界书）：先收掉它
     const at = wallCfg();
     const put = (patch) => {
@@ -23736,6 +23877,7 @@ const Shell = (() => {
     };
     let all = [];
     let q = '';
+    let pile = null; // 正摊开看的那一摞：{ id, name, y }
     let open = null; // 标签浮着的那一格
     let detail = null;
     const grid = el('div', { className: 'xfs-grid2' });
@@ -23795,9 +23937,10 @@ const Shell = (() => {
     };
     const cell = (c) => {
       const cov = c.group ? groupCover(c) : Covers.node(c.avatar, c.name, Personas.thumbUrl('avatar', c.avatar));
-      const node = role(el('div', { className: 'xfs-cell' }, [cov, el('div', { className: 'xfs-cn' }, [
-        c.now ? el('i', { title: '正在聊' }) : null, el('span', { textContent: c.name }), c.group ? el('small', { textContent: '群聊' }) : null, isNew(c) ? el('small', { textContent: '新' }) : null, c.fav ? ico('star', true) : null,
-      ].filter(Boolean))]), c.name);
+      const why = q ? c.why?.(words()) : at.sort === 'added' ? Cards.wall.day(c.added) : ''; // 在简介、备注里搜到的说一声；按新加的排就写上哪天加的
+      const node = role(el('div', { className: 'xfs-cell' + (c.pile ? ' pile' : '') }, [cov, el('div', { className: 'xfs-cn' }, [
+        c.now ? el('i', { title: '正在聊' }) : null, el('span', { textContent: c.name }), c.group ? el('small', { textContent: '群聊' }) : null, isNew(c) ? el('small', { textContent: '新' }) : null, c.pile ? el('small', { textContent: `${c.members.length} 个版本` }) : null, c.fav ? ico('star', true) : null,
+      ].filter(Boolean)), why ? el('div', { className: 'xfs-cd', textContent: why }) : null].filter(Boolean)), c.pile ? `${c.name}，${c.members.length} 个版本` : c.name);
       // 长按：直接进聊天
       let t = 0;
       let done = false;
@@ -23821,6 +23964,7 @@ const Shell = (() => {
       node.addEventListener('contextmenu', (ev) => ev.preventDefault());
       node.addEventListener('click', () => {
         if (done) return;
+        if (c.pile) return openPile(c);
         if (open?.node !== node) return reveal(c, node, cov);
         if (c.group) return chat(c);
         openDetail(c, cov);
@@ -23832,36 +23976,78 @@ const Shell = (() => {
     const keyOf = (c) => c.avatar || 'g' + c.id;
     let had = null;
     const isNew = (c) => !!had && !had.has(keyOf(c));
+    const words = () => q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const pick = () => {
-      const ws = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const ws = words();
       const hit = wallTags.size ? Cards.wall.matcher(wallTags) : null;
+      const kin = pile && !ws.length ? Cards.wall.piles().list.find((g) => g.id === pile.id) : null; // 这一摞里的
+      if (!kin) pile = null;
       const list = all.filter((c) => {
+        if (kin) return !c.group && kin.members.includes(c.avatar);
         if (at.only === 'fav' && !c.fav) return false;
         if (at.only === 'group' && !c.group) return false;
         if (hit && !hit(c)) return false;
-        return ws.every((w) => c.text.includes(w));
+        return ws.every((w) => c.text.includes(w) || c.deep?.includes(w));
       });
       const by = { recent: (a, b) => b.last - a.last || b.added - a.added, name: (a, b) => a.name.localeCompare(b.name, 'zh'), added: (a, b) => b.added - a.added };
       return list.sort((a, b) => isNew(b) - isNew(a) || (by[at.sort] || by.recent)(a, b));
     };
-    let list = [];
+    // 同一张卡的几个版本收成一摞，放在最前面那个版本的位置。搜的时候、正看着一摞的时候不收
+    const stackUp = (l) => {
+      if (pile || q) return l;
+      const of = Cards.wall.piles().of;
+      const put = new Set();
+      const out = [];
+      for (const c of l) {
+        const g = c.group ? null : of.get(c.avatar);
+        if (g && put.has(g.id)) continue;
+        const members = g ? l.filter((x) => !x.group && of.get(x.avatar) === g) : [];
+        if (members.length < 2) {
+          out.push(c);
+          continue;
+        }
+        put.add(g.id);
+        out.push({ ...c, pile: g.id, name: g.name, members, now: members.some((x) => x.now), fav: members.some((x) => x.fav) });
+      }
+      return out;
+    };
+    const slide = (dir) => Feel.play(grid, [{ opacity: 0, translate: `${dir * 26}px 0` }, { opacity: 1, translate: '0 0' }], 320, Feel.smooth);
+    const openPile = (c) => {
+      pile = { id: c.pile, name: c.name, y: page.scrollTop, n: shown };
+      Feel.tick();
+      fill();
+      paintTitle();
+      slide(1);
+    };
+    const shutPile = () => {
+      const { y, n } = pile;
+      pile = null;
+      fill();
+      while (shown < n && shown < cells.length) more();
+      page.scrollTop = y;
+      paintTitle();
+      slide(-1);
+    };
+    let list = []; // 对得上的卡，一张一张算
+    let cells = []; // 摆出来的格子：几个版本的收成一格
     let shown = 0;
     const more = () => {
-      if (shown >= list.length) return;
-      grid.append(...list.slice(shown, shown + 24).map(cell));
+      if (shown >= cells.length) return;
+      grid.append(...cells.slice(shown, shown + 24).map(cell));
       shown += 24;
-      end.textContent = shown >= list.length && list.length > 6 ? '到底啦' : '';
-      if (shown < list.length) P.requestAnimationFrame(() => { if (page.scrollHeight - page.scrollTop - page.clientHeight < 900) more(); });
+      end.textContent = shown >= cells.length && cells.length > 6 ? '到底啦' : '';
+      if (shown < cells.length) P.requestAnimationFrame(() => { if (page.scrollHeight - page.scrollTop - page.clientHeight < 900) more(); });
     };
     const fill = () => {
       open = null;
       list = pick();
+      cells = stackUp(list);
       shown = 0;
       page.scrollTop = 0;
       grid.replaceChildren();
       const what = [at.only === 'fav' ? '收藏的' : at.only === 'group' ? '群聊' : '', wallTags.size ? '按标签筛的' : ''].filter(Boolean).join(' · ');
       paintPicked();
-      num.replaceChildren(el('b', { textContent: String(list.length) }), el('span', { textContent: [at.only === 'group' ? '个' : '张卡', what || SORTS[at.sort]?.[1] || ''].filter(Boolean).join(' · ') }));
+      num.replaceChildren(el('b', { textContent: String(list.length) }), el('span', { textContent: pile ? '个版本' : [at.only === 'group' ? '个' : '张卡', what || SORTS[at.sort]?.[1] || ''].filter(Boolean).join(' · ') }));
       sortB.classList.toggle('lit', !!at.only);
       tagB.classList.toggle('lit', wallTags.size > 0);
       if (!list.length) grid.append(el('div', { className: 'xfs-none', textContent: q ? '没找到这张卡，换个词试试' : '这里还是空的' }));
@@ -23880,7 +24066,7 @@ const Shell = (() => {
       const deep = shown;
       fill();
       if (all.filter(isNew).length > n) return; // 有新来的：停在最上面，一眼看得见
-      while (shown < deep && shown < list.length) more();
+      while (shown < deep && shown < cells.length) more();
       page.scrollTop = y;
     };
     doc.addEventListener('xfw-closed', late);
@@ -23959,7 +24145,7 @@ const Shell = (() => {
         see.textContent = list.length ? `看这 ${list.length} ${at.only === 'group' ? '个' : '张'}` : '一张都没有，少选几个';
         clear.style.visibility = wallTags.size ? '' : 'hidden';
       };
-      const edit = role(el('u', { textContent: '改标签 ›', onclick: () => { shutIt(); bench(() => jumpTo('cards', (pane, b2) => Cards.wall.editTags(pane, b2), () => { closePanel(); again(); })); } }), '改标签方案');
+      const edit = role(el('u', { textContent: '改标签 ›', onclick: () => { shutIt(); layer((pane, b2) => Cards.wall.editTags(pane, b2), again); } }), '改标签方案');
       box.append(el('div', { className: 'xfs-tagh' }, [el('b', { textContent: '标签' }), clear, edit]), body, el('div', { className: 'xfs-tagf' }, [see]));
       tagOpen = shutIt;
       tagB.classList.add('on');
@@ -24003,7 +24189,7 @@ const Shell = (() => {
       const pageD = el('div', { className: 'xfs-detail' }, [el('div', { className: 'xfs-dscroll' }, [hero, body]), el('div', { className: 'xfs-dbar' }, [go])]);
       const scroll = pageD.firstChild;
       const redraw = () => Cards.profile(body, c.avatar, close, {
-        bench, leave: leaveWall, home: () => { closePanel(); redraw(); },
+        bench: (fn) => fn(), leave: leaveWall, home: () => redraw(), // 跳去别的页：这里没有工作台，jumpTo 会在这一页上往里滑一层
         cover: () => { Covers.drop(c.avatar); loadBig(); },
         name: (n) => { title.textContent = n; },
         gone: () => { close(); again(); },
@@ -24043,22 +24229,27 @@ const Shell = (() => {
       const y = page.scrollTop;
       const n = shown;
       fill();
-      while (shown < n && shown < list.length) more();
+      while (shown < n && shown < cells.length) more();
       page.scrollTop = y;
     };
     live.wall = {
       kind: 'cards',
+      layers: [],
+      after,
+      gone,
       top: () => {
         pop.close();
         tagOpen?.();
         if (detail) detail.close();
+        else if (pile) shutPile();
         else page.scrollTo({ top: 0, behavior: 'smooth' });
       },
-      title: () => (detail ? (detail.past ? detail.name : '') : '角色卡'),
-      back: () => { if (pop.on()) pop.close(); else if (tagOpen) tagOpen(); else if (detail) detail.close(); else leaveWall(); },
+      title: () => (detail ? (detail.past ? detail.name : '') : pile ? pile.name : '角色卡'),
+      back: () => { if (pop.on()) pop.close(); else if (tagOpen) tagOpen(); else if (detail) detail.close(); else if (pile) shutPile(); else goHome(); },
       again,
       close: () => {
         if (live?.wall?.node !== wall) return;
+        if (!live.wall.leaving) live.wall.gone?.();
         live.wall = null;
         clearTimeout(qt);
         doc.removeEventListener('xfw-closed', late);
@@ -24337,11 +24528,11 @@ const Shell = (() => {
         const t = role(el('span', { className: k === at.tab ? 'on' : '', onclick: () => {
           at.tab = k;
           lsSet(PSET, { ...lsGet(PSET, {}), tab: k });
-          Feel.tick();
           Feel.grow(listBox, drawLib);
         } }, [name, n ? el('small', { textContent: String(n) }) : null].filter(Boolean)), name);
         return k.startsWith('m:') ? named(t, name) : t;
       }));
+      Feel.seg(tabsBox, 'presets');
       tabsBox.scrollLeft = x;
       const one = at.tab.startsWith('m:') && !w ? at.tab.slice(2) : '';
       const inTab = (f) => !at.tab || (at.tab === 'none' ? !f.tags.length : f.tags.includes(one));
@@ -25995,7 +26186,9 @@ const Shell = (() => {
     P.requestAnimationFrame(() => P.requestAnimationFrame(() => { if (alive()) Drawers.wake(id); }));
   }
   // ---------- 整页的外壳：铺满、进出的动画、收拾，后来做的几页共用 ----------
-  function newWall(kind, page, { title, top, back, again, bye } = {}) {
+  // after：点 ‹ 退出这一页以后去哪儿（从工作台进来的回工作台，从小兔面板进来的回小兔面板）
+  // gone：没点 ‹、直接去了别处时跑（那边就不用再等着了）
+  function newWall(kind, page, { title, top, back, again, bye, after, gone } = {}) {
     closeMore();
     closeSheet();
     live.closePlus?.();
@@ -26012,16 +26205,20 @@ const Shell = (() => {
     live.wall = {
       kind,
       node: wall,
+      layers: [],
       title,
       top: () => {
         pop.close();
         if (!top?.()) page.scrollTo({ top: 0, behavior: 'smooth' });
       },
-      back: () => { if (pop.on()) pop.close(); else if (!back?.()) leaveWall(); },
+      after,
+      gone,
+      back: () => { if (pop.on()) pop.close(); else if (!back?.()) goHome(); },
       again: () => again?.(),
       close: () => {
         if (!alive()) return;
         bye?.();
+        if (!live.wall.leaving) live.wall.gone?.();
         live.wall = null;
         root.removeAttribute('data-xfs-wall');
         live.paintBar();
@@ -26034,6 +26231,91 @@ const Shell = (() => {
     live.paintBar();
     Feel.play(wall, [{ opacity: 0, translate: '0 20px' }, { opacity: 1, translate: '0 0' }], 360, Feel.smooth);
     return { wall, pop, alive };
+  }
+  // 退出整页，回到来的地方：先把那边打开盖上来，再收底下这一页，中间不会闪一下聊天
+  async function goHome() {
+    const w = live?.wall;
+    if (!w || w.leaving) return;
+    w.leaving = true;
+    try {
+      await w.after?.();
+    } catch (e) {
+      console.warn('[工作台] 回到来的地方', e);
+    }
+    if (live && live.wall === w) leaveWall();
+  }
+
+  // ---------- 一层一层往里走：从一页点进去，滑进来盖在上面；点 ‹ 退一层 ----------
+  // 里面画的还是工作台原来那些小页（条目设置、整本世界书……）。它们自己的标题栏交给顶栏：标题写在顶栏上，返回就是 ‹（见 wbHeader）
+  function layer(render, after) {
+    const w = live?.wall;
+    if (!w) return;
+    const pane = el('div', { className: 'xfw-pane xfs-lpane' });
+    const node = el('div', { className: 'xfs-layer' }, [pane]);
+    const me = { node, title: '', back: null };
+    let gone = false;
+    me.out = async () => {
+      if (gone) return;
+      gone = true;
+      w.layers = w.layers.filter((x) => x !== me);
+      live?.paintBar?.();
+      node.style.pointerEvents = 'none';
+      const a = Feel.play(node, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '34px 0' }], 220, 'ease-in', { fill: 'forwards' });
+      if (a) a.finished.then(() => node.remove(), () => node.remove());
+      else node.remove();
+      await after?.();
+    };
+    me.say = (t) => { me.title = t; live?.paintBar?.(); };
+    node.xfwHead = (t, back, extra, box) => {
+      me.back = back || null;
+      if (extra) (box || pane).append(el('div', { className: 'xfs-lhead' }, [extra]));
+      me.say([].concat(t).map((x) => (typeof x === 'string' ? x : x?.textContent || '')).join('').trim());
+    };
+    node.xfwLayer = me;
+    w.layers = [...(w.layers || []), me];
+    w.node.append(node);
+    live.paintBar();
+    Feel.play(node, [{ opacity: 0, translate: '30px 0' }, { opacity: 1, translate: '0 0' }], 340, Feel.smooth);
+    return renderSafe('layer', pane, (p) => render(p, me.out));
+  }
+  // 换到别的页之前：叠着的几层一起收
+  function dropLayers() {
+    const w = live?.wall;
+    if (!w?.layers?.length) return;
+    for (const x of w.layers) x.node.remove();
+    w.layers = [];
+    live.paintBar();
+  }
+
+  // ---------- 同一页放进别的地方：工作台里的一格，或者整页里滑进来的一层 ----------
+  // 布局没开的时候，样式和颜色还没上页面，这里自己带一份
+  function guestBox(pane) {
+    const box = el('div', { className: 'xfs-in' });
+    if (!live) {
+      box.append(el('style', { textContent: css() }));
+      for (const [k, v] of Object.entries(lookNow())) box.style.setProperty('--xfs-' + k, v);
+    }
+    pane.append(box);
+    const lay = () => pane.closest('.xfs-layer')?.xfwLayer;
+    return {
+      box,
+      pop: popOf(() => box),
+      alive: () => box.isConnected,
+      covered: () => !box.isConnected || pane.style.display === 'none',
+      paint: (t) => { // 标题跟着变
+        const l = lay();
+        if (l) return l.title === t ? undefined : l.say(t);
+        const b = pane.querySelector(':scope > .xfw-head b');
+        if (b && b.textContent !== t) b.textContent = t;
+      },
+      // 再往里走一层：在整页里就再滑一层，在工作台里就用工作台自己的翻页
+      go: (key, render, after) => {
+        if (lay()) return layer(render, after);
+        const from = Hub.active;
+        return jumpTo(key, render, async () => { selectTab(from, Hub.nav); await after?.(); });
+      },
+      leave: () => (lay() ? leaveWall() : closePanel()),
+    };
   }
 
   // ---------- 人设：哪一份在哪张卡里用过（小兔面板和人设页共用） ----------
@@ -26078,9 +26360,33 @@ const Shell = (() => {
 
   // ---------- 人设页：左边是我，右边是这张卡，中间爱心和小锁；下面是设定，再下面挑别的 ----------
   const nativeWho = () => drawers().find((d) => d.id === 'persona-management-button');
-  const seenWho = { rows: new Set(), names: new Set(), full: new Set() }; // 摊开着的（这次打开酒馆期间记着）
-  function openPeople({ show: aim = '' } = {}) {
-    if (live.wall?.kind === 'people') { closeMore(); closeSheet(); endOne(); return live.wall.top(); }
+  const seenWho = { rows: new Set(), names: new Set(), full: new Set(), books: new Set() }; // 摊开着的（这次打开酒馆期间记着）
+  function openPeople({ show: aim = '', after, gone } = {}) {
+    if (live.wall?.kind === 'people') {
+      closeMore();
+      closeSheet();
+      endOne();
+      dropLayers();
+      if (after) Object.assign(live.wall, { after, gone });
+      return aim ? live.wall.aim(aim) : live.wall.top();
+    }
+    const h = { go: (key, render, then) => layer(render, then), leave: leaveWall, covered: () => !!overlay || !!live?.wall?.layers?.length, paint: () => live?.paintBar?.() };
+    const me = whoPage(h, aim);
+    Object.assign(h, newWall('people', me.page, { title: me.title, again: me.load, bye: me.stop, after, gone }));
+    live.wall.aim = me.reveal;
+    me.start();
+  }
+  // 放进工作台的一格，或者别的整页里滑进来的一层
+  function whoInto(pane, { show: aim = '', back } = {}) {
+    pane.innerHTML = '';
+    wbHeader(pane, '人设', back);
+    const h = guestBox(pane);
+    const me = whoPage(h, aim);
+    h.box.append(me.page);
+    me.start();
+  }
+  // h：外面那一层壳。pop 小菜单、alive 还在不在、covered 是不是被盖住了、paint 标题要变、go 再往里走一层、leave 整个收掉
+  function whoPage(h, aim) {
     let d = null; // whoData()
     let me = null; // 正在用的那一份
     let lock = null; // 两把锁现在什么样
@@ -26091,21 +26397,18 @@ const Shell = (() => {
     let no = 0;
 
     const input = el('input', { type: 'search', placeholder: '找一份人设', enterKeyHint: 'search' });
-    const addB = role(el('div', { className: 'xfs-rd', onclick: () => pop.menu(addB, addMenu) }, [ico('plus')]), '加一份人设');
+    const addB = role(el('div', { className: 'xfs-rd', onclick: () => h.pop.menu(addB, addMenu) }, [ico('plus')]), '加一份人设');
     const top = el('div', { className: 'xfs-utop' });
     const list = el('div');
     const body = el('div', { className: 'xfs-shelf xfs-people' }, [muted('小兔在找…', { padding: '18px 3px' })]);
     const page = el('div', { className: 'xfs-wallpage' }, [el('div', { className: 'xfs-walltop' }, [el('label', { className: 'xfs-find' }, [ico('search'), input]), addB]), body]);
-    const { wall, pop, alive } = newWall('people', page, {
-      title: () => (past && me ? me.name : '人设'),
-      again: () => load(),
-      bye: () => clearInterval(beat),
-    });
+    const alive = () => h.alive();
+    const title = () => (past && me ? me.name : '人设');
     page.addEventListener('scroll', () => {
       const v = !!me && !q && page.scrollTop > 150;
       if (v === past) return;
       past = v;
-      live?.paintBar?.();
+      h.paint(title());
     }, { passive: true });
     // 键盘开着的时候底下多留一截，写到最后一行也滚得上来
     body.addEventListener('focusin', (ev) => { if (ev.target.matches('textarea')) body.classList.add('typing'); });
@@ -26122,8 +26425,6 @@ const Shell = (() => {
         return false;
       }
     };
-    const home = () => { closePanel(); load(); };
-
     // ---------- 设定：平时是字，超过几行先折着；「直接改」原地变成输入框 ----------
     function descBox(p, extra = null) {
       const box = el('div', { className: 'xfs-udesc' });
@@ -26324,33 +26625,42 @@ const Shell = (() => {
       fit();
       if (!names.isConnected) P.requestAnimationFrame(fit);
     }
-    let keepEdit = null;
-    function paintEdit() {
-      keepEdit = null;
-      if (!editing) return editBox.replaceChildren();
+    // 改名字和备注的小表：上面那份和名单里的共用。keep 存好，存完跑 done
+    function nameForm(p, done) {
+      let busy = false;
       const field = (label, value, hint) => {
         const i = el('input', { type: 'text', value, placeholder: hint, enterKeyHint: 'done', autocomplete: 'off' });
         i.setAttribute('aria-label', label);
-        i.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) keepEdit(); });
+        i.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) keep(); });
         return [i, el('label', {}, [el('small', { textContent: label }), i])];
       };
-      const [name, a] = field('名字', me.name, '名字');
-      const [note, b] = field('备注', me.rawTitle, '分得清就好');
-      keepEdit = async () => {
-        const p = me;
+      const [name, a] = field('名字', p.name, '名字');
+      const [note, b] = field('备注', p.rawTitle, '分得清就好');
+      const keep = async () => {
         const [n, t] = [name.value.trim(), note.value.trim()];
         if (!n) return name.focus();
-        keepEdit = null;
+        if (busy) return;
+        busy = true;
         const ok = await tryIt('改成', async () => {
           if (n !== p.name) await Personas.rename(p.avatar, n);
           if (t !== p.rawTitle) await Personas.setTitle(p.avatar, t);
         });
         if (ok) Feel.tick();
+        done();
+      };
+      return { node: el('div', {}, [a, b, pill('好了', keep, 'solid')]), keep };
+    }
+    let keepEdit = null;
+    function paintEdit() {
+      keepEdit = null;
+      if (!editing) return editBox.replaceChildren();
+      const f = nameForm(me, () => {
         editing = false;
         Feel.grow(editBox, paintEdit);
         load();
-      };
-      editBox.replaceChildren(el('div', {}, [a, b, pill('好了', () => keepEdit?.(), 'solid')]));
+      });
+      keepEdit = f.keep;
+      editBox.replaceChildren(f.node);
     }
     // 换头像、复制、生成器
     function paintActs() {
@@ -26366,7 +26676,7 @@ const Shell = (() => {
     // 生成器是她自己装的插件，窗口会浮在这一页上面（见「别的插件弹出来的窗口」）。装了两个就先问用哪个
     function weave(at) {
       const l = Personas.makers();
-      if (l.length > 1) return pop.menu(at, (m) => m.append(...l.map((x) => pop.mi(x.name, () => tryIt('打开' + x.name, x.open)))));
+      if (l.length > 1) return h.pop.menu(at, (m) => m.append(...l.map((x) => h.pop.mi(x.name, () => tryIt('打开' + x.name, x.open)))));
       if (l.length) tryIt('打开' + l[0].name, l[0].open);
     }
     async function copyOf(p) {
@@ -26381,13 +26691,15 @@ const Shell = (() => {
       await load();
       const p = d?.all.find((x) => x.avatar === id);
       if (!p || !alive()) return;
+      if (id === d.now) return page.scrollTo({ top: 0, behavior: 'smooth' }); // 正在用的就在最上面
       const near = !!list.querySelector(`[data-at="m"][data-who="${P.CSS.escape(id)}"]`); // 这张卡用过的那一栏里有，就看那一栏
       seenWho.rows.add((near ? 'm' : 'a') + id);
       if (!near) seenWho.names.add(p.name);
       paintList();
       const n = list.querySelector(`[data-at="${near ? 'm' : 'a'}"][data-who="${P.CSS.escape(id)}"]`);
       if (!n) return;
-      page.scrollTo({ top: page.scrollTop + n.getBoundingClientRect().top - page.getBoundingClientRect().top - 90, behavior: 'smooth' });
+      const head = n.closest('.xfs-ugroup')?.firstElementChild; // 同名收成一行的那个头会贴在上面，给它让出地方
+      page.scrollTo({ top: page.scrollTop + n.getBoundingClientRect().top - page.getBoundingClientRect().top - 74 - (head && P.getComputedStyle(head).position === 'sticky' ? head.offsetHeight : 0), behavior: 'smooth' });
       Feel.play(n, [{ opacity: 0.25 }, { opacity: 1 }], 900, 'ease-out');
     }
     async function wear(p) {
@@ -26397,43 +26709,144 @@ const Shell = (() => {
       page.scrollTo({ top: 0, behavior: 'smooth' });
       await load('swap');
     }
-    // 人设自己带的世界书：有才写这一行，点一下原地看条目
+    // 换了挂的卡、换了世界书：这一块自己已经画好了，等展开收起的动画走完，名单再跟着重排
+    let lt = 0;
+    let moreSig = ''; // 世界书和挂的卡画成什么样了
+    const sigMore = (p) => JSON.stringify([p.avatar, p.lorebook, Personas.links(p.avatar)]);
+    const settle = (p) => {
+      if (p.avatar === me?.avatar) moreSig = sigMore(p);
+      clearTimeout(lt);
+      lt = setTimeout(() => { if (alive()) load(); }, 560);
+    };
+    // 挂在哪几张卡上：开这些卡时它排在前面，不会自己换上（要自动换上，点上面的爱心）
+    function hangBox(p) {
+      const box = el('div', { className: 'xfs-uhang' });
+      let finding = false;
+      const set = (c, on) => {
+        Personas.linkCard(p.avatar, c, on);
+        finding = false;
+        Feel.tick();
+        Feel.grow(box, paint);
+        settle(p);
+      };
+      const finder = (had) => {
+        const here = lock?.here?.type === 'character' ? lock.here.id : '';
+        const all = (ctx().characters || []).filter((c) => c?.avatar && !had.has(c.avatar)).sort((a, b) => (b.avatar === here) - (a.avatar === here) || (Number(b.date_last_chat) || 0) - (Number(a.date_last_chat) || 0));
+        const find = el('input', { className: 'text_pole', type: 'search', placeholder: '找一张卡', enterKeyHint: 'search' });
+        const out = el('div', { className: 'xfs-uhits' });
+        const fill = () => {
+          const w = find.value.trim().toLowerCase();
+          const hit = all.filter((c) => !w || String(c.name).toLowerCase().includes(w));
+          out.replaceChildren(...hit.slice(0, 40).map((c) => role(el('div', { onclick: () => set({ avatar: c.avatar, name: c.name }, true) }, [
+            el('span', { className: 'xfs-uface sm' }, [el('img', { alt: '', loading: 'lazy', src: Personas.thumbUrl('avatar', c.avatar) })]), el('b', { textContent: c.name }), c.avatar === here ? el('small', { textContent: '现在这张' }) : null,
+          ].filter(Boolean)), `挂到 ${c.name}`)), ...(hit.length > 40 ? [muted(`还有 ${hit.length - 40} 张，打几个字找`, { padding: '8px 2px' })] : hit.length ? [] : [muted('没找到这张卡', { padding: '8px 2px' })]));
+        };
+        find.addEventListener('input', fill);
+        fill();
+        return el('div', { className: 'xfs-ufind' }, [find, out]);
+      };
+      const paint = () => {
+        const l = Personas.links(p.avatar);
+        const chip = (c) => el('span', { className: 'xfs-uchip' + (c.gone ? ' gone' : '') }, [
+          c.gone ? el('b', { textContent: `${c.name}（卡不在了）` }) : role(el('b', { textContent: c.name, onclick: () => h.go('cards', (pane, b) => Cards.profile(pane, c.avatar, b), load) }), `看 ${c.name} 的档案`),
+          role(el('i', { onclick: () => set(c, false) }, [ico('x')]), `从 ${c.name} 上拿下来`)]);
+        const plus = role(el('span', { className: 'xfs-uchip add' + (finding ? ' on' : ''), onclick: () => { finding = !finding; Feel.tick(); Feel.grow(box, paint); } }, [ico('plus'), el('b', { textContent: finding ? '先不挂了' : '挂一张' })]), finding ? '先不挂了' : '挂一张卡');
+        box.replaceChildren(...[
+          el('div', { className: 'xfs-uhh' }, [el('b', { textContent: '挂在哪几张卡上' }), el('small', { textContent: '开这些卡时排在前面' })]),
+          el('div', { className: 'xfs-uchips' }, [...l.map(chip), plus]),
+          finding ? finder(new Set(l.map((c) => c.avatar))) : null,
+        ].filter(Boolean));
+      };
+      paint();
+      return box;
+    }
+    // 人设自己带的世界书：点一下原地看条目，能换一本、能拿掉；还没有就能跟一本
     function bookLine(p) {
-      if (!p.lorebook) return null;
       const wrap = el('div', { className: 'xfs-bk xfs-ubook' });
-      let open = false;
-      const head = role(el('div', { className: 'xfs-br', onclick: () => {
+      let open = !!p.lorebook && seenWho.books.has(p.avatar);
+      let swap = false;
+      const bind = async (n) => {
+        if (!(await tryIt(n ? '跟上' : '拿掉', () => Personas.setLorebook(p.avatar, n)))) return;
+        p.lorebook = n;
+        toast('success', n ? `以后用这份人设，「${n}」一起生效` : '不跟着了，书还在');
+        open = swap = false;
+        seenWho.books.delete(p.avatar);
+        Feel.grow(wrap, paint);
+        settle(p);
+      };
+      const flip = () => {
         open = !open;
+        swap = false;
+        if (open && p.lorebook) seenWho.books.add(p.avatar);
+        else seenWho.books.delete(p.avatar);
         Feel.tick();
         wrap.classList.toggle('on', open);
-        Feel.grow(wrap, () => {
-          if (!open) return wrap.lastChild.remove();
-          const jump = (uid) => bench(() => jumpTo('books', (pane, b) => Books.openEntry(pane, p.lorebook, uid, b), home));
-          wrap.append(el('div', { className: 'xfs-bin' }, [Books.entryPeek(p.lorebook, home, { entry: jump, whole: () => bench(() => jumpBook(p.lorebook, home)) })]));
+        Feel.grow(wrap, () => { if (open) fill(); else wrap.lastChild.remove(); });
+      };
+      const picker = (hold) => { // 书单要现读：先占一行，读到了再长出来
+        hold.append(muted('小兔在翻书架…', { padding: '10px 0' }));
+        Promise.resolve(Personas.worldNames()).then((l) => {
+          if (!hold.isConnected) return;
+          const names = [...(l || [])].sort((a, b) => a.localeCompare(b, 'zh'));
+          Feel.grow(wrap, () => hold.replaceChildren(...(l ? bookPickList(names, [p.lorebook], bind, p.lorebook ? '换成哪一本' : '找一本世界书') : [muted('没读到酒馆的世界书', { padding: '10px 0' })])));
         });
-      } }, [ico('book'), el('div', { className: 'xfs-bt' }, [el('b', { textContent: p.lorebook }), el('small', { textContent: '跟着这份人设的世界书' })]), ico('down')]), `世界书 ${p.lorebook}`);
-      wrap.append(head);
+      };
+      const fill = () => {
+        const body = el('div', { className: 'xfs-bin' });
+        wrap.append(body);
+        if (!p.lorebook) return picker(body);
+        const go = {
+          entry: (uid) => h.go('books', (pane, b) => Books.openEntry(pane, p.lorebook, uid, b), again),
+          whole: () => h.go('books', (pane, b) => Books.openBook(pane, p.lorebook, b), again),
+        };
+        let peek = null;
+        const again = () => { // 那边可能改过条目：重新读一遍，读好了再换上，免得这里先缩一下
+          const fresh = Books.entryPeek(p.lorebook, again, { ...go, done: () => { if (peek.isConnected) Feel.grow(wrap, () => { peek.replaceWith(fresh); peek = fresh; }); } });
+        };
+        const acts = el('div', { className: 'xfs-pacts' });
+        const hold = el('div', { className: 'xfs-ubswap' });
+        const paintActs2 = () => acts.replaceChildren(pill(swap ? '先不换了' : '换一本', () => {
+          swap = !swap;
+          Feel.grow(wrap, () => {
+            hold.replaceChildren();
+            paintActs2();
+            if (swap) picker(hold);
+          });
+        }), pill('不跟着了', () => bind('')));
+        paintActs2();
+        peek = Books.entryPeek(p.lorebook, again, go);
+        body.append(peek, acts, hold);
+      };
+      const paint = () => {
+        wrap.classList.toggle('on', open);
+        wrap.replaceChildren(role(el('div', { className: 'xfs-br' + (p.lorebook ? '' : ' none'), onclick: flip }, [
+          ico('book'), el('div', { className: 'xfs-bt' }, p.lorebook ? [el('b', { textContent: p.lorebook }), el('small', { textContent: '跟着这份人设的世界书' })] : [el('span', { textContent: '跟一本世界书' })]), ico(p.lorebook ? 'down' : 'plus'),
+        ]), p.lorebook ? `世界书 ${p.lorebook}` : '给这份人设跟一本世界书'));
+        if (open) fill();
+      };
+      paint();
       return wrap;
     }
-    const bookHold = el('div', { className: 'xfs-bbox' });
+    const moreHold = el('div', { className: 'xfs-bbox xfs-umore' });
     let topSig = '';
     function paintTop(how) {
       if (!me) return top.replaceChildren(muted('还没有选人设。在下面挑一份，或者点右上角的 ＋ 建一份。', { padding: '4px 3px 10px', lineHeight: '1.75' }));
-      if (!duo.isConnected) top.replaceChildren(duo, editBox, noteBox, acts, descHold, bookHold);
+      if (!duo.isConnected) top.replaceChildren(duo, editBox, noteBox, acts, descHold, moreHold);
       paintPic(me, how);
       paintCard();
       paintNames();
       paintKeys();
       paintNote();
       paintActs();
-      const s = JSON.stringify([me.avatar, me.desc, me.lorebook]);
+      const m = sigMore(me);
+      if (m !== moreSig || !moreHold.firstChild) {
+        moreSig = m;
+        moreHold.replaceChildren(bookLine(me), hangBox(me));
+      }
+      const s = JSON.stringify([me.avatar, me.desc]);
       if (s === topSig && descHold.firstChild) return; // 设定没变：正看着、正写着的别重画
       topSig = s;
-      const put = () => {
-        descHold.replaceChildren(descBox(me));
-        const b = bookLine(me);
-        bookHold.replaceChildren(...(b ? [b] : []));
-      };
+      const put = () => descHold.replaceChildren(descBox(me));
       if (how) Feel.grow(descHold, put);
       else put();
     }
@@ -26444,16 +26857,27 @@ const Shell = (() => {
       const src = small && on ? Personas.thumbUrl('avatar', on.av) : Personas.thumbUrl('persona', p.avatar);
       return el('span', { className: 'xfs-uface' + (small ? ' sm' : '') }, [el('img', { alt: '', loading: 'lazy', src })]);
     };
-    const inside = (p) => el('div', { className: 'xfs-uin' }, [descBox(p), el('div', { className: 'xfs-pacts' }, [
+    const inside = (p) => {
+      const form = el('div', { className: 'xfs-uedit xfs-urename', hidden: true });
+      let f = null;
+      const rename = () => Feel.grow(form, () => {
+        f = f ? null : nameForm(p, () => load());
+        form.hidden = !f;
+        form.replaceChildren(...(f ? [f.node] : []));
+      });
+      const act = (l) => el('div', { className: 'xfs-pacts' }, l.filter(Boolean));
+      return el('div', { className: 'xfs-uin' }, [descBox(p), el('div', { className: 'xfs-umore' }, [bookLine(p), hangBox(p)]), act([
       p.avatar === d.now ? null : pill('换上', () => wear(p), 'solid'),
+      p.avatar === d.now ? null : pill('改名', rename),
+      p.avatar === d.now ? null : coverFile(pill('换头像', () => {}), { accept: 'image/*', label: '换头像', onFiles: (l) => tryIt('换成', () => Personas.changeAvatar(p.avatar, l, () => { toast('success', '头像换好啦'); load(); })) }),
       pill('复制一份', () => copyOf(p)),
       pill('删掉', async () => {
         let gone = false;
         await tryIt('删掉', async () => { gone = await Personas.remove(p.avatar); });
         if (gone) { toast('success', `删掉啦：${full(p)}`); load(); }
       }),
-      pill('详情 ›', () => bench(() => jumpPersona(p.avatar, home))),
-    ].filter(Boolean))]);
+      ]), form]);
+    };
     function row(p, { main, sub, small = false, at = 'a' }) { // at：在哪一栏。同一份在两栏里各摊各的
       const wrap = el('div', { className: 'xfs-bk' });
       const key = at + p.avatar;
@@ -26515,12 +26939,13 @@ const Shell = (() => {
       }
       const av = lock?.here?.type === 'character' ? lock.here.id : '';
       const at = (p) => d.use.get(p.avatar)?.get(av)?.at || 0;
-      const mine = av ? d.all.filter((p) => p.avatar === d.now || d.use.get(p.avatar)?.has(av)).sort((a, b) => (b.avatar === d.now) - (a.avatar === d.now) || at(b) - at(a)) : [];
+      const tied = (p) => d.use.get(p.avatar)?.get(av)?.tied;
+      const mine = av ? d.all.filter((p) => p.avatar === d.now || d.use.get(p.avatar)?.has(av)).sort((a, b) => (b.avatar === d.now) - (a.avatar === d.now) || !!tied(b) - !!tied(a) || at(b) - at(a)) : [];
       const byName = new Map();
       for (const p of [...d.all].sort(byLast)) byName.set(p.name, [...(byName.get(p.name) || []), p]);
       const rows = [...byName].map(([n, l]) => (l.length > 1 ? group(n, l) : row(l[0], { main: n, sub: [l[0].title, used(l[0])].filter(Boolean).join(' · ') })));
       list.replaceChildren(...[
-        mine.length > 1 ? sec(`${lock.here.name}用过的`, `${mine.length} 份`, mine.map((p) => row(p, { at: 'm', main: p.name, sub: p.title || d.saveNames(p, av) || '还没写备注' }))) : null,
+        mine.length > 1 ? sec(`${lock.here.name}用过的`, `${mine.length} 份`, mine.map((p) => row(p, { at: 'm', main: p.name, sub: p.title || d.saveNames(p, av) || (at(p) ? '还没写备注' : '挂在这张卡上，还没用过') }))) : null,
         rows.length ? sec('全部', [...byName.values()].some((l) => l.length > 1) ? '同一个名字的收成一行' : `${d.all.length} 份`, rows) : null,
       ].filter(Boolean));
       paintTied();
@@ -26548,19 +26973,22 @@ const Shell = (() => {
       if (!top.isConnected) body.replaceChildren(top, list);
       paintTop(how);
       paintList();
-      live.paintBar();
+      h.paint(title());
     }
     // 生成器、斜杠命令、别的插件也会动人设：一秒看一眼，变了才重画；正写着字就先不动
-    const beat = setInterval(async () => {
-      if (!alive() || !d || turning || editing || overlay || doc.hidden || wall.querySelector('.xfw-bigedit, .xfs-udesc > textarea:not([hidden])')) return;
+    let beat = 0;
+    const look = async () => {
+      if (!alive()) return clearInterval(beat);
+      if (!d || turning || editing || h.covered() || doc.hidden || page.parentElement?.querySelector('.xfw-bigedit') || page.querySelector('.xfs-udesc > textarea:not([hidden]), .xfs-urename, .xfs-ufind')) return;
       const s = await stamp().catch(() => last);
       if (alive() && s !== last && !turning && !editing) load('swap');
-    }, 1000);
+    };
 
     function addMenu(m) {
       const b = $id('create_dummy_persona');
+      const junk = Personas.junk?.() || [];
       m.append(...[
-        b ? pop.mi('新建一份', async () => {
+        b ? h.pop.mi('新建一份', async () => {
           const had = new Set(Personas.personaList().map((p) => p.avatar));
           b.click(); // 酒馆自己的小窗：填名字和备注
           for (let i = 0; i < 240 && alive(); i++) {
@@ -26571,7 +26999,11 @@ const Shell = (() => {
             if (i > 3 && !doc.querySelector('dialog.popup[open]')) return; // 小窗关了，没建
           }
         }) : null,
-        pop.mi('酒馆原来那页', () => { leaveWall(); nativeWho()?.open(); }, { side: '›' }),
+        junk.length ? h.pop.mi(`清掉 ${junk.length} 条空记录`, async () => {
+          if (!(await askConfirm(`清掉这 ${junk.length} 条空记录？`, ['头像已经不在了、只剩个名字的那种，多半是人设生成器留下的。', '真正的人设不受影响。']))) return;
+          if (await tryIt('清掉', () => Personas.cleanJunk(junk))) toast('success', '清干净啦');
+        }) : null,
+        live && nativeWho() ? h.pop.mi('酒馆原来那页', () => { h.leave(); nativeWho()?.open(); }, { side: '›' }) : null,
       ].filter(Boolean));
     }
     let qt = 0;
@@ -26580,7 +27012,11 @@ const Shell = (() => {
       qt = setTimeout(() => { q = input.value; if (d) paintList(); page.scrollTop = 0; }, 140);
     });
     input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
-    Promise.resolve(Personas.refresh?.()).then(() => load(), () => load()).then(() => { if (aim) reveal(aim); });
+    const start = () => {
+      beat = setInterval(look, 1000);
+      Promise.resolve(Personas.refresh?.()).then(() => load(), () => load()).then(() => { if (aim) reveal(aim); });
+    };
+    return { page, title, load, reveal, start, stop: () => clearInterval(beat) };
   }
 
   // ---------- 首页：没打开聊天的时候看到的那一页。日期，最近在聊的几张封面左右滑，底下接着聊 ----------
@@ -27585,6 +28021,7 @@ const Shell = (() => {
   }
 
   // ---------- 设置 → 聊天布局 ----------
+  const floorsSeen = new Set([20, 50, 100]); // 一次读几楼：原来填的那个数也留在格子里，换走了还能换回来
   function page(pane, back) {
     pane.innerHTML = '';
     wbHeader(pane, '聊天布局', back);
@@ -27665,7 +28102,7 @@ const Shell = (() => {
         again();
         toast('success', '下次打开聊天时生效');
       };
-      part('省力', [el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '一次读几楼' }), capsule([...new Set([20, 50, 100, now])].filter((n) => n > 0).sort((a, b) => a - b).map((n) => [n, String(n)]).concat([[0, '全部']]), now, pick)])]);
+      part('省力', [el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '一次读几楼' }), capsule([...floorsSeen.add(now)].filter((n) => n > 0).sort((a, b) => a - b).map((n) => [n, String(n)]).concat([[0, '全部']]), now, pick)])]);
       box.append(muted('存档很长、翻起来卡的时候，少读几楼最管用；往上翻到头点一下，前面的还会出来。这是酒馆自己的设置，原版布局里也算数。', { lineHeight: '1.7', padding: '0 2px' }));
     }
     box.append(el('div', { className: 'xfw-main', textContent: '去聊天里看看', style: { flex: 'none' }, onclick: closePanel }));
@@ -27845,7 +28282,7 @@ const Shell = (() => {
     await openSettings();
     page(Hub.panes.settings, () => showTab('now'));
   };
-  return { init, learn, cfg, set, sync, page, openPage, openWall: () => { if (live) openWall(); }, leaveWall, on: () => !!live };
+  return { init, learn, cfg, set, sync, page, openPage, openWall: (o) => { if (live) openWall(o); }, openPeople: (o) => { if (live) openPeople(o); }, leaveWall, on: () => !!live, layer, layered: () => !!live?.wall, deep: () => !!live?.wall?.layers?.length, who: whoInto };
 })();
 //  小兔布局 · 完
 
