@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.25.0': '世界书、预设的「条目设置」换成同一套样子了：名字和开关在最上面，内容排第一；关键词变成一块一块的，点一下就在原地改，点 × 拿掉，不用再盯着逗号；粘性、冷却、延迟收进「更多」，每一样底下写了一句是干嘛的；改了东西，底下才浮出「还原 / 保存」。',
   '3.24.0': '从封面墙导入新卡，就在墙上弄完：进度写在搜索框下面，有重名、名字很像的，滑进来一层让你看哪里不一样，不再跳去工作台；搬完在那儿问你要不要贴标签。看卡片档案也只有一种样子了：点聊天顶栏的名字、抽到卡点「档案」、手账里点「去档案」，都是大封面那一页，点 ‹ 回到来的地方。',
   '3.23.0': '世界书、预设也各合成一页了，从工作台、小兔面板、「···」、卡片档案进去都是同一套。世界书右边的「管理 ⌄」原地摊开：用在哪、一起开关、存几套开关方案、分组线、标签、删掉都在里面，不用再跳去工作台；预设的「开关方案 ⌄」也一样。点条目右边的设置是滑进来一层，点 ‹ 回到刚才滑到的地方。世界书页右上角的 ＋ 里多了「一起整理」：点几本选上，一起贴标签、一起删。',
   '3.22.2': '挑卡页：选标签的地方、卡旁边的简介，都只在自己那一块里滑，看不见框，上下两头还有字的时候慢慢淡出去。卡的标签挪到牌下面一整行，简介地方更大了。',
@@ -886,6 +887,28 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-peekinfo > u { text-decoration: none; cursor: pointer; padding: 4px 2px 10px 16px; }
 .wbm-root .xfw-peekinfo > span { padding: 0 0 6px; }
 .wbm-root .xfw-peekinfo:empty { display: none; }
+/* 条目设置：一张张小卡片，改了东西底下才浮出保存 */
+.wbm-root .xfw-slform { gap: 20px; padding-bottom: 0 !important; } .wbm-root .xfw-slform > * { flex-shrink: 0; }
+.wbm-root .xfw-slform :is(input:not([type="checkbox"]), textarea) { box-sizing: border-box; min-width: 0; margin: 0 !important; padding: 0; border: 0 !important; border-radius: 0; outline: 0; box-shadow: none !important; background: none !important; color: inherit; font-family: inherit; font-size: 16px; line-height: 1.5; text-shadow: none; -webkit-appearance: none; appearance: none; -webkit-user-select: auto; user-select: auto; } .wbm-root .xfw-slform :is(input, textarea)::placeholder { color: inherit; opacity: 0.35; }
+.wbm-root .xfw-slhead { display: flex; align-items: center; gap: 14px; padding: 2px 4px 0; } .wbm-root .xfw-slhead > div { flex: 1; min-width: 0; } .wbm-root .xfw-slhead small { display: block; margin-top: 3px; font-size: 0.8em; opacity: 0.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbm-root .xfw-slform input.xfw-slname { width: 100%; font-size: 23px; font-weight: 700; line-height: 1.3; height: 34px; opacity: 1; }
+.wbm-root .xfw-slip > h4 { display: flex; align-items: center; gap: 8px; margin: 0 4px 9px; font-size: 0.86em; font-weight: 600; line-height: 1.4; } .wbm-root .xfw-slip > h4 small { font-size: 0.92em; font-weight: 400; opacity: 0.5; }
+.wbm-root .xfw-slip > div { padding: 2px 16px; border-radius: 18px; background: var(--xfw-soft, transparent); } .wbm-root .xfw-slip.text > div { padding: 13px 16px; }
+.wbm-root .xfw-slbig { margin-left: auto; padding: 4px; opacity: 0.5; cursor: pointer; } .wbm-root .xfw-slbig .xfw-ico { display: block; width: 17px; height: 17px; }
+.wbm-root .xfw-slform textarea.xfw-sltext { display: block; width: 100%; resize: none; line-height: 1.7; min-height: 104px; overflow-y: auto; overscroll-behavior: contain; }
+.wbm-root .xfw-slline { display: flex; align-items: center; gap: 14px; min-height: 52px; margin: 0; font-size: 0.95em; cursor: pointer; } .wbm-root .xfw-slline > span:first-child { flex: 1; min-width: 0; line-height: 1.35; } .wbm-root .xfw-slline small { display: block; margin-top: 2px; font-size: 0.8em; opacity: 0.5; }
+.wbm-root .xfw-slip > div > * + *, .wbm-root .xfw-slip > div > div > .xfw-slline + .xfw-slline { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-slip > div > .xfw-slseg + * { border-top: 0; }
+.wbm-root .xfw-slform input.xfw-slnum { width: 64px; height: 34px; flex: none; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; } .wbm-root .xfw-slnum::placeholder { font-weight: 400; }
+.wbm-root .xfw-slpick { position: relative; display: inline-flex; align-items: center; gap: 5px; flex: none; max-width: 62%; min-height: 34px; } .wbm-root .xfw-slpick > b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wbm-root .xfw-slpick .xfw-ico { width: 12px; height: 12px; opacity: 0.45; } .wbm-root .xfw-slpick > select { position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; opacity: 0; cursor: pointer; font-size: 16px; }
+.wbm-root .xfw-slseg { padding: 13px 0; } .wbm-root .xfw-slseg.kind .xfw-segitem::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; vertical-align: 1px; background: #4a87d8; } .wbm-root .xfw-slseg.kind .xfw-segitem:nth-child(2)::before { background: #3f9f63; } .wbm-root .xfw-slseg.kind .xfw-segitem:nth-child(3)::before { background: #9a86c8; }
+.wbm-root .xfw-slkeys { padding: 2px 0 8px; } .wbm-root .xfw-slkeys > h5 { margin: 8px 0 8px; font-size: 0.8em; font-weight: 400; opacity: 0.5; } .wbm-root .xfw-slkeys > .xfw-slwords + h5 { margin-top: 14px; }
+.wbm-root .xfw-slwords { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; cursor: text; } .wbm-root .xfw-slform .xfw-slwords > input { flex: 1 1 92px; min-width: 92px; height: 32px; } .wbm-root .xfw-slform .xfw-slwords.mid > input { flex: none; min-width: 52px; max-width: 100%; padding: 0 12px; border-radius: 16px; outline: 1.5px solid color-mix(in srgb, var(--SmartThemeBodyColor) 26%, transparent); outline-offset: -1.5px; }
+.wbm-root .xfw-slword { display: inline-flex; align-items: center; max-width: 100%; height: 32px; border-radius: 16px; background: color-mix(in srgb, var(--SmartThemeBodyColor) 8%, transparent); font-size: 0.92em; } .wbm-root .xfw-slword > b { min-width: 0; padding: 0 0 0 13px; font-weight: 500; line-height: 32px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; } .wbm-root .xfw-slword > i { padding: 0 12px 0 8px; font-style: normal; line-height: 32px; opacity: 0.45; cursor: pointer; }
+.wbm-root .xfw-slmore { display: flex; align-items: center; gap: 5px; align-self: flex-start; margin: -4px 4px; font-size: 0.86em; font-weight: 600; cursor: pointer; } .wbm-root .xfw-slmore .xfw-ico { width: 13px; height: 13px; opacity: 0.5; transition: transform .25s; } .wbm-root .xfw-slmore.on .xfw-ico { transform: rotate(180deg); }
+.wbm-root .xfw-slnote { margin: 0 4px; font-size: 0.82em; line-height: 1.7; opacity: 0.55; }
+.wbm-root .xfw-slfoot { position: sticky; bottom: 0; z-index: 3; margin: auto 0 0; padding: 30px 8px 14px; background: linear-gradient(transparent, var(--SmartThemeBlurTintColor) 32%); opacity: 0; pointer-events: none; transition: opacity .25s; } .wbm-root .xfw-slfoot.on { opacity: 1; }
+.wbm-root .xfw-slfoot > div { display: flex; align-items: center; gap: 14px; padding: 7px 7px 7px 20px; border-radius: 999px; background: var(--SmartThemeBlurTintColor); box-shadow: 0 0 0 1px var(--SmartThemeBorderColor), 0 5px 16px rgba(0, 0, 0, .09); font-size: 0.92em; translate: 0 22px; transition: translate .42s ${Feel.smooth}; } .wbm-root .xfw-slfoot.on > div { translate: 0 0; pointer-events: auto; }
+.wbm-root .xfw-slfoot span { flex: 1; opacity: 0.55; } .wbm-root .xfw-slfoot u { text-decoration: none; padding: 8px 4px; cursor: pointer; } .wbm-root .xfw-slfoot .xfw-main { flex: none; padding: 0 26px; }
 .wbm-root .xfw-mngo { display: inline-flex; align-items: center; gap: 4px; } .wbm-root .xfw-mngo .xfw-ico { display: flex; width: 11px; height: 11px; transition: rotate 0.3s ease; } .wbm-root .xfw-mngo.on { opacity: 1 !important; font-weight: 600; } .wbm-root .xfw-mngo.on .xfw-ico { rotate: 180deg; }
 .wbm-root .xfw-mng { margin: 0 0 12px; padding: 2px 14px; border-radius: 16px; background: var(--xfw-mng, var(--xfw-soft, rgba(127, 127, 127, 0.08))); }
 .wbm-root .xfw-mline { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0 10px; padding: 11px 0; } .wbm-root .xfw-mline + .xfw-mline { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-mline > b { font-size: 13px; font-weight: 600; line-height: 30px; white-space: nowrap; } .wbm-root .xfw-mline small { display: block; padding: 7px 0 1px; font-size: 11.5px; line-height: 1.6; opacity: 0.5; } .wbm-root .xfw-mchips > small { padding: 0; }
@@ -1824,21 +1847,6 @@ function bigEditor(ta, title) {
     fit();
   }
 }
-function contentField(label, ta, count, title) {
-  const expand = el('div', {
-    className: 'menu_button xfw-expand', title: '大屏查看 / 编辑',
-    onclick: () => bigEditor(ta, title),
-    style: { margin: '0', padding: '3px 7px', fontSize: '0.85em', lineHeight: '1', flexShrink: '0' },
-  }, [el('i', { className: 'fa-solid fa-maximize' })]);
-  return el('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '0' } }, [
-    el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, [
-      el('span', { textContent: label, style: { fontSize: '0.82em', opacity: '0.75', flex: '1' } }),
-      count,
-      expand,
-    ]),
-    ta,
-  ]);
-}
 // 危险操作的按钮（删除）
 function dangerBtn(text, onClick) {
   const b = btn(text, onClick, { color: '#d6282f', borderColor: '#d6282f', textAlign: 'center' });
@@ -1886,6 +1894,7 @@ const ICO = {
   x: 'M7 7l10 10M17 7 7 17',
   globe: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5Z',
   bulb: 'M9 17h6M10 20h4M12 4a5.500 5.500 0 0 0-3.300 9.900c.8.6 1.300 1.300 1.300 2.100h4c0-.8.5-1.500 1.300-2.100A5.500 5.500 0 0 0 12 4Z',
+  wide: 'M8.500 4H4v4.500M15.500 4H20v4.500M8.500 20H4v-4.500M15.500 20H20v-4.500',
   one: 'M6.600 3h10.800a1.600 1.600 0 0 1 1.600 1.600v14.800a1.600 1.600 0 0 1-1.600 1.600H6.600A1.600 1.600 0 0 1 5 19.400V4.600A1.600 1.600 0 0 1 6.600 3ZM15.900 13.400A4.200 4.200 0 1 1 10.900 8.100a3.700 3.700 0 0 0 5 5.300Z',
   ten: 'M10.2 17.09L7.35 18.74A1.3 1.3 0 0 1 5.57 18.26L1.42 11.08A1.3 1.3 0 0 1 1.9 9.3L6.05 6.9A1.3 1.3 0 0 1 6.45 6.75M11.99 16.77L8.74 17.34A1.3 1.3 0 0 1 7.24 16.29L5.79 8.12A1.3 1.3 0 0 1 6.85 6.61L11.58 5.78A1.3 1.3 0 0 1 12 5.77M13.78 17.08L10.53 16.51A1.3 1.3 0 0 1 9.48 15.01L10.92 6.83A1.3 1.3 0 0 1 12.42 5.78L17.15 6.61A1.3 1.3 0 0 1 17.55 6.75M17.95 6.9L22.1 9.3A1.3 1.3 0 0 1 22.58 11.08L18.43 18.26A1.3 1.3 0 0 1 16.65 18.74L12.5 16.34A1.3 1.3 0 0 1 12.02 14.56L16.17 7.38A1.3 1.3 0 0 1 17.95 6.9',
   star: 'm12 4 2.500 5.100 5.500.8-4 3.900 1 5.500-5-2.600-5 2.600 1-5.500-4-3.900 5.500-.8Z',
@@ -10411,6 +10420,148 @@ const Personas = safeModule('人设', () => {
 });
 
 // ==========================================================
+//  条目设置：世界书、预设的条目共用一套零件。每个零件都有 value，改了会往外喊一声 input，外面统一听
+// ==========================================================
+const Slip = (() => {
+  const shout = (n) => n.dispatchEvent(new P.Event('input', { bubbles: true }));
+  const valued = (n, get, set) => Object.defineProperty(n, 'value', { get, set, configurable: true });
+  const tapRole = (n, label) => {
+    n.setAttribute('role', 'button');
+    if (label) n.setAttribute('aria-label', label);
+    return n;
+  };
+  // 一整页：改了东西，底下才浮出来「还原 / 保存」
+  function sheet(pane, { title, leave, undo, save }) {
+    let n = 0;
+    wbHeader(pane, title, async () => {
+      if (n && !(await askConfirm('有修改还没保存', ['直接返回的话，改的内容就不要了。']))) return;
+      leave();
+    });
+    const form = el('div', { className: 'xfw-scroll xfw-slform', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column' } });
+    const said = el('span');
+    const foot = el('div', { className: 'xfw-slfoot' }, [el('div', {}, [said, tapRole(el('u', { textContent: '还原', onclick: undo })), tapRole(el('div', { className: 'xfw-main', textContent: '保存', onclick: save }))])]);
+    pane.append(form);
+    return {
+      form,
+      put: (kids) => form.replaceChildren(...[].concat(kids).filter(Boolean), foot),
+      changed: (k) => {
+        n = k;
+        foot.classList.toggle('on', k > 0);
+        if (k) said.textContent = `改了 ${k} 处`;
+      },
+    };
+  }
+  const name = (value, hint) => el('input', { className: 'xfw-slname', value, placeholder: hint, autocomplete: 'off' });
+  const flip = (on) => el('input', { type: 'checkbox', className: 'xfw-switch', checked: on });
+  const num = (value, none = '') => el('input', { className: 'xfw-slnum', value, placeholder: none, inputMode: 'numeric', autocomplete: 'off' });
+  const head = (title, sub, sw) => el('div', { className: 'xfw-slhead' }, [el('div', {}, [title, sub ? el('small', { textContent: sub }) : null]), sw || null]);
+  const card = (title, kids, cls = '') => el('section', { className: 'xfw-slip' + (cls ? ' ' + cls : '') }, [title ? el('h4', {}, [].concat(title)) : null, el('div', {}, kids)]);
+  // 一行：左边写是什么，底下一句小字说明；右边是能改的
+  const line = (text, node, hint) => el('label', { className: 'xfw-slline' }, [el('span', {}, [text, hint ? el('small', { textContent: hint }) : null]), node]);
+  // 胶囊
+  function seg(options, value) {
+    let v = value;
+    const box = el('div', { className: 'xfw-slseg' });
+    const paint = () => box.replaceChildren(capsule(options, v, (k) => { v = k; paint(); shout(box); }, { fill: true, size: '0.9em', pad: '7px 6px' }));
+    paint();
+    return valued(box, () => v, (k) => { v = k; paint(); });
+  }
+  // 从几样里选一样：点了是手机自己的滚轮
+  function pick(options, value) {
+    const opts = options.some(([v]) => v === value) ? options : [...options, [value, value]]; // 认不出的值原样保留
+    const wheel = el('select', {}, opts.map(([v, t]) => el('option', { value: v, textContent: t })));
+    wheel.value = value;
+    const show = el('b');
+    const say = () => { show.textContent = opts.find(([v]) => v === wheel.value)?.[1] || wheel.value; };
+    wheel.addEventListener('change', say);
+    say();
+    return valued(el('span', { className: 'xfw-slpick' }, [show, ico('down'), wheel]), () => wheel.value, (v) => { wheel.value = v; say(); });
+  }
+  // 一个个词：打完回车或者逗号就变成一块，点词就在原地改它，点 × 拿掉。cut：怎么把一串字拆成词
+  function words(list, hint, cut) {
+    let l = [...list];
+    let at = null; // 正在改第几个词；不是在改就排在最后
+    const box = el('div', { className: 'xfw-slwords' });
+    const input = el('input', { placeholder: hint, enterKeyHint: 'done', autocomplete: 'off', autocapitalize: 'off', spellcheck: false });
+    const spot = () => at ?? l.length;
+    // 框里没按回车的也算数：直接点保存不会丢
+    const all = () => {
+      const more = cut(input.value).filter((w, i, m) => !l.includes(w) && m.indexOf(w) === i);
+      return [...l.slice(0, spot()), ...more, ...l.slice(spot())];
+    };
+    const chipOf = (w) => el('span', { className: 'xfw-slword' }, [
+      tapRole(el('b', { textContent: w, onclick: () => {
+        take();
+        at = l.indexOf(w);
+        l = l.filter((x) => x !== w);
+        input.value = w;
+        paint();
+        input.focus();
+      } }), `改「${w}」`),
+      tapRole(el('i', { textContent: '×', onclick: () => {
+        const i = l.indexOf(w);
+        if (at != null && i < at) at -= 1;
+        l = l.filter((x) => x !== w);
+        paint();
+        shout(box);
+      } }), `拿掉「${w}」`),
+    ]);
+    const paint = () => {
+      for (const n of [...box.children]) if (n !== input) n.remove(); // 输入框不搬，不然键盘会掉下去
+      input.before(...l.slice(0, spot()).map(chipOf));
+      input.after(...l.slice(spot()).map(chipOf));
+      wide();
+    };
+    const wide = () => { // 改词的时候只占这个词的宽度，后面的词不会被挤下去
+      box.classList.toggle('mid', at != null);
+      input.style.width = at == null ? '' : `calc(${[...input.value].reduce((n, ch) => n + (ch > '\u2e7f' ? 1 : 0.62), 0)}em + 28px)`;
+    };
+    const take = () => {
+      if (!input.value && at == null) return;
+      l = all();
+      at = null;
+      input.value = '';
+      paint();
+      shout(box);
+    };
+    input.addEventListener('keydown', (ev) => {
+      if (ev.isComposing) return;
+      if (ev.key === 'Enter') { ev.preventDefault(); take(); }
+      if (ev.key === 'Backspace' && !input.value && spot()) { l.splice(spot() - 1, 1); if (at != null) at -= 1; paint(); shout(box); }
+    });
+    input.addEventListener('input', (ev) => {
+      wide();
+      if (!ev.isComposing && /[,，\n]$/.test(input.value) && !/^\//.test(input.value.trim())) take();
+    });
+    input.addEventListener('blur', take);
+    box.append(input);
+    box.addEventListener('click', (ev) => { if (ev.target === box) input.focus(); });
+    paint();
+    return valued(box, () => JSON.stringify(all()), (v) => { l = JSON.parse(v); at = null; input.value = ''; paint(); });
+  }
+  // 内容：跟着字数长高，太长就在里面滚；右上角放到整屏去改
+  function text(value, title) {
+    const ta = el('textarea', { className: 'xfw-sltext', rows: 4, spellcheck: false });
+    ta.value = value;
+    const count = el('small');
+    const fit = () => {
+      count.textContent = `${ta.value.length} 字`;
+      const form = ta.closest('.xfw-slform');
+      const top = form?.scrollTop;
+      ta.style.height = 'auto';
+      ta.style.height = Math.min(ta.scrollHeight, Math.max(190, P.innerHeight * 0.44)) + 'px';
+      if (form) form.scrollTop = top; // 量高度的那一下页面会变短，别让它跳
+    };
+    ta.addEventListener('input', fit);
+    const big = tapRole(el('span', { className: 'xfw-slbig', onclick: () => bigEditor(ta, title()) }, [ico('wide')]), '放到整屏去改');
+    const node = card(['内容', count, big], [ta], 'text');
+    P.requestAnimationFrame(fit);
+    return { node, ta, fit };
+  }
+  return { sheet, name, flip, num, head, card, line, seg, pick, words, text };
+})();
+
+// ==========================================================
 //  页签：世界书（原「世界书管家」）
 // ==========================================================
 // 酒馆助手把世界书脚本存在一条关着的条目上，写着「勿删」：不当条目列出来，免得手滑
@@ -11822,147 +11973,110 @@ const Books = safeModule('世界书', () => {
     ['after_example_messages', '示例消息之后'],
     ['before_author_note', '作者注释之前'],
     ['after_author_note', '作者注释之后'],
-    ['at_depth:system', '@D ⚙ 系统'],
-    ['at_depth:user', '@D 👤 用户'],
-    ['at_depth:assistant', '@D 🤖 AI'],
+    ['at_depth:system', '插进聊天 @D · 系统'],
+    ['at_depth:user', '插进聊天 @D · 用户'],
+    ['at_depth:assistant', '插进聊天 @D · AI'],
   ];
-  const TYPE_OPTIONS = [['constant', '🔵 常驻'], ['selective', '🟢 关键词'], ['vectorized', '🔗 向量']];
-  const LOGIC_OPTIONS = [['and_any', '与任意'], ['and_all', '与所有'], ['not_any', '非任何'], ['not_all', '非所有']];
-
-  function selectBox(options, value) {
-    const s = el('select', { className: 'text_pole', style: { margin: '0', width: '100%', minWidth: '0' } });
-    const opts = options.some(([v]) => v === value) ? options : [...options, [value, value]]; // 认不出的值原样保留
-    for (const [v, t] of opts) s.append(el('option', { value: v, textContent: t }));
-    s.value = value;
-    return s;
-  }
-  function field(label, control, hint) {
-    return el('label', { style: { display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '0' } }, [
-      el('span', { textContent: label, style: { fontSize: '0.82em', opacity: '0.75' } }),
-      control,
-      hint ? el('span', { textContent: hint, style: { fontSize: '0.75em', opacity: '0.55' } }) : null,
-    ]);
-  }
-  const row = (cols, children) =>
-    el('div', { style: { display: 'grid', gridTemplateColumns: cols, gap: '8px', alignItems: 'end' } }, children);
-  const textInput = (value, extra = {}) =>
-    el('input', {
-      className: 'text_pole', value, ...extra,
-      style: { margin: '0', width: '100%', boxSizing: 'border-box', minWidth: '0' },
-    });
-  const numInput = (value, placeholder = '') => textInput(value, { type: 'text', inputMode: 'numeric', placeholder });
-  function textArea(value, rows) {
-    const t = el('textarea', {
-      className: 'text_pole', rows,
-      style: { margin: '0', width: '100%', boxSizing: 'border-box', resize: 'vertical', lineHeight: '1.5', fontFamily: 'inherit' },
-    });
-    t.value = value;
-    return t;
-  }
-  function tick(label, checked) {
-    const box = checkbox(checked);
-    const node = el('label', { style: { display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '0.9em' } }, [
-      box,
-      el('span', { textContent: label }),
-    ]);
-    return { box, node };
-  }
+  const TYPE_OPTIONS = [['constant', '常驻'], ['selective', '关键词'], ['vectorized', '向量']];
+  const LOGIC_OPTIONS = [['and_any', '有一个就行'], ['and_all', '要全都有'], ['not_any', '一个都不能有'], ['not_all', '别全都有就行']];
 
   async function showDetail(dpage, api, book, uid, back) {
-    let dirtyCount = 0;
-    header(dpage, '条目详情', async () => {
-      if (dirtyCount && !(await askConfirm('有修改还没保存', ['直接返回的话，改的内容就不要了。']))) return;
-      back(false);
-    });
-    const form = el('div', {
-      className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '10px', padding: '2px' },
-    });
-    dpage.append(form);
-    const saveBtn = btn('保存', save, { fontWeight: 'bold' });
-    dpage.append(
-      el('div', { style: { display: 'flex', gap: '6px', justifyContent: 'flex-end' } }, [btn('还原', () => fill()), saveBtn]),
-    );
-
-    form.append(bunSay('小兔在找…', { opacity: '0.6' }));
+    const S = Slip.sheet(dpage, { title: '条目设置', leave: () => back(false), undo: () => fill(), save });
+    S.put([bunSay('小兔在找…', { opacity: '0.6' })]);
     let d;
     try {
       d = await api.detail(book, uid);
     } catch (e) {
-      form.innerHTML = '';
-      form.append(el('div', { textContent: '读取失败：' + errText(e) }));
+      S.put([muted('读取失败：' + errText(e))]);
       return;
     }
     if (!d) {
-      form.innerHTML = '';
-      form.append(el('div', { textContent: '找不到这条条目，可能已经被删掉了' }));
+      S.put([muted('找不到这条条目，可能已经被删掉了')]);
       return;
     }
 
-    // 表单里的显示格式：数字变成文字，没设置是空字符串，关键词一行一个
+    // 表单里的显示格式：数字变成文字，没设置是空字符串，关键词是一串拆好的词
+    const str = (v) => (v == null ? '' : String(v));
     const orig = {
-      title: d.title, enabled: d.enabled, type: d.type, keys: d.keys.join(', '), keys2: d.keys2.join(', '),
+      title: d.title, enabled: d.enabled, type: d.type, keys: JSON.stringify(d.keys), keys2: JSON.stringify(d.keys2),
       logic: d.logic, posv: d.posv, depth: String(d.depth), order: String(d.order), prob: String(d.prob),
-      sticky: d.sticky == null ? '' : String(d.sticky), cooldown: d.cooldown == null ? '' : String(d.cooldown),
-      delay: d.delay == null ? '' : String(d.delay), noIn: d.noIn, noOut: d.noOut, content: d.content,
+      sticky: str(d.sticky), cooldown: str(d.cooldown), delay: str(d.delay), noIn: d.noIn, noOut: d.noOut, content: d.content,
     };
     let c = {}; // 各个输入框
+    let paper = null;
+    let more = !!(orig.sticky || orig.cooldown || orig.delay || orig.noIn || orig.noOut); // 设过的就摊着，不然收在「更多」里
 
     const current = () => ({
-      title: c.title.value, enabled: c.enabled.box.checked, type: c.type.value, keys: c.keys.value,
+      title: c.title.value, enabled: c.enabled.checked, type: c.type.value, keys: c.keys.value,
       keys2: c.keys2.value, logic: c.logic.value, posv: c.posv.value, depth: c.depth.value.trim(),
       order: c.order.value.trim(), prob: c.prob.value.trim(), sticky: c.sticky.value.trim(),
-      cooldown: c.cooldown.value.trim(), delay: c.delay.value.trim(), noIn: c.noIn.box.checked,
-      noOut: c.noOut.box.checked, content: c.content.value,
+      cooldown: c.cooldown.value.trim(), delay: c.delay.value.trim(), noIn: c.noIn.checked,
+      noOut: c.noOut.checked, content: c.content.value,
     });
     const changedKeys = () => {
       const cur = current();
       return Object.keys(orig).filter((k) => cur[k] !== orig[k]);
     };
     function refresh() {
-      dirtyCount = changedKeys().length;
-      saveBtn.textContent = dirtyCount ? `保存（${dirtyCount}）` : '保存';
-      const atDepth = c.posv.value.startsWith('at_depth');
-      c.depth.disabled = !atDepth;
-      c.depth.style.opacity = atDepth ? '1' : '0.45';
-      c.count.textContent = `${c.content.value.length} 字`;
+      S.changed(changedKeys().length);
+      depthRow.style.display = c.posv.value.startsWith('at_depth') ? '' : 'none';
+      keyBox.style.display = c.type.value === 'constant' ? 'none' : ''; // 常驻的一直在，用不着关键词
+      logicRow.style.display = JSON.parse(c.keys2.value).length ? '' : 'none';
     }
+    let depthRow = null;
+    let keyBox = null;
+    let logicRow = null;
 
     function fill() {
-      form.innerHTML = '';
+      paper = Slip.text(orig.content, () => c.title.value || '内容');
       c = {
-        title: textInput(orig.title),
-        enabled: tick('启用', orig.enabled),
-        type: selectBox(TYPE_OPTIONS, orig.type),
-        keys: textArea(orig.keys, 3),
-        keys2: textArea(orig.keys2, 1),
-        logic: selectBox(LOGIC_OPTIONS, orig.logic),
-        posv: selectBox(POS_OPTIONS, orig.posv),
-        depth: numInput(orig.depth),
-        order: numInput(orig.order),
-        prob: numInput(orig.prob),
-        sticky: numInput(orig.sticky, '不设'),
-        cooldown: numInput(orig.cooldown, '不设'),
-        delay: numInput(orig.delay, '不设'),
-        noIn: tick('不可被递归激活', orig.noIn),
-        noOut: tick('防止进一步递归', orig.noOut),
-        content: textArea(orig.content, 10),
-        count: el('span', { style: { fontSize: '0.75em', opacity: '0.55' } }),
+        title: Slip.name(orig.title, '标题'),
+        enabled: Slip.flip(orig.enabled),
+        type: Slip.seg(TYPE_OPTIONS, orig.type),
+        keys: Slip.words(JSON.parse(orig.keys), '加一个词', parseKeys),
+        keys2: Slip.words(JSON.parse(orig.keys2), '可以不填', parseKeys),
+        logic: Slip.pick(LOGIC_OPTIONS, orig.logic),
+        posv: Slip.pick(orig.posv === 'outlet' ? [...POS_OPTIONS, ['outlet', '出口 Outlet']] : POS_OPTIONS, orig.posv),
+        depth: Slip.num(orig.depth),
+        order: Slip.num(orig.order),
+        prob: Slip.num(orig.prob),
+        sticky: Slip.num(orig.sticky, '不设'),
+        cooldown: Slip.num(orig.cooldown, '不设'),
+        delay: Slip.num(orig.delay, '不设'),
+        noIn: Slip.flip(orig.noIn),
+        noOut: Slip.flip(orig.noOut),
+        content: paper.ta,
       };
-      form.append(
-        field('标题', c.title),
-        row('auto 1fr', [c.enabled.node, field('触发方式', c.type)]),
-        field('主要关键词', c.keys, '用英文逗号隔开；不小心打成中文逗号也能认出来'),
-        row('1fr 96px', [field('次要关键词', c.keys2), field('逻辑', c.logic)]),
-        row('1fr 64px', [field('插入位置', c.posv), field('深度', c.depth)]),
-        row('1fr 1fr', [field('顺序', c.order), field('触发概率 %', c.prob)]),
-        row('1fr 1fr 1fr', [field('粘性', c.sticky), field('冷却', c.cooldown), field('延迟', c.delay)]),
-        el('div', { style: { display: 'flex', gap: '14px', flexWrap: 'wrap' } }, [c.noIn.node, c.noOut.node]),
-        contentField('内容', c.content, c.count, orig.title || '内容'),
-      );
+      c.type.classList.add('kind');
+      depthRow = Slip.line('深度', c.depth, '0 是最新一条后面，数字越大越往前');
+      logicRow = Slip.line('要配上几个', c.logic);
+      keyBox = el('div', { className: 'xfw-slkeys' }, [el('h5', { textContent: '提到这些词就出来' }), c.keys, el('h5', { textContent: '还得配上这些词' }), c.keys2, logicRow]);
+      const rest = Slip.card(null, [
+        Slip.line('粘性', c.sticky, '出来以后，接着留几楼'),
+        Slip.line('冷却', c.cooldown, '用过以后，隔几楼才能再出来'),
+        Slip.line('延迟', c.delay, '聊到第几楼以后才开始算'),
+        Slip.line('别的条目带不出它', c.noIn, '只看聊天里有没有提到'),
+        Slip.line('它带不出别的条目', c.noOut, '它的内容不拿去找别的关键词'),
+      ]);
+      const fold = el('div', { className: 'xfw-slmore' + (more ? ' on' : ''), onclick: () => {
+        more = !more;
+        fold.classList.toggle('on', more);
+        Feel.grow(hold, () => { rest.style.display = more ? '' : 'none'; });
+      } }, ['更多', ico('down')]);
+      fold.setAttribute('role', 'button');
+      const hold = el('div', {}, [rest]);
+      rest.style.display = more ? '' : 'none';
+      S.put([
+        Slip.head(c.title, book, c.enabled),
+        paper.node,
+        Slip.card('什么时候出来', [c.type, keyBox, Slip.line('触发概率 %', c.prob, '该出来的时候，有多大机会真的出来')]),
+        Slip.card('放在哪', [Slip.line('位置', c.posv), depthRow, Slip.line('顺序', c.order, '同一个位置里，数字大的排在后面')]),
+        fold, hold,
+      ]);
       refresh();
     }
-    form.addEventListener('input', refresh);
-    form.addEventListener('change', refresh);
+    S.form.addEventListener('input', refresh);
+    S.form.addEventListener('change', refresh);
 
     async function save() {
       const keys = changedKeys();
@@ -11971,7 +12085,7 @@ const Books = safeModule('世界书', () => {
       const patch = {};
       for (const k of keys) {
         const v = cur[k];
-        if (k === 'keys' || k === 'keys2') patch[k] = parseKeys(v);
+        if (k === 'keys' || k === 'keys2') patch[k] = JSON.parse(v);
         else if (['depth', 'order', 'prob'].includes(k)) {
           if (!/^-?\d+$/.test(v)) return toast('warning', '深度、顺序、触发概率要填整数');
           patch[k] = Number(v);
@@ -12642,42 +12756,22 @@ const Presets = safeModule('预设', () => {
   }
 
   // ---------- 条目详情 ----------
-  const ROLE_OPTIONS = [['system', '⚙ 系统'], ['user', '👤 用户'], ['assistant', '🤖 AI']];
-  const POS_OPTIONS = [['0', '相对位置'], ['1', '聊天中 @深度']];
+  const ROLE_OPTIONS = [['system', '系统'], ['user', '用户'], ['assistant', 'AI']];
+  const POS_OPTIONS = [['0', '按名单顺序'], ['1', '插进聊天 @D']];
   const TRIGGER_NAMES = { normal: '普通', continue: '继续', impersonate: '代入', swipe: '滑动', regenerate: '重新生成', quiet: '后台' };
   function showPromptDetail(dpage, pm, pr, ent, back, onSaved) {
     let dirty = 0;
-    wbHeader(dpage, '条目详情', async () => {
-      if (dirty && !(await askConfirm('有修改还没保存', ['直接返回的话，改的内容就不要了。']))) return;
-      back();
-    });
-    const form = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', display: 'flex', flexDirection: 'column', gap: '10px', padding: '2px' } });
-    dpage.append(form);
-    const field = (label, control, hint) => el('label', { style: { display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '0' } }, [
-      el('span', { textContent: label, style: { fontSize: '0.82em', opacity: '0.75' } }),
-      control,
-      hint ? el('span', { textContent: hint, style: { fontSize: '0.75em', opacity: '0.55' } }) : null,
-    ]);
-    const input = (v, extra = {}) => el('input', { className: 'text_pole', value: v, ...extra, style: { margin: '0', width: '100%', boxSizing: 'border-box', minWidth: '0' } });
-    const select = (opts, v) => {
-      const sl = el('select', { className: 'text_pole', style: { margin: '0', width: '100%', minWidth: '0' } });
-      for (const [val, t] of opts.some(([x]) => x === v) ? opts : [...opts, [v, v]]) sl.append(el('option', { value: val, textContent: t }));
-      sl.value = v;
-      return sl;
-    };
-    const tags = [];
-    if (pr.marker) tags.push('占位条目');
-    if (pr.system_prompt) tags.push('酒馆自带');
-    if (ent) tags.push(ent.enabled ? '开着' : '关着');
-    form.append(el('div', { style: { fontSize: '0.8em', opacity: '0.65', wordBreak: 'break-all' } }, [
-      `标识：${pr.identifier}` + (tags.length ? ' · ' + tags.join(' · ') : ''),
-    ]));
+    const S = Slip.sheet(dpage, { title: '条目设置', leave: back, undo: () => fill(), save });
+    const tags = [pr.marker ? '占位' : '', pr.system_prompt ? '酒馆自带' : '', ent ? (ent.enabled ? '开着' : '关着') : ''].filter(Boolean);
+    const sub = [String(pr.identifier).length > 24 ? '' : pr.identifier, ...tags].filter(Boolean).join(' · ');
     const trig = Array.isArray(pr.injection_trigger) ? pr.injection_trigger.filter(Boolean) : [];
     if (pr.marker) {
-      form.append(
-        field('名称', input(String(pr.name || pr.identifier), { disabled: true })),
-        muted('这是占位条目：它本身没有内容，只是告诉酒馆把「' + String(pr.name || pr.identifier) + '」放在预设的这个位置。内容由酒馆自动填进去（比如聊天记录、角色描述、世界书）。', { lineHeight: '1.6' }),
-      );
+      const name = Slip.name(String(pr.name || pr.identifier), '');
+      name.disabled = true;
+      S.put([
+        Slip.head(name, sub),
+        el('p', { className: 'xfw-slnote', textContent: `这是占位条目：它自己没有内容，只是告诉酒馆把「${String(pr.name || pr.identifier)}」放在预设的这个位置，内容由酒馆自动填进去（比如聊天记录、角色描述、世界书）。想换位置，回名单里按住三条杠拖。` }),
+      ]);
       return;
     }
     const orig = {
@@ -12688,52 +12782,38 @@ const Presets = safeModule('预设', () => {
       order: String(pr.injection_order ?? 100),
       content: String(pr.content ?? ''),
     };
+    const paper = Slip.text(orig.content, () => c.name.value || '内容');
     const c = {
-      name: input(orig.name),
-      role: select(ROLE_OPTIONS, orig.role),
-      pos: select(POS_OPTIONS, orig.pos),
-      depth: input(orig.depth, { inputMode: 'numeric' }),
-      order: input(orig.order, { inputMode: 'numeric' }),
-      content: el('textarea', { className: 'text_pole', rows: 11, style: { margin: '0', width: '100%', boxSizing: 'border-box', resize: 'vertical', lineHeight: '1.5', fontFamily: 'inherit' } }),
+      name: Slip.name(orig.name, '名称'),
+      role: Slip.seg(ROLE_OPTIONS, orig.role),
+      pos: Slip.seg(POS_OPTIONS, orig.pos),
+      depth: Slip.num(orig.depth),
+      order: Slip.num(orig.order),
+      content: paper.ta,
     };
-    c.content.value = orig.content;
-    const count = el('span', { style: { fontSize: '0.75em', opacity: '0.55' } });
-    const grid = (kids) => el('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', alignItems: 'start' } }, kids);
-    form.append(...[
-      field('名称', c.name),
-      grid([field('角色', c.role), field('位置', c.pos, '相对：按预设里的顺序放')]),
-      grid([field('深度', c.depth, '0 = 最新一条消息之后'), field('顺序', c.order, '同一深度里，数字小的在前')]),
-      contentField('内容', c.content, count, orig.name || '内容'),
-      trig.length ? muted('只在这些时候发送：' + trig.map((t) => TRIGGER_NAMES[t] || t).join('、') + '（在酒馆的条目编辑里改）', { fontSize: '0.8em' }) : null,
-      muted('这里改的是正在用的这一份。想留进预设文件，回去再点一下「存进预设」。', { fontSize: '0.8em' }),
-    ].filter(Boolean));
-    const saveBtn = btn('保存', save, { fontWeight: 'bold' });
-    dpage.append(el('div', { style: { display: 'flex', gap: '6px', justifyContent: 'flex-end', flexShrink: '0' } }, [btn('还原', fill), saveBtn]));
+    const spot = el('div', {}, [Slip.line('深度', c.depth, '0 是最新一条后面，数字越大越往前'), Slip.line('顺序', c.order, '同一个深度里，数字小的在前')]);
+    S.put([
+      Slip.head(c.name, sub),
+      paper.node,
+      Slip.card('当谁说的', [c.role]),
+      Slip.card('放在哪', [c.pos, spot]),
+      trig.length ? el('p', { className: 'xfw-slnote', textContent: '只在这些时候发：' + trig.map((t) => TRIGGER_NAMES[t] || t).join('、') + '（在酒馆的条目编辑里改）' }) : null,
+      el('p', { className: 'xfw-slnote', textContent: '这里改的是正在用的这一份。想留进预设文件，回去再点一下「存进预设」。' }),
+    ]);
     const cur = () => ({ name: c.name.value, role: c.role.value, pos: c.pos.value, depth: c.depth.value.trim(), order: c.order.value.trim(), content: c.content.value });
     function refresh() {
       const now = cur();
       dirty = Object.keys(orig).filter((k) => now[k] !== orig[k]).length;
-      saveBtn.textContent = dirty ? `保存（${dirty}）` : '保存';
-      const inChat = c.pos.value === '1';
-      for (const k of ['depth', 'order']) {
-        c[k].disabled = !inChat;
-        c[k].style.opacity = inChat ? '1' : '0.45';
-      }
-      count.textContent = `${c.content.value.length} 字`;
+      S.changed(dirty);
+      spot.style.display = c.pos.value === '1' ? '' : 'none';
     }
     function fill() {
-      c.name.value = orig.name;
-      c.role.value = orig.role;
-      c.pos.value = orig.pos;
-      c.depth.value = orig.depth;
-      c.order.value = orig.order;
-      c.content.value = orig.content;
+      for (const k of Object.keys(c)) c[k].value = orig[k];
+      paper.fit();
       refresh();
     }
-    for (const k of Object.keys(c)) {
-      c[k].addEventListener('input', refresh);
-      c[k].addEventListener('change', refresh);
-    }
+    S.form.addEventListener('input', refresh);
+    S.form.addEventListener('change', refresh);
     async function save() {
       if (!dirty) return toast('info', '没有改动');
       const now = cur();
