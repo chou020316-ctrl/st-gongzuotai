@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.24.0': '从封面墙导入新卡，就在墙上弄完：进度写在搜索框下面，有重名、名字很像的，滑进来一层让你看哪里不一样，不再跳去工作台；搬完在那儿问你要不要贴标签。看卡片档案也只有一种样子了：点聊天顶栏的名字、抽到卡点「档案」、手账里点「去档案」，都是大封面那一页，点 ‹ 回到来的地方。',
   '3.23.0': '世界书、预设也各合成一页了，从工作台、小兔面板、「···」、卡片档案进去都是同一套。世界书右边的「管理 ⌄」原地摊开：用在哪、一起开关、存几套开关方案、分组线、标签、删掉都在里面，不用再跳去工作台；预设的「开关方案 ⌄」也一样。点条目右边的设置是滑进来一层，点 ‹ 回到刚才滑到的地方。世界书页右上角的 ＋ 里多了「一起整理」：点几本选上，一起贴标签、一起删。',
   '3.22.2': '挑卡页：选标签的地方、卡旁边的简介，都只在自己那一块里滑，看不见框，上下两头还有字的时候慢慢淡出去。卡的标签挪到牌下面一整行，简介地方更大了。',
   '3.22.1': '挑卡页点开「几张里抽 ⌄」，选标签的地方框起来了：上面两排开关不动，标签只在框里滑。',
@@ -2521,7 +2522,9 @@ async function jumpTo(key, render, back) {
   };
   await renderSafe(key, Hub.panes[key], (pane) => render(pane, goBack));
 }
-const jumpCard = (avatar, back) => jumpTo('cards', (pane, b) => Cards.profile(pane, avatar, b), back);
+// 看一张卡的档案：有封面墙就是墙上那种整页的，没有就在工作台里
+const goCard = (avatar, back) => stepAside((after, gone) => Shell.openWall({ show: avatar, after, gone }), back);
+const jumpCard = (avatar, back) => (overlay && Shell.on() && Shell.cfg().wall && !Shell.layered() ? goCard(avatar, back) : jumpTo('cards', (pane, b) => Cards.profile(pane, avatar, b), back));
 // 人设只有一页。小兔布局开着就是那一整页，没开就在工作台里
 const goWho = (avatar, back) => stepAside((after, gone) => Shell.openPeople({ show: avatar, after, gone }), back);
 const jumpPersona = (avatar, back) => (overlay && Shell.on() && !Shell.layered() ? goWho(avatar, back) : jumpTo('personas', (pane, b) => Shell.who(pane, { show: avatar, back: b }), back));
@@ -3382,6 +3385,7 @@ const Cards = safeModule('角色卡', () => {
   function showHome(card) {
     return ui.shelf && !wallOn() ? showShelf(card) : showPick(card);
   }
+  const seeCard = (card, av, back) => (overlay && wallOn() && !Shell.layered() ? goCard(av, back) : showProfile(card, av, back));
   function pickBtn(icon, text, fn) {
     const t = el('div', { className: 'xfw-pick', onclick: fn }, [icon, el('b', { textContent: text })]);
     t.setAttribute('role', 'button');
@@ -3404,17 +3408,17 @@ const Cards = safeModule('角色卡', () => {
     return t;
   }
   // 刚导入的卡：提醒一下可以让小兔贴标签
-  function freshBar(card, store) {
+  function freshBar(card, store, go = () => showSorter(card, 'ai'), again = () => showHome(card)) {
     const fresh = lastImported.filter((av) => charIndex(av) >= 0 && !hasScheme(store, av));
     if (!fresh.length) return null;
     return el('div', {
       className: 'pm-freshbar',
-      onclick: () => { aiRange = 'new'; showSorter(card, 'ai'); },
+      onclick: () => { aiRange = 'new'; go(); },
       style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 12px', borderRadius: '10px', cursor: 'pointer', flexShrink: '0', fontSize: '0.85em',
         background: 'var(--xfw-soft, transparent)', border: '1px solid var(--SmartThemeBorderColor, #ccc)' },
     }, [
       el('span', { style: { flex: '1', minWidth: '0' } }, [bunIcon(), `刚搬进来 ${fresh.length} 张卡，要小兔帮忙贴标签吗？›`]),
-      chip('×', false, () => { lastImported = []; showHome(card); }, { padding: '2px 8px', border: 'none' }),
+      chip('×', false, () => { lastImported = []; again(); }, { padding: '2px 8px', border: 'none' }),
     ]);
   }
   function showPick(card) {
@@ -3428,6 +3432,7 @@ const Cards = safeModule('角色卡', () => {
     const box = scrollBox();
     box.classList.add('xfw-pickbox');
     card.append(box);
+    if (importState) importAt = paneHost(card); // 还在搬：进度接着写在这儿
     const T = drawTable(card, store, all);
     const go = (sub) => () => {
       const r = sub === 'muse' && !muse.busy ? T.picked() : null;
@@ -3466,6 +3471,7 @@ const Cards = safeModule('角色卡', () => {
     const box = scrollBox();
     box.classList.add('xfw-shelfbox');
     card.append(box);
+    if (importState) importAt = paneHost(card);
     for (const b of [importBar(), freshBar(card, store)]) if (b) { b.style.marginBottom = '10px'; box.append(b); }
     // 一行工具：找卡 · 筛选 · 排序和样子 · 导入
     const search = el('input', { className: 'text_pole', type: 'search', placeholder: `找一找这 ${all.length} 张卡`, value: ui.query });
@@ -3911,7 +3917,21 @@ const Cards = safeModule('角色卡', () => {
   // 导入角色卡：先看看酒馆里有没有一样的；用的还是酒馆自己的导入，导完切到「按最近添加」，刚导入的那批排在最上面
   // 导入进度：检查 → 导入 → 完成，显示在角色卡列表上方（关掉面板也会接着导）
   let importState = null; // { stage: 'check' | 'import' | 'done', total, done, ok, fails: [{ name, why }], stop }
-  let importCard = null;
+  // 在哪儿导入的：工作台的挑卡页，或者封面墙。还在不在、进度画在哪、回哪、拿主意的那页摆哪，都问它
+  let importAt = null;
+  const paneHost = (card) => ({
+    alive: () => card.isConnected,
+    list: () => { if (card.isConnected && Hub.active === 'cards') showHome(card); },
+    bar: (nb) => {
+      if (!card.isConnected) return;
+      const old = card.querySelector('.pm-importbar');
+      if (old && nb) old.replaceWith(nb);
+      else if (old) old.remove();
+      else if (nb && Hub.active === 'cards' && card.querySelector('.pm-filter, .xfw-pickbox')) showHome(card); // 在列表页但还没有这一条：重画一下
+    },
+    done: () => { if (card.isConnected && Hub.active === 'cards' && card.querySelector('.pm-filter, .xfw-pickbox, .pm-importbar')) showHome(card); },
+    ask: (checked, run) => showImportCheck(card, checked, () => showHome(card), run),
+  });
   function importBar() {
     const s = importState;
     if (!s) return null;
@@ -3937,23 +3957,17 @@ const Cards = safeModule('角色卡', () => {
       s.stage === 'done' && s.fails.length > 6 ? muted(`……还有 ${s.fails.length - 6} 个`) : null,
     ].filter(Boolean));
   }
-  function paintImportBar() {
-    const card = importCard;
-    if (!card || !card.isConnected) return;
-    const old = card.querySelector('.pm-importbar');
-    const nb = importBar();
-    if (old && nb) old.replaceWith(nb);
-    else if (old) old.remove();
-    else if (nb && Hub.active === 'cards' && card.querySelector('.pm-filter, .xfw-pickbox')) showHome(card); // 在列表页但还没有这一条：重画一下
-  }
+  const paintImportBar = () => importAt?.bar(importBar());
   // 导入角色卡：先选文件、看看酒馆里有没有一样的，再一个个交给酒馆的导入接口（一次选几百个也行，有进度、有失败原因）
   const cardAccept = () => doc.getElementById('character_import_file')?.accept || '.png,.json,.charx,.byaf,.yaml,.yml';
-  async function importCards(card, files) {
+  async function importCards(where, files) {
     if (importState && importState.stage !== 'done') return toast('info', '上一批还没搬完，等小兔搬完再选～');
     if (!files.length) return;
-    importCard = card;
+    const h = importAt = where.nodeType ? paneHost(where) : where;
+    const run = (items) => runImport(importAt || h, items);
     importState = { stage: 'check', total: files.length, done: 0, ok: 0, fails: [] };
-    if (card.isConnected && Hub.active === 'cards') showHome(card);
+    h.list();
+    paintImportBar();
     let checked;
     try {
       checked = await checkFiles(files, () => {
@@ -3965,14 +3979,16 @@ const Cards = safeModule('角色卡', () => {
     }
     importState = null;
     if (checked.some((r) => r.same.length || r.hits.length || r.twin)) {
-      if (card.isConnected) showImportCheck(card, checked);
-      else runImport(card, checked.filter((r) => !(r.same.length || r.twin || r.hits.some((x) => x.kind === 'soft' || x.kind === 'newer'))).map((r) => r.file)); // 没人拿主意：一样的、更新版都先不动
-    } else runImport(card, files);
+      paintImportBar();
+      const at = importAt || h;
+      if (at.alive()) at.ask(checked, run);
+      else run(checked.filter((r) => !(r.same.length || r.twin || r.hits.some((x) => x.kind === 'soft' || x.kind === 'newer'))).map((r) => r.file)); // 没人拿主意：一样的、更新版都先不动
+    } else run(files);
   }
   // 有同名的、名字像的：只列要拿主意的那几个，看得到哪里不一样。可以当新卡导入，也可以「更新」原来那张（聊天记录、标签都留着）
-  function showImportCheck(card, checked) {
+  function showImportCheck(card, checked, back, run) {
     card.innerHTML = '';
-    header(card, '导入前看一眼', () => showHome(card));
+    header(card, '导入前看一眼', back);
     const box = scrollBox();
     box.style.gap = '10px';
     card.append(box);
@@ -3999,12 +4015,12 @@ const Cards = safeModule('角色卡', () => {
       const nNew = plain.length + vals.filter((v) => v.mode === 'new').length;
       const nUp = vals.filter((v) => v.mode === 'update').length;
       const label = [nNew ? `导入 ${nNew} 张新卡` : '', nUp ? `更新 ${nUp} 张` : ''].filter(Boolean).join('，') || '一个都不导';
-      go.append(btn(label, async () => {
+      go.append(el('div', { className: 'xfw-main', textContent: label, onclick: async () => {
         const items = [...plain.map((r) => r.file), ...ask.filter((r) => choice.get(r).mode !== 'skip').map((r) => {
           const v = choice.get(r);
           return v.mode === 'update' ? { file: r.file, update: v.target, lore: loreOf(r, v), world: hitOf(r, v.target)?.world || '' } : r.file;
         })];
-        if (!items.length) return showHome(card);
+        if (!items.length) return back();
         if (nUp) {
           const ups = ask.filter((r) => choice.get(r).mode === 'update');
           const names = ups.map((r) => `「${escHtml(nameOf(choice.get(r).target))}」`).slice(0, 8).join('、');
@@ -4018,8 +4034,8 @@ const Cards = safeModule('角色卡', () => {
             '<b>旧的卡内容会被覆盖，找不回来。</b>',
           ]))) return;
         }
-        runImport(card, items);
-      }, { width: '100%', boxSizing: 'border-box', textAlign: 'center' }));
+        run(items);
+      } }));
     };
     box.append(muted(`这次选了 ${checked.length} 个文件${plain.length ? `，其中 ${plain.length} 个是新卡，会直接导入` : ''}。下面${ask.length > 1 ? `这 ${ask.length} 个` : '这个'}，酒馆里已经有同名的或者很像的了：`));
     const sm = { fontSize: '0.85em', padding: '4px 11px' };
@@ -4118,13 +4134,14 @@ const Cards = safeModule('角色卡', () => {
     }
   }
   // items：文件，或者 { file, update: 要更新的那张卡, lore: 世界书变了的话 new / over / keep, world: 更新前绑的世界书 }（用同一个文件名覆盖它，聊天记录跟着文件名走，所以都留着）
-  async function runImport(card, items) {
-    importCard = card;
+  async function runImport(h, items) {
+    importAt = h;
     const before = new Set(chars().map((c) => c && c.avatar));
     const updated = [];
     const loreUps = []; // 更新的卡里，世界书变了的（按她选的另存 / 覆盖 / 不动）
     importState = { stage: 'import', total: items.length, done: 0, ok: 0, fails: [], stop: false };
-    if (card.isConnected && Hub.active === 'cards') showHome(card);
+    h.list();
+    paintImportBar();
     for (const it of items) {
       if (importState.stop) break;
       const f = it.file || it;
@@ -4238,7 +4255,7 @@ const Cards = safeModule('角色卡', () => {
     if ((loreOk || loreNew) && loreNeedsReload) toast('info', '卡里的世界书存好啦。重进一次酒馆，世界书里才看得到内容');
     toast(fails || stopped ? 'warning' : 'success', `搬好啦：${added.length} 张新卡${updated.length ? `，更新了 ${updated.length} 张` : ''}${loreOk + loreNew ? `，${loreOk + loreNew} 本卡里的世界书` : ''}${fails ? `，${fails} 个没搬进来` : ''}${stopped ? `，还有 ${importState.total - importState.done} 个没搬（停下了）` : ''}`);
     if (!fails && !stopped) importState = null; // 全部成功就不留这一条了，上面会出现「要小兔帮忙贴标签吗」
-    if (card.isConnected && Hub.active === 'cards' && card.querySelector('.pm-filter, .xfw-pickbox, .pm-importbar')) showHome(card);
+    (importAt || h).done();
   }
 
   // ==========================================================
@@ -4494,7 +4511,7 @@ const Cards = safeModule('角色卡', () => {
         ]) : null,
         el('div', { className: 'xfw-tacts' }, [
           el('div', { className: 'xfw-main', textContent: '就你了', onclick: () => openCard(r.av).then(() => { gacha.last = null; }).catch((e) => toast('error', errText(e))) }),
-          el('div', { className: 'xfw-side', textContent: '档案', onclick: () => showProfile(card, r.av, () => showHome(card)) }),
+          el('div', { className: 'xfw-side', textContent: '档案', onclick: () => seeCard(card, r.av, () => showHome(card)) }),
         ]),
       ].filter(Boolean);
     };
@@ -4646,7 +4663,7 @@ const Cards = safeModule('角色卡', () => {
       about ? el('div', { textContent: about, style: { fontSize: '0.85em', lineHeight: '1.55', opacity: '0.8', padding: '8px 10px', borderRadius: '8px', border: '1px dashed var(--SmartThemeBorderColor, #555)', textAlign: 'left', alignSelf: 'stretch' } }) : null,
       el('div', { style: { display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' } }, [
         btn('💬 就你了', () => openCard(av).catch((e) => toast('error', errText(e))), { fontWeight: 'bold', padding: '8px 16px' }),
-        btn('档案', () => showProfile(card, av, () => showGacha(card)), { padding: '8px 12px' }),
+        btn('档案', () => seeCard(card, av, () => showGacha(card)), { padding: '8px 12px' }),
       ]),
     ].filter(Boolean));
   }
@@ -5854,7 +5871,7 @@ const Cards = safeModule('角色卡', () => {
         if (!c) continue;
         const n = g.filter((y) => y.key === x.key).length;
         box.append(el('div', {
-          className: 'pm-row', onclick: () => showProfile(card, x.av, () => showDupes(card, back)),
+          className: 'pm-row', onclick: () => seeCard(card, x.av, () => showDupes(card, back)),
           style: { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 2px', cursor: 'pointer', borderBottom: '1px solid var(--SmartThemeBorderColor, #444)' },
         }, [
           img(thumbUrl('avatar', x.av), '42px'),
@@ -5936,7 +5953,7 @@ const Cards = safeModule('角色卡', () => {
       reload();
     };
     const facts2 = [
-      `上次聊天 ${ago(Number(c.date_last_chat) || 0)}`,
+      Number(c.date_last_chat) ? `上次聊天 ${ago(Number(c.date_last_chat))}` : '还没聊过',
       addedAt(c) ? addedText(addedAt(c)) : '',
       c.data?.creator ? '作者 ' + c.data.creator : '',
       c.data?.character_version ? '版本 ' + c.data.character_version : '',
@@ -6363,7 +6380,7 @@ const Cards = safeModule('角色卡', () => {
           Object.assign(img(thumbUrl('avatar', av), '62px'), { style: 'width:62px;height:80px;object-fit:cover;border-radius:8px;flex-shrink:0;border:1px solid var(--SmartThemeBorderColor,#555)' }),
           el('div', { style: { flex: '1', minWidth: '0' } }, [
             el('div', { textContent: name, style: { fontWeight: 'bold', fontSize: '1.05em', wordBreak: 'break-all' } }),
-            muted(`上次聊天：${ago(Number(c.date_last_chat) || 0)}`),
+            muted(Number(c.date_last_chat) ? `上次聊天 ${ago(Number(c.date_last_chat))}` : '还没聊过'),
             el('span', {
               textContent: '看完整档案 ›', onclick: () => showProfile(card, av, () => showSorter(card, 'one', i)),
               style: { fontSize: '0.8em', color: 'var(--SmartThemeQuoteColor, #c8885a)', cursor: 'pointer' },
@@ -9232,7 +9249,15 @@ const Cards = safeModule('角色卡', () => {
   }
 
   // 小兔布局的封面墙要的东西
+  const wallHost = (w) => ({
+    alive: w.alive,
+    list: () => {},
+    bar: (nb) => { if (w.alive()) w.bar(nb); },
+    done: () => { if (w.alive()) w.again(); },
+    ask: (checked, run) => w.layer((pane, back) => showImportCheck(pane, checked, back, (items) => { back(); run(items); })),
+  });
   const wallApi = {
+    one: (av) => { const x = cardList().find((c) => c.avatar === av); return x ? { ...x, now: av === currentCardAvatar() } : null; },
     list: () => {
       const cur = currentCardAvatar();
       const c = ctx();
@@ -9312,6 +9337,13 @@ const Cards = safeModule('角色卡', () => {
       return out;
     },
     editTags: (pane, back) => sorterFrom(pane, 'zone', back),
+    // 就在封面墙上导入：进度写在墙上，有重名、名字像的，滑进来一层拿主意。w：{ alive, again, bar, layer }
+    bringIn: (w, files) => importCards(wallHost(w), files),
+    // 墙刚打开：上一批还没搬完就接着写进度，刚搬进来的问要不要贴标签
+    bar: (w) => {
+      if (importState) importAt = wallHost(w);
+      return importBar() || freshBar(null, loadStore(), () => w.layer((pane, back) => sorterFrom(pane, 'ai', back)), () => w.bar(null));
+    },
     // 同一张卡的几个版本：哪张卡在哪一摞
     piles: () => {
       const list = loadStore().groups;
@@ -22152,6 +22184,9 @@ html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden])
 /* 标签浮上来时封面自己也淡下去，圆角边上不露深色的细线 */
 :is(#xfs-wall, .xfs-in) .xfs-cell.on > .xfw-cov > img { -webkit-mask-image: linear-gradient(#000 62%, transparent 94%); mask-image: linear-gradient(#000 62%, transparent 94%); }
 
+/* 搬卡的进度、刚搬进来的提醒 */
+#xfs-wall .xfs-bring > div { margin: 2px 18px 12px; padding: 12px 16px !important; border: 0 !important; border-radius: 18px !important; background: var(--xfs-soft) !important; }
+#xfs-wall .xfs-bring .pm-importbar > div:nth-child(2) { height: 4px !important; border: 0 !important; background: color-mix(in srgb, var(--xfs-text) 9%, transparent); }
 /* 封面墙的标签：单独一个按钮，从底下升起来，按组排 */
 :is(#xfs-wall, .xfs-in) .xfs-walltop { gap: 8px; }
 :is(#xfs-wall, .xfs-in) .xfs-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 2px 18px 8px; } :is(#xfs-wall, .xfs-in) .xfs-picked > span { font-size: 13px; line-height: 28px; padding: 0 8px 0 12px; border-radius: 14px; background: var(--xfs-soft); cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-picked i { font-style: normal; opacity: .6; margin-left: 6px; } :is(#xfs-wall, .xfs-in) .xfs-picked u { text-decoration: none; font-size: 12.5px; opacity: .55; padding: 6px; cursor: pointer; }
@@ -22554,7 +22589,7 @@ const Shell = (() => {
     const who = role(el('div', { className: 'xfs-who', onclick: () => {
       if (opened() || live.wall) return;
       const av = Cards.currentCardAvatar?.();
-      if (av && !ctx().groupId) bench(() => jumpCard(av, () => showTab('now')));
+      if (av && !ctx().groupId) cfg().wall ? openWall({ show: av }) : bench(() => jumpCard(av, () => showTab('now')));
       else bench(() => showTab('cards'));
     } }, [face, el('div', { className: 'xfs-nm' }, [name, sub])]), '看这张卡的档案');
     const back = ib('back', '返回', () => {
@@ -24483,13 +24518,13 @@ const Shell = (() => {
     for (const t of ['touchend', 'touchcancel', 'pointerup']) node.addEventListener(t, free, { passive: true }); // 墙拿掉以后，抬手还是会告诉原来按的那一格
     setTimeout(free, 8000);
   }
-  // after、gone：跟别的整页一样，从工作台「挑卡」进来的，点 ‹ 回挑卡
-  function openWall({ after, gone } = {}) {
+  // after、gone：跟别的整页一样，从工作台「挑卡」进来的，点 ‹ 回挑卡。show：直接打开这张卡的详情，点 ‹ 就回去，不经过墙
+  function openWall({ after, gone, show: aim = '' } = {}) {
     closeMore();
     closeSheet();
     live.closePlus?.();
     opened()?.open();
-    if (live.wall?.kind === 'cards') { // 已经在这页：收掉详情，回到开头
+    if (live.wall?.kind === 'cards' && !aim && !live.wall.solo) { // 已经在这页：收掉详情，回到开头
       dropLayers();
       if (after) Object.assign(live.wall, { after, gone });
       return live.wall.top();
@@ -24512,9 +24547,10 @@ const Shell = (() => {
     const sortB = role(el('div', { className: 'xfs-rd', onclick: () => menu(sortB, sortMenu) }, [ico('sort')]), '排序');
     const tagB = role(el('div', { className: 'xfs-rd', onclick: () => tagSheet() }, [ico('tag')]), '按标签筛');
     const picked = el('div', { className: 'xfs-picked' });
+    const bring = el('div', { className: 'xfs-bring' });
     const addB = role(el('div', { className: 'xfs-rd', onclick: () => menu(addB, addMenu) }, [ico('plus')]), '加新卡');
     const end = el('div', { className: 'xfs-wallend' });
-    const page = el('div', { className: 'xfs-wallpage' }, [el('div', { className: 'xfs-walltop' }, [el('label', { className: 'xfs-find' }, [ico('search'), input]), tagB, sortB, addB]), picked, el('div', { className: 'xfs-wallbody' }, [num, grid]), end]);
+    const page = el('div', { className: 'xfs-wallpage' }, [el('div', { className: 'xfs-walltop' }, [el('label', { className: 'xfs-find' }, [ico('search'), input]), tagB, sortB, addB]), bring, picked, el('div', { className: 'xfs-wallbody' }, [num, grid]), end]);
     const wall = hold(el('div', { id: 'xfs-wall', className: 'wbm-root' }, [el('style', { textContent: THEME_CSS }), page]));
     for (const [k, v] of Object.entries({ '--wbm-on-accent': 'on', '--wbm-btn': 'btn', '--wbm-input': 'input', '--xfw-soft': 'soft' })) wall.style.setProperty(k, `var(--xfs-${v})`);
     root.append(wall);
@@ -24793,15 +24829,16 @@ const Shell = (() => {
       coverFile(file, { accept: '.png,.json,.yaml,.yml,.charx,.byaf,image/png,application/json', multiple: true, label: '从文件导入', onFiles: (files) => {
         pop.close();
         const l = Array.isArray(files) ? files : files instanceof P.File ? [files] : [...files];
-        bench(() => { Hub.nav = 'cards'; return jumpTo('cards', (pane) => Cards.importCards(pane, l), () => { closePanel(); again(); }); }); // 从封面墙来的：底栏亮「挑卡」，不亮「今天」
+        page.scrollTo({ top: 0, behavior: 'smooth' });
+        Cards.wall.bringIn(desk, l);
       } });
       box.append(file, mi('从网址导入', () => $id('external_import_button')?.click()), mi('自己新建一张', () => inNative('rm_button_create')), mi('建一个群聊', () => inNative('rm_button_group_chats')));
     }
 
     // 详情：封面从那一格放大过来，下面是卡片档案的内容
     function openDetail(c, cov) {
-      const from = cov.getBoundingClientRect();
-      const pic = el('img', { alt: '', src: cov.querySelector('img')?.src || Personas.thumbUrl('avatar', c.avatar) });
+      const from = cov?.getBoundingClientRect();
+      const pic = el('img', { alt: '', src: cov?.querySelector('img')?.src || Personas.thumbUrl('avatar', c.avatar) });
       const face = el('div', { className: 'xfs-hpic' }, [pic]);
       const loadBig = () => {
         const big = new P.Image();
@@ -24822,6 +24859,7 @@ const Shell = (() => {
       });
       function close() {
         if (detail?.node !== pageD) return;
+        if (!cov) return void goHome(); // 直接来看这张的：底下没有墙，哪儿来回哪儿
         detail = null;
         paintTitle();
         const y = scroll.scrollTop;
@@ -24842,6 +24880,10 @@ const Shell = (() => {
       }, { passive: true });
       wall.append(pageD);
       paintTitle();
+      if (!cov) {
+        loadBig();
+        return void redraw();
+      }
       const f = face.getBoundingClientRect();
       Feel.play(pageD, [{ backgroundColor: 'transparent' }, {}], 220, 'ease-out');
       Feel.play(face, [{ transform: `translate(${from.left + from.width / 2 - f.left - f.width / 2}px, ${from.top + from.height / 2 - f.top - f.height / 2}px) scale(${from.width / f.width})` }, { transform: 'none' }], 520);
@@ -24850,6 +24892,14 @@ const Shell = (() => {
       redraw();
     }
     const paintTitle = () => live?.paintBar?.();
+    // 搬卡的进度、刚搬进来的提醒，写在搜索框下面
+    const desk = {
+      alive: () => live?.wall?.node === wall,
+      layer: (render) => layer(render, again),
+      again: () => { late(); paintBring(); },
+      bar: (nb) => { bring.replaceChildren(...[nb].filter(Boolean)); },
+    };
+    const paintBring = () => desk.bar(Cards.wall.bar(desk));
     const again = () => {
       read();
       const y = page.scrollTop;
@@ -24860,6 +24910,7 @@ const Shell = (() => {
     };
     live.wall = {
       kind: 'cards',
+      solo: !!aim,
       layers: [],
       after,
       gone,
@@ -24889,7 +24940,15 @@ const Shell = (() => {
       node: wall,
     };
     read();
-    fill();
+    const one = aim && Cards.wall.one(aim);
+    if (one) {
+      page.style.visibility = 'hidden';
+      openDetail(one, null);
+    } else {
+      live.wall.solo = false;
+      fill();
+      paintBring();
+    }
     live.paintBar();
     Feel.play(wall, [{ opacity: 0, translate: '0 20px' }, { opacity: 1, translate: '0 0' }], 360, Feel.smooth);
   }
