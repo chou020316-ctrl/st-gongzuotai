@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.30.0': '小兔面板里多了一行「日子」。故事走到哪天，小兔自己从柏宝书、变量或者状态栏里看；记一个日子，比如来这里满三年就得走，它会数还剩多少天，越近，AI 写正文的时候越当回事，谁知道、谁不知道也能选。角色的岁数跟着日子长。往事离今天多久，也替 AI 标好了，正月、腊月、元年都认得，不会再什么都说成昨天。全在手机里算，不多花次数。',
   '3.29.2': '小兔面板里的「换存档」改叫「存档」：最上面是新聊天，下面每条点一下就摊开，回到聊天、备注、玩后感、导出都在，跟角色卡里那一页一样。不用切过去，也能给别的存档起名字、写玩后感。还没开始聊的，收在最底下一行里。扩展页右上角菜单里的「装一个新的」也改叫「安装扩展」了，整段话贴进去也行，小兔自己把链接挑出来。',
   '3.29.1': '长按小兔，不会再跳出蓝色的选字了：面板升上来的时候手指还按着，iPhone 就把手指底下那个字选中了，现在抬手之前拿一层透明的挡住。跟小兔聊剧情、写大纲的时候读什么，也直接摆在外面了：正文几楼、柏宝书、千千结，点一下就换，两边是同一份；没打开的灰着，这个存档还没有记忆的会写出来。「写成大纲」挪到了小兔最后一句的右下角。',
   '3.29.0': '新来一页「省电」，在「···」最底下，那片小叶子。像手机设置里的电池用量：平时不声不响，点进去就看得到今天谁最忙、占百分之几；一个钟头一根柱子，点哪根看哪个钟头，也能看最近七天。点开一个看它为什么忙，能先让它停住，也能直接去它的设置。旁边一格是谁占内存。最底下还有个开关：放着不动，动画就歇着，一碰就接着动。「正文不跳」的补位也轻了很多，划着不会顿那一下。',
@@ -25827,6 +25828,955 @@ const Heat = safeModule('谁在费电', () => {
 });
 
 // ==========================================================
+//  故事里的日子：认日期、算隔了多久、岁数跟着长、日子越近越当回事
+// ==========================================================
+// 算法单独放一块，不碰页面。日期认成 { k, era, y, m, d, fine }：k 是历法（g 公历，c 年号或者别的纪年，n 只有「第几天」），fine 是认到多细（d 天，m 月，s 季，y 年）
+const DayMath = (() => {
+  const CN = '〇零一二两三四五六七八九十百千廿卅';
+  const ONE = { 〇: 0, 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+  // 二十八、廿八、三千七百二十八、二〇二六
+  function num(v) {
+    let s = String(v ?? '').trim();
+    if (/^\d+$/.test(s)) return Number(s);
+    if (!s || [...s].some((c) => !CN.includes(c))) return null;
+    if (!/[十百千廿卅]/.test(s)) return Number([...s].map((c) => ONE[c]).join(''));
+    s = s.replace(/廿/g, '二十').replace(/卅/g, '三十');
+    let sum = 0;
+    let cur = 0;
+    for (const c of s) {
+      const u = { 十: 10, 百: 100, 千: 1000 }[c];
+      if (!u) cur = ONE[c];
+      else {
+        sum += (cur || 1) * u;
+        cur = 0;
+      }
+    }
+    return sum + cur;
+  }
+  const SEASON = { 春: 2, 夏: 5, 秋: 8, 冬: 11 };
+  const MON = { 正月: 1, 元月: 1, 端月: 1, 杏月: 2, 花月: 2, 桃月: 3, 槐月: 4, 榴月: 5, 荷月: 6, 兰月: 7, 巧月: 7, 桂月: 8, 菊月: 9, 阳月: 10, 冬月: 11, 葭月: 11, 腊月: 12, 孟春: 1, 仲春: 2, 季春: 3, 暮春: 3, 孟夏: 4, 仲夏: 5, 季夏: 6, 孟秋: 7, 仲秋: 8, 季秋: 9, 暮秋: 9, 孟冬: 10, 仲冬: 11, 季冬: 12, 岁首: 1, 年初: 1, 开春: 1, 岁末: 12, 年末: 12, 年底: 12, 年关: 12, 初春: 1, 早春: 1, 晚春: 3, 初夏: 4, 盛夏: 6, 初秋: 7, 深秋: 9, 晚秋: 9, 初冬: 10, 隆冬: 12, 深冬: 12, 严冬: 12 };
+  const FEAST = { 除夕: [12, 30], 元旦: [1, 1], 元宵: [1, 15], 上元: [1, 15], 上巳: [3, 3], 端午: [5, 5], 七夕: [7, 7], 中元: [7, 15], 中秋: [8, 15], 重阳: [9, 9], 下元: [10, 15], 腊八: [12, 8], 小年: [12, 23] };
+  const n = `[\\d${CN}]`;
+  const feasts = Object.keys(FEAST).join('|');
+  const DAY = `(?:初([一二三四五六七八九十])|(${n}{1,3})\\s*[日号]?|(朔|望|晦))`;
+  const MONTH = `(?:[春夏秋冬]\\s*(?=[闰\\d${CN}正腊]))?(闰)?(?:(${n}{1,3})\\s*月|(${Object.keys(MON).sort((a, b) => b.length - a.length).join('|')}))`;
+  const RE = {
+    num: /(\d{3,5})\s*[/\-.．年]\s*[·・•]?\s*(\d{1,2})\s*[/\-.．月]\s*[·・•]?\s*(\d{1,2})(?!\d)/,
+    cn: new RegExp(`(?:([\\u4e00-\\u9fa5]{0,5}(?!${n})[\\u4e00-\\u9fa5])\\s*[·・•]?\\s*)?(元|${n}{1,6})\\s*年(?:\\s*[·・•，,、]?\\s*(?:${MONTH}(?:\\s*[·・•]?\\s*(?:${DAY}(?![\\u4e00-\\u9fa5]*[年刻]))?)?|(${feasts})|([春夏秋冬])(?:天|日|季)?))?`),
+    md: new RegExp(`${MONTH}\\s*(?:${DAY})?`),
+    feast: new RegExp(`(${feasts})`),
+    nth: new RegExp(`(?:第\\s*(${n}{1,5})\\s*[天日])|(?:\\bday\\s*(\\d{1,5}))`, 'i'),
+  };
+  const dayOf = (a, b, c) => (a ? num(a) : b ? num(b) : c ? { 朔: 1, 望: 15, 晦: 30 }[c] : 0);
+  const tidy = (s) => String(s || '').replace(/[（(][一二三四五六日天][)）]/g, ' ').replace(/(?:星期|周|礼拜)[一二三四五六日天]/g, ' ');
+  // 先只管认；没写年份的 y 是 null，等着接上一回的年份
+  function look(text) {
+    const s = tidy(text);
+    let m = RE.num.exec(s);
+    if (m && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[3]) >= 1 && Number(m[3]) <= 31) return { k: 'g', era: '', y: Number(m[1]), m: Number(m[2]), d: Number(m[3]), fine: 'd', full: true, raw: m[0] };
+    m = RE.cn.exec(s);
+    if (m) {
+      const y = m[2] === '元' ? 1 : num(m[2]);
+      let era = (m[1] || '').replace(/^(?:时间|日期|今日|今天|现在|当前|已是|正是|如今|时值|正值|适逢|来到|回到|等到|直到|到了|是|在|于|自|从|到|至|今|又|公元|西元)+/, '');
+      if (y >= 1000 && !/[历元纪朝国]$/.test(era)) era = ''; // 「与二〇二六年」
+      let mo = m[4] ? num(m[4]) : m[5] ? MON[m[5]] : 0;
+      let d = dayOf(m[6], m[7], m[8]);
+      let fine = d ? 'd' : mo ? 'm' : 'y';
+      if (m[9]) {
+        [mo, d] = FEAST[m[9]];
+        fine = 'd';
+      }
+      if (m[10]) {
+        mo = SEASON[m[10]];
+        fine = 's';
+      }
+      if (y != null && (mo || era || m[2] === '元') && mo <= 12 && d <= 31) {
+        const x = { k: !era && y >= 1000 && !/[正腊冬闰初廿]/.test(m[0]) ? 'g' : 'c', era, y, m: mo, d, fine, full: true, raw: m[0].slice(m[0].indexOf(era) + era.length).replace(/^[\s·・•]+|[\s·・•，,、]+$/g, '') };
+        if (m[3]) x.leap = 1;
+        return x;
+      }
+    }
+    m = RE.md.exec(s);
+    if (m) {
+      const mo = m[2] ? num(m[2]) : MON[m[3]];
+      const d = dayOf(m[4], m[5], m[6]);
+      if (mo >= 1 && mo <= 12 && d <= 31) {
+        const x = { k: /\d\s*月/.test(m[0]) ? 'g' : 'c', era: '', y: null, m: mo, d, fine: d ? 'd' : 'm' };
+        if (m[1]) x.leap = 1;
+        return x;
+      }
+    }
+    m = RE.feast.exec(s);
+    if (m) return { k: 'c', era: '', y: null, m: FEAST[m[1]][0], d: FEAST[m[1]][1], fine: 'd' };
+    m = RE.nth.exec(s);
+    return m ? { k: 'n', era: '', y: 0, m: 0, d: num(m[1] || m[2]), fine: 'd', full: true } : null;
+  }
+  // 没写年份的：接着上一回往后算，月日比上回小就是过了年
+  function follow(x, base) {
+    if (x.y != null) return x;
+    if (!base || base.k === 'n') return { ...x, y: 0 }; // 从来没写过年份：当第零年，翻过年再加一
+    return { ...x, k: base.k, era: base.era, y: base.y + (x.m < base.m || (x.m === base.m && x.d && x.d < base.d) ? 1 : 0) };
+  }
+  // 「等到承宁」「大周承宁」和「承宁」是同一个年号
+  const known = (era, list) => (era && list.find((e) => e && (era === e || era.endsWith(e) || e.endsWith(era)))) || era;
+  // how＝'text'：在一大段话里找，只认写全了的；只写到月份、季节的，得是这个故事里的年号。不写 how 就当它是「时间：」后面那一格
+  function read(text, base, how, eras = []) {
+    const x = look(text);
+    if (!x || (how === 'text' && !x.full)) return null;
+    x.era = known(x.era, [...eras, base?.era]);
+    if (how === 'text' && x.fine !== 'd' && (x.fine === 'y' || (x.k === 'c' && !eras.includes(x.era)))) return null;
+    if (x.fine === 'y' && x.y !== 1 && !(x.era && x.era === base?.era)) return null; // 「他等了三年」
+    if (!x.era && x.k === 'c' && x.full && base?.k === 'c') x.era = base.era; // 只写了「二十年四月初九」
+    delete x.full;
+    if (how !== 'text') delete x.raw;
+    return follow(x, base);
+  }
+  // 一段话里写全了的日期全找出来（给往事标隔了多久）
+  function find(text, eras = []) {
+    const s = String(text || '');
+    const got = new Map();
+    const push = (x) => { if (x && !got.has(full(x))) got.set(full(x), x); };
+    const re = new RegExp(`(?:元|${n}{1,6})\\s*年`, 'g');
+    let m;
+    while ((m = re.exec(s))) push(read(s.slice(Math.max(0, m.index - 6), m.index + 26).replace(/^[^\n]{0,5}\n/, ''), null, 'text', eras));
+    for (const g of s.matchAll(/\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}/g)) push(read(g[0], null, 'text'));
+    return [...got.values()];
+  }
+  // ---------- 算 ----------
+  const Y = (x) => x.y + (x.shift || 0); // shift：换过年号的，前面已经过了多少年
+  // 换成一个数。公历按真的日历；别的历法一个月三十天，跟自己掰手指数出来的一样
+  // 只写到月份的当月中；是「今天」的话当月初（low），免得这个月里要到的日子被算成已经过去
+  const mid = (x) => x.d || (x.low ? 1 : 15);
+  const at = (x) => (x.k === 'n' ? x.d : x.k === 'g' ? Math.round(utc(Y(x), x.m, mid(x)) / 864e5) : Y(x) * 360 + ((x.m || 6) - 1 + (x.leap ? 1 : 0)) * 30 + mid(x));
+  const utc = (y, m, d) => { const t = new Date(0); t.setUTCFullYear(y, m - 1, d); return t.getTime(); };
+  const same = (a, b) => !!a && !!b && a.y != null && b.y != null && a.k === b.k && (a.k === 'n' || a.era === b.era || (a.shift != null && b.shift != null));
+  const apart = (a, b) => (same(a, b) ? at(b) - at(a) : null);
+  // 隔了几年几个月几天，按日历数
+  function span(a, b) {
+    if (!same(a, b)) return null;
+    if (a.k === 'n') return { y: 0, m: 0, d: b.d - a.d };
+    let y = Y(b) - Y(a);
+    let m = (b.m || a.m || 1) - (a.m || b.m || 1);
+    let d = (b.d || a.d || 1) - (a.d || b.d || 1);
+    if (d < 0) {
+      m--;
+      d += b.k === 'g' ? new Date(utc(Y(b), b.m, 0)).getUTCDate() : 30;
+    }
+    if (m < 0) {
+      y--;
+      m += 12;
+    }
+    return { y, m, d };
+  }
+  function add(a, { y = 0, m = 0, d = 0 }) {
+    const x = { ...a };
+    delete x.leap;
+    if (a.k === 'n') return { ...x, d: x.d + y * 365 + m * 30 + d };
+    x.y += y;
+    x.m += m;
+    while (x.m > 12) {
+      x.m -= 12;
+      x.y++;
+    }
+    if (a.k === 'g') {
+      const last = new Date(utc(x.y, x.m + 1, 0)).getUTCDate();
+      if (x.d > last) x.d = last;
+      if (!d) return x;
+      const t = new Date(utc(x.y, x.m, (x.d || 1) + d));
+      return { ...x, y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
+    }
+    if (!d) return x;
+    x.d = (x.d || 1) + d;
+    while (x.d > 30) {
+      x.d -= 30;
+      if (++x.m > 12) {
+        x.m = 1;
+        x.y++;
+      }
+    }
+    return x;
+  }
+  // 「三年」「两年零三个月」「一百天」「半年」「三年半」
+  function spanOf(text) {
+    const s = String(text || '').replace(/[零又]/g, '').replace(/半年/g, '6个月').replace(/半个月/g, '15天');
+    const out = { y: 0, m: 0, d: 0 };
+    let hit = false;
+    for (const g of s.matchAll(new RegExp(`(${n}{1,5})\\s*(年|个?月|天|日|周|个?星期)(半)?`, 'g'))) {
+      const v = num(g[1]);
+      if (v == null) continue;
+      hit = true;
+      if (g[2] === '年') {
+        out.y += v;
+        if (g[3]) out.m += 6;
+      } else if (g[2].endsWith('月')) {
+        out.m += v;
+        if (g[3]) out.d += 15;
+      } else out.d += /周|星期/.test(g[2]) ? v * 7 : v;
+    }
+    return hit && (out.y || out.m || out.d) ? out : null;
+  }
+  // 岁数。写了生日的，生日那天长；没写的，年号那种过年长一岁，公历照记下那天的周年
+  function age(p, now) {
+    if (!p?.at || !same(p.at, now)) return null;
+    const from = p.at;
+    if (now.k === 'n') return p.age + Math.floor((now.d - from.d) / 365);
+    const b = p.birth || (now.k === 'g' ? { m: from.m, d: from.d || 1 } : { m: 1, d: 1 });
+    const past = (x) => ((x.m || 1) > b.m || ((x.m || 1) === b.m && (x.d || 1) >= (b.d || 1)) ? 1 : 0);
+    return p.age + Y(now) - Y(from) + past(now) - past(from);
+  }
+  // 还剩多少、走到哪一段
+  function stage(from, due, now) {
+    const left = apart(now, due);
+    if (left == null) return null;
+    if (left < 0) return { left, k: 'past' };
+    if (left === 0) return { left, k: 'day' };
+    const all = Math.max(left, apart(from, due) || 0);
+    if (left <= Math.min(10, Math.max(3, Math.round(all * 0.05)))) return { left, k: 'eve' };
+    if (left <= Math.min(100, Math.max(12, Math.round(all * 0.2)))) return { left, k: 'near' };
+    return { left, k: left <= all / 2 ? 'half' : 'far' };
+  }
+  // 每年都过的：下一回是哪天（今天就是，也算）
+  function next(x, now) {
+    if (now.k === 'n') return null;
+    const t = { k: now.k, era: now.era, y: now.y, shift: now.shift, m: x.m, d: x.d || 1, fine: 'd' };
+    if (apart(now, t) < 0) t.y++;
+    return t;
+  }
+  // 换年号：没见过的年号，接着上一回的年份往下走（腊月过了是正月，就是第二年）
+  function chain(list, eras = {}) {
+    let last = null;
+    return list.map((x) => {
+      const r = { ...follow(x, last) };
+      if (r.k === 'n') return (last = r);
+      r.era = known(r.era, Object.keys(eras));
+      if (!(r.era in eras)) eras[r.era] = last && last.k === r.k ? Y(last) + (r.m < last.m || (r.m === last.m && r.d < last.d) ? 1 : 0) - r.y : 0;
+      return (last = { ...r, shift: eras[r.era] });
+    });
+  }
+  // ---------- 写出来 ----------
+  const C = '零一二三四五六七八九十';
+  const han = (k) => (k <= 10 ? C[k] : k < 20 ? '十' + C[k - 10] : k < 100 ? C[Math.floor(k / 10)] + '十' + (k % 10 ? C[k % 10] : '') : k < 1000 ? C[Math.floor(k / 100)] + '百' + (k % 100 ? (k % 100 < 10 ? '零' : k % 100 < 20 ? '一' : '') + han(k % 100) : '') : String(k));
+  const cnt = (k) => (k === 2 ? '两' : han(k)); // 「两年」「十二天」
+  const dd = (d) => (d <= 10 ? '初' + C[d] : d < 20 ? '十' + C[d - 10] : d === 20 ? '二十' : d < 30 ? '廿' + C[d - 20] : '三十' + (d > 30 ? '一' : ''));
+  // plain：给 AI、给柏宝书看的，月份只用数字（柏宝书认不出「腊月」「元年」）
+  const year = (x, plain) => (x.k === 'n' ? '' : x.k === 'g' ? (x.y ? `${x.y} 年` : '') : x.y ? `${x.era}${x.y === 1 && !plain ? '元' : han(x.y)}年` : '');
+  const mday = (x, plain) => (x.k === 'n' ? `第 ${x.d} 天` : x.k === 'g' ? `${x.m} 月${x.d ? ` ${x.d} 日` : ''}` : `${x.leap ? '闰' : ''}${plain ? han(x.m) + '月' : ({ 1: '正', 11: '冬', 12: '腊' }[x.m] || han(x.m)) + '月'}${x.d ? dd(x.d) : ''}`);
+  const full = (x, plain) => [year(x, plain), mday(x, plain)].filter(Boolean).join(x.k === 'g' ? ' ' : '');
+  const LUNAR = ['早春', '春天', '春末', '初夏', '夏天', '盛夏', '初秋', '秋天', '深秋', '初冬', '冬天', '深冬'];
+  const SOLAR = ['隆冬', '冬末', '早春', '春天', '春末', '初夏', '盛夏', '夏末', '初秋', '秋天', '深秋', '初冬'];
+  const season = (x) => (x.k === 'n' || !x.m ? '' : (x.k === 'g' ? SOLAR : LUNAR)[x.m - 1]);
+  const week = (x) => (x.k === 'g' && x.y >= 1000 && x.d ? '星期' + '日一二三四五六'[new Date(utc(Y(x), x.m, x.d)).getUTCDay()] : '');
+  // 「两个多月前」「快三年前」
+  function ago(a, now) {
+    const g = apart(a, now);
+    if (g == null) return '';
+    if (g < 0) return ago(now, a).replace(/前$/, '后').replace(/^昨天$/, '明天').replace(/^前天$/, '后天');
+    if ((a.fine !== 'd' || now.fine !== 'd') && g < 45) return g < 15 ? '近来' : '个把月前';
+    if (g < 3) return ['今天', '昨天', '前天'][g];
+    if (g < 10) return `${cnt(g)}天前`;
+    if (g < 14) return '十来天前';
+    if (g < 20) return '半个月前';
+    if (g < 27) return '二十来天前';
+    const s = span(a, now);
+    if (s.y === 0 && s.m < 11) {
+      if (!s.m) return '快一个月前';
+      if ((s.m === 5 && s.d > 15) || (s.m === 6 && s.d < 15)) return '半年前';
+      return s.d >= 24 ? `快${cnt(s.m + 1)}个月前` : `${cnt(s.m)}个${s.d >= 5 ? '多' : ''}月前`;
+    }
+    if (s.m >= 10) return `快${cnt(s.y + 1)}年前`;
+    return s.m < 2 ? `${cnt(s.y)}年前` : s.m >= 5 && s.m <= 7 ? `${cnt(s.y)}年半前` : `${cnt(s.y)}年多前`;
+  }
+  // 「两年零十个月」「41 天」
+  const long = (s) => (s.y || s.m ? [s.y ? `${cnt(s.y)}年` : '', s.m ? `${s.y ? '零' : ''}${cnt(s.m)}个月` : ''].join('') : `${s.d} 天`);
+  const left = (now, due) => {
+    const g = apart(now, due);
+    return g == null ? '' : g < 100 || now.k === 'n' ? `${g} 天` : long(span(now, due));
+  };
+  return { num, look, read, find, follow, apart, span, add, spanOf, age, stage, next, chain, same, han, cnt, year, mday, full, season, week, ago, long, left };
+})();
+
+// 记的东西跟着聊天走（存在这个聊天自己的资料里），换存档、开分支各是各的。今天是哪天从正文里读，全在手机里算，不调 API；
+// 发消息的时候跟大纲一样悄悄夹一小段进去，跟着那一次一起走
+const Days = safeModule('日子', () => {
+  const M = DayMath;
+  const META = 'xfw_days'; // { list: 日子, who: 几岁了, on: 告诉 AI, src: 日期从哪儿看, fix: { i, x } 她自己拨的, ask: 让 AI 每楼记一笔 }
+  const SLOT = 'xfw_days'; // 注入用的格子
+  const KEY = 'days_desk_xf'; // 上回怎么选的，新聊天照着来：{ tell, bar }
+  const MARK = '【故事里的日子，只给你看】';
+  const rid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+  const hereAv = () => (ctx().groupId ? '' : (ctx().getCurrentChatId?.() && Cards.currentCardAvatar?.()) || '');
+  const meta = () => ctx().chatMetadata || {};
+  const desk = () => {
+    const es = ctx().extensionSettings || {};
+    return es[KEY] && typeof es[KEY] === 'object' ? es[KEY] : (es[KEY] = {});
+  };
+  const setDesk = (p) => { Object.assign(desk(), p); ctx().saveSettingsDebounced?.(); };
+  const data = () => {
+    const d = hereAv() ? meta()[META] : null;
+    return { list: [], who: [], ...(d && typeof d === 'object' ? d : null) };
+  };
+  const subs = new Set();
+  const on = (fn) => { subs.add(fn); return () => subs.delete(fn); };
+  const tell = () => { for (const fn of [...subs]) { try { fn(); } catch (e) { console.warn('[工作台] 日子', e); } } };
+  const save = () => (ctx().saveMetadataDebounced || ctx().saveMetadata)?.();
+  function edit(p) {
+    const m = ctx().chatMetadata;
+    if (!m || !hereAv()) throw new Error('现在没有打开的聊天');
+    m[META] = { ...data(), ...p };
+    for (const k of ['fix', 'src', 'ask', 'on']) if (m[META][k] == null) delete m[META][k];
+    save();
+    apply();
+    tell();
+  }
+  const telling = () => data().on ?? !!desk().tell;
+
+  // ---------- 今天是哪天：从正文里读 ----------
+  const SRC = { bbs: '柏宝书', ai: '每楼的小记', v: '变量', bar: '状态栏', me: '自己拨' };
+  const isHid = (m) => !!m?.is_system && !m.extra?.type; // 被藏起来的旧楼也算
+  const isAi = (m) => !!m && !m.is_user && (!m.is_system || isHid(m));
+  const THINK = /<(think(?:ing)?|cot|thoughts?|reasoning|analysis)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+  const LABEL = /(?:时间|日期|今日|今天|当前|年月|日历|date|time)\s*["'”’】\])）」』*]*\s*(?:[:：=]|$)/i;
+  const ICON = /[\u{1F4C5}\u{1F4C6}\u{1F5D3}\u{23F0}-\u{23F3}\u{231A}\u{231B}\u{1F550}-\u{1F567}\u{1F570}]/u;
+  const good = (x) => (x && x.fine !== 'y' ? x : null);
+  const lastOf = (v) => M.find(v).at(-1) || good(M.look(v)); // 写了起止两个时间的，要后面那个
+  const tagged = (mes, re) => [...mes.matchAll(re)].map((g) => good(M.look(g[1]))).filter(Boolean).at(-1) || null;
+  // 状态栏：带「时间」「日期」字样或者小日历的那一行；没有的话，整行就是个日期的也算（正文开头常写的「某年某月，某地」）
+  function barOf(mes) {
+    const t = mes.replace(THINK, '\n').replace(/<(bbs_\w+)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '\n'); // 柏宝书的标签另外看
+    let hit = null;
+    let soft = null;
+    for (const g of t.matchAll(/<([^<>/\s]*(?:时间|日期|time|date)[^<>/\s]*)[^<>]*>([\s\S]{1,90}?)<\/\1\s*>/gi)) hit = lastOf(g[2]) || hit;
+    const lines = t.replace(/<!--[\s\S]*?-->/g, '').replace(/<br\s*\/?>|<\/(?:div|p|li|tr|td|th|span|summary|h\d|b|strong)>/gi, '\n').replace(/<[^>]+>/g, '').split(/[\n|｜]/);
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i].trim();
+      if (!l || l.length > 160) continue;
+      const g = LABEL.exec(l);
+      if (g || ICON.test(l)) {
+        const v = g ? l.slice(g.index + g[0].length) : l;
+        const x = lastOf(v) || (g && !v.trim() ? lastOf(lines[i + 1] || '') : null);
+        if (x) {
+          hit = x;
+          continue;
+        }
+      }
+      if (l.length <= 40 && !/[“”"「」]/.test(l)) {
+        const x = M.look(l.replace(/^[^\u4e00-\u9fa5\d]+/, '').slice(0, 24));
+        if (x?.full && x.fine === 'd' && x.k !== 'n') soft = x;
+      }
+    }
+    return hit || soft;
+  }
+  // 变量（MVU、酒馆助手的）：名字里带「时间」「日期」的那一格
+  function varOf(m) {
+    const v = m.variables?.[m.swipe_id || 0] ?? m.variables?.[0];
+    const top = v?.stat_data || v;
+    if (!top || typeof top !== 'object') return null;
+    const line = [[top, '', 0]];
+    let best = null;
+    for (let i = 0; i < line.length && i < 700; i++) {
+      const [o, , deep] = line[i];
+      for (const [k, raw] of Object.entries(o)) {
+        const x = Array.isArray(raw) && typeof raw[0] === 'string' ? raw[0] : raw;
+        if (x && typeof x === 'object') {
+          if (x.月 && x.日) best ||= good(M.look(`${x.年 || ''}${x.年 && !/年$/.test(x.年) ? '年' : ''}${String(x.月).replace(/月$/, '')}月${String(x.日).replace(/日$/, '')}`));
+          else if (deep < 5) line.push([x, k, deep + 1]);
+        } else if (/时间|日期|年月|日历|date|time/i.test(k) && (typeof x === 'string' || typeof x === 'number')) {
+          let got = good(M.look(x));
+          if (got && got.y == null) { // 年份单独记在旁边那一格的，拼起来
+            const y = Object.entries(o).find(([q, z]) => /^(?:年份?|年号|纪年|当前年份?)$/.test(q) && z)?.[1];
+            const s = String(Array.isArray(y) ? y[0] : y ?? '');
+            got = (s && good(M.look(`${/年$/.test(s) ? s : s + '年'}${x}`))) || got;
+          }
+          if (got && (!best || /当前|现在|今/.test(k))) best = got;
+        }
+      }
+    }
+    return best;
+  }
+  const seen = new WeakMap(); // 楼 → 认过的，字没变就不再认
+  const KINDS = ['bbs', 'ai', 'v', 'bar'];
+  function cell(m, k, hot) {
+    const mes = String(m.mes || '');
+    let r = seen.get(m);
+    if (r?.mes !== mes) seen.set(m, (r = { mes }));
+    if (k === 'v') { // 变量是写完正文以后才补上的，最后几楼每次都重新看
+      if (!m.variables) return null;
+      if (hot || r.v === undefined) r.v = varOf(m);
+    } else if (r[k] === undefined) {
+      r[k] = k === 'bar' ? barOf(mes)
+        : k === 'bbs' ? (mes.includes('<bbs_') ? tagged(mes, /<bbs_(?:start|end)\b[^>]*>([\s\S]*?)<\/bbs_(?:start|end)\s*>/gi) : null)
+          : mes.includes('<!--') ? tagged(mes, /<!--\s*日子\s*[:：]\s*([\s\S]{2,60}?)-->/g) : null;
+    }
+    return r[k];
+  }
+  // 今天：{ x 日期, i 第几楼, src 从哪儿看来的, odd 突然往回跳的那个日期, first 最早认到的, eras 年号, have 这个聊天里哪几处看得到 }
+  // cut：正在重写最后一楼，它还没写好，不看它
+  function today(cut) {
+    if (!hereAv()) return null;
+    const chat = ctx().chat || [];
+    const d = data();
+    let end = chat.length;
+    if (cut && isAi(chat[end - 1])) end--;
+    const ais = [];
+    for (let i = 0; i < end; i++) if (isAi(chat[i])) ais.push(i);
+    const get = (i, k) => cell(chat[i], k, i >= end - 3);
+    const head = ais.slice(0, 12);
+    const tail = ais.slice(-12);
+    const have = KINDS.filter((k) => [...tail].reverse().some((i) => get(i, k)) || head.some((i) => get(i, k)));
+    const src = have.includes(d.src) ? d.src : have.find((k) => tail.some((i) => get(i, k))) || have[0] || '';
+    const kind = src ? get([...ais].reverse().find((i) => get(i, src)), src).k : '';
+    const pick = (i, lone) => [src, ...(lone ? [] : have)].map((k) => get(i, k)).find((x) => x && x.k === kind) || null;
+    let line = src ? ais : [];
+    if (src === 'bar' && ais.length > 90) { // 长聊天：状态栏一楼楼翻太费劲。年份写全、年号没换过的，只看头尾
+      const few = [...ais.slice(0, 30), ...ais.slice(-60)];
+      const xs = few.map((i) => pick(i, true)).filter(Boolean);
+      if (xs.every((x) => x.y != null) && new Set(xs.map((x) => x.era)).size < 2) line = few;
+    }
+    const early = new Set(head);
+    let rows = line.map((i) => [i, pick(i, !early.has(i))]).filter(([, x]) => x);
+    const fix = d.fix?.x && d.fix.i <= end ? d.fix : null;
+    if (fix) rows = [...rows.filter(([i]) => i <= fix.i), [fix.i, fix.x, true], ...(d.src === 'me' ? [] : rows.filter(([i]) => i > fix.i))].filter(([, x]) => x.k === fix.x.k);
+    if (!rows.length) return null;
+    const eras = {};
+    const xs = M.chain(rows.map(([, x]) => (x.d ? x : { ...x, low: 1 })), eras);
+    // 突然往回跳的（多半是在回忆），等下一楼也这么写才当真
+    let cur = null;
+    let odd = null;
+    rows.forEach(([i, , mine], k) => {
+      const it = { x: xs[k], i, src: mine ? 'me' : src };
+      const g = cur && M.apart(cur.x, it.x);
+      if (!cur || mine || g == null || g >= -1 || (odd && Math.abs(M.apart(odd.x, it.x)) < 60)) {
+        cur = it;
+        odd = null;
+      } else odd = it;
+    });
+    return { ...cur, odd, first: xs[0], head: rows[0][0], eras, have, kind }; // head：最早认到的是第几楼
+  }
+  // 存着的日期没带「前面过了多少年」，算之前补上
+  const lift = (x, t) => {
+    if (!x || x.k === 'n') return x || null;
+    const era = x.era in t.eras ? x.era : Object.keys(t.eras).find((e) => x.era && (e.endsWith(x.era) || x.era.endsWith(e))) ?? (x.era ? x.era : t.x.era);
+    return { ...x, era, shift: t.eras[era] };
+  };
+  const bare = (x) => { const { shift, full, low, raw, ...r } = x; return r; };
+
+  // 「还有 41 天」；今天只写到月份的，说大约
+  const still = (t, due) => { const s = M.left(t.x, due); return `${t.x.d ? '' : '大约'}还有${/^\d/.test(s) ? ' ' : ''}${s}`; };
+
+  // ---------- 记着的日子 ----------
+  // { id, t: 叫什么, at: 哪天 | from: 从哪天算起 + span: 过多久, yearly: 每年都过, know: { 名字: 0 知道 1 有点察觉 2 不知道 }, act: 那天要不要演到, made: 哪天记下的, told: 提醒到哪一段 }
+  const dueOf = (it, t) => (it.from ? M.add(lift(it.from, t), it.span || {}) : lift(it.at, t));
+  function look(it, t) {
+    const due = dueOf(it, t);
+    if (!due) return null;
+    if (it.yearly) {
+      const nx = M.next(due, t.x);
+      const st = nx && M.stage(t.x, nx, t.x);
+      return { it, due: nx || due, old: due, left: st?.left ?? null, k: st?.left === 0 ? 'day' : 'yearly', nth: nx ? nx.y + (nx.shift || 0) - due.y - (due.shift || 0) : 0 };
+    }
+    const st = M.stage(it.from ? lift(it.from, t) : lift(it.made, t) || t.x, due, t.x);
+    return st ? { it, due, ...st } : { it, due, left: null, k: '' };
+  }
+  // 写了生日的，生日也算一个每年都过的日子
+  const births = (t) => (t.x.k === 'n' ? [] : data().who.filter((p) => p.birth).map((p) => ({ id: p.id, t: `${p.name}的生日`, at: { k: t.x.k, era: t.x.era, y: t.x.y, m: p.birth.m, d: p.birth.d, fine: 'd' }, yearly: true, born: p, told: p.told })));
+  const grown = (v, t) => M.age({ age: v.it.born.age, at: lift(v.it.born.at, t), birth: v.it.born.birth }, v.due); // 过了这个生日是几岁
+  function lists(t) {
+    const all = [...data().list, ...births(t)].map((it) => look(it, t)).filter(Boolean);
+    const soon = all.filter((v) => (v.k === 'yearly' || v.k === 'day' ? v.left != null && v.left <= 45 : v.left > 0)).sort((a, b) => a.left - b.left);
+    const kept = all.filter((v) => !soon.includes(v) && !v.it.born).sort((a, b) => (M.apart(a.old || a.due, t.x) ?? 1e9) - (M.apart(b.old || b.due, t.x) ?? 1e9));
+    return { soon, kept };
+  }
+  const ages = (t) => data().who.map((p) => ({ p, n: M.age({ age: p.age, at: lift(p.at, t), birth: p.birth }, t.x) }));
+
+  // ---------- 告诉 AI 的那一段 ----------
+  const people = () => {
+    const c = ctx();
+    return [...new Set([String(c.name1 || ''), String(c.name2 || ''), ...data().who.map((p) => p.name)])].filter(Boolean);
+  };
+  // 谁知道、谁不知道
+  function secret(it, k) {
+    const me = String(ctx().name1 || '');
+    const dark = people().filter((n) => it.know?.[n] === 2);
+    const some = people().filter((n) => it.know?.[n] === 1 && n !== me);
+    const close = k !== 'far' && k !== 'half';
+    const out = [];
+    if (dark.includes(me)) out.push(`${me}还不知道这件事：知道的人会藏着，藏不住的地方可以露一点，别直接说出来。`);
+    const rest = dark.filter((n) => n !== me);
+    if (rest.length) out.push(close ? `${rest.join('、')}不知道这件事，顶多觉得${me}近来有些不一样；别让${rest.join('、')}猜中，也别替${me}说破。` : `${rest.join('、')}不知道这件事，别让${rest.join('、')}提起。`);
+    if (some.length) out.push(`${some.join('、')}察觉到一点，又说不准是什么：可以试探，可以装作没看见，别一口说中。`);
+    return out.join('');
+  }
+  // 越近越重。该不该写到按楼数轮着来，免得每一楼都在报日子
+  // dark：对面那个人不知道，那就靠平常日子来显，不靠他欲言又止
+  function pace(k, turn, dark) {
+    if (k === 'far') return '还早，心里有数就行，不用写到。';
+    if (k === 'half') return turn % 8 === 0 ? '已经过半了，这一段可以让它一闪而过，别停在上面。' : '已经过半了，这一段先不用提。';
+    if (k === 'near') return turn % 3 === 0 ? `日子近了，这一段让它从小事里露出来：${dark ? '节令、旧物件、随口说起的明年' : '手上的事、说到一半的话、答不上来的以后'}。别报还剩几天。` : '日子近了，这一段先不提，压在心里。';
+    if (k === 'eve') return dark ? '就在眼前了，这几天的每一场都带着它：照常过日子，照常说起以后，越平常越好。' : '就在眼前了，这几天的每一场都绕不开它。先从动作和沉默里出来，别一上来就说破。';
+    if (k === 'day') return `就是今天，今天要有个着落。怎么着落看{{user}}怎么选，别替{{user}}定。`;
+    return '';
+  }
+  let sent = null; // 上回告诉 AI 的时候，今天是哪天
+  let sentText = '';
+  function words(o = {}) {
+    const c = ctx();
+    const t = (sent = today(o.cut));
+    const d = data();
+    const note = d.ask ? `回复写完以后另起一行，记下这一段结束时是故事里的哪天，照这个样子写：<!--日子：${t ? M.full(t.x, true) : '某某元年三月初一'}-->${t ? '' : '。这个世界的历法和年份由你定，定了就一直用下去'}。这一行只给系统看，正文里不要提。` : '';
+    if (!t) return note ? `${MARK}\n${note}` : '';
+    const x = t.x;
+    const turn = (c.chat || []).filter(isAi).length - (o.cut && isAi((c.chat || []).at(-1)) ? 1 : 0);
+    const out = [`今天是${M.full(x, true)}${[M.week(x), M.season(x)].filter(Boolean).map((s) => '，' + s).join('')}。`];
+    const old = ages(t).filter((a) => a.n != null);
+    if (old.length) out.push(`${old.map((a) => `${a.p.name} ${a.n} 岁`).join('，')}。别处写的岁数是刚开始那时候的，以这里为准。`);
+    const { soon } = lists(t);
+    for (const v of soon) {
+      const n = `「${v.it.t}」`;
+      if (v.it.yearly) {
+        if (v.left > 10) continue;
+        if (v.it.born) out.push(v.left ? `${n}还有 ${v.left} 天。` : `今天是${n}，满 ${grown(v, t)} 岁。谁记得、谁没想起来，照各人的性子来。`);
+        else out.push(v.left ? `${n}还有 ${v.left} 天。` : `今天是${n}${v.nth > 0 ? `，整${M.cnt(v.nth)}年了` : ''}。谁记得、谁没想起来，照各人的性子来。`);
+        continue;
+      }
+      const from = v.it.from ? `从${M.full(lift(v.it.from, t), true)}算起，${v.left ? '已经' : '到今天整'}${M.long(M.span(lift(v.it.from, t), x))}${v.left ? '了，' : '。'}` : '';
+      const quiet = v.it.act === false && (v.k === 'eve' || v.k === 'day');
+      out.push(`${n}：${from}${v.left ? `在${M.full(v.due, true)}，${still(t, v.due)}。` : ''}${quiet ? '这一段先不用写到，{{user}}会自己安排。' : pace(v.k, turn, v.it.know?.[String(c.name2 || '')] === 2)}${secret(v.it, v.k)}`);
+    }
+    for (const v of data().list.map((it) => look(it, t)).filter((q) => q?.k === 'past' && q.left >= -7 && q.it.act !== false && !q.it.yearly)) out.push(`「${v.it.t}」过去 ${-v.left} 天了。`);
+    out.push('日子是往前走的：天气、衣裳、天黑得早晚，照今天来。提到往事，照真正隔了多久说，昨天的事才说昨天。');
+    if (note) out.push(note);
+    return `${MARK}\n${out.join('\n')}`;
+  }
+  function apply(o) {
+    const c = ctx();
+    if (typeof c.setExtensionPrompt !== 'function') return;
+    let text = '';
+    try {
+      if (hereAv() && telling()) text = words(o);
+      text = c.substituteParams?.(text) ?? text;
+    } catch (e) {
+      console.warn('[工作台] 日子没算出来', e);
+    }
+    sentText = text;
+    try {
+      c.setExtensionPrompt(SLOT, text, 1, 1, false, 0); // 插在聊天里、最后一句话的前面、系统身份
+    } catch (e) {
+      console.warn('[工作台] 日子没注入上', e);
+    }
+  }
+  // 往事对照：要发出去的话里写着的旧日期（哪个记忆插件写的都行），一个个标上离今天多久。同一个说法的并在一起，最多十二条
+  function backThen(texts, t) {
+    const by = new Map();
+    const got = new Set();
+    for (const s of texts) {
+      for (const f of M.find(s, Object.keys(t.eras))) {
+        const x = lift(f, t);
+        const g = M.apart(x, t.x);
+        const name = f.raw || M.full(x); // 照原来的写法，AI 对得上是哪一句
+        if (g == null || g < 2 || got.has(M.full(x))) continue;
+        got.add(M.full(x));
+        const say = M.ago(x, t.x);
+        if (!by.has(say)) by.set(say, { g, l: [] });
+        by.get(say).l.push([g, `${x.era && x.era !== t.x.era ? x.era : ''}${name}`]);
+      }
+    }
+    const rows = [...by].sort((a, b) => a[1].g - b[1].g).slice(0, 12);
+    return rows.map(([say, v]) => {
+      const l = v.l.sort((a, b) => a[0] - b[0]).map((q) => q[1]);
+      return `${l.length > 3 ? `${l.at(-1)}到${l[0]}` : l.join('、')}是${say}`;
+    }).join('；');
+  }
+  function onReady(ev) {
+    if (!Array.isArray(ev?.chat) || !telling()) return;
+    const mine = ev.chat.find((m) => typeof m?.content === 'string' && m.content.includes(MARK));
+    const t = mine && sent;
+    if (!t) return;
+    // 开了「合并系统消息」的话，记忆和这一段会连在一块，只把自己写的那几句去掉
+    const s = backThen(ev.chat.map((m) => (m === mine ? m.content.split(sentText).join('\n') : typeof m?.content === 'string' ? m.content : Array.isArray(m?.content) ? m.content.map((p) => p?.text || '').join('\n') : '')), t);
+    if (s && !mine.content.includes('离今天多久：')) mine.content = mine.content.replace(MARK, `${MARK}\n上面写着的那些日期，离今天多久：${s}。`);
+  }
+
+  // ---------- 小兔提醒一声 ----------
+  const ears = new Set();
+  const hear = (fn) => { ears.add(fn); return () => ears.delete(fn); };
+  const ORDER = ['far', 'half', 'near', 'eve', 'day', 'past'];
+  function remind() {
+    const t = today();
+    if (!t) return;
+    let hit = null;
+    let dirty = false;
+    for (const v of [...data().list, ...births(t)].map((it) => look(it, t)).filter(Boolean)) {
+      const k = v.it.yearly ? (v.left === 0 ? 'day' : v.left != null && v.left <= 3 ? 'eve' : 'far') : v.k;
+      if (!k || k === v.it.told) continue;
+      const up = ORDER.indexOf(k) > ORDER.indexOf(v.it.told || 'far');
+      const row = (meta()[META]?.[v.it.born ? 'who' : 'list'] || []).find((q) => q.id === v.it.id);
+      if (row) {
+        row.told = k;
+        dirty = true;
+      }
+      if (up && ['near', 'eve', 'day'].includes(k) && (!hit || v.left < hit.left)) hit = v;
+    }
+    if (dirty) save();
+    if (hit) for (const fn of ears) fn({ id: hit.it.id, text: hit.left ? `离「${hit.it.t}」还有 ${hit.left} 天` : `今天就是「${hit.it.t}」` });
+  }
+
+  // ---------- 画出来（在小兔面板里） ----------
+  const kid = (...a) => a.flat(3).filter(Boolean);
+  const tap = (node, label) => {
+    node.setAttribute('role', 'button');
+    node.setAttribute('aria-label', label);
+    return node;
+  };
+  const link = (text, fn) => tap(el('u', { textContent: text, onclick: (ev) => { ev.stopPropagation(); Feel.tick(); fn(ev); } }), text);
+  const sec = (name, ...kids) => el('div', { className: 'xfw-dysec' }, kid(name ? el('h4', { textContent: name }) : null, kids));
+  const segs = (items, cur, pick) => capsule(items, cur, (v) => { Feel.tick(); pick(v); }, { fill: true, size: '0.93em', pad: '8px 4px' });
+  const early = (t) => (t.head < 3 ? '故事开头' : `第 ${t.head} 楼`); // 前面的楼没写日期，就老实说是从第几楼算的
+  // 同一个年号里就不用每次写年号了
+  const brief = (x, t) => (x.k === 'c' && x.era && x.era === t?.x.era ? M.full(x).slice(x.era.length) : M.full(x));
+  // 她手写的日期。没写年份的：next 往后找最近的，past 往前找，near 哪边近算哪边；只写到月份的当初一
+  function typed(text, base, how) {
+    const raw = good(M.look(text));
+    if (!raw) return null;
+    let x = null;
+    if (raw.y == null && base && base.k !== 'n') {
+      const c = [-1, 0, 1].map((k) => ({ ...raw, k: base.k, era: base.era, shift: base.shift, y: base.y + k, d: raw.d || 1 }));
+      const g = c.map((q) => M.apart(base, q));
+      x = how === 'next' ? c[g.findIndex((v) => v >= 0)] : how === 'past' ? c[g.findLastIndex((v) => v <= 0)] : c[g.indexOf(g.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a)))];
+    } else x = M.read(text, base);
+    return x ? { ...bare(x), d: x.d || 1, fine: 'd' } : null;
+  }
+  const TIP = '认不出来，写成「承宁二十年四月初九」或者「2026/4/9」这样';
+  function dateIn(value, ph, base, how, change) {
+    const i = el('input', { className: 'text_pole', value, placeholder: ph });
+    i.addEventListener('input', () => change(i.value.trim() ? typed(i.value, base, how) : null, i.value.trim()));
+    return i;
+  }
+  const who = () => { const c = ctx(); return { me: String(c.name1 || ''), it: String(c.name2 || '') }; };
+  // 设定里写着的岁数：「年龄：27」最准，没有的话找「27 岁」
+  function ageIn(text) {
+    const s = String(text || '');
+    const g = /(?:年龄|年纪|岁数|\bage)\s*["'”’】\])）」』*]*\s*[:：=]?\s*["'“‘]?\s*(\d{1,4}|[〇零一二两三四五六七八九十百廿卅]{1,5})/i.exec(s) || /(\d{1,4}|[一二两三四五六七八九十百廿卅]{1,5})\s*(?:周|虚)?岁/.exec(s);
+    const v = g ? M.num(g[1]) : null;
+    return v > 0 && v < 5000 ? v : null;
+  }
+  function bornIn(text) {
+    const g = /(?:生日|生辰|诞辰|\bbirthday)\s*["'”’】\])）」』*]*\s*[是为在]?\s*[:：=]?\s*([^\n，,。；;]{2,24})/i.exec(String(text || ''));
+    const x = g && good(M.look(g[1]));
+    return x?.m && x.d ? { m: x.m, d: x.d } : null;
+  }
+  function ageHints(t) {
+    const c = ctx();
+    const n = who();
+    const ch = (c.characters || [])[c.characterId];
+    const has = new Set(data().who.map((p) => p.name));
+    return [[n.it, ch?.data?.description || ch?.description], [n.me, c.powerUserSettings?.persona_description]]
+      .filter(([name]) => name && !has.has(name) && !(data().no || []).includes('a:' + name))
+      .map(([name, text]) => {
+        const s = c.substituteParams?.(String(text || '')) ?? text;
+        const birth = t.x.k === 'n' ? null : bornIn(s);
+        return { name, age: ageIn(s), at: bare(t.first), ...(birth ? { birth } : null) };
+      }).filter((x) => x.age);
+  }
+  // 柏宝书的「计划」里写了哪天要做的，能直接拿过来
+  function planHints(t) {
+    try {
+      const has = new Set(data().list.map((it) => it.t));
+      return (P.STBaiBaiBook?.getSnapshot?.()?.plans || []).filter((p) => p?.status === 'open' && p.targetTime && p.content).map((p) => {
+        const x = M.look(p.targetTime);
+        const at = x && x.fine === 'd' ? typed(p.targetTime, t.x, 'next') : null;
+        const name = String(p.content).replace(/\s+/g, ' ').trim().slice(0, 24);
+        return at && !has.has(name) && !(data().no || []).includes('p:' + name) && M.apart(t.x, lift(at, t)) > 0 ? { t: name, at } : null;
+      }).filter(Boolean).slice(0, 4);
+    } catch (e) {
+      return [];
+    }
+  }
+  const put = (it) => {
+    const l = data().list;
+    const t = today();
+    const k = t && look(it, t);
+    const row = { ...it, told: k?.k && k.k !== 'yearly' ? k.k : 'far' };
+    edit({ list: l.some((x) => x.id === it.id) ? l.map((x) => (x.id === it.id ? row : x)) : [...l, row], ...(data().on == null && !desk().tell ? { on: true } : null) });
+  };
+  const line = (t, sub, right, fn, { lit, below, plain } = {}) => tap(el('div', { className: 'xfw-dyrow' + (plain ? ' plain' : ''), onclick: fn }, kid(
+    el('div', { className: 'xfw-dyl' }, kid(el('b', { textContent: t }), sub ? el('small', { textContent: sub }) : null)),
+    right instanceof P.Node ? right : el('em', { className: lit ? 'lit' : '', textContent: right }), below,
+  )), t);
+  const pill = (t, fn) => tap(el('span', { className: 'xfs-pill', textContent: t, onclick: (ev) => { ev.stopPropagation(); Feel.tick(); fn(); } }), t);
+
+  // 面板那一行右边的小字
+  function short() {
+    const t = today();
+    if (!t) return data().ask ? '等下一楼' : '记一记';
+    const v = lists(t).soon.find((q) => !q.it.yearly) || null;
+    return [M.mday(t.x), v ? (v.left ? still(t, v.due) : `今天${v.it.t}`) : ''].filter(Boolean).join(' · ');
+  }
+  // 顶栏那行小字
+  const bar = () => { if (!desk().bar || !hereAv()) return ''; const t = today(); return t ? M.mday(t.x) : ''; };
+
+  // nav：{ go(标题, 怎么画), home() 回到这一页 }
+  function page(body, nav) {
+    const box = el('div', { className: 'xfw-dy' });
+    body.replaceChildren(box);
+    const st = { fix: false, look: false, val: '' };
+    const again = () => Feel.grow(box, paint);
+    const lastI = () => Math.max(0, (ctx().chat || []).length - 1);
+    // 今天
+    function top(t) {
+      if (!t) {
+        const wait = data().ask;
+        return el('div', { className: 'xfw-dynone' }, kid(
+          bunSay(wait ? '记下啦，等 AI 回下一楼，小兔就知道是哪天了～' : '小兔翻了一遍正文，没找到故事走到哪天', { padding: '4px 0 2px' }),
+          st.fix ? fixer(null) : el('div', { className: 'xfw-dypills' }, kid(wait ? null : pill('让 AI 每楼记一笔', () => edit({ ask: true, on: true })), pill('我自己写', () => { st.fix = true; again(); }), wait ? pill('不用它记了', () => edit({ ask: null })) : null)),
+          st.fix ? null : el('p', { textContent: wait ? '那一行藏在回复最后，正文里看不见，也不多花次数。' : '让 AI 记的话，它会在回复最后藏一行日期，正文里看不见，不多花次数。' }),
+        ));
+      }
+      const x = t.x;
+      const from = t.src === 'me' ? '你写的' : `从${SRC[t.src]}看来的`;
+      return el('div', { className: 'xfw-dytop' }, kid(
+        M.year(x) ? el('small', { textContent: [M.year(x), M.week(x)].filter(Boolean).join(' ') }) : null,
+        el('b', { textContent: M.mday(x) }),
+        el('small', {}, kid([M.season(x), `第 ${t.i} 楼`, from].filter(Boolean).join(' · '), st.fix ? null : link('不对？改一下', () => { st.fix = true; again(); }))),
+        t.odd && !st.fix ? el('p', {}, [`最新一楼写的是「${brief(t.odd.x, t)}」，像在回忆，小兔先没当真。`, link('就是那天', () => edit({ fix: { i: t.odd.i, x: bare(t.odd.x) } }))]) : null,
+        st.fix ? fixer(t) : null,
+        data().src === 'me' && !st.fix ? el('div', { className: 'xfw-dypills' }, [[1, '过了一天'], [7, '过了七天'], [30, '过了一个月']].map(([d, w]) => pill(w, () => edit({ fix: { i: lastI(), x: bare(M.add(x, x.k === 'n' || d < 30 ? { d } : { m: 1 })) } })))) : null,
+      ));
+    }
+    function fixer(t) {
+      let got = null;
+      const say = el('small', { textContent: t ? '写对的日期就行，AI 下一楼会接着往后走' : '写成「承宁二十年二月廿八」或者「2026/3/9」这样' });
+      const ok = pill('就是今天', () => {
+        if (!got) return void toast('info', TIP);
+        st.fix = false;
+        edit({ fix: { i: lastI(), x: got }, ...(t ? null : { src: 'me' }) });
+      });
+      const input = dateIn(t ? M.full(t.x) : '', '故事里的今天', t?.x, 'near', (x, raw) => {
+        got = x;
+        say.textContent = x ? `认得：${M.full(x)}` : raw ? TIP : '';
+      });
+      const src = [...(t?.have || [])];
+      return el('div', { className: 'xfw-dyfix' }, kid(
+        input, say, el('div', { className: 'xfw-dypills' }, [ok, pill('算了', () => { st.fix = false; again(); })]),
+        t && src.length ? [el('h5', { textContent: '以后的日期从哪儿看' }), segs([...src.map((k) => [k, SRC[k]]), ['me', '自己拨']], data().src === 'me' ? 'me' : t.src === 'me' ? src[0] : t.src, (v) => { st.fix = false; edit(v === 'me' ? { src: 'me', fix: { i: lastI(), x: bare(t.x) } } : { src: v, fix: null }); })] : null,
+      ));
+    }
+    const know = (it) => {
+      const p = people();
+      const dark = p.filter((n) => it.know?.[n] === 2);
+      const some = p.filter((n) => it.know?.[n] === 1);
+      return [dark.length ? `${dark.join('、')}不知道` : '', some.length ? `${some.join('、')}有点察觉` : ''].filter(Boolean).join(' · ');
+    };
+    const editDay = (it) => nav.go(it ? '改一个日子' : '记一个日子', (b) => dayForm(b, nav, it));
+    const editWho = (p, seed) => nav.go(p ? p.name : '几岁了', (b) => whoForm(b, nav, p, seed));
+    function dayRow(v, t, i) { // i：最近的那个要紧日子，剩几天写深一点
+      const { it } = v;
+      const a = it.from ? lift(it.from, t) : null;
+      const all = a && M.apart(a, v.due);
+      return line(it.t, know(it) || (a ? '' : it.born ? `${M.mday(v.due)}，那天满 ${grown(v, t)} 岁` : it.yearly ? `${M.mday(v.due)}，每年都记着` : brief(v.due, t)), v.left ? still(t, v.due) : '就是今天', () => (it.born ? editWho(it.born) : editDay(it)), {
+        lit: i && ['near', 'eve', 'day'].includes(v.k),
+        below: a && all > 0 ? el('div', { className: 'xfw-dybar' }, [el('i', {}, [el('i', { style: { width: `${Math.min(100, Math.max(0, 100 - v.left / all * 100)).toFixed(1)}%` } })]), el('small', { textContent: brief(a, t) }), el('small', { textContent: brief(v.due, t) })]) : null,
+      });
+    }
+    function paint() {
+      const t = today();
+      const parts = [top(t)];
+      if (t) {
+        const { soon, kept } = lists(t);
+        const plans = planHints(t);
+        const old = ages(t);
+        const hints = ageHints(t);
+        const no = (k) => edit({ no: [...(data().no || []), k] });
+        if (soon.length || plans.length) {
+          parts.push(sec('要到的', soon.map((v) => dayRow(v, t, v === soon.find((q) => !q.it.yearly))), plans.map((h) => line(h.t, `柏宝书记着的 · ${brief(h.at, t)}`, el('span', { className: 'xfw-dyask' }, [pill('记下', () => put({ id: rid(), t: h.t, at: h.at, made: bare(t.x), know: {} })), link('不用', () => no('p:' + h.t))]), null, { plain: true }))));
+        }
+        if (kept.length) parts.push(sec('记着的', kept.map((v) => line(v.it.t, `${brief(v.old || v.due, t)}${v.it.yearly ? '，每年都记着' : ''}`, v.k === '' ? '历法对不上' : M.ago(v.old || v.due, t.x) || '', () => editDay(v.it)))));
+        parts.push(sec('几岁了',
+          old.map(({ p, n }) => line(p.name, [p.birth ? `${M.mday({ k: t.x.k, ...p.birth })}生日` : '', n != null && n !== p.age ? `${M.same(lift(p.at, t), t.first) && M.apart(lift(p.at, t), t.first) === 0 ? (t.head < 3 ? '刚开始' : early(t)) : brief(lift(p.at, t), t)} ${p.age} 岁` : ''].filter(Boolean).join(' · '), n == null ? '历法对不上' : `${n} 岁`, () => editWho(p))),
+          hints.map((h) => {
+            const n = M.age({ age: h.age, at: lift(h.at, t), birth: h.birth }, t.x);
+            return line(h.name, `设定里写着 ${h.age} 岁${n !== h.age ? `，${t.head < 3 ? '' : `从${early(t)}算，`}今天该 ${n} 了` : ''}`, el('span', { className: 'xfw-dyask' }, [pill('记下', () => edit({ who: [...data().who, { id: rid(), ...h }], ...(data().on == null && !desk().tell ? { on: true } : null) })), link('不用', () => no('a:' + h.name))]), null, { plain: true });
+          }),
+          el('div', { className: 'xfw-dyadd' }, [link('＋ 加一个人', () => editWho(null))])));
+        parts.push(tap(el('div', { className: 'xfs-main', textContent: '＋ 记一个日子', onclick: () => editDay(null) }), '记一个日子'));
+      }
+      if (t || data().ask) {
+        const sw = el('input', { type: 'checkbox', className: 'xfw-switch', checked: !!desk().bar });
+        sw.addEventListener('change', () => { setDesk({ bar: sw.checked }); tell(); });
+        parts.push(sec('', segs([[true, '每轮告诉 AI'], [false, '先不说']], telling(), (v) => { setDesk({ tell: v }); edit({ on: v }); }),
+          el('p', { textContent: telling() ? '跟着你发的那句话一起走，不多花次数。不会每楼都提。' : '只记在这儿给你看，AI 不知道。' }),
+          t ? el('label', { className: 'xfw-dysw' }, [el('span', { textContent: '顶栏写上今天' }), sw]) : null,
+          el('div', { className: 'xfw-dyadd' }, [link(st.look ? '收起来' : '看看 AI 读到的 ›', () => { st.look = !st.look; again(); })]),
+          st.look ? el('div', { className: 'xfw-dywords', textContent: peek() || '现在什么都没告诉它' }) : null));
+      }
+      box.replaceChildren(...parts);
+    }
+    const off = on(() => {
+      if (!box.isConnected) return off();
+      if (!st.fix || !box.contains(doc.activeElement)) again(); // 正在打字，别把输入框重画掉
+    });
+    paint();
+  }
+  // 真的会发出去的样子；往事对照要等发的时候才知道有哪些，这里先拿记忆插件里的旧日期算给她看
+  function peek() {
+    let s = words();
+    const t = today();
+    if (!s || !t) return s;
+    try {
+      const old = backThen([String(P.STBaiBaiBook?.getInjectedHistory?.()?.text || '')], t);
+      if (old) s = s.replace(MARK, `${MARK}\n上面写着的那些日期，离今天多久：${old}。`);
+    } catch (e) { /* 没有就算了 */ }
+    return ctx().substituteParams?.(s) ?? s;
+  }
+
+  // 从哪天算起、哪天是这个岁数：故事开头 / 今天 / 自己写
+  function fromPick(t, cur, change) {
+    const box = el('div', { className: 'xfw-dyfrom' });
+    let mine = !!cur && M.apart(lift(cur, t), t.first) !== 0 && M.apart(lift(cur, t), t.x) !== 0;
+    const paint = () => {
+      const is = (x) => !mine && cur && M.apart(lift(cur, t), x) === 0;
+      const chips = [[bare(t.first), early(t)], [bare(t.x), '今天']].map(([x, n]) => tap(el('span', { className: 'xfw-dychip' + (is(lift(x, t)) ? ' on' : ''), onclick: () => { mine = false; cur = x; Feel.tick(); paint(); change(cur); } }, [n, el('small', { textContent: brief(x, t) })]), n));
+      if (M.apart(t.first, t.x) === 0) chips.pop();
+      chips.push(tap(el('span', { className: 'xfw-dychip' + (mine ? ' on' : ''), textContent: '自己写', onclick: () => { mine = true; Feel.tick(); Feel.grow(box, paint); box.querySelector('input')?.focus(); } }), '自己写'));
+      const say = el('small');
+      box.replaceChildren(...kid(el('div', { className: 'xfw-dychips' }, chips), mine ? [dateIn(cur ? M.full(lift(cur, t)) : '', '承宁十九年腊月初三', t.x, 'past', (x, raw) => { cur = x; say.textContent = x ? `认得：${M.full(x)}` : raw ? TIP : ''; change(x); }), say] : null));
+    };
+    paint();
+    return box;
+  }
+  function foot(ok, save, drop) {
+    const b = tap(el('div', { className: 'xfs-main' + (ok() ? '' : ' off'), textContent: '记好', onclick: () => { if (ok()) save(); else toast('info', '还差一点，名字和日期都写上'); } }), '记好');
+    return { node: el('div', { className: 'xfw-dyfoot' }, kid(b, drop ? link('删掉', drop) : null)), fit: () => b.classList.toggle('off', !ok()) };
+  }
+  function dayForm(body, nav, it) {
+    const t = today();
+    if (!t) return nav.home();
+    const w = { id: it?.id || rid(), t: it?.t || '', mode: it && !it.from ? 'at' : 'from', from: it?.from || bare(t.first), span: it?.span || null, words: it?.words || '', at: it?.at || null, yearly: !!it?.yearly, know: { ...it?.know }, act: it?.act !== false, made: it?.made || bare(t.x) };
+    const box = el('div', { className: 'xfw-dy form' });
+    const make = () => {
+      const base = { id: w.id, t: w.t.trim(), know: w.know, act: w.act, made: w.made };
+      if (w.mode === 'from') return w.from && w.span ? { ...base, from: w.from, span: w.span, words: w.words } : null;
+      return w.at ? { ...base, at: w.at, ...(w.yearly ? { yearly: true } : null) } : null;
+    };
+    const say = el('small', { className: 'xfw-dysay' });
+    const end = foot(() => !!w.t.trim() && !!make(), () => { put(make()); nav.home(); }, it ? async () => {
+      if (!(await askConfirm(`删掉「${escHtml(it.t)}」？`, ['只删这一个日子，正文不受影响。']))) return;
+      edit({ list: data().list.filter((x) => x.id !== it.id) });
+      nav.home();
+    } : null);
+    const secretBox = el('div', { className: 'xfw-dyknow' });
+    let shown = null;
+    const fit = () => {
+      const x = make();
+      const v = x && look(x, t);
+      const span = v && v.left != null;
+      say.textContent = !x ? (w.mode === 'from' ? '写个「三年」「一百天」「两年零三个月」都行' : '') : !span ? `是 ${M.full(v?.due || w.at)}` : v.it.yearly ? `下一回 ${M.full(v.due)}，${v.left ? still(t, v.due) : '就是今天'}` : v.left > 0 ? `到 ${M.full(v.due)}，${still(t, v.due)}` : v.left === 0 ? '就是今天' : `${M.full(v.due)}，${M.ago(v.due, t.x)}，会放进「记着的」`;
+      end.fit();
+      const need = !!span && !v.it.yearly && v.left >= 0;
+      if (need === shown) return;
+      const first = shown === null;
+      shown = need;
+      const draw = () => secretBox.replaceChildren(...(need ? knows() : []));
+      if (first) draw();
+      else Feel.grow(secretBox, draw);
+    };
+    const knows = () => {
+      const ps = people().slice(0, 5);
+      return [
+        sec('谁知道', ps.map((n) => {
+          const r = el('div', { className: 'xfw-dywho' });
+          const paint = () => r.replaceChildren(el('span', { textContent: n }), segs([[0, '知道'], [1, '有点察觉'], [2, '不知道']], w.know[n] || 0, (v) => { w.know[n] = v; paint(); }));
+          paint();
+          return r;
+        }), el('p', { textContent: '不知道的人只会觉得你不太对劲，AI 不会替你说破。' })),
+        (() => { const s = el('div'); const paint = () => s.replaceChildren(sec('到了那天', segs([[true, '那天要演到'], [false, '先别写，我自己来']], w.act, (v) => { w.act = v; paint(); }))); paint(); return s; })(),
+      ];
+    };
+    const name = el('input', { className: 'text_pole', value: w.t, placeholder: '比如：满三年，得走', maxLength: 40 });
+    name.addEventListener('input', () => { w.t = name.value; end.fit(); });
+    const when = el('div', { className: 'xfw-dywhen' });
+    const paintWhen = () => {
+      if (w.mode === 'from') {
+        const i = el('input', { className: 'text_pole', value: w.words || (w.span ? M.long(w.span) : ''), placeholder: '三年' });
+        i.addEventListener('input', () => { w.words = i.value.trim(); w.span = M.spanOf(i.value); fit(); });
+        return when.replaceChildren(fromPick(t, w.from, (x) => { w.from = x; fit(); }), el('div', { className: 'xfw-dypast' }, [el('span', { textContent: '过' }), i]));
+      }
+      const sw = el('input', { type: 'checkbox', className: 'xfw-switch', checked: w.yearly });
+      sw.addEventListener('change', () => { w.yearly = sw.checked; fit(); });
+      when.replaceChildren(...kid(dateIn(w.at ? M.full(lift(w.at, t)) : '', '四月初九，或者写全了年月日', t.x, 'next', (x) => { w.at = x; fit(); }), t.x.k === 'n' ? null : el('label', { className: 'xfw-dysw' }, [el('span', { textContent: '每年这天都记着' }), sw])));
+    };
+    const modeBox = el('div');
+    const paintMode = () => modeBox.replaceChildren(segs([['from', '从某天算起'], ['at', '就是那天']], w.mode, (v) => { w.mode = v; paintMode(); Feel.grow(when, paintWhen); fit(); }));
+    paintMode();
+    paintWhen();
+    box.append(sec('叫什么', name), sec('哪天', modeBox, when, say), secretBox, end.node);
+    body.replaceChildren(box);
+    fit();
+  }
+  function whoForm(body, nav, p, seed) {
+    const t = today();
+    if (!t) return nav.home();
+    const w = { id: p?.id || rid(), name: p?.name || seed?.name || '', age: p?.age ?? seed?.age ?? '', at: p?.at || bare(t.first), birth: p?.birth || null };
+    const box = el('div', { className: 'xfw-dy form' });
+    const say = el('small', { className: 'xfw-dysay' });
+    const ok = () => !!w.name.trim() && Number(w.age) >= 0 && String(w.age) !== '' && !!w.at;
+    const end = foot(ok, () => {
+      const row = { id: w.id, name: w.name.trim(), age: Number(w.age), at: w.at, ...(w.birth ? { birth: w.birth } : null), ...(p?.told ? { told: p.told } : null) };
+      const l = data().who;
+      edit({ who: l.some((x) => x.id === row.id) ? l.map((x) => (x.id === row.id ? row : x)) : [...l, row], ...(data().on == null && !desk().tell ? { on: true } : null) });
+      nav.home();
+    }, p ? async () => {
+      if (!(await askConfirm(`不记「${escHtml(p.name)}」的岁数了？`, ['只删这一行，正文和人设不受影响。']))) return;
+      edit({ who: data().who.filter((x) => x.id !== p.id) });
+      nav.home();
+    } : null);
+    const fit = () => {
+      const n = ok() ? M.age({ age: Number(w.age), at: lift(w.at, t), birth: w.birth }, t.x) : null;
+      say.textContent = n == null ? '' : `故事里的今天，${w.name.trim()} ${n} 岁`;
+      end.fit();
+    };
+    const name = el('input', { className: 'text_pole', value: w.name, placeholder: '名字' });
+    name.addEventListener('input', () => { w.name = name.value; fit(); });
+    const age = el('input', { className: 'text_pole', value: String(w.age), placeholder: '27', inputMode: 'numeric' });
+    age.addEventListener('input', () => { const v = M.num(age.value.replace(/岁/g, '')); w.age = v == null ? '' : v; fit(); });
+    const birth = el('input', { className: 'text_pole', value: w.birth ? M.mday({ k: t.x.k, ...w.birth }) : '', placeholder: '五月十二，不知道就空着' });
+    birth.addEventListener('input', () => { const x = good(M.look(birth.value)); w.birth = x && x.m && x.d ? { m: x.m, d: x.d } : null; fit(); });
+    box.append(sec('谁', name), sec('几岁', age), sec('哪天是这个岁数', fromPick(t, w.at, (x) => { w.at = x; fit(); })), t.x.k === 'n' ? '' : sec('生日', birth, el('p', { textContent: t.x.k === 'c' ? '写了就生日那天长一岁，没写就过年长一岁。' : '写了就生日那天长一岁，没写就满一年长一岁。' })), say, end.node);
+    body.replaceChildren(box);
+    fit();
+  }
+
+  function init() {
+    const es = ctx().eventSource;
+    const T = { ...ctx().event_types, ...ctx().eventTypes };
+    let late = 0;
+    const soon = (fn, ms) => { clearTimeout(late); late = setTimeout(fn, ms); };
+    es?.on?.(T.CHAT_CHANGED || 'chat_id_changed', () => soon(() => { apply(); tell(); }, 60));
+    if (T.GENERATION_STARTED) es?.on?.(T.GENERATION_STARTED, (type) => apply({ cut: type === 'regenerate' || type === 'swipe' })); // 重新生成的那一楼还没写好，今天是上一楼那天
+    if (T.CHAT_COMPLETION_PROMPT_READY) {
+      es?.on?.(T.CHAT_COMPLETION_PROMPT_READY, (ev) => {
+        try {
+          onReady(ev);
+        } catch (e) {
+          console.warn('[工作台] 往事没标上', e);
+        }
+      });
+    }
+    for (const t of [T.CHARACTER_MESSAGE_RENDERED, T.MESSAGE_EDITED, T.MESSAGE_SWIPED, T.MESSAGE_DELETED].filter(Boolean)) {
+      es?.on?.(t, () => soon(() => {
+        try {
+          remind();
+        } catch (e) {
+          console.warn('[工作台] 日子', e);
+        }
+        tell();
+      }, 500));
+    }
+    apply();
+  }
+  return { init, on, hear, page, short, bar, today, words, peek, lists, data, here: hereAv, remind };
+});
+
+// ==========================================================
 //  小兔布局：一个开关把酒馆的聊天界面整个换掉（设置 → 聊天布局）
 //  · 只加自己的一张样式表和几个小元件（顶栏、＋、小兔、重写），酒馆原来的东西都还在页面里，关掉就原样回来
 //  · 酒馆的美化先歇着：颜色、字体都用工作台现在这套皮肤的；不改她存着的美化和设置
@@ -26082,6 +27032,25 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfs-hd > span:first-child { margin-left: -5px; } #xfs-sheet .xfs-hd > u { margin-left: auto; padding: 6px 0; text-decoration: none; font-size: 13px; font-weight: 400; opacity: .6; cursor: pointer; } #xfs-sheet input[type="search"] { height: 40px; padding: 0 16px; border-radius: 999px; background: var(--xfs-input); border: 1px solid var(--xfs-line); color: var(--xfs-text); font-family: var(--xfs-ui); }
 #xfs-sheet .xfw-rvedit { border: 0 !important; padding: 0 !important; } #xfs-sheet .xfw-rvedit > div:first-child { display: none; } #xfs-sheet .xfw-peeklist { max-height: none; overflow: visible; --pk-box: var(--xfs-soft); } #xfs-sheet .xfw-pkgrp.on > .xfw-peekgroup { margin: 0 -4px; padding: 0 4px; }
 #xfs-sheet textarea { width: 100%; box-sizing: border-box; min-height: 116px; background: var(--xfs-input); color: var(--xfs-text); border: 1px solid var(--xfs-line); border-radius: 14px; padding: 11px 13px; font: 400 16px/1.7 var(--xfs-ui); resize: vertical; margin: 0; }
+
+/* 日子 */
+#xfs-sheet .xfs-lns > div:not(:empty) + .xfs-ln { border-top: 1px solid var(--xfs-line); }
+#xfs-sheet .xfw-dy { display: flex; flex-direction: column; font-size: 14.5px; line-height: 1.6; } #xfs-sheet .xfw-dy :is(b, h4, h5) { font-weight: 600; } #xfs-sheet .xfw-dy u { text-decoration: none; cursor: pointer; } #xfs-sheet .xfw-dy p { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.65; opacity: .55; }
+#xfs-sheet .xfw-dytop { padding: 2px 2px 10px; } #xfs-sheet .xfw-dytop > small { display: block; font-size: 12.5px; opacity: .58; } #xfs-sheet .xfw-dytop > b { display: block; font: 600 31px/1.35 var(--xfs-ui); letter-spacing: .02em; } #xfs-sheet .xfw-dytop > small > u { margin-left: 10px; font-weight: 600; } #xfs-sheet .xfw-dytop > p { opacity: .75; } #xfs-sheet .xfw-dytop > p > u { font-weight: 600; margin-left: 4px; }
+#xfs-sheet .xfw-dynone { padding: 2px 2px 8px; } #xfs-sheet .xfw-dypills { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 2px; } #xfs-sheet .xfw-dypills > .xfs-pill { padding: 10px 15px; }
+#xfs-sheet .xfw-dyfix { margin: 10px -2px 0; padding: 12px 14px 14px; border-radius: 20px; background: var(--xfs-soft); } #xfs-sheet .xfw-dyfix > small { display: block; padding: 7px 4px 0; font-size: 12.5px; opacity: .6; } #xfs-sheet .xfw-dyfix > h5 { margin: 14px 2px 8px; font-size: 12.5px; font-weight: 400; opacity: .58; } #xfs-sheet .xfw-dyfix .xfs-pill { background: var(--xfs-bg); }
+#xfs-sheet .xfw-dysec { padding: 12px 0 0; } #xfs-sheet .xfw-dysec > h4 { margin: 0 2px 2px; font-size: 12.5px; font-weight: 400; opacity: .5; letter-spacing: .04em; }
+#xfs-sheet .xfw-dyrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 48px; padding: 8px 2px; box-sizing: border-box; border-bottom: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfw-dyrow.plain { cursor: default; } #xfs-sheet .xfw-dyl > b { display: block; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; } #xfs-sheet .xfw-dyl > small { display: block; font-size: 12.5px; line-height: 1.5; opacity: .55; }
+#xfs-sheet .xfw-dyrow > em { font-style: normal; font-size: 14px; opacity: .62; white-space: nowrap; } #xfs-sheet .xfw-dyrow > em.lit { opacity: 1; background: var(--xfs-accent); color: var(--xfs-on); border-radius: 14px; padding: 2px 12px; font-size: 13.5px; } #xfs-sheet .xfw-dyask { display: flex; align-items: center; gap: 12px; font-size: 13px; } #xfs-sheet .xfw-dyask > u { opacity: .5; }
+#xfs-sheet .xfw-dybar { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; padding: 8px 0 1px; font-size: 12px; line-height: 1.5; } #xfs-sheet .xfw-dybar > i { grid-column: 1 / -1; display: block; height: 3px; border-radius: 2px; background: var(--xfs-t12); overflow: hidden; margin-bottom: 5px; } #xfs-sheet .xfw-dybar > i > i { display: block; height: 100%; border-radius: 2px; background: var(--xfs-accent); } #xfs-sheet .xfw-dybar > small { opacity: .5; }
+#xfs-sheet .xfw-dyadd { padding: 12px 2px 0; font-size: 13.5px; } #xfs-sheet .xfw-dyadd > u { opacity: .65; } #xfs-sheet .xfw-dy > .xfs-main { margin: 16px 0 4px; } #xfs-sheet .xfw-dysw { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 2px 0; cursor: pointer; font-size: 14.5px; }
+#xfs-sheet .xfw-dywords { margin: 10px 0 4px; padding: 13px 15px; border-radius: 18px; background: var(--xfs-soft); font-size: 13.5px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+#xfs-sheet .xfw-dy input.text_pole { width: 100%; height: 44px; box-sizing: border-box; margin: 0; padding: 0 16px; border-radius: 22px; border: 1px solid transparent; background: var(--xfs-soft); color: var(--xfs-text); font: 400 16px/1.4 var(--xfs-ui); } #xfs-sheet .xfw-dy .xfw-dyfix input.text_pole { background: var(--xfs-bg); } #xfs-sheet .xfw-dy input.text_pole:focus { border-color: var(--xfs-t40); outline: 0; }
+#xfs-sheet .xfw-dy.form > .xfw-dysec { padding-top: 14px; } #xfs-sheet .xfw-dy.form .xfw-dysec > h4 { margin-bottom: 8px; font-size: 14.5px; font-weight: 600; opacity: 1; letter-spacing: 0; } #xfs-sheet .xfw-dy.form > .xfw-dysec:first-child { padding-top: 2px; } #xfs-sheet .xfw-dywhen { padding-top: 10px; } #xfs-sheet .xfw-dysay { display: block; min-height: 21px; padding: 9px 2px 0; font-size: 13px; opacity: .62; }
+#xfs-sheet .xfw-dychips { display: flex; flex-wrap: wrap; gap: 8px; } #xfs-sheet .xfw-dychip { display: flex; flex-direction: column; justify-content: center; min-height: 46px; box-sizing: border-box; padding: 5px 15px; border-radius: 18px; background: var(--xfs-soft); font-size: 14px; line-height: 1.35; cursor: pointer; transition: background-color .2s, color .2s; } #xfs-sheet .xfw-dychip > small { font-size: 11.5px; opacity: .6; color: inherit; } #xfs-sheet .xfw-dychip.on { background: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfw-dyfrom > input { margin-top: 9px !important; } #xfs-sheet .xfw-dyfrom > small { display: block; padding: 6px 4px 0; font-size: 12.5px; opacity: .6; }
+#xfs-sheet .xfw-dypast { display: flex; align-items: center; gap: 10px; padding-top: 10px; } #xfs-sheet .xfw-dypast > span { flex: none; opacity: .6; } #xfs-sheet .xfw-dywho { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; } #xfs-sheet .xfw-dywho > span { width: 62px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-sheet .xfw-dywho > .xfw-capsule { flex: 1; min-width: 0; }
+#xfs-sheet .xfw-dyfoot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0 2px; background: linear-gradient(to top, var(--xfs-bg) 82%, transparent); } #xfs-sheet .xfw-dyfoot > .xfs-main { align-self: stretch; } #xfs-sheet .xfw-dyfoot > u { padding: 10px 20px; font-size: 13.5px; opacity: .6; }
+.xfs-invite { max-width: min(74vw, 320px); overflow: hidden; text-overflow: ellipsis; }
 
 /* 角色卡页：封面墙 */
 #xfs-wall { position: fixed; inset: 0; z-index: 2992; background: var(--xfs-bg); color: var(--xfs-text); font-family: var(--xfs-ui); font-size: 15px; line-height: 1.5; text-shadow: none; overflow: hidden; --drop: 112px; -webkit-user-select: none; user-select: none; }
@@ -26652,7 +27621,7 @@ const Shell = (() => {
     try {
       title = String(Cards.saveTitle({ av, id: String(c.getCurrentChatId?.() || '') })).replace(/ · 未命名$/, '');
     } catch (e) { /* 同上 */ }
-    return { name: ch.name || '', sub: [title, preset].filter(Boolean).join(' · '), title, preset, av, face: Personas.thumbUrl('avatar', av) };
+    return { name: ch.name || '', sub: [title, Days.bar?.() || preset].filter(Boolean).join(' · '), title, preset, av, face: Personas.thumbUrl('avatar', av) };
   }
 
   // ---------- 「···」 ----------
@@ -27485,12 +28454,14 @@ const Shell = (() => {
         for (const n of dir ? [].concat(body) : []) Feel.play(n, [{ opacity: 0, translate: `${dir * 22}px 0` }, { opacity: 1, translate: '0 0' }], 320, Feel.smooth);
       });
     };
-    const go = (title, fill, right) => {
+    const go = (title, fill, right, back = () => home(-1), dir = 1) => {
       const body = el('div', { className: 'xfs-scroll' });
-      const head = el('div', { className: 'xfs-hd' }, [role(el('span', { onclick: () => home(-1) }, [ico('back')]), '返回'), el('span', { textContent: title }), right || null].filter(Boolean));
+      const head = el('div', { className: 'xfs-hd' }, [role(el('span', { onclick: () => back() }, [ico('back')]), '返回'), el('span', { textContent: title }), right || null].filter(Boolean));
       const done = Promise.resolve().then(() => fill(body, head)).catch((e) => body.append(muted('没读出来：' + errText(e), { padding: '14px 0' })));
-      turn([head, body], body, 1, done);
+      turn([head, body], body, dir, done);
     };
+    // 日子：从小兔面板进来；里面再点进去的一层，返回是回到这一页
+    const openDays = (dir = 1) => go('日子', (body) => Days.page(body, { go: (title, fill) => go(title, fill, null, () => openDays(-1)), home: () => openDays(-1) }), null, undefined, dir);
     const line = ({ img: src, title, sub, right, on: lit, fn }) => role(el('div', { className: 'xfs-ln' + (lit ? ' on' : ''), onclick: fn }, [
       src ? el('img', { src, alt: '', loading: 'lazy' }) : null,
       el('div', { className: 'xfs-lt' }, [el('b', { textContent: title }), sub ? el('small', { textContent: sub }) : null].filter(Boolean)),
@@ -27547,6 +28518,7 @@ const Shell = (() => {
       }
       const me = el('small');
       const books = el('div');
+      const day = Days.page ? line({ title: '日子', right: '›', fn: () => openDays() }) : null;
       const cell = (icon, t, fn) => role(el('div', { onclick: fn }, [ico(icon), el('span', { textContent: t })]), t);
       const parts = [
         el('div', { className: 'xfs-top' }, [el('img', { src: info.face, alt: '' }), el('div', { style: { minWidth: '0', flex: '1' } }, [el('b', { textContent: info.name }), el('small', { textContent: info.title }), me])]),
@@ -27556,9 +28528,10 @@ const Shell = (() => {
           cell('user', '人设', () => go('人设', personaPage, wholeWho())),
           cell('slide', '预设', () => go('预设', presetPage)),
         ]),
-        books,
+        el('div', { className: 'xfs-lns' }, [books, day].filter(Boolean)),
         el('div', { className: 'xfs-main', textContent: '打开工作台', onclick: () => bench() }),
-      ];
+      ].filter(Boolean);
+      if (day) setTimeout(() => { if (day.isConnected) day.lastChild.textContent = `${Days.short()} ›`; }, 30); // 长聊天头一回要翻一遍正文，别挡着面板升上来
       Promise.resolve(Personas.currentAvatar?.()).then((a) => {
         const p = (Personas.personaList?.() || []).find((x) => x.avatar === a);
         me.textContent = [p ? `人设 ${p.name}` : '', info.preset ? `预设 ${info.preset}` : ''].filter(Boolean).join(' · ');
@@ -27753,6 +28726,7 @@ const Shell = (() => {
     if (at.book) bookPage(at.book);
     else if (at.page === 'user') go('人设', personaPage, wholeWho());
     else if (at.page === 'preset') go('预设', presetPage);
+    else if (at.page === 'days' && Days.page) openDays();
     else home();
   }
 
@@ -27792,7 +28766,10 @@ const Shell = (() => {
     const fab = role(hold(el('div', { id: 'xfs-fab' }, [bunny()])), '小兔');
     root.append(fab);
     fabDrag(fab, hangCarrot(fab));
-    if (!Play.failed) watchWait(fab, chat);
+    watchWait(fab, chat);
+    if (Days.hear) { // 日子近了，小兔说一声；正开着别的页，就在边上闪一句
+      live.off.push(Days.hear(({ text }) => { if (!live?.say?.(text, () => openSheet({ page: 'days' }))) toast('info', text); }), Days.on(() => live?.paintBar?.()));
+    }
     live.off.push(() => fab.remove());
     watchForm(chat, form);
     watchScroll(chat);
@@ -32769,8 +33746,10 @@ const Shell = (() => {
   // ---------- 等回复的时候：小兔问一句「玩一会儿？」 ----------
   // 发出去快一秒还没写完才问；不理它、往上翻聊天、写完了，都自己收回去
   function watchWait(fab, chat) {
-    const tag = role(hold(el('span', { className: 'xfs-invite', textContent: '玩一会儿？' })), '玩一会儿');
+    const tag = role(hold(el('span', { className: 'xfs-invite' })), '玩一会儿');
     let t = 0;
+    let go = null; // 点了做什么
+    let stay = false; // 小兔提醒的那句，划一划聊天不收
     const left = () => chat.scrollHeight - chat.clientHeight - chat.scrollTop;
     const mark = (on) => {
       root.toggleAttribute('data-xfs-asking', on);
@@ -32793,25 +33772,40 @@ const Shell = (() => {
       if (a) a.finished.then(() => { gone(); a.cancel(); }, gone);
       else gone();
     };
-    const ask = () => {
-      if (!cfg().play || Play.on?.() || live?.wall || live?.sheet || live?.more || opened() || root.hasAttribute('data-xfs-edit') || root.hasAttribute('data-xfs-home')) return;
+    const show = (text, name, fn, keep = false) => {
+      if (Play.on?.() || live?.wall || live?.sheet || live?.more || opened() || root.hasAttribute('data-xfs-edit') || root.hasAttribute('data-xfs-home')) return false;
+      go = fn;
+      stay = keep;
+      delete tag.dataset.out;
+      tag.textContent = text;
+      tag.setAttribute('aria-label', name);
       (cfg().fab === 'none' ? root : fab).append(tag);
       mark(true);
       Feel.play(tag, [{ opacity: 0, scale: 0.7 }, { opacity: 1, offset: 0.35 }, { scale: 1 }], 480);
+      return true;
+    };
+    const ask = () => { if (cfg().play && Play.open) show('玩一会儿？', '玩一会儿', () => Play.open()); };
+    // 别处也能借它说一句话（日子快到了）：说完过几秒自己收
+    live.say = (text, fn) => {
+      clearTimeout(t);
+      const ok = show(text, text, fn, true);
+      if (ok) t = setTimeout(drop, 9000);
+      return ok;
     };
     tag.addEventListener('click', (ev) => {
       ev.stopPropagation();
       Feel.tick();
       drop(true);
-      Play.open();
+      go?.();
     });
     const mo = new P.MutationObserver(() => {
       clearTimeout(t);
       if (doc.body.dataset.generating === 'true') t = setTimeout(ask, 900);
+      else if (stay && tag.isConnected) t = setTimeout(drop, 7000);
       else drop();
     });
     mo.observe(doc.body, { attributes: true, attributeFilter: ['data-generating'] });
-    for (const type of ['touchmove', 'wheel']) on(chat, type, () => drop());
+    for (const type of ['touchmove', 'wheel']) on(chat, type, () => { if (!stay) drop(); });
     live.off.push(Play.hear?.((o) => { if (o) drop(); }) || (() => {}), () => { mo.disconnect(); clearTimeout(t); tag.remove(); root.removeAttribute('data-xfs-asking'); root.removeAttribute('data-xfs-room'); });
   }
   function openPlay() { // 从「···」进来：开着的页先收
@@ -34229,6 +35223,7 @@ async function init() {
   };
   attempt();
   Plot.init?.();
+  Days.init?.();
   Shell.init();
   try {
     Cards.init?.();
