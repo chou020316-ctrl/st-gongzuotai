@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.32.0': '小兔面板里来了「弧光」：他这一路怎么变的。小兔拿作者写的人设跟正文里现在的他对一遍，先一题一题问 AI，再去采访他，收成几条变化，每条都写着是第几楼的哪句话看出来的。你打了勾的才告诉写正文的 AI，作者写的人设一个字不动。头一回要你自己点，往后每隔几轮它自己看，过时的划掉，新的添上。「一路走来」最新的在最上面，从前哪一份都能用回来。以前的楼层能补记，先写好要花几次。隔几轮、问哪些题、采访稿怎么来、用哪个 AI，都在右上角的齿轮里。「存档」里每一条、长按聊天顶栏的头像，也能进来。',
   '3.31.0': '小兔面板里来了「开场白」：不用每条都另开新档，在同一个存档里就能把作者写的开场白一条一条接着玩。标题和分组照作者写的目录，用过的淡下去，轮到的那条标着「插入」。点进去先看全文，能原样放进来，也能让小兔照现在的剧情接上：动过哪几个字都标着，底下写着为什么，哪一处不想动，点一下就用回原来的。放进去以后 AI 不会马上回，改好了点小飞机它才开始。面板也重新摆了一下：「记一笔」挪到右上，预设自己占一行。',
   '3.30.1': '正文底下有时候冒出来的一大块灰色空白没了：那是小兔给还没加载好的小页面占的位置，可它把同一个作者的状态栏和续写认成了同一种，占得太高，还要等图片字体全下好才收。现在分得清了，正文一出来就收。成就详情里的回忆录，攒多了按卡折成一行，写着几条、最近一条是什么，点开新的在上面。「日子」里多了一格「是什么日子」，写了就跟名字一起告诉 AI；「过三年」旁边多了「到」，能直接写到几年几月几日。',
   '3.30.0': '小兔面板里多了一行「日子」。故事走到哪天，小兔自己从柏宝书、变量或者状态栏里看；记一个日子，比如来这里满三年就得走，它会数还剩多少天，越近，AI 写正文的时候越当回事，谁知道、谁不知道也能选。角色的岁数跟着日子长。往事离今天多久，也替 AI 标好了，正月、腊月、元年都认得，不会再什么都说成昨天。全在手机里算，不多花次数。',
@@ -1952,6 +1953,8 @@ const ICO = {
   spark: 'M12 4c.6 4.500 2.500 6.500 7 7-4.500.6-6.500 2.500-7 7-.6-4.500-2.500-6.500-7-7 4.500-.6 6.500-2.500 7-7Z',
   up: 'M12 19V5.500M6 11.500l6-6 6 6',
   clap: 'M4 11.300L19.450 7.160L18.550 3.780L3.090 7.920ZM7.860 10.260L8.890 6.370M13.080 8.870L14.110 4.970M4 11.300h16v7.700a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z',
+  arc: 'M3.500 18.500C5 11 10.400 7 17.400 6.600M20.900 6.400a1.750 1.750 0 1 1-3.500 0 1.750 1.750 0 0 1 3.500 0Z',
+  lock: 'M7 10.500V8a5 5 0 0 1 10 0v2.500M6.500 10.500h11a1.500 1.500 0 0 1 1.500 1.500v7a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19v-7a1.500 1.500 0 0 1 1.500-1.500Z',
   mark: 'M7.300 4.500h9.400a.9.9 0 0 1 .9.9V20L12 15.900 6.400 20V5.400a.9.9 0 0 1 .9-.9Z',
   puzzle: 'M9.300 6.300V5.900a2.200 2.200 0 1 1 4.400 0v.4h3.500a1 1 0 0 1 1 1v3.300h.4a2.200 2.200 0 1 1 0 4.400h-.4v3.700a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V15h.6a2.200 2.200 0 1 0 0-4.400H5V7.300a1 1 0 0 1 1-1Z',
 };
@@ -9015,7 +9018,7 @@ const Cards = safeModule('角色卡', () => {
   const quickApi = {
     personas: personasOfCard, books: readCardBooks, fresh: newSave,
     // 「存档」那一页：每条跟卡片档案里的一样，点开有切进去、备注、玩后感、导出；还没开始聊的收在最底下
-    saveBox: async (av, { into, changed }) => {
+    saveBox: async (av, { into, changed, arc }) => {
       const box = el('div', { className: 'xfw-saves' });
       Object.assign(saveOpen, { key: '', edit: false });
       let list = [];
@@ -9026,7 +9029,7 @@ const Cards = safeModule('角色卡', () => {
         const all = sortSaves(store, list);
         const some = all.filter((s) => started(s) || isCurSave(s));
         const rest = all.filter((s) => !some.includes(s));
-        const item = (s) => saveItem(store, s, { into, repaint: again });
+        const item = (s) => saveItem(store, s, { into, repaint: again, arc });
         box.replaceChildren(...some.map(item), ...(rest.length ? [el('div', { className: 'xfw-line xfw-moreline', onclick: () => { bare = !bare; Feel.tick(); Feel.grow(box, draw); } }, [el('span', { className: 'xfw-quiet', textContent: bare ? '收起来' : `还有 ${rest.length} 条没开始聊的`, style: { flex: '1', textAlign: 'center' } })])] : []), ...(bare ? rest.map(item) : []));
       };
       const again = async (reload) => {
@@ -9109,7 +9112,7 @@ const Cards = safeModule('角色卡', () => {
   const quoteSnip = (t) => (/[「」『』“”"]/.test(t) ? t : `「${t}」`); // 里面已经有对白引号的不再套一层
   const saveOpen = { key: '', edit: false };
   const keyOf = (s) => s.av + '\n' + s.id;
-  function saveItem(store, s, { showCard = false, repaint, into }) {
+  function saveItem(store, s, { showCard = false, repaint, into, arc }) {
     const m = metaOf(store, s.av, s.id);
     const rv = saveRv(store, s.av, s.id);
     const cur = isCurSave(s);
@@ -9166,6 +9169,7 @@ const Cards = safeModule('角色卡', () => {
         act('chat', cur ? '回到聊天' : '切进去', () => (into || enterSave)(s)),
         act('pen', '备注', () => { saveOpen.edit = true; repaint(); }),
         act('star', rv ? '改玩后感' : '玩后感', () => { saveOpen.edit = 'review'; repaint(); }),
+        arc && (cur || Arc.has?.(s.id)) ? act('arc', '弧光', () => arc(s)) : null,
         act('out', '导出', () => exportSave(s)),
         cur ? null : act('trash', '删除', async () => {
           if (await deleteSave(store, s)) {
@@ -17850,9 +17854,41 @@ const Judge = (() => {
     if (status === 404) return '地址不对：这个地址下面找不到聊天接口（404）';
     if (status === 402 || /insufficient|余额|balance|quota|credit/.test(t)) return '账户余额不足，或者额度用完了';
     if (status === 429) return '请求太频繁，被接口限流了（429），等一会儿再试';
+    if ([504, 522, 524].includes(status)) return `等得太久，中转站自己断开了（${status}）。换个快一点的模型再试`;
     if (status >= 500) return `对方服务器出错了（${status}），等会儿再试`;
     return `接口返回错误（${status}）：${String(text || '').replace(/\s+/g, ' ').slice(0, 90)}`;
   }
+  // 边写边收的回复，收齐了再拆：OpenAI、Claude、Gemini 几种写法都认
+  const isStream = (raw) => /^\s*(?:data|event|id|retry)?:/.test(raw);
+  function unstream(raw) {
+    let text = '';
+    let finish = '';
+    let error = null;
+    const eat = (d) => {
+      const s = d.trim();
+      if (!s || s === '[DONE]') return true;
+      let j;
+      try {
+        j = JSON.parse(s);
+      } catch (e) {
+        return false;
+      }
+      if (j.error) error = j.error;
+      const c = j.choices?.[0];
+      if (j.error || c?.index > 0) return true;
+      const bit = c ? c.delta?.content ?? c.message?.content ?? c.text
+        : j.delta?.text ?? j.delta?.message?.content?.text ?? (j.candidates?.[0]?.content?.parts || []).filter((x) => x.text && !x.thought).map((x) => x.text);
+      text += Array.isArray(bit) ? bit.map((x) => (typeof x === 'string' ? x : x?.text || '')).join('') : typeof bit === 'string' ? bit : '';
+      finish = c?.finish_reason || j.delta?.stop_reason || j.candidates?.[0]?.finishReason || finish;
+      return true;
+    };
+    for (const block of raw.split(/\r?\n\r?\n/)) {
+      const lines = block.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5));
+      if (!eat(lines.join('\n'))) lines.forEach(eat);
+    }
+    return { text, finish: String(finish), error };
+  }
+  // opts.stream：写得长的用，边写边收，写得再久中转站也不会等不及断开
   async function chat(messages, a = api(), timeout = 120000, opts = {}) {
     const url = endpoint(a.url);
     if (!url) throw new Error('还没填接口地址');
@@ -17862,10 +17898,15 @@ const Judge = (() => {
       const res = await send(url, {
         method: 'POST', signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + String(a.key || '').trim() },
-        body: JSON.stringify({ model: String(a.model || '').trim(), messages, temperature: opts.temperature ?? 0.2, stream: false }),
+        body: JSON.stringify({ model: String(a.model || '').trim(), messages, temperature: opts.temperature ?? 0.2, stream: !!opts.stream }),
       });
       const text = await res.text();
       if (!res.ok) throw new Error(explain(res.status, text));
+      if (isStream(text)) {
+        const got = unstream(text);
+        if (got.error && !got.text) throw new Error(explain(Number(got.error.code) || 400, JSON.stringify(got.error)));
+        return { text: got.text, usage: null, finish: got.finish };
+      }
       let j;
       try {
         j = JSON.parse(text);
@@ -18235,7 +18276,7 @@ const Judge = (() => {
     }
     return out;
   }
-  return { kick, go, test, models, endpoint, configured, enabled, every, chat, log: () => log, busy: () => !!busy, bodyOf, notesFor, SMART_FEATS, smartUse, talkOwn, useSmart, apiFor, configuredFor, missFor };
+  return { kick, go, test, models, endpoint, configured, enabled, every, chat, unstream, isStream, explain, log: () => log, busy: () => !!busy, bodyOf, notesFor, SMART_FEATS, smartUse, talkOwn, useSmart, apiFor, configuredFor, missFor };
 })();
 
 // ---------- 解锁提示音：直接借柏宝箱自带的那几段（文件在它自己的文件夹里），也能选自己的音频 ----------
@@ -21018,6 +21059,20 @@ const Plot = safeModule('大纲', () => {
     if (list.length) parts.push(`【正文，最近 ${list.length} 楼（# 后面是楼层号）】\n${list.map((x) => `#${x.i} ${x.who}：${kit().tame(x.t)}`).join('\n\n')}`);
     return parts.join('\n\n');
   }
+  // 某一楼以前的事，记忆插件是怎么记的（弧光用）。late：看的是最近这一段；补以前的楼层时，不分先后的那种记忆不能给，免得把后来的事提前说了
+  async function past(first, late = true) {
+    const out = [];
+    for (const m of mems()) {
+      if (!(first > 0) || (m.id === 'qqj' && !late)) continue;
+      try {
+        const t = await m.read(first);
+        if (t) out.push(kit().tame(t));
+      } catch (e) {
+        console.warn('[工作台] 读不到', m.name, e);
+      }
+    }
+    return out.join('\n\n');
+  }
   function me() {
     const c = ctx();
     return { name: String(c.name1 || '你'), text: String(c.powerUserSettings?.persona_description || '').trim() };
@@ -21716,7 +21771,7 @@ const Plot = safeModule('大纲', () => {
     if (T.GENERATION_STARTED) es?.on?.(T.GENERATION_STARTED, () => apply()); // 别的扩展清过格子也不怕，开口之前再放一次
     apply();
   }
-  return { BOUND, readRow, readBox, init, plan, done, on, step, rest, drop, board, asks, extras, back, sheet, drive, write, preset, bring, run, ui, cn, beatName, here: hereAv, story, me, planText, putPlan, askOf, keep, talkView, talkList };
+  return { BOUND, past, readRow, readBox, init, plan, done, on, step, rest, drop, board, asks, extras, back, sheet, drive, write, preset, bring, run, ui, cn, beatName, here: hereAv, story, me, planText, putPlan, askOf, keep, talkView, talkList };
 });
 
 // ==========================================================
@@ -26460,7 +26515,7 @@ const Days = safeModule('日子', () => {
     }).join('；');
   }
   function onReady(ev) {
-    if (!Array.isArray(ev?.chat) || !telling()) return;
+    if (!Array.isArray(ev?.chat) || Arc.own?.(ev.chat) || !telling()) return;
     const mine = ev.chat.find((m) => typeof m?.content === 'string' && m.content.includes(MARK));
     const t = mine && sent;
     if (!t) return;
@@ -27526,6 +27581,1345 @@ const Opens = safeModule('开场白', () => {
   return { list, index, toc, plain, look, cells, values, parse, made, page, on, hear, put, join, used: () => used(list()), draft, here: hereAv };
 });
 
+// ---------- 弧光的算法：问题单、拼话、读回话、对原话、补记分段（不碰界面，也不碰网络） ----------
+const ArcMath = (() => {
+  const str = (x, n = 400) => String(x ?? '').trim().slice(0, n);
+  const KINDS = ['成长', '转变', '不肯变'];
+  const LAYERS = ['关系', '做法', '性子'];
+  const NEED = { 关系: 1, 做法: 2, 性子: 4 }; // 在几楼里见过，才先替她勾上：关系一件大事就算，性子要攒好几回
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  // 原话只比字：标点、空格、引号、星号写得不一样不要紧
+  const bare = (t) => String(t || '').replace(/[^\p{L}\p{N}]+/gu, '');
+
+  // ---------- 问题单 ----------
+  // 分两块。by: ai 小兔问 AI，查着正文答：{ id, by, n: 名字, t: 题目（给她看的一句）, d: 细则（给 AI 看的：看哪儿、怎么才算、什么不算）, type: open / yes, len: s / m / l, ev: 要不要原话, vs: 结论从这几个里挑（不写就照题型）, src: 从哪儿来的, on, av: 只问这张卡 }
+  // by: him 采访他的题库：{ id, by, g, t, on, av }，每回抽几题当面问他，所以只有短短一句
+  const ROOMS = ['忘不掉的', '从前和现在', '你们俩', '心里', '平常日子', '假如'];
+  const MANY = 10; // 问 AI 的题，十个以内最好：题多了，每题就答得浅
+  const Q = (id, n, len, t, d, x = {}) => ({ id, by: 'ai', n, t, d, type: 'open', len, ev: true, on: true, ...x });
+  const BANK = [
+    Q('root', '他的根', 's', '作者写的他，哪两三样拿掉就不像他了？这几楼里，它们还在不在？', '从作者写的人设里挑两三样最要紧的：性子、底线、看重的东西。毛病也算，别只挑好的。长相、职业、口头禅不挑。一样一样去新读的几楼里找，看他做的事、说的话里还有没有。没碰上相关的事，就说这几楼没碰上，不算没了。有一样被他自己的做法推翻了，结论才写变了。', { src: '聊得越久，AI 越容易把角色演回它自己的样子（EACL 2026）' }),
+    Q('same', '同一件事', 'm', '挑一件他从前碰过、最近又碰上的事。从前怎么做，这回怎么做？换成别人，他也这样吗？', '两回得是同一类事，比如都是自己出了错、都是被人拦下、都是有人受了伤，轻重也差不多，才好比。正文里找不到从前那回的，就拿人设里写的来比，说明是照人设比的。先写从前怎么做，再写这回怎么做，一句话说差在哪儿。再看他最近怎么对别人，写明是只对{{user}}这样，还是对谁都这样；没跟别人打过交道，就说没碰上。嘴上说的不算，看他做了什么。', { src: 'Mischel 和 Shoda（1995）：一个人的性子，藏在「碰上什么，就怎么做」里' }),
+    Q('pick', '紧要关头', 'm', '最近一次非选不可、选了就得丢掉点什么的时候，他选了什么，丢了什么？从前的他会这么选吗？', '找他真有两条路可走、两条都有代价的那一回。顺手做的、没得选的不算。写清楚他放下了什么、图的是什么；再照人设想一遍，头一天的他会选哪条，凭人设里哪一句这么说。最近没有这样的事就写看不出来，别拿小事凑。', { src: '麦基《故事》：压力底下的选择，才看得见真正的他' }),
+    Q('lack', '真正缺的', 'm', '他嘴上最想要什么？真正缺的又是什么？从哪几件小事看出来的？', '想要的，是他自己说得出、正在追的；缺的，是他没说出口、可一回回露出来的。从他反反复复做的小事里看：总在躲什么，总在护着什么，什么时候话变少，什么时候嘴硬。缺的要写成一样具体的东西，比如「有人信他一回」，不写「爱」「安全感」这种大词。至少两件小事对得上，才下结论。', { src: 'K.M. Weiland 的人物弧光：想要的和真正缺的，常常不是一样东西' }),
+    Q('hold', '认的理', 'm', '他一直认的哪条理，被哪件事碰过？他松了口、换了理，还是偏不改？', '先用一句大白话写出他从前认的那条理，比如「求人就是欠人」，说明是从人设哪一句、哪件事看出来的。再找有没有一件事跟这条理对着干。嘴上改了口、手上还照旧，算松了口；手上也不照旧了，才算换了理；碰过以后抓得更紧，算偏不改，写明他在护着什么：面子、某个人、一句答应过的话。偏不改不是毛病，照实写。没有哪件事碰过它，就写没变。', { src: 'K.M. Weiland 的人物弧光：他信着一条不全对的理，故事就来碰它' }),
+    Q('trust', '信不信你', 'm', '出了事，他会不会先来找{{user}}？拿不准的、难看的样子，肯不肯让{{user}}看见？', '看他做了什么，不看他说了什么。一样一样看：出了事先找谁；拿不准的、丢脸的事肯不肯告诉{{user}}；{{user}}伸手他接不接；怎么叫{{user}}，肯多说一句还是少说一句。有几样写几样。亲近不等于信，对{{user}}好也不等于信。', { src: '亲密关系研究（Arriaga 等，2018）：信得过、敢依靠，是一回回处出来的' }),
+    Q('push', '哪一下', 'm', '推了他一把的是哪件事？他原本以为会怎样，结果怎样？过后他回头想过没有？', '找那个口子：在那以前他还那样，在那以后就不那样了。写四样：出了什么事；他原本以为会怎么样；结果跟他想的差在哪儿；过后他有没有再提起、再想起，或者照着又做了一回。要是从这头一下子跳到了那头，中间没有一步步来的，写明缺了哪一步。什么都没推动他，就写没变。', { src: '埃格里《编剧的艺术》：人是一步一步变的，跳过去就假了' }),
+    Q('warm', '小地方', 's', '最近哪个小动作、哪句话，一看就是他，换个人写不出来？', '要最具体的：手上的动作，说了一半的话，绕着弯的关心，没人要他做、他自己去做了的小事。抄原话，再说一句为什么只有他会这样，跟人设哪一样对得上。换谁来都能这么写的不算，比如叹气、轻笑、揉揉头；「他很难过」「眼神温柔」这种直接说出来的也不算。一处都找不出来就写谁都像，说说是哪几句写得没有他。', { vs: ['找到了', '谁都像'], src: '沈从文教写小说：要贴到人物来写' }),
+    Q('true', '真的变了吗', 'm', '前面说变了的那几处，有来由吗？见过几回？会不会只是 AI 把他越写越好说话？', '把前面写了变了的，一处一处过。变之前，有没有一件说得出的事推他；在几楼里见过，同一个场面连着好几楼只算一回；是不是只要{{user}}开口他就依，毛病忽然没了，忽然会说漂亮话。让人没想到、往前翻又说得通的，写有来由；只见过一回的，写先别当真；没有来由、只是越来越好说话的，写写软了。一处一行，说清楚是哪一处、见过几回、第几楼。结论挑最要紧的那一处写。前面一处都没变，就写没变。', { vs: ['写软了', '先别当真', '有来由', '没变'], src: '福斯特《小说面面观》：要让人没想到，又让人信；AI 写故事爱往圆满里写（EMNLP 2024）' }),
+    ...Object.entries({
+      忘不掉的: ['这些日子里，哪件事你到现在还会想起来？', '有没有哪一刻，你觉得事情就是从那儿起不一样了？', '最难熬的是哪一段？怎么过来的？', '有没有哪件事，别人早忘了，你还记着？', '最近一回笑出来，是因为什么？'],
+      从前和现在: ['从前有件事你是那么做的。换成现在，还会那么做吗？', '从前怕的，现在还怕吗？有没有新添的？', '头一天的你要是站在跟前，你会跟他说什么？', '有什么是你从前看不上，现在倒觉得没什么的？', '有没有哪个老毛病，你试过改，没改掉？'],
+      你们俩: ['头一回见{{user}}，你怎么看？现在呢？', '{{user}}做过的哪件事，你没想到？', '有没有什么话，你一直想跟{{user}}说，没说？', '你跟{{user}}闹过的别扭，后来是怎么过去的？', '{{user}}要是问你一件不想答的事，你怎么办？', '有什么事，你肯让{{user}}知道，不肯让别人知道？'],
+      心里: ['你现在最想要什么？跟刚开始那会儿比，换了没有？', '你最护着的是什么？为它丢过什么？', '有什么是你一直信的，最近有点不信了？', '你最不想让人看见的是哪一面？', '你变成现在这样，搭进去了什么？舍得吗？', '有没有做过一件事，到现在也说不清为什么？'],
+      平常日子: ['现在的一天，跟从前的一天，差在哪儿？', '夜里睡不着的时候，你在想什么？', '手边有没有一样东西，你舍不得丢？怎么来的？', '有没有一个地方，你会一个人去待着？'],
+      假如: ['要是能回去改一件事，你改哪件？', '要是明天就得走，你最放不下什么？', '要是有人问起，你会怎么讲这一路？', '你觉得自己变了吗？谁最先看出来的？'],
+    }).flatMap(([g, l], k) => l.map((t, i) => ({ id: `h${k + 1}${i + 1}`, by: 'him', g, t, on: true }))),
+  ];
+  const LEN = { s: '简短', m: '标准', l: '详细' };
+  // 她改过的单子：{ list: [题…]（顺序就是她排的）, gone: [删掉的] }；没动过就用原来的。以后多出来的新题：采访的排在它那一面后头，问 AI 的排在最后
+  function sheet(saved) {
+    const out = (Array.isArray(saved?.list) ? saved.list : []).filter((q) => q?.id && (q.t || BANK.some((b) => b.id === q.id)))
+      .map((q) => ({ ...(BANK.find((b) => b.id === q.id) || (q.by === 'him' ? { by: 'him', g: '自己加的' } : Q(q.id, '', 'm', '', ''))), ...q }));
+    const have = new Set([...(saved?.gone || []), ...out.map((q) => q.id)]);
+    for (const b of BANK) {
+      if (have.has(b.id)) continue;
+      let k = -1;
+      out.forEach((q, i) => { if (q.by === b.by && q.g === b.g) k = i; });
+      if (k < 0) out.forEach((q, i) => { if (q.by === b.by) k = i; });
+      out.splice(k < 0 ? out.length : k + 1, 0, { ...b });
+    }
+    return out;
+  }
+  // 这回真要问的：{ ai: [...], him: [...] }，题号是各自那一块里排第几
+  const asked = (list, av) => Object.fromEntries(['ai', 'him'].map((by) => [by, list.filter((q) => q.by === by).map((q, i) => ({ ...q, no: i + 1 })).filter((q) => q.on && (!q.av || q.av === av))]));
+  // 从题库里抽几题：最近问过的往后靠，一面最多抽两题，抽到的照题库的顺序问
+  function draw(pool, n, recent = [], rnd = Math.random) {
+    const late = new Map(recent.map((id, i) => [id, i + 1])); // 越靠后越新
+    const deck = pool.map((q) => ({ q, k: (late.get(q.id) || 0) * 10 + rnd() })).sort((a, b) => a.k - b.k).map((x) => x.q);
+    const got = [];
+    for (const [old, most] of [[false, 2], [false, Infinity], [true, Infinity]]) { // 先挑没问过的、别扎堆；不够了再放宽
+      for (const q of deck) {
+        if (got.length >= n) break;
+        if (!got.includes(q) && (old || !late.has(q.id)) && got.filter((x) => x.g === q.g).length < most) got.push(q);
+      }
+    }
+    return pool.filter((q) => got.includes(q));
+  }
+  const named = (t, me, he) => String(t || '').replace(/\{\{\s*user\s*\}\}/gi, me).replace(/\{\{\s*char\s*\}\}/gi, he);
+
+  // ---------- 说给小兔听的 ----------
+  const WHO = `你是「小兔」，一位细心的编剧搭子。你在帮一位成年用户，她在 SillyTavern 里跟一个角色玩了很久。作者写的人设停在故事开头，他后来经历过的事没有写进去，写正文的 AI 就老是把他写回第一天的样子。
+你要做的是对照：作者写的他，和正文里现在的他，哪里已经不一样了，是哪几件事让他不一样的。
+分寸：
+· 每次都从作者写的人设重新比起。上一份要一条一条对，过时的就划掉；正文里找不到原话的，不算数。
+· 只认正文里真发生过的事。原话要一个字不差地抄，写明是第几楼。
+· 人不会一下子变成另一个人。性子最难动，要一回一回攒；做法要前后都碰上过同样的事才比得出来；跟谁的关系，一件大事就能变。
+· 写清楚范围：是只对她这样，还是对谁都这样。
+· 不评好坏，不说进步还是退步，也不猜他以后会怎么样。
+· 答不上来就说看不出来，不要硬凑。`;
+  const STEP1 = `记事：把新读的这几楼里，推了他一把的事记下来，一件一行，抄一句原话。没有就只写 <没变>。
+<记 楼="78">自己来敲门｜“你昨晚听见什么没有？”</记>
+<没变>这几楼他怎么样，一句话</没变>`;
+  const verdicts = (q) => [...new Set([...(q.vs || (q.type === 'yes' ? ['是', '不是'] : ['变了', '没变'])), '看不出来'])];
+  const STEP2 = (qs) => `问 AI：照题号一题一题答，你查着正文答，一题都别漏，也别合并。
+<答 题="${qs[0].no}" 结论="${verdicts(qs[0])[0]}">
+（答的话，直接写）
+证据：第 52 楼｜“原话”
+证据：第 78 楼｜“原话”
+</答>
+· 结论从每题后面给的那几个里挑一个，一个字别改。
+· 简短是一句话；标准是一两句，带上理由；详细是三到六句。
+· 写着「要原话」的，抄一到三句原话作证。找不到原话，结论就写看不出来。
+· 每题底下的细则写着看哪儿、怎么才算、什么不算，照着判，别把细则抄进答案里。
+题目：
+${qs.map((q) => `${q.no}.【${q.n || '自己加的'}】（${[q.type === 'yes' ? '是非题' : '开放题', LEN[q.len] || '标准', q.ev ? '要原话' : ''].filter(Boolean).join('，')}；结论挑：${verdicts(q).join('／')}）${q.t}${q.d ? `\n   细则：${q.d}` : ''}`).join('\n')}`;
+  const HOW = { s: '一两句', m: '两三句', l: '三到六句' };
+  // way: draw 从题库里抽的 / self 小兔照这几轮自己拟；least：至少几个来回；hint：她想让小兔多往哪边问
+  const STEP3 = (qs, { way = 'draw', chase = true, len = 'm', least = 5, hint = '' } = {}) => `采访他：放下正文，去找他聊一场。${way === 'self' ? `
+先照刚读的这几楼和他一路经历的事，拟一份采访稿写进 <提纲>：三到五条，每条一句话，挑这会儿最值得问他的，要落在具体的事上，空话大话不要。${hint ? `她想让你多往这边问：${hint}` : ''}
+<提纲>
+1. ……
+</提纲>
+再照着提纲去问。提纲只是起个头，他说出了更值得问的，就顺着那边走，不用绕回来。` : `
+这回要问的（换成当面跟他说话的口气，别照着念；提到旧事，就把是哪件事说清楚；顺序可以跟着话头调）：
+${qs.map((q, i) => `${i + 1}. ${q.t}`).join('\n')}`}
+规矩：
+· 你来问，他来答，写在 <聊> 里。他用「我」，口气照他现在的样子，只知道他自己经历过的事，不知道有人在看这个故事。
+· 话让他多说，你少说。他每次答${HOW[len] || HOW.m}；说着说着想起别的、说一半停住、改口，都可以。不想说的，就让他躲开。
+· ${chase || way === 'self' ? `顺着他刚说的话往下追：他绕开的、说漏的、跟他做过的事对不上的，接着问。至少${least}个来回，聊到自然停得住的地方就停，不硬收尾，也不替他下结论。` : '一问一答，问完就停。'}
+<聊>
+兔：……
+他：……
+</聊>`;
+  // had：有没有上一份；ask：这回问没问 AI
+  const STEP4 = (had, ask, one) => `收成结论。${had ? `先拿资料里的【上一份结论】一条一条对，每一条都要有交代，照它前面的号写：
+· 还是那样的：<照旧 条="1"></照旧>。新读的几楼里又见着了，就在里头添一行「证据：第几楼｜“原话”」。照旧的不用改写。
+· 不作数了的：<划掉 条="2">因为什么，二十个字以内，写明第几楼</划掉>
+· 变了样的：写成新的 <变化>，加上 接="3"，就是拿它换下第 3 条。
+再写新看出来的，也用 <变化>，不用写 接。` : ''}${ask ? '看着上面的答案，' : ''}跟作者写的人设比，真有不一样的才写；${had ? '没有新的' : '一处都没有'}，就不写 <变化>。${one ? '\n<谁>他叫什么，照人设里写的名字</谁>' : ''}
+<底色>他的根，一直没变的，两三样，用顿号隔开</底色>
+<想要>他现在嘴上最想要的，一句话</想要>
+<缺的>他真正缺的，一句话</缺的>
+<变化 类="转变" 层="做法"${ask ? ' 题="2、6"' : ''}${had ? ' 接=""' : ''}>
+名：十二个字以内，他现在怎么做
+从前：作者写的他会怎么做
+为什么：是什么让他变的，一两句
+证据：第 52 楼｜“原话”
+证据：第 78 楼｜“原话”
+代价：一句话，没有就不写
+告诉：给写正文的 AI 看的一两句。写他碰上什么会怎么做、只对谁这样；不写评语，不写楼层，不写「他变得」
+</变化>
+类：成长（认的理没变，路走宽了）、转变（认的理换了）、不肯变（事情推了他，他还是老样子）。
+层：关系（跟某个人处得不一样了）、做法（碰上同样的事，做得不一样了）、性子（他这个人不一样了，最难动，拿不准就写做法）。
+${ask ? '题：是从「问 AI」的哪几题看出来的。说是写软了的，不要写进来。' : ''}证据只能是正文里的原话${ask ? '，采访里他说的不能当证据' : ''}。连照旧的在内最多六条，要紧的写在前面。`;
+  // qs：{ ai, him } 这回问哪几题；talk：{ way, chase, len, least, hint }；who：看谁；had：谁有上一份；lock：锁住的底色；no：她划掉、说不是的；bound：不能越的那条线；brief：补记里不是最后一段的，不问答，只记事、收结论
+  function system({ qs = {}, talk = {}, who = [], had = [], lock = {}, no = {}, bound = '', brief = false, mask = '', me = 'user' }) {
+    const many = who.length > 1;
+    const he = who[0] || '他';
+    const each = (o) => who.map((n) => (o[n]?.length ? `${many ? `${n}：` : ''}${o[n].join('、')}` : '')).filter(Boolean).join('\n');
+    const put = (l) => (l || []).map((q) => ({ ...q, n: named(q.n, me, he), t: named(q.t, me, he), d: named(q.d, me, he) }));
+    const [ai, him] = brief ? [[], []] : [put(qs.ai), put(qs.him)];
+    const talks = !brief && (him.length > 0 || talk.way === 'self');
+    const steps = [STEP1, ai.length ? STEP2(ai) : '', talks ? STEP3(him, talk) : '', STEP4(had.length > 0, ai.length > 0, !many)].filter(Boolean);
+    return [
+      WHO + (bound ? `\n· ${bound}答题、采访、写结论的时候也一样：不往那边问，也不往那边写。` : ''),
+      `这回看的是：${who.join('、')}。题里说的「他」就是${many ? '这几个人，一个一个来' : `${he}。人设里的主角要是叫别的名字，「${he}」就只是这张卡的卡名，看的是那个主角`}。`,
+      each(lock) ? `她锁住的底色，不许写成变了：\n${each(lock)}` : '',
+      each(no) ? `她说过不是这样的，别再写：\n${each(no)}` : '',
+      mask,
+      `照下面的格式回，标签一个字别改，别的话都不要。一共${'零一两三四'[steps.length]}步，照顺序来。${many ? '几个人分开写，每个人的都包在 <人 名="名字"> 和 </人> 里。' : ''}\n${steps.map((t, i) => `第${'一二三四'[i]}步，${t}`).join('\n\n')}`,
+    ].filter(Boolean).join('\n\n');
+  }
+  // 给它看的资料。card：人设那些；past：记忆插件记的更早的事；floors：[{ i, who, t }]；prev：{ 名字: 上一份 }；logs：前面记过的
+  function user({ card = '', me = '', past = '', floors = [], prev = {}, logs = [] }) {
+    const old = Object.entries(prev).filter(([, d]) => d?.changes?.length).map(([n, d]) => `${n}（写到第 ${d.f} 楼）：\n${d.changes.map((c, i) => `〔${i + 1}〕${c.t}（${c.kind}，${c.layer}${c.fix ? '，她定下的，写照旧' : ''}）${c.tell ? `：${c.tell}` : ''}${c.push?.length ? ' ' + c.push.slice(-3).map((p) => `第 ${p.f} 楼“${p.q}”`).join('；') : ''}`).join('\n')}`);
+    const seen = logs.filter((l) => !l.same);
+    return [
+      card, me ? `【她演的人】\n${me}` : '', past ? `【更早的剧情（记忆插件记的，只能当背景，不能当原话抄）】\n${past}` : '',
+      seen.length ? `【前面记下的】\n${seen.map((l) => `第 ${l.f} 楼${l.who ? ` ${l.who}` : ''}：${l.t}${l.q ? `｜“${l.q}”` : ''}`).join('\n')}` : '',
+      old.length ? `【上一份结论】\n${old.join('\n')}` : '',
+      `【新读的正文（# 后面是楼层号）】\n${floors.map((x) => `#${x.i} ${x.who}：${x.t}`).join('\n\n')}`,
+    ].filter(Boolean).join('\n\n');
+  }
+  // 她临时想问的一句
+  const extra = ({ name, bound = '', mask = '' }) => [`你现在就是${name}。下面有他的人设、他一路经历的事、刚才别人问过他的话。她想再问你一句。
+· 用「我」来答，口气照他现在的样子，一到五句。只知道你自己经历过的事，不知道有人在看这个故事。
+· 问到你不想说的，就照你的性子躲开，别硬掏心窝。
+· 只写答的话，不加动作描写以外的说明，不要总结，也不替她说话。${bound ? `\n· ${bound}问到那边去的，照他的性子岔开。` : ''}`, mask].filter(Boolean).join('\n\n');
+
+  // ---------- 读它回的 ----------
+  const cleanOut = (got) => String(got || '').replace(/<(think|thinking|thought|reasoning|analysis|cot)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '').replace(/^[\s\S]*<\/think(?:ing)?>/i, '');
+  const inTag = (s, tag) => new RegExp(`<${tag}(?:\\s[^>]*)?>\\s*([\\s\\S]*?)\\s*</${tag}\\s*>`).exec(s)?.[1] || '';
+  const attr = (s, k) => new RegExp(`${k}\\s*=\\s*["'“”「]?\\s*([^"'“”」>]*)`).exec(s)?.[1]?.trim() || '';
+  const unq = (t) => str(t, 300).replace(/^[“"「『‘']+|[”"」』’']+$/g, '').trim();
+  const quote = (t) => { // 「第 52 楼｜“原话”」「52楼：原话」都认
+    const m = /^\s*(?:第)?\s*[#＃]?\s*(\d+)\s*楼?\s*[｜|:：，,、\s]*([\s\S]*)$/.exec(String(t || ''));
+    const q = unq(m ? m[2] : t);
+    return q ? { f: m ? Number(m[1]) : null, q } : null;
+  };
+  const PROOF = /^[·•\-*\s]*证据\s*[:：]\s*/;
+  const VERDICTS = [['看不出', '看不出来'], ['没变', '没变'], ['没有变', '没变'], ['变', '变了'], ['不是', '不是'], ['否', '不是'], ['没有', '不是'], ['是', '是'], ['有', '是']];
+  function verdict(v, q) {
+    if (v.includes('看不出')) return '看不出来';
+    const mine = (q.vs || []).find((k) => v.includes(k));
+    if (mine) return mine;
+    const got = VERDICTS.find(([k]) => v.includes(k))?.[1] || '';
+    return verdicts(q).includes(got) ? got : '';
+  }
+  const nums = (t) => (String(t || '').match(/\d+/g) || []).map(Number);
+  const proofs = (t) => String(t || '').split(/\n+/).map((l) => l.trim()).filter((l) => PROOF.test(l)).map((l) => quote(l.replace(PROOF, ''))).filter(Boolean);
+  function one(s, who, qs) {
+    const logs = [...s.matchAll(/<记\s*(?:楼)?\s*=?\s*["'“”]?\s*#?(\d+)[^>]*>([\s\S]*?)<\/记\s*>/g)].map((m) => {
+      const [t, ...q] = m[2].split(/[｜|]/);
+      return { f: Number(m[1]), who, t: str(t, 40), q: unq(q.join('｜')) };
+    }).filter((l) => l.t);
+    const got = new Map();
+    for (const m of s.matchAll(/<答([^>]*)>([\s\S]*?)<\/答\s*>/g)) {
+      const no = Number(/\d+/.exec(attr(m[1], '题') || m[1])?.[0]);
+      if (!qs.some((q) => q.no === no) || got.has(no)) continue;
+      const lines = m[2].split(/\n+/).map((l) => l.trim()).filter(Boolean);
+      const v = attr(m[1], '结论') || /^结论\s*[:：]\s*(.+)$/.exec(lines[0] || '')?.[1] || '';
+      got.set(no, {
+        v: verdict(v, qs.find((q) => q.no === no)),
+        a: str(lines.filter((l) => !PROOF.test(l) && !/^结论\s*[:：]/.test(l)).join('\n').replace(/^(?:小兔|他|她|我|答)\s*[:：]\s*/, ''), 1200),
+        push: lines.filter((l) => PROOF.test(l)).map((l) => quote(l.replace(PROOF, ''))).filter(Boolean).slice(0, 4),
+      });
+    }
+    const qa = qs.map((q) => ({ id: q.id, no: q.no, n: q.n, t: q.t, ev: q.ev, ...(got.get(q.no) || { v: '', a: '', push: [] }) }));
+    const talk = [];
+    for (const line of inTag(s, '聊').split(/\n+/).map((l) => l.trim()).filter(Boolean)) {
+      const m = /^(?:\*\*)?(兔|小兔|兔兔|问|他|她|它|答|[^\s：:“”「」，。？！?!]{1,12})(?:\*\*)?\s*[:：]\s*([\s\S]+)$/.exec(line);
+      const me = m && /^(?:兔|小兔|兔兔|问)$/.test(m[1]);
+      if (m && (me || /^(?:他|她|它|答)$/.test(m[1]) || m[1] === who || who.includes(m[1]))) talk.push({ me, t: str(m[2], 800) });
+      else if (talk.length) talk.at(-1).t = str(`${talk.at(-1).t}\n${line}`, 1200);
+    }
+    const changes = [...s.matchAll(/<变化([^>]*)>([\s\S]*?)<\/变化\s*>/g)].map((m) => {
+      const c = { id: uid(), t: '', kind: KINDS.find((k) => m[1].includes(k)) || '转变', layer: LAYERS.find((k) => m[1].includes(k)) || '做法', from: nums(attr(m[1], '题')), next: nums(attr(m[1], '接'))[0] || 0, was: '', why: '', push: [], cost: '', tell: '' };
+      let at = '';
+      for (const line of m[2].split(/\n+/).map((l) => l.trim()).filter(Boolean)) {
+        const h = /^(名|从前|为什么|证据|代价|告诉(?:\s*AI)?)\s*[:：]\s*([\s\S]*)$/i.exec(line.replace(/^[·•\-*\s]+/, ''));
+        const key = h ? { 名: 't', 从前: 'was', 为什么: 'why', 证据: 'push', 代价: 'cost' }[h[1]] || 'tell' : at;
+        const v = h ? h[2] : line;
+        if (key && v) {
+          if (key === 'push') { const q = quote(v); if (q) c.push.push(q); } else c[key] = str(c[key] ? `${c[key]} ${v}` : v, key === 't' ? 30 : 400);
+        }
+        at = key;
+      }
+      return c;
+    }).filter((c) => c.t && (c.tell || c.was || c.why)).slice(0, 6);
+    const outline = inTag(s, '提纲').split(/\n+/).map((l) => str(l.replace(/^\s*(?:[·•\-*]|\d+\s*[.、．)）])\s*/, ''), 120)).filter(Boolean).slice(0, 8);
+    const base = inTag(s, '底色').split(/[、,，；;\n]+/).map((x) => str(x.replace(/^[·•\-\s]+/, ''), 24)).filter(Boolean).slice(0, 5);
+    // 跟上一份对账：照旧的（带着新见着的原话）、划掉的（带着为什么）
+    const keep = {}, cut = {};
+    for (const m of s.matchAll(/<照旧([^>]*?)(?:\/>|>([\s\S]*?)<\/照旧\s*>)/g)) for (const k of nums(attr(m[1], '条') || m[1])) keep[k] = [...(keep[k] || []), ...proofs(m[2])];
+    for (const m of s.matchAll(/<划掉([^>]*?)>([\s\S]*?)<\/划掉\s*>/g)) for (const k of nums(attr(m[1], '条') || m[1])) cut[k] = str(m[2].replace(/\s+/g, ' '), 60);
+    const doc = changes.length || got.size || talk.length || Object.keys(keep).length || Object.keys(cut).length ? { name: str(inTag(s, '谁'), 20), want: str(inTag(s, '想要'), 80), lack: str(inTag(s, '缺的'), 80), qa, talk, outline, changes, base, keep, cut } : null;
+    return { who, logs, still: str(inTag(s, '没变'), 80), doc };
+  }
+  function parse(got, who, { ai: qs = [] } = {}) {
+    const s = cleanOut(got);
+    const parts = [...s.matchAll(/<人\s*(?:名)?\s*=?\s*["'“”]?\s*([^"'“”>]+?)["'“”]?\s*>([\s\S]*?)<\/人\s*>/g)];
+    const list = parts.length ? parts.map((m) => one(m[2], who.find((n) => m[1].includes(n) || n.includes(m[1])) || '', qs)).filter((x) => x.who) : [one(s, who[0], qs)];
+    return { ok: list.some((x) => x.logs.length || x.still || x.doc), list };
+  }
+
+  // ---------- 对原话 ----------
+  // body(i)：第几楼的正文；n：一共几楼。先看它说的那一楼，再往前后找；整个存档都没有，就不算
+  // 找到了给 { f: 真在第几楼, q: 正文里的原样 }：标点、它略掉的「……」、遮掉的「□」都照正文补回来
+  function finder(body, n) {
+    const memo = new Map();
+    const at = (i) => {
+      if (!memo.has(i)) {
+        const raw = String(body(i) || '');
+        memo.set(i, { raw, b: bare(raw) });
+      }
+      return memo.get(i);
+    };
+    const seek = (b, parts) => { // 几截照先后都在，中间隔得不远
+      for (let s = b.indexOf(parts[0]); s >= 0; s = b.indexOf(parts[0], s + 1)) {
+        let end = s + parts[0].length;
+        if (parts.slice(1).every((p) => { const j = b.indexOf(p, end); if (j < 0 || j - end > 40) return false; end = j + p.length; return true; })) return [s, end];
+      }
+      return null;
+    };
+    const cutout = ({ raw }, [s, end]) => { // 数到第几个字，从原文里原样剪下来
+      let k = 0, from = -1, i = 0;
+      for (const ch of raw) {
+        if (/[\p{L}\p{N}]/u.test(ch)) {
+          if (k === s) from = i;
+          k += ch.length;
+          if (k >= end) return raw.slice(from, i + ch.length) + (/^[。！？!?…～~]+/.exec(raw.slice(i + ch.length))?.[0] || '');
+        }
+        i += ch.length;
+      }
+      return raw.slice(from);
+    };
+    return ({ f, q }) => {
+      const parts = String(q || '').split(/□+|…+|\.{3,}|\n+/).map(bare).filter(Boolean);
+      if (parts.join('').length < 3) return null;
+      const from = f == null ? n - 1 : Math.min(Math.max(f, 0), n - 1);
+      for (let d = 0; d < n; d++) {
+        for (const i of d ? [from + d, from - d] : [from]) {
+          if (i < 0 || i >= n) continue;
+          const hit = seek(at(i).b, parts);
+          if (hit) return { f: i, q: cutout(at(i), hit).replace(/\s*\n\s*/g, ' ').slice(0, 200) };
+        }
+      }
+      return null;
+    };
+  }
+  const prove = (push, find) => {
+    const seen = new Set();
+    return push.map((p) => { const r = find(p); return !r || seen.has(bare(r.q)) ? null : (seen.add(bare(r.q)), r); }).filter(Boolean).sort((a, b) => a.f - b.f);
+  };
+  const times = (push) => new Set(push.map((p) => p.f)).size; // 在几楼里见过
+  function check(res, find) {
+    for (const x of res.list) {
+      x.logs = x.logs.map((l) => { const r = l.q ? find(l) : null; return r ? { ...l, ...r } : { ...l, q: '' }; }); // 原话对不上的，事还记着，话不留
+      if (!x.doc) continue;
+      x.doc.qa = x.doc.qa.map((a) => { const push = prove(a.push, find); return { ...a, push, lost: a.ev && !!a.a && !push.length && a.v !== '看不出来' }; });
+      x.doc.changes = x.doc.changes.map((c) => { const push = prove(c.push, find); return { ...c, push, times: times(push) }; });
+      for (const k of Object.keys(x.doc.keep)) x.doc.keep[k] = prove(x.doc.keep[k], find);
+    }
+    return res;
+  }
+
+  // ---------- 新的一份接在旧的后面 ----------
+  const near = (a, b) => { // 名字像不像、作证的话是不是同一句
+    const A = bare(a.t), B = bare(b.t);
+    if (A && (A === B || A.includes(B) || B.includes(A))) return true;
+    if (a.push.some((p) => b.push.some((q) => bare(p.q) === bare(q.q)))) return true;
+    const g = (s) => new Set([...s].slice(1).map((c, i) => s[i] + c));
+    const x = g(A), y = g(B);
+    return x.size > 0 && [...x].filter((k) => y.has(k)).length / Math.min(x.size, y.size || 1) >= 0.5;
+  };
+  const enough = (c) => c.times >= (NEED[c.layer] || 2);
+  const same = (a, b) => { const A = bare(a), B = bare(b); return !!A && !!B && (A === B || A.includes(B) || B.includes(A)); };
+  // 拿新的一份跟上一份对账：每一条旧的，不是照旧，就是划掉，要么换成新的；没交代的先留一回
+  // 每条带着 mark：new 新添 / mod 改了（old 是从前那句） / same 照旧 / stale 这回没提到。划掉的单放在 cut 里
+  // 她自己改过的、勾上的，小兔不擅自动：想动就写在 ask 里问她；她说过留着的（fix），问也不问
+  // doc 是空的：它说这几楼没变化，全都照旧。no：她说过不是这样的
+  function settle(doc, old, f, find = () => null, no = []) {
+    const prev = old?.changes || [];
+    const { keep = {}, cut = {}, changes = [], ...rest } = doc || { name: old?.name || '', want: old?.want || '', lack: old?.lack || '', base: old?.base || [], qa: [], talk: [], outline: [] };
+    const more = (c, o) => { const push = prove([...c, ...(o?.push || [])], (p) => (c.includes(p) ? p : find(p))); return { push, times: times(push) }; };
+    const next = prev.map(() => null);
+    const fresh = [];
+    for (const c of changes) {
+      let k = c.next - 1;
+      if (!prev[k] || next[k]) k = prev.findIndex((o, i) => !next[i] && !keep[i + 1] && cut[i + 1] == null && near(c, o)); // 没写接的是哪条，可说的是同一件
+      if (k >= 0) next[k] = c;
+      else if (!no.some((t) => same(t, c.t))) fresh.push(c);
+    }
+    const [mods, kept, stale, gone] = [[], [], [], []];
+    prev.forEach((o, i) => {
+      const k = i + 1;
+      const c = next[i];
+      const own = o.fix || o.mine || (o.hand && o.on);
+      const base = { ...o, mark: 'same', old: '', stale: 0, ask: null };
+      const tick = (x) => (o.hand ? !!o.on : !!o.on || enough(x));
+      const again = !!c && (c.next === k ? bare(c.t) === bare(o.t) : same(c.t, o.t)); // 写了接的，名字一个字没变才算照旧
+      if (c && !again) {
+        const x = { ...c, ...more(c.push, o), id: o.id, mark: 'mod', old: o.t };
+        if (!own) mods.push({ ...x, on: tick(x), ...(o.hand ? { hand: true } : {}) });
+        else kept.push({ ...base, ask: o.fix ? null : { to: { t: x.t, kind: x.kind, layer: x.layer, was: x.was, why: x.why, cost: x.cost, tell: x.tell, push: x.push, times: x.times } } });
+      } else if (!c && cut[k] != null && !keep[k]) {
+        if (own) kept.push({ ...base, ask: o.fix ? null : { cut: cut[k] } });
+        else gone.push({ t: o.t, why: cut[k] });
+      } else if (c || keep[k] || !doc) {
+        const x = { ...base, ...more(c ? c.push : keep[k] || [], o), ...(c?.next === k && c.tell && !own ? { tell: c.tell } : {}) }; // 照旧的留着原来那几句，不跟着它改字，免得越改越远
+        kept.push({ ...x, on: tick(x) });
+      } else {
+        const n = (o.stale || 0) + 1;
+        if (own) stale.push({ ...base, mark: 'stale', stale: n });
+        else if (n <= 2) stale.push({ ...base, mark: 'stale', stale: n, on: !!o.on && n < 2 });
+        else gone.push({ t: o.t, why: '好几回都没再见着' });
+      }
+    });
+    const news = fresh.map((c) => ({ ...c, mark: 'new', old: '', on: enough(c) }));
+    return { ...rest, changes: [...news, ...mods, ...kept, ...stale], cut: gone, f, at: Date.now() };
+  }
+  // 她在「小兔想改」那行上点了：用新的 / 划掉，或者留着
+  function answer(doc, id, yes) {
+    const c = doc.changes.find((x) => x.id === id);
+    if (!c?.ask) return doc;
+    const { ask, ...o } = c;
+    if (!yes) return { ...doc, changes: doc.changes.map((x) => (x === c ? { ...o, ask: null, fix: true } : x)) };
+    if (ask.to) return { ...doc, changes: doc.changes.map((x) => (x === c ? { id: o.id, ...ask.to, mark: 'mod', old: o.t, on: true, hand: true } : x)) };
+    return { ...doc, changes: doc.changes.filter((x) => x !== c), cut: [...(doc.cut || []), { t: o.t, why: ask.cut }] };
+  }
+  const why = (c) => (c.stale && !c.fix ? (c.on ? '这回没提到，先留着' : '两回都没提到，先替你空着') : c.mine || enough(c) ? '' : !c.times ? '正文里没找到原话，先替你空着' : c.layer === '性子' ? `性子要多攒几回，才见过 ${c.times} 回，先替你空着` : '只见过一回，先替你空着');
+
+  // ---------- 告诉写正文的 AI ----------
+  function words(docs, me, bound) {
+    const parts = Object.entries(docs).map(([n, d]) => {
+      const on = (d?.changes || []).filter((c) => c.on && c.tell);
+      if (!on.length) return '';
+      return `${d.name || n}：\n${on.map((c) => `· ${c.tell}`).join('\n')}${d.base?.length ? `\n一直没变的：${d.base.join('、')}` : ''}`;
+    }).filter(Boolean);
+    if (!parts.length) return '';
+    return `【他这一路的变化，只给你看】\n作者写的人设照旧算数。下面几条，是跟${me || 'user'}经历过这些事以后，慢慢跟人设里不一样了的地方，写的时候照现在的来：\n${parts.join('\n')}\n没提到的照人设写。从做的事、说的话里露出来就好，别在正文里解释，也别写过头。${bound || ''}`;
+  }
+
+  // ---------- 什么时候看、补记分几段 ----------
+  // ais：每一楼是不是他说的（true / false）；at：看到第几楼了
+  const due = (ais, at, every) => every > 0 && ais.slice(at + 1).filter(Boolean).length >= every;
+  function plan(from, to, size) {
+    const out = [];
+    if (!(to >= from)) return out;
+    if (!(size > 0)) return [[from, to]];
+    const n = to - from + 1;
+    const k = Math.max(1, Math.ceil(n / size));
+    const tail = n % size;
+    const cut = k > 1 && tail > 0 && tail < size / 3 ? k - 1 : k; // 最后一段剩太少，就匀进前面，省一次
+    for (let i = 0; i < cut; i++) out.push([from + i * size, i === cut - 1 ? to : from + (i + 1) * size - 1]);
+    return out;
+  }
+  // 一路走来：最新的在最上面，每一份都是那时候的全部改变；什么都没动的几份连成一行
+  const moved = (d) => (d.cut || []).length > 0 || d.changes.some((c) => c.mark === 'new' || c.mark === 'mod');
+  function road(docs) {
+    const out = [];
+    docs.forEach((d, i) => {
+      const last = out.at(-1);
+      if (i === docs.length - 1 || moved(d)) out.push({ d, i });
+      else if (last?.same) last.f1 = d.f;
+      else out.push({ same: true, f0: d.f, f1: d.f, i });
+    });
+    return out.reverse();
+  }
+  // 用回从前的一份：排到最上面，后来的几份都还在
+  function back(docs, i, f) {
+    const cur = docs.at(-1);
+    const d = docs[i];
+    const has = (l, c) => l.some((x) => x.id === c.id && x.t === c.t);
+    return {
+      ...d, f, at: Date.now(), back: d.f, qa: [], talk: [], outline: [],
+      cut: cur.changes.filter((c) => !has(d.changes, c)).map((c) => ({ t: c.t, why: '' })),
+      changes: d.changes.map((c) => ({ ...c, mark: has(cur.changes, c) ? 'same' : 'new', old: '', stale: 0, ask: null })),
+    };
+  }
+  // 补记补在前面以后：后面几份是没看过前面就写的，重新跟前一份接上。k：从第几份开始是老的
+  function weave(docs, k) {
+    if (!(k > 0) || k >= docs.length) return docs;
+    const out = docs.slice(0, k);
+    for (const d of docs.slice(k)) {
+      const prev = out.at(-1);
+      const left = [...prev.changes];
+      const told = (d.cut || []).map((x) => x.t);
+      const changes = d.changes.map((c) => {
+        const i = left.findIndex((o) => o.id === c.id || near(c, o));
+        if (i < 0) return c;
+        const [o] = left.splice(i, 1);
+        return c.mark !== 'new' ? c : same(c.t, o.t) ? { ...c, id: o.id, mark: 'same' } : { ...c, id: o.id, mark: 'mod', old: o.t };
+      });
+      for (const o of left) if (!told.some((t) => same(t, o.t))) changes.push({ ...o, mark: 'stale', old: '', stale: 1, ask: null }); // 前面看到的，后来那份没提：带过来，下回小兔再对
+      out.push({ ...d, changes });
+    }
+    return out;
+  }
+  // 太久以前的，只留改变，不留整段问答：存档每回都要整个存一遍，别让它越来越重
+  const trim = (docs, full = 8, most = 60) => docs.slice(-most).map((d, i, l) => (i >= l.length - full || !(d.qa?.length || d.talk?.length) ? d : { ...d, qa: [], talk: [], outline: [], slim: true, changes: d.changes.map((c) => ({ ...c, push: c.push.slice(-2) })) }));
+  return { KINDS, LAYERS, ROOMS, MANY, BANK, LEN, NEED, uid, sheet, asked, draw, named, verdicts, system, user, extra, parse, finder, check, settle, answer, why, words, due, plan, moved, road, back, weave, trim, bare, quote };
+})();
+
+// ==========================================================
+//  弧光：他这一路怎么变的
+// ==========================================================
+// 每隔几轮，小兔拿作者写的人设跟正文里现在的他对一遍：先一题一题问 AI，再去采访他，收成几条变化，写明从哪几题、哪几楼看出来的。
+// 她打了勾的才告诉写正文的 AI；作者写的人设一个字不动。每看一回留一份，倒着排成「一路走来」
+const Arc = safeModule('弧光', () => {
+  const M = ArcMath;
+  const KEY = 'arc_desk_xf'; // 跟着手机走的：问题单、几轮看一回、用哪个 AI
+  const META = 'xfw_arc'; // 跟着存档走的：{ v, who: 看谁, runs: [{ f0, f, at, sig, by: { 名字: 一份 }, logs }], asked: 最近采访过的题, lock, no, off }
+  const SLOT = 'xfw_arc'; // 注入用的格子
+  const kit = () => Cards.kit;
+  const chat = () => ctx().chat || [];
+  const lastF = () => chat().length - 1;
+  const chatId = () => String(ctx().getCurrentChatId?.() || '');
+  const hereAv = () => (ctx().groupId ? '' : (ctx().getCurrentChatId?.() && Cards.currentCardAvatar?.()) || '');
+  const names = () => ({ me: String(ctx().name1 || '你'), he: String(ctx().name2 || '他') });
+  const TALK = { way: 'draw', n: 5, chase: true, len: 'm', least: 5, hint: '' };
+  const desk = () => {
+    const es = ctx().extensionSettings || {};
+    const s = es[KEY] && typeof es[KEY] === 'object' ? es[KEY] : (es[KEY] = {});
+    s.talk = { ...TALK, ...(s.talk || {}) };
+    for (const k of ['wait', 'ix']) if (!s[k] || typeof s[k] !== 'object') s[k] = {}; // wait：看好的时候她已经去了别的存档，先放这儿；ix：哪些存档有弧光
+    if (!(s.every >= 1)) s.every = 5;
+    if (s.auto == null) s.auto = true;
+    if (!s.from) s.from = 'main';
+    return s;
+  };
+  const keep = () => ctx().saveSettingsDebounced?.();
+  const subs = new Set();
+  const on = (fn) => { subs.add(fn); return () => subs.delete(fn); };
+  // 有页开着就让它重画；返回有没有人在看
+  const tell = () => [...subs].map((fn) => { try { return fn(); } catch (e) { console.warn('[工作台] 弧光', e); return false; } }).some(Boolean);
+  const ears = new Set();
+  const hear = (fn) => { ears.add(fn); return () => ears.delete(fn); };
+
+  // ---------- 正文 ----------
+  const said = (m) => !!m && !(m.is_system && m.extra?.type); // 酒馆自己的提示不算；记忆插件藏起来的旧楼照样读
+  const isAi = (m) => said(m) && !m.is_user;
+  const bodies = new WeakMap();
+  function bodyOf(m) {
+    if (!said(m)) return '';
+    const mes = String(m.mes || '');
+    let b = bodies.get(m);
+    if (!b || b.mes !== mes) bodies.set(m, b = { mes, t: Judge.bodyOf(m, true) });
+    return b.t;
+  }
+  function floors(a, b) {
+    const { me, he } = names();
+    const out = [];
+    for (let i = Math.max(0, a); i <= Math.min(b, lastF()); i++) {
+      const m = chat()[i];
+      const t = bodyOf(m);
+      if (t) out.push({ i, who: m.is_user ? `${m.name || me}（user）` : m.name || he, t });
+    }
+    return out;
+  }
+  const hash = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
+  // 这一份看的是哪几楼：记三楼的样子。从半路分出去的存档、删了重写的，三楼都对不上，那一份就不算
+  const sigOf = (a, b, l) => [...new Set([a, (a + b) >> 1, Math.max(a, b - 1)])].map((i) => [i, hash(bodyOf(l[i]))]);
+  const fits = (r) => r.f <= lastF() + 2 && (!r.sig?.length || r.sig.some(([i, h]) => chat()[i] && hash(bodyOf(chat()[i])) === h));
+
+  // ---------- 这个存档里的 ----------
+  const raw = () => { const a = ctx().chatMetadata?.[META]; return a && typeof a === 'object' && Array.isArray(a.runs) ? a : null; };
+  // 一份资料怎么看：现在这个存档的，或者翻出来的别的存档的（ro：只能看）
+  const S = (a = raw(), ro = false) => {
+    const runs = ro ? [...(a?.runs || [])] : (a?.runs || []).filter(fits);
+    runs.sort((x, y) => x.f - y.f);
+    const who = a?.who?.length ? a.who : ro ? [...new Set(runs.flatMap((r) => Object.keys(r.by)))] : [names().he];
+    const docs = (n) => runs.filter((r) => r.by[n]).map((r) => ({ ...r.by[n], f: r.f, f0: r.f0, at: r.at, brief: r.brief, logs: (r.logs || []).filter((l) => l.who === n) }));
+    return { a, ro, runs, who, docs, now: (n) => docs(n).at(-1) || null, at: runs.at(-1)?.f ?? -1 };
+  };
+  function change(fn) {
+    const m = ctx().chatMetadata;
+    if (!m || !hereAv()) throw new Error('现在没有打开的聊天');
+    const a = raw() || { v: 1, runs: [], asked: [] };
+    fn(a);
+    m[META] = a;
+    (ctx().saveMetadataDebounced || ctx().saveMetadata)?.();
+    const s = S(a);
+    const ix = desk().ix;
+    if (s.runs.length) ix[chatId()] = { av: hereAv(), f: s.at, t: Date.now() };
+    else delete ix[chatId()];
+    for (const k of Object.keys(ix).sort((x, y) => (ix[y].t || 0) - (ix[x].t || 0)).slice(400)) delete ix[k];
+    keep();
+    apply();
+    tell();
+  }
+  // 改最新那一份
+  const edit = (n, fn) => change(() => {
+    const r = S().runs.filter((x) => x.by[n]).at(-1);
+    if (r) r.by[n] = fn(r.by[n]) || r.by[n];
+  });
+  // 哪几段没看过
+  function gaps(s = S()) {
+    const out = [];
+    let at = 0;
+    for (const r of s.runs) {
+      if (r.f0 > at) out.push([at, r.f0 - 1]);
+      at = Math.max(at, r.f + 1);
+    }
+    if (at <= lastF()) out.push([at, lastF()]);
+    return out.filter(([a, b]) => floors(a, b).length);
+  }
+
+  // ---------- 用哪个 AI ----------
+  const OWN = new WeakSet(); // 借主 API 问的时候，酒馆会把这一份也当成正文发给别的功能看；自己的那几样认得出来就不碰
+  const APIS = [['api2', '小兔的副 API', '工作台里填好的，直接用'], ['api', '副 API', '判成就的那个'], ['api3', '聊剧情的副 API', '聊剧情单独的那个']];
+  const conf = (k) => Ach.cfg()[k] || {};
+  const nameOf = () => {
+    const k = desk().from;
+    return k === 'main' ? '主 API' : String(conf(k).model || '').trim() || '还没填好';
+  };
+  function missing() { // 还不能用：说清楚缺什么；能用给空的
+    const k = desk().from;
+    if (k !== 'main') return Judge.configured(conf(k)) ? '' : '单独设的那个 AI 还没填好，去弧光的设置里填一下';
+    const c = ctx();
+    if (typeof c.generateRawData !== 'function' && typeof c.generateRaw !== 'function') return '这个版本的酒馆不让扩展借用主 API，去弧光的设置里单独设一个';
+    return c.onlineStatus === 'no_connection' ? '主 API 还没连上' : '';
+  }
+  // 卡里写着的 {{user}}、{{char}} 先换成名字
+  const plain = (t) => { const { me, he } = names(); return String(t).replace(/\{\{user\}\}|<user>/gi, () => me).replace(/\{\{char\}\}|<char>|<bot>/gi, () => he); };
+  const inert = (t) => t.replace(/\{\{/g, '{ {'); // 主 API 那条路会把宏真的算一遍，卡里写着的 setvar 不能跟着跑
+  async function send(list, temperature = 0.6) {
+    const messages = list.map((m) => ({ role: m.role, content: plain(m.content) }));
+    const k = desk().from;
+    if (k !== 'main') return Judge.chat(messages, conf(k), 480000, { temperature, stream: true });
+    const c = ctx();
+    const prompt = messages.map((m) => ({ role: m.role, content: inert(m.content) }));
+    OWN.add(prompt);
+    const ctrl = new AbortController();
+    let t = 0;
+    const late = new Promise((r, no) => { t = setTimeout(() => { no(new Error('等了八分钟，主 API 还没回')); ctrl.abort(); }, 480000); });
+    try {
+      const data = await payload(prompt);
+      if (data) return await Promise.race([pull(data, ctrl.signal), late]);
+      if (typeof c.generateRawData === 'function' && typeof c.extractMessageFromData === 'function') {
+        const got = await Promise.race([c.generateRawData({ prompt }), late]);
+        return { text: String(c.extractMessageFromData(got) || ''), finish: String(got?.choices?.[0]?.finish_reason || got?.stop_reason || '') };
+      }
+      return { text: String(await Promise.race([c.generateRaw({ prompt, trimNames: false }), late]) || ''), finish: '' };
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  // 她的主 API 开着流式：照她现在的连接和参数拼好一份，也边写边收，写得久了中转站不会等不及断开。拼不出来就给空的，走老办法等整段
+  async function payload(messages) {
+    const c = ctx();
+    const kit2 = c.ChatCompletionService;
+    if (c.mainApi !== 'openai' || !c.chatCompletionSettings?.stream_openai || typeof kit2?.presetToGeneratePayload !== 'function') return null;
+    try {
+      const data = await kit2.presetToGeneratePayload({}, {}, { messages, model: c.getChatCompletionModel?.(), stream: true });
+      return data?.stream && data.chat_completion_source && data.messages?.length ? data : null;
+    } catch (e) {
+      console.warn('[工作台] 弧光拼不出流式的请求，改等整段', e);
+      return null;
+    }
+  }
+  async function pull(data, signal) {
+    const res = await P.fetch(apiUrl('api/backends/chat-completions/generate'), { method: 'POST', headers: stHeaders(), body: JSON.stringify(data), signal });
+    const raw2 = await res.text();
+    if (res.ok && Judge.isStream(raw2)) {
+      const got = Judge.unstream(raw2);
+      if (got.error && !got.text) throw new Error(String(got.error.message || JSON.stringify(got.error)).slice(0, 200));
+      return got;
+    }
+    let j = null;
+    try { j = JSON.parse(raw2); } catch (e) { /* 不是 JSON */ }
+    if (!res.ok || j?.error) throw new Error(String(j?.error?.message || j?.message || '').slice(0, 200) || Judge.explain(res.status, raw2));
+    return { text: String(ctx().extractMessageFromData?.(j) || ''), finish: String(j?.choices?.[0]?.finish_reason || j?.stop_reason || '') };
+  }
+  const say = (e) => { // 报错说成人话
+    const t = errText(e);
+    if (/\b(?:504|522|524)\b|time[d\s-]*out/i.test(t)) return '等得太久，那边自己断开了。换个快一点的模型，或者去问题单关几题';
+    if (/\b429\b|rate.?limit|too many requests/i.test(t)) return '请求太频繁，被限流了（429），等一会儿再试';
+    return t;
+  };
+  function whyNot(text, finish) {
+    if (/filter|safety|prohibit|block|refusal/i.test(finish) || !text.trim()) return 'AI 那边的内容审核没让小兔看';
+    if (/length|max/i.test(finish)) return desk().from === 'main' ? '回到一半断了：预设里的「最大回复长度」不够长，调大一点，或者单独设一个 AI' : '回到一半断了，这个 AI 一次写不了这么长';
+    if (/抱歉|对不起|无法|不能(?:提供|协助|帮助|生成)|sorry|cannot|can't|unable to/i.test(text.slice(0, 200))) return 'AI 不肯答这一回';
+    return '它没照格式回';
+  }
+
+  // ---------- 看一回 ----------
+  const run = { chat: '', busy: false, auto: false, parts: [], i: 0, stop: false, err: null };
+  const persona = () => { const p = Plot.me(); return `名字：${p.name}${p.text ? `\n${kit().tame(p.text)}` : ''}`; };
+  // 从 a 楼看到 b 楼。brief：补记里靠前的几段，不问答，只记事、收结论
+  async function once({ a, b, brief }) {
+    const id = chatId();
+    const av = hereAv();
+    const s = S();
+    const d = desk();
+    const who = s.who;
+    const prev = Object.fromEntries(who.map((n) => [n, s.docs(n).filter((x) => x.f < a).at(-1)]).filter(([, x]) => x));
+    const list = floors(a, b);
+    if (!list.length) throw new Error('这几楼没有正文');
+    const all = chat().slice(); // 等它回的时候她可能换去别的存档，酒馆会把这一叠清空，先留着
+    const card = await kit().context(kit().store(), av, { rv: false }); // 遮不遮字也在这一步定下
+    const past = await Plot.past(a, !brief);
+    const sheet = M.asked(M.sheet(d.ask), av);
+    const want = d.talk.n > 5 ? 6 + Math.floor(Math.random() * 3) : 4 + Math.round(Math.random());
+    const qs = brief ? { ai: [], him: [] } : { ai: sheet.ai, him: d.talk.way === 'self' ? [] : M.draw(sheet.him, want, s.a?.asked || []) };
+    const me = names().me;
+    const sys = M.system({ qs, talk: sheet.him.length || d.talk.way === 'self' ? d.talk : {}, who, had: who.filter((n) => prev[n]?.changes.length), lock: s.a?.lock || {}, no: s.a?.no || {}, bound: Plot.BOUND, brief, mask: kit().maskNote(), me });
+    const usr = M.user({ card, me: persona(), past, prev, logs: s.runs.filter((r) => r.f < a).flatMap((r) => r.logs || []).slice(-40).map((l) => ({ ...l, who: who.length > 1 ? l.who : '' })), floors: list.map((x) => ({ ...x, t: kit().tame(x.t) })) });
+    const { text, finish } = await send([{ role: 'system', content: sys }, { role: 'user', content: usr }]);
+    const R = M.parse(text, who, qs);
+    if (!R.ok || (!brief && /length|max/i.test(finish) && !R.list.some((x) => x.doc?.changes.length))) throw Object.assign(new Error(whyNot(text, finish)), { raw: text.trim().slice(0, 1200) });
+    const find = M.finder((i) => bodyOf(all[i]), all.length);
+    M.check(R, find);
+    const got = { f0: a, f: b, at: Date.now(), sig: sigOf(a, b, all), by: {}, logs: [], ...(brief ? { brief: true } : {}) };
+    for (const x of R.list) {
+      got.by[x.who] = { ...M.settle(x.doc, prev[x.who], b, find, s.a?.no?.[x.who]), still: x.still };
+      got.logs.push(...x.logs.filter((l) => l.f >= a && l.f <= b));
+    }
+    const asked = qs.him.map((q) => q.id);
+    if (chatId() === id) store(got, asked);
+    else { // 她已经去了别的存档：先放着，回来的时候再放进去
+      (d.wait[id] = d.wait[id] || []).push({ got, asked });
+      for (const k of Object.keys(d.wait).slice(0, -8)) delete d.wait[k];
+      keep();
+    }
+    return got;
+  }
+  function store(got, asked = []) {
+    change((a) => {
+      const old = S(a);
+      const runs = old.runs.filter((r) => r.f < got.f0 || r.f0 > got.f || (r.f0 < got.f0 && r.f > got.f)); // 同一段重新看的，换掉原来那份
+      const k = runs.filter((r) => r.f < got.f).length;
+      runs.splice(k, 0, got);
+      if (k < runs.length - 1) { // 补在前面的：后面几份重新跟它接上
+        for (const n of Object.keys(got.by)) {
+          const idx = runs.map((r, i) => (r.by[n] ? i : -1)).filter((i) => i >= 0);
+          M.weave(idx.map((i) => runs[i].by[n]), idx.indexOf(k) + 1).forEach((d, j) => { runs[idx[j]].by[n] = d; });
+        }
+      }
+      const cut = runs.length - 60; // 太久以前的收掉，第一份替它们占着「看过了」
+      if (cut > 0) runs[cut].f0 = Math.min(...runs.slice(0, cut + 1).map((r) => r.f0));
+      a.runs = runs.slice(Math.max(0, cut));
+      a.runs.forEach((r, i, l) => { if (i < l.length - 8) for (const n of Object.keys(r.by)) [r.by[n]] = M.trim([r.by[n], ...Array(8).fill({ changes: [] })]); });
+      a.asked = [...(a.asked || []).filter((q) => !asked.includes(q)), ...asked].slice(-25);
+    });
+  }
+  const fails = new Map(); // 存档 → 自己去看，连着几回没成
+  async function go(parts, { auto = false } = {}) {
+    if (run.busy) return false;
+    const no = missing();
+    if (no) {
+      if (!auto) toast('warning', no);
+      return false;
+    }
+    const id = chatId();
+    const first = !S().runs.length;
+    ui.raw = false;
+    Object.assign(run, { chat: id, busy: true, auto, parts: parts.map((p) => ({ ...p, k: 'wait' })), i: 0, stop: false, err: null });
+    tell();
+    let moved = false;
+    for (const p of run.parts) {
+      if (run.stop || chatId() !== id) break;
+      p.k = 'now';
+      run.i = run.parts.indexOf(p);
+      tell();
+      try {
+        const got = await once(p);
+        p.k = 'ok';
+        p.n = Object.values(got.by).reduce((n, d) => n + d.changes.filter((c) => c.mark === 'new' || c.mark === 'mod').length + (d.cut || []).length, 0);
+        moved = moved || p.n > 0;
+        fails.delete(id);
+      } catch (e) {
+        p.k = 'bad';
+        run.err = { msg: say(e), raw: e?.raw || '' };
+        if (auto) fails.set(id, (fails.get(id) || 0) + 1);
+        console.warn('[工作台] 弧光没看成', e);
+        break;
+      }
+    }
+    run.busy = false;
+    const seen = tell();
+    if (seen || chatId() !== id) return !run.err;
+    if (auto ? moved && !run.err : true) for (const fn of ears) fn({ text: run.err ? '弧光没看成，点我看看' : auto || (!first && moved) ? '他好像有点不一样了，要看看吗？' : '看好了，来看看？' });
+    return !run.err;
+  }
+  // 现在看：接着上回往下；一楼都没多，就把最后那段重新看一遍
+  const PART = 60;
+  function lookNow() {
+    const s = S();
+    const last = s.runs.filter((r) => !r.turn).at(-1); // 「用回」的那一份不是看出来的，不算
+    return s.at < lastF() ? [{ a: s.at + 1, b: lastF() }] : last ? [{ a: last.f0, b: last.f }] : [];
+  }
+  // 自己去看：满了几轮就看一回。刚写好的那一楼她可能还要重写，先不算
+  function soonLook() {
+    const d = desk();
+    const s = S();
+    if (!hereAv() || run.busy || !d.auto || !s.runs.length || doc.body.dataset.generating === 'true') return;
+    const l = chat();
+    const end = isAi(l.at(-1)) ? l.length - 2 : l.length - 1;
+    const bad = fails.get(chatId()) || 0;
+    if (bad >= 3 || end <= s.at || !M.due(l.slice(0, end + 1).map(isAi), s.at, d.every + bad * 2)) return;
+    if (missing()) return;
+    go([{ a: Math.max(s.at + 1, end - Math.max(PART, d.every * 6) + 1), b: end }], { auto: true });
+  }
+  // 她临时想问的一句
+  const more = { busy: false, err: '' };
+  async function askHim(n, q) {
+    const no = missing();
+    if (no) return void toast('warning', no);
+    if (more.busy) return;
+    Object.assign(more, { busy: true, err: '', q });
+    tell();
+    const id = chatId();
+    try {
+      const card = await kit().context(kit().store(), hereAv(), { rv: false });
+      const d = S().now(n);
+      const list = floors(Math.max(0, lastF() - 19), lastF());
+      const old = [...(d?.talk || []).map((x) => `${x.me ? '问' : n}：${x.t}`), ...(d?.more || []).map((x) => `${names().me}问：${x.q}\n${n}：${x.a}`)].join('\n');
+      const said2 = (d?.changes || []).filter((c) => c.on && c.tell).map((c) => `· ${c.tell}`).join('\n');
+      const { text, finish } = await send([
+        { role: 'system', content: M.extra({ name: d?.name || n, bound: Plot.BOUND, mask: kit().maskNote() }) },
+        { role: 'user', content: [card, `【她演的人】\n${persona()}`, await Plot.past(list[0]?.i ?? 0, true).then((t) => (t ? `【更早的剧情】\n${t}` : '')), said2 ? `【你这一路的变化】\n${said2}` : '', `【最近的正文】\n${list.map((x) => `#${x.i} ${x.who}：${kit().tame(x.t)}`).join('\n\n')}`, old ? `【刚才问过你的】\n${kit().tame(old)}` : '', `【她现在问你】\n${q}`].filter(Boolean).join('\n\n') },
+      ], 0.9);
+      const a = text.replace(/<(think|thinking|reasoning|analysis)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '').replace(/^[\s\S]*<\/think(?:ing)?>/i, '').trim().replace(/^[^\s：:“]{1,12}[：:]\s*/, '');
+      if (!a) throw new Error(whyNot(text, finish));
+      if (chatId() === id) edit(n, (x) => ({ ...x, more: [...(x.more || []), { q, a: a.slice(0, 1500) }].slice(-12) }));
+      more.q = '';
+    } catch (e) {
+      more.err = say(e);
+    }
+    more.busy = false;
+    tell();
+  }
+
+  // ---------- 告诉写正文的 AI ----------
+  function words() {
+    const s = S();
+    return s.a && hereAv() ? M.words(Object.fromEntries(s.who.map((n) => [n, s.now(n)]).filter(([, d]) => d)), names().me, Plot.BOUND).replace(/□+/g, '') : '';
+  }
+  function apply() {
+    const c = ctx();
+    if (typeof c.setExtensionPrompt !== 'function') return;
+    try {
+      c.setExtensionPrompt(SLOT, raw()?.off ? '' : words(), 1, 4, false, 0); // 跟大纲一样：插在聊天里、倒数第四层、系统身份
+    } catch (e) {
+      console.warn('[工作台] 弧光没注入上', e);
+    }
+  }
+
+  // ---------- 画出来（在小兔面板里） ----------
+  const kid = (...a) => a.flat(3).filter(Boolean);
+  const tap = (node, label) => {
+    node.setAttribute('role', 'button');
+    if (label) node.setAttribute('aria-label', label);
+    return node;
+  };
+  const link = (text, fn, cls = '') => tap(el('u', { className: cls, textContent: text, onclick: (ev) => { ev.stopPropagation(); Feel.tick(); fn(ev); } }), text);
+  const segs = (items, cur, pick) => capsule(items, cur, (v) => { Feel.tick(); pick(v); }, { fill: true, size: '0.93em', pad: '8px 4px' });
+  const sw = (yes, fn, name) => {
+    const c = el('input', { type: 'checkbox', className: 'xfw-switch', checked: yes });
+    c.setAttribute('aria-label', name);
+    c.addEventListener('click', (ev) => ev.stopPropagation());
+    c.addEventListener('change', () => { Feel.tick(); fn(c.checked, c); });
+    return c;
+  };
+  const switchRow = (t, sub, yes, fn, after) => el('label', { className: 'xfw-arsw' }, [el('span', {}, kid(t, sub ? el('small', { textContent: sub }) : null)), sw(yes, (v, c) => { fn(v); if (after) Feel.slid(c, after); }, t)]);
+  const big = (text, fn, k) => tap(el('div', { className: 'xfw-opbtn' + (k ? ' k' : ''), onclick: () => { Feel.tick(); fn(); } }, kid(k === 'bun' ? bunIcon() : null, text)), text);
+  const you = (t) => M.named(t, '你', '他');
+  const area = (value, ph, rows, save) => {
+    const t = el('textarea', { className: 'text_pole', rows, value, placeholder: ph });
+    t.addEventListener('input', () => save(t.value));
+    return t;
+  };
+  const head = (t, small) => el('h4', {}, kid(t, small ? el('small', { textContent: small }) : null));
+  const face = () => el('img', { className: 'xfw-arface', src: Personas.thumbUrl('avatar', hereAv()), alt: '' });
+  const ui = { tab: 'qa', who: '', open: new Set(), shut: new Set(), edit: '', ask: '' };
+  const spin = () => el('i', { className: 'xfw-arspin' });
+
+  // nav：{ head 标题那一行, go(标题, 怎么画, 右边, 返回去哪, 方向), home(再从哪儿画起), floor(n) 去那一楼, sorter 按住三条杠拖 }
+  // at：{ tab, src: { a, title } 别的存档的，只能看 }
+  function page(body, nav, at = {}) {
+    if (at.tab) ui.tab = at.tab;
+    ui.see = false;
+    const ro = !!at.src;
+    const get = () => (ro ? S(at.src.a, true) : S());
+    const root = el('div', { className: 'xfw-ar' });
+    const foot = el('div', { className: 'xfw-arfoot' });
+    body.replaceChildren(root, foot);
+    if (!ro) nav.head?.append(tap(el('span', { className: 'xfw-argear', onclick: () => { Feel.tick(); P1.set(); } }, [ico('gear')]), '弧光的设置'));
+    const back = (tab) => nav.home({ ...at, tab });
+    const P1 = {
+      set: (dir) => nav.go('弧光的设置', setPage, null, () => back(ui.tab), dir),
+      sheet: (dir) => nav.go('问题单', sheetPage, null, () => P1.set(-1), dir),
+      one: (id) => nav.go(id ? '改这一题' : '新建一题', (b) => onePage(b, id), null, () => P1.sheet(-1)),
+      fill: (dir) => nav.go('补记', fillPage, null, () => back(ui.tab), dir),
+      road: (dir) => nav.go('一路走来', roadPage, el('small', { className: 'xfs-tip', textContent: ro ? '' : desk().auto ? `每 ${desk().every} 轮一段` : '' }), () => back('doc'), dir),
+      old: (i) => { const d = get().docs(who())[i]; nav.go(`第 ${d.f} 楼的他`, (b) => oldPage(b, i), el('small', { className: 'xfs-tip', textContent: '从前的一段' }), () => P1.road(-1)); },
+    };
+    const who = () => { const l = get().who; return l.includes(ui.who) ? ui.who : l[0]; };
+    const goFloor = (f) => { if (!ro) nav.floor(f); };
+    const quote = (p) => el('p', { className: 'q' }, [ro ? el('small', { textContent: `第 ${p.f} 楼` }) : tap(el('small', { textContent: `第 ${p.f} 楼`, onclick: (ev) => { ev.stopPropagation(); Feel.tick(); goFloor(p.f); } }), `去第 ${p.f} 楼`), `“${p.q}”`]);
+    const fold = (key, open, headNode, inside) => { // 一张卡：点标题行收起、摊开
+      const yes = open ? !ui.shut.has(key) : ui.open.has(key);
+      const box = el('div', { className: 'xfw-arcard' + (yes ? ' open' : '') });
+      const flip = () => {
+        Feel.tick();
+        const set = open ? ui.shut : ui.open;
+        if (set.has(key)) set.delete(key);
+        else set.add(key);
+        Feel.grow(box, () => box.replaceWith(fold(key, open, headNode, inside)));
+      };
+      const top = tap(el('div', { className: 'top', onclick: flip }, kid(headNode(yes), el('span', { className: 'chev' }, [ico('down')]))), '摊开或收起');
+      box.append(...kid(top, yes ? inside() : null));
+      return box;
+    };
+
+    // ----- 问答 -----
+    function qaTab(d, prior) {
+      const out = [];
+      const list = d.qa || [];
+      if (d.slim || d.brief || (!list.length && !d.talk?.length)) out.push(el('p', { className: 'tip', textContent: d.back != null ? `这是从第 ${d.back} 楼用回来的，没有再问` : d.brief ? '补记的时候前几段不问答，只收了分析' : d.slim ? '太久以前的，整段问答收掉了，只留着分析' : '这一回没有问答' }));
+      if (list.length) {
+        out.push(el('div', { className: 'who' }, [bunIcon(), el('b', { textContent: '小兔问 AI' }), el('small', { textContent: `问了 ${list.length} 题` })]));
+        const firstHit = list.find((q) => q.v === '变了' && q.a) || list.find((q) => q.a);
+        for (const q of list) {
+          out.push(fold(`${d.f}q${q.id}`, q === firstHit, () => [el('i', { textContent: String(q.no) }), el('b', { textContent: q.n || q.t }), el('em', { className: q.v === '变了' ? 'k' : '', textContent: q.v || (q.a ? '答了' : '漏答了') })],
+            () => [el('p', { className: 't', textContent: you(q.t) }), q.a ? el('div', { className: 'a' }, [bunIcon(), el('p', { textContent: q.a })]) : el('p', { className: 'tip', textContent: '这题它漏答了，下回还会问' }), q.push.length ? el('div', { className: 'ev' }, q.push.map(quote)) : null, q.lost ? el('p', { className: 'tip', textContent: '它给的原话正文里没有，先别当真' }) : null]));
+        }
+      }
+      if (d.talk?.length) {
+        const turns = d.talk.filter((x) => x.me).length;
+        out.push(el('div', { className: 'who' }, [face(), el('b', { textContent: get().who.length > 1 ? `小兔采访${who()}` : '小兔采访他' }), el('small', { textContent: `聊了 ${turns} 个来回` })]));
+        if (d.outline?.length) out.push(el('div', { className: 'xfw-arcard plan' }, [el('div', { className: 'top' }, [el('b', { textContent: '采访稿' }), el('small', { textContent: '小兔照这几楼拟的' })]), el('ol', {}, d.outline.map((t) => el('li', { textContent: t })))]));
+        out.push(el('div', { className: 'talk' }, d.talk.map((x) => (x.me ? el('div', { className: 'me' }, [bunIcon(), el('p', { textContent: x.t })]) : el('div', {}, [el('p', { textContent: x.t }), face()])))));
+      }
+      if (d.more?.length) out.push(el('div', { className: 'talk' }, d.more.flatMap((x) => [el('div', { className: 'me her' }, [el('small', { textContent: '你' }), el('p', { textContent: x.q })]), el('div', {}, [el('p', { textContent: x.a }), face()])])));
+      if (more.busy && !ro) out.push(el('div', { className: 'talk' }, [el('div', { className: 'me her' }, [el('small', { textContent: '你' }), el('p', { textContent: more.q })]), el('div', { className: 'wait' }, [el('p', { textContent: '……' }), face()])]));
+      if (more.err && !ro) out.push(el('p', { className: 'tip', textContent: `他没答上来：${more.err}` }));
+      return out;
+    }
+    function askBox() {
+      const t = area(ui.ask, `想再问${get().who.length > 1 ? who() : '他'}一句？`, 1, (v) => { ui.ask = v; size(); });
+      const size = () => { t.style.height = ''; t.style.height = Math.min(120, t.scrollHeight) + 'px'; };
+      const fire = () => { const q = ui.ask.trim(); if (!q || more.busy) return; ui.ask = ''; Feel.tick(); askHim(who(), q); };
+      setTimeout(size, 0);
+      return el('div', { className: 'ask' }, [t, tap(el('span', { onclick: fire }, [ico('up')]), '问他')]);
+    }
+
+    // ----- 分析 -----
+    const MARK = { new: '这回新添', mod: '改了', same: '照旧', stale: '这回没提到' };
+    function changeCard(c, i, d) {
+      const nos = (c.from || []).filter((n) => (d.qa || []).some((q) => q.no === n));
+      const line = (k, v) => (v ? el('div', { className: 'ln' }, [el('small', { textContent: k }), typeof v === 'string' ? el('p', { textContent: v }) : v]) : null);
+      return fold(`${d.f}c${c.id}`, i === 0, (yes) => [el('b', { textContent: c.t }), el('em', { className: c.kind === '转变' ? 'k' : '', textContent: c.kind }), el('small', { textContent: yes && nos.length && c.mark !== 'same' ? `第 ${nos.join('、')} 题` : MARK[c.mark] || '' })],
+        () => [
+          c.old ? line('原先', el('p', {}, [el('s', { textContent: c.old })])) : null, line('从前', c.was), line('为什么', c.why),
+          c.push?.length ? line('推了他一把的', el('div', {}, c.push.map(quote))) : line('推了他一把的', '正文里没找到原话，先别当真'), line('代价', c.cost),
+          ro ? null : el('div', { className: 'no' }, [link('他不是这样的，划掉', () => dropOne(c))]),
+        ]);
+    }
+    async function dropOne(c) {
+      const n = who();
+      if (!(await askConfirm('划掉这一条？', [`「${escHtml(c.t)}」`, '划掉以后不告诉 AI，小兔往后也不再这么写。']))) return;
+      change((a) => {
+        a.no = { ...(a.no || {}), [n]: [...(a.no?.[n] || []), c.t].slice(-20) };
+        const r = S(a).runs.filter((x) => x.by[n]).at(-1);
+        r.by[n] = { ...r.by[n], changes: r.by[n].changes.filter((x) => x.id !== c.id), cut: [...(r.by[n].cut || []), { t: c.t, why: '你说他不是这样的' }] };
+      });
+    }
+    function docTab(d) {
+      const base = d.base || [];
+      return kid(
+        d.want || d.lack ? el('div', { className: 'two' }, [el('div', {}, [el('small', { textContent: '想要的' }), el('p', { textContent: d.want || '还看不出来' })]), el('div', {}, [el('small', { textContent: '真正缺的' }), el('p', { textContent: d.lack || '还看不出来' })])]) : null,
+        d.changes.map((c, i) => changeCard(c, i, d)),
+        d.changes.length ? null : el('p', { className: 'tip', textContent: '跟作者写的一样，没看出哪儿变了' + (d.still ? `：${d.still}` : '') }),
+        base.length ? el('div', { className: 'base' }, [ico('lock'), el('div', {}, [el('b', { textContent: '没变的底色' }), el('p', { textContent: base.join('；') })])]) : null,
+      );
+    }
+
+    // ----- 告诉 AI -----
+    function tellTab(d) {
+      const n = who();
+      const set = (c, x) => edit(n, (q) => ({ ...q, changes: q.changes.map((y) => (y.id === c.id ? { ...y, ...x } : y)) }));
+      const row = (c) => {
+        const box = tap(el('i', { className: c.on ? 'on' : '', onclick: () => { Feel.tick(); set(c, { on: !c.on, hand: true }); } }, c.on ? [ico('check')] : []), c.on ? '不告诉 AI' : '告诉 AI');
+        if (ui.edit === c.id) {
+          let v = c.tell;
+          const t = area(v, '写他碰上什么会怎么做', 3, (x) => { v = x; });
+          return el('div', { className: 'tick' }, [box, el('div', { className: 'form' }, [t, el('div', { className: 'xfw-dypills' }, [
+            pill('存好', () => { ui.edit = ''; const s = v.trim(); if (s && s !== c.tell) set(c, { tell: s, mine: true, on: true }); else paint(); }, true), pill('算了', () => { ui.edit = ''; paint(); }),
+          ])])]);
+        }
+        const note = c.ask ? null : M.why(c);
+        return el('div', { className: 'tick' }, [box, el('div', {}, kid(
+          tap(el('p', { textContent: c.tell || c.t, onclick: () => { if (ro) return; Feel.tick(); ui.edit = c.id; paint(); setTimeout(() => root.querySelector('.form textarea')?.focus({ preventScroll: true }), 60); } }), '改这一句'),
+          note ? el('small', { textContent: note }) : null,
+          c.ask ? el('div', { className: 'want' }, [el('small', { textContent: c.ask.cut != null ? `小兔觉得过时了：${c.ask.cut || '这几楼不这样了'}` : `小兔想换成「${c.ask.to.t}」` }), el('div', {}, [link(c.ask.cut != null ? '划掉' : '换上', () => edit(n, (q) => M.answer(q, c.id, true))), link('留着', () => edit(n, (q) => M.answer(q, c.id, false)))])]) : null,
+        ))]);
+      };
+      const s = get();
+      const k = s.docs(n).length - 1;
+      return kid(
+        el('div', { className: 'base' }, [ico('lock'), el('div', {}, [el('b', { textContent: '作者写的他' }), el('p', { textContent: '一个字不动，每次都从这里比起' })])]),
+        d.changes.length ? [el('h5', { textContent: ro ? '打了勾的，AI 才知道' : '你打了勾的，AI 才会知道' }), el('div', { className: 'ticks' }, d.changes.map(row)), el('p', { className: 'tip', textContent: ro ? '没提到的，照作者写的来。' : '没提到的，照作者写的来。哪一句想改，点一下就能写。' })] : el('p', { className: 'tip', textContent: '还没有哪儿变了，AI 照作者写的来就好。' }),
+        ro ? null : [segs([[false, '每轮随剧情注入'], [true, '先不注入']], !!s.a.off, (v) => change((a) => { a.off = v; })),
+          ui.see ? el('div', { className: 'xfw-dywords', textContent: words() || '一条都没勾，现在什么也没告诉它。' }) : null,
+          el('div', { className: 'ends' }, kid(link(ui.see ? '收起来' : '看看 AI 读到的整段', () => { ui.see = !ui.see; paint(); }), k > 0 ? link(`退回上一份 · 第 ${s.docs(n)[k - 1].f} 楼`, () => useOld(k - 1)) : null))],
+      );
+    }
+    const pill = (text, fn, k) => tap(el('span', { className: 'xfs-pill' + (k ? ' on' : ''), textContent: text, onclick: () => { Feel.tick(); fn(); } }), text);
+    // 用回从前的一份：当成新的一份排到最上面，后来的都还在
+    function useOld(i) {
+      const n = who();
+      const docs = S().docs(n);
+      const x = M.back(docs, i, S().at);
+      change((a) => {
+        const r = S(a).runs.filter((q) => q.by[n]).at(-1);
+        delete x.f0;
+        delete x.logs;
+        if (r.by[n].back == null) a.runs.push({ f0: r.f, f: r.f, at: Date.now(), sig: r.sig, by: { ...r.by, [n]: x }, logs: [], turn: true });
+        else r.by[n] = x;
+      });
+      ui.open.clear();
+      ui.shut.clear();
+      toast('success', `用回第 ${docs[i].f} 楼那份啦`);
+      back('doc');
+    }
+
+    // ----- 正在看、没看成、还没看过 -----
+    function working() {
+      const many = run.parts.length > 1;
+      const p = run.parts[run.i] || {};
+      return el('div', { className: 'busy' }, [spin(), el('div', {}, kid(el('b', { textContent: many ? `小兔在看第 ${p.a}～${p.b} 楼（${run.i + 1} / ${run.parts.length}）` : `小兔在看第 ${p.a}～${p.b} 楼` }), el('p', { textContent: '要一两分钟，先去玩吧，看好了叫你' }))), many ? link('看进度', () => P1.fill()) : null].filter(Boolean));
+    }
+    function oops(fire = go) {
+      return el('div', { className: 'xfw-operr' }, kid(
+        el('span', { textContent: `没看成：${run.err.msg}` }), link('再试一次', () => fire(run.parts.filter((x) => x.k !== 'ok').map(({ a, b, brief }) => ({ a, b, brief })))),
+        run.err.raw ? link(ui.raw ? '收起来' : '看看它回了什么', () => { ui.raw = !ui.raw; paint(); }) : null, ui.raw && run.err.raw ? el('p', { textContent: run.err.raw }) : null, 
+      ));
+    }
+    function fresh() { // 还没看过他
+      const n = lastF() + 1;
+      const no = missing();
+      const all = M.plan(0, lastF(), PART).length;
+      const few = n <= 40;
+      return kid(
+        el('div', { className: 'none' }, [bunIcon(), el('b', { textContent: '还没看过他' }), el('p', { textContent: '拿作者写的他，跟正文里现在的他对一遍：哪儿变了，是哪件事让他变的。' })]),
+        no ? el('p', { className: 'tip', textContent: no }) : null,
+        n < 3 ? el('p', { className: 'tip', textContent: '刚开始聊，多玩几轮再来看吧' }) : few
+          ? el('div', { className: 'xfw-opbtns' }, [big('看看他', () => go([{ a: 0, b: lastF() }]), 'bun')])
+          : [el('div', { className: 'xfw-opbtns' }, [big('看最近 30 楼', () => go([{ a: Math.max(0, lastF() - 29), b: lastF() }])), big('从头看起', () => P1.fill(), true)]), el('p', { className: 'mid', textContent: `看最近的花 1 次 API；从头看起一共 ${n} 楼，大概花 ${all} 次` })],
+        n < 3 || !few ? null : el('p', { className: 'mid', textContent: '花 1 次 API' }),
+        el('p', { className: 'mid', textContent: desk().auto ? `看过一回以后，每 ${desk().every} 轮它自己看，不想要就去设置里关` : '往后你点了它才看' }),
+      );
+    }
+    function stamp(d, s) { // 哪一楼看的，后来又聊了几楼
+      const n = lastF() - s.at;
+      const parts = M.plan(s.at + 1, lastF(), PART);
+      if (ro) return el('div', { className: 'stamp' }, [el('span', { textContent: `第 ${d.f} 楼看的` }), el('span', { textContent: '切进那个存档才能改' })]);
+      return el('div', { className: 'stamp' }, kid(el('span', { textContent: d.back != null ? `用回了第 ${d.back} 楼那份` : `第 ${d.f} 楼看的${n > 0 ? `，后来又聊了 ${n} 楼` : ''}` }), run.busy ? null : link(n > 0 ? '现在看看' : '再看一遍', () => (n > 0 && parts.length > 1 ? P1.fill() : go(lookNow())))));
+    }
+    function paint() {
+      const s = get();
+      const n = who();
+      const d = s.now(n);
+      const y = body.scrollTop;
+      const busy = !ro && run.busy && run.chat === chatId();
+      const bad = !ro && !run.busy && run.err && run.chat === chatId();
+      if (!d) {
+        root.replaceChildren(...kid(busy ? working() : bad ? oops() : null, busy ? null : ro ? el('p', { className: 'tip', textContent: '这个存档还没看过' }) : fresh()));
+        foot.replaceChildren();
+        return;
+      }
+      const tab = ui.tab;
+      root.replaceChildren(...kid(
+        s.who.length > 1 ? el('div', { className: 'xfw-dypills whos' }, s.who.map((x) => pill(x, () => { ui.who = x; paint(); }, x === n))) : null,
+        segs([['qa', '问答'], ['doc', '分析'], ['tell', '告诉 AI']], tab, (v) => { ui.tab = v; ui.edit = ''; turn(v); }),
+        busy ? working() : bad ? oops() : null, stamp(d, s),
+        el('div', { className: 'in' }, kid(tab === 'qa' ? qaTab(d) : tab === 'doc' ? docTab(d) : tellTab(d))),
+      ));
+      foot.replaceChildren(...kid(tab === 'qa' && !ro && !d.brief && !run.busy ? askBox() : null, tab === 'doc' ? el('div', { className: 'ends' }, kid(link('一路走来 ›', () => P1.road()), ro ? null : gaps(s).some(([, b]) => b < s.at) ? link('以前的楼层也补上 ›', () => P1.fill()) : null)) : null));
+      body.scrollTop = y;
+    }
+    // 换一格：里头的字从旁边滑进来
+    const ORDER = ['qa', 'doc', 'tell'];
+    let was = ui.tab;
+    function turn(v) {
+      const dir = ORDER.indexOf(v) - ORDER.indexOf(was) > 0 ? 1 : -1;
+      was = v;
+      paint();
+      body.scrollTop = 0;
+      const box = root.querySelector('.in');
+      if (box) Feel.play(box, [{ opacity: 0, translate: `${dir * 16}px 0` }, { opacity: 1, translate: '0 0' }], 300, Feel.smooth);
+    }
+
+    // ----- 一路走来 -----
+    function roadPage(b) {
+      const n = who();
+      const docs = get().docs(n);
+      const list = M.road(docs);
+      const nd = (cls, title, extra, rows, fn) => { const x = el('div', { className: 'nd ' + cls }, [el('div', { className: 'fh' }, kid(el('b', { textContent: title }), extra)), ...rows]); if (fn) { x.onclick = () => { Feel.tick(); fn(); }; tap(x, title); } return x; };
+      const plain = (d) => d.changes.map((c) => el('p', { textContent: c.t }));
+      const count = (d) => { const m = (k) => d.changes.filter((c) => c.mark === k).length; return [[d.cut?.length, '划掉'], [m('mod'), '改了'], [m('new'), '新添']].filter(([k]) => k).map(([k, t]) => `${t} ${k}`).join('　'); };
+      const tail = (c) => (c.push?.length ? quote(c.push.at(-1)) : null);
+      const top = (d) => {
+        const order = { mod: 0, new: 1, same: 2, stale: 2 };
+        return el('div', { className: 'b8' }, [
+          ...(d.cut || []).map((x) => el('div', {}, kid(el('p', {}, [el('s', { textContent: x.t }), el('em', { textContent: '划掉' })]), x.why ? el('p', { className: 'q', textContent: x.why }) : null))),
+          ...[...d.changes].sort((x, z) => order[x.mark] - order[z.mark]).map((c) => el('div', {}, kid(c.old ? el('p', {}, [el('s', { textContent: c.old })]) : null, el('p', {}, kid(c.t, c.mark === 'new' ? el('em', { className: 'k', textContent: '新添' }) : c.mark === 'mod' ? el('em', { className: 'o', textContent: '改了' }) : null)), c.mark === 'new' || c.mark === 'mod' ? tail(c) : null))),
+        ]);
+      };
+      const rows = list.map((x, k) => {
+        if (x.same) return nd('no', x.f0 === x.f1 ? `第 ${x.f0} 楼` : `第 ${x.f0}～${x.f1} 楼`, el('span', { textContent: '没什么变化' }), []);
+        const d = x.d;
+        if (k) return nd('', `第 ${d.f} 楼`, d.back != null ? el('span', { textContent: `用回了第 ${d.back} 楼那份` }) : null, plain(d), () => P1.old(x.i));
+        return nd('top', `第 ${d.f} 楼`, [el('em', { textContent: '最新' }), el('small', { textContent: d.back != null ? `用回了第 ${d.back} 楼那份` : count(d) || '跟上回一样' })], [d.changes.length || d.cut?.length ? top(d) : el('p', { textContent: '跟作者写的一样' })], null);
+      });
+      const base = docs.at(-1)?.base || [];
+      b.replaceChildren(el('div', { className: 'xfw-ar road' }, [
+        el('div', { className: 't8' }, [...rows, nd('st0', '作者写的他', null, [el('p', { textContent: base.length ? base.join('、') : '人设里写着的那个他' })])]),
+        ro ? null : el('p', { className: 'tip', textContent: '点哪一段，就看那时候的他，也能用回那一份。' }),
+      ].filter(Boolean)));
+    }
+    function oldPage(b, i) {
+      const n = who();
+      const d = get().docs(n)[i];
+      let tab = 'doc';
+      const box = el('div', { className: 'xfw-ar' });
+      const f = el('div', { className: 'xfw-arfoot' });
+      const draw = () => {
+        box.replaceChildren(...kid(segs([['qa', '问答'], ['doc', '分析']], tab, (v) => { tab = v; draw(); }), el('div', { className: 'in' }, kid(tab === 'qa' ? qaTab(d) : docOld(d), d.cut?.length ? el('p', { className: 'tip', textContent: `那一回划掉了：${d.cut.map((x) => x.t).join('、')}` }) : null, d.logs?.length ? [el('h5', { textContent: '那几楼记下的' }), el('div', { className: 'logs' }, d.logs.map((l) => el('div', {}, kid(el('b', { textContent: l.t }), l.q ? quote(l) : null))))] : null))));
+      };
+      draw();
+      if (!ro) f.append(el('div', { className: 'xfw-opbtns' }, [big('用回这一份', () => useOld(i))]), el('p', { className: 'mid', textContent: '用回以后，它排到最上面。后来的几段都还在，随时换得回去' }));
+      b.replaceChildren(box, f);
+    }
+    const docOld = (d) => { const keepRo = docTab(d); for (const x of keepRo) x.querySelector?.('.no')?.remove(); return keepRo; };
+
+    // ----- 补记 -----
+    const F = { a: null, b: null, size: PART };
+    function fillPage(b) {
+      const box = el('div', { className: 'xfw-ar' });
+      const f = el('div', { className: 'xfw-arfoot' });
+      b.replaceChildren(box, f);
+      const s0 = S();
+      const g = gaps(s0);
+      if (F.a == null) [F.a, F.b] = g.length ? [g[0][0], g[0][1]] : [0, lastF()];
+      const parts = () => { // 最后一段看到最新那楼的，才照问题单问一遍
+        const l = M.plan(Math.max(0, F.a), Math.min(lastF(), F.b), F.size);
+        const top = S().at;
+        return l.map(([x, y], i) => ({ a: x, b: y, brief: !(i === l.length - 1 && y >= Math.max(top, lastF() - 2)) }));
+      };
+      let watch = false; // 正摆着进度给她看
+      const start = (l) => { watch = true; go(l).then((ok) => { if (ok === false && !run.busy && !run.err) watch = false; }); };
+      const size = (x, y) => floors(x, y).reduce((n, q) => n + q.t.length, 0);
+      const wan = (n) => (n >= 10000 ? `${(n / 10000).toFixed(n >= 100000 ? 0 : 1)} 万字` : `${Math.max(1, Math.round(n / 1000))} 千字`);
+      const num = (k, name) => {
+        const t = el('input', { className: 'text_pole', type: 'number', inputMode: 'numeric', value: String(F[k]) });
+        t.setAttribute('aria-label', name);
+        t.addEventListener('change', () => { const v = Math.round(Number(t.value)); F[k] = Number.isFinite(v) && t.value !== '' ? Math.min(lastF(), Math.max(0, v)) : k === 'a' ? 0 : lastF(); if (F.a > F.b) [F.a, F.b] = [F.b, F.a]; draw(); });
+        return t;
+      };
+      function draw() {
+        if (run.busy && run.chat === chatId() && (watch || run.parts.length > 1 || run.parts.some((p) => p.brief))) return doing();
+        const l = parts();
+        const same = (x) => F.a === x[0] && F.b === x[1];
+        const g2 = gaps();
+        box.replaceChildren(...kid(
+          run.err && run.chat === chatId() && !run.busy ? oops(start) : null,
+          head('从第几楼看到第几楼'), el('div', { className: 'range' }, ['第', num('a', '从第几楼'), '楼　到　第', num('b', '到第几楼'), '楼']),
+          el('div', { className: 'xfw-dypills' }, kid(g2.slice(0, 3).map((x) => pill(g2.length > 1 ? `没看过的 ${x[0]}～${x[1]}` : '全部没看过的', () => { [F.a, F.b] = x; draw(); }, same(x))), lastF() > 60 ? pill('最近 50 楼', () => { [F.a, F.b] = [lastF() - 49, lastF()]; draw(); }, same([lastF() - 49, lastF()])) : null, g2.length === 1 && g2[0][0] === 0 && g2[0][1] === lastF() ? null : pill('从头到尾', () => { [F.a, F.b] = [0, lastF()]; draw(); }, same([0, lastF()])))),
+          head('一次读多少'), segs([[30, '30 楼'], [60, '60 楼'], [0, '一次读完']], F.size, (v) => { F.size = v; draw(); }), el('p', { className: 'tip', textContent: '你是按次算的，一次多读点划算；太长了，有的 AI 会漏看' }),
+          head(`要花 ${l.length} 次`), el('div', { className: 'xfw-arcard steps' }, l.map((p) => el('div', {}, [el('i'), el('p', {}, [`第 ${p.a}～${p.b} 楼`, el('small', { textContent: `${wan(size(p.a, p.b))}${p.brief ? '，记下哪儿变了' : '，看完照问题单问一遍'}` })])]))),
+          el('p', { className: 'tip', textContent: '从早往后看，前一段记下的带给后一段。中途能停，看过的不会白看，下回接着补。' }),
+        ));
+        f.replaceChildren(el('div', { className: 'xfw-opbtns' }, [big(run.busy ? '小兔正忙着' : '开始', () => { if (!run.busy && l.length) start(l); }, 'bun')]));
+      }
+      function doing() {
+        watch = true;
+        box.replaceChildren(head(`一共 ${run.parts.length} 段`), el('div', { className: 'xfw-arcard steps' }, run.parts.map((p) => el('div', { className: p.k }, [p.k === 'now' ? spin() : el('i', {}, p.k === 'ok' ? [ico('check')] : []), el('p', {}, [`第 ${p.a}～${p.b} 楼`, el('small', { textContent: p.k === 'ok' ? (p.n ? `动了 ${p.n} 处` : '没什么变化') : p.k === 'now' ? '正在看……' : '等着' })])]))),
+          el('p', { className: 'tip', textContent: '可以先去玩，看完了叫你。看过的一段一段都存好了。' }));
+        f.replaceChildren(el('div', { className: 'xfw-opbtns' }, [big(run.stop ? '看完这一段就停' : '先停在这儿', () => { run.stop = true; doing(); })]));
+      }
+      const off2 = on(() => {
+        if (!box.isConnected) return void off2();
+        if (watch && !run.busy && !run.err && run.parts.length && run.parts.every((p) => p.k === 'ok')) { // 都看完了：直接给她看
+          run.parts = [];
+          back('doc');
+          return true;
+        }
+        if (watch && !run.busy) { // 停下来了、半路没成：范围挪到还没看过的，下回开始就是接着补
+          watch = false;
+          const [g1] = gaps();
+          if (g1) [F.a, F.b] = g1;
+        }
+        draw();
+        return true;
+      });
+      draw();
+    }
+
+    // ----- 设置 -----
+    function setPage(b) {
+      const box = el('div', { className: 'xfw-ar' });
+      b.replaceChildren(box);
+      let conn = null;
+      const again = () => Feel.grow(box, draw);
+      const step = () => {
+        const d = desk();
+        const n = el('input', { className: 'text_pole', type: 'number', inputMode: 'numeric', value: String(d.every), min: '1', max: '99' });
+        n.setAttribute('aria-label', '隔几轮看一回');
+        const put = (v) => { desk().every = Math.min(99, Math.max(1, Math.round(v) || 5)); n.value = String(desk().every); keep(); };
+        n.addEventListener('change', () => put(Number(n.value)));
+        n.addEventListener('focus', () => n.select());
+        const b2 = (t, k) => tap(el('i', { textContent: t, onclick: () => { Feel.tick(); put(desk().every + k); } }), k > 0 ? '多一轮' : '少一轮');
+        return el('div', { className: 'step' }, [el('span', { textContent: '隔几轮看一回' }), b2('−', -1), n, b2('＋', 1)]);
+      };
+      const adder = (ph, fn) => { // 写完按回车，或者点别处；空着就当算了
+        const t = el('input', { className: 'text_pole', placeholder: ph });
+        let end = false;
+        const ok = () => { if (end) return; end = true; Object.assign(ui, { lockAdd: false, whoAdd: false }); const v = t.value.trim().slice(0, 20); if (v) fn(v); else again(); };
+        t.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ok(); });
+        t.addEventListener('blur', ok);
+        return t;
+      };
+      function draw() {
+        const d = desk();
+        const s = S();
+        const one = d.from !== 'main';
+        const mine = d.from === 'api4';
+        if (!mine) { conn?.flush(); conn = null; }
+        const use = (k) => { conn?.flush(); d.from = k; keep(); again(); };
+        const radio = (k, t, sub) => tap(el('div', { className: d.from === k ? 'on' : '', onclick: () => { Feel.tick(); use(k); } }, [el('i'), el('p', {}, [t, el('small', { textContent: sub })])]), t);
+        const got = APIS.filter(([k]) => Judge.configured(conf(k)) || d.from === k);
+        const all = M.asked(M.sheet(d.ask), hereAv());
+        const n = who();
+        const lock = s.a?.lock?.[n] || [];
+        const maybe = [...new Set([...lock, ...(s.now(n)?.base || [])])];
+        const flip = (t) => { change((a) => { const l = a.lock?.[n] || []; a.lock = { ...(a.lock || {}), [n]: l.includes(t) ? l.filter((x) => x !== t) : [...l, t] }; }); again(); };
+        box.replaceChildren(...kid(
+          head('什么时候看他'), segs([[true, '每隔几轮'], [false, '我点了才看']], d.auto, (v) => { d.auto = v; keep(); again(); }), d.auto ? [step(), el('p', { className: 'tip', textContent: `看一回花 1 次 API。${s.runs.length ? '' : '头一回要你自己点，往后它自己看'}` })] : null,
+          head('用哪个 AI'), segs([[false, '跟着主 API'], [true, '单独设一个']], one, (v) => use(v ? got.find(([k]) => k !== 'api4')?.[0] || 'api4' : 'main')),
+          one ? el('div', { className: 'xfw-arcard radios' }, [...got.map(([k, t, sub]) => radio(k, t, String(conf(k).model || '').trim() ? `${sub} · ${String(conf(k).model).trim()}` : sub)), radio('api4', Judge.configured(conf('api4')) ? '弧光自己的' : '新建一个', Judge.configured(conf('api4')) ? String(conf('api4').model).trim() : '填地址和密钥，只存在你手机里')]) : null,
+          mine ? el('div', { className: 'conn' }, [(conn ||= Comp.connBox('api4', () => box.isConnected)).node]) : null,
+          el('div', { className: 'xfw-arrow', onclick: () => { Feel.tick(); P1.sheet(); } }, [el('p', {}, ['问题单', el('small', { textContent: `问 AI ${all.ai.length} 题，${d.talk.way === 'self' ? '采访稿小兔自己拟' : `采访每回抽 ${d.talk.n > 5 ? '6～8' : '4～5'} 题`}` })]), ico('next')]),
+          el('div', { className: 'xfw-arrow', onclick: () => { Feel.tick(); F.a = null; nav.go('补记', fillPage, null, () => P1.set(-1)); } }, [el('p', {}, ['补记以前的楼层', el('small', { textContent: gaps(s).length ? `还有 ${gaps(s).reduce((x, [p, q]) => x + q - p + 1, 0)} 楼没看过` : '都看过了' })]), ico('next')]),
+          head('别动他的底色', get().who.length > 1 ? n : ''), el('div', { className: 'xfw-dypills' }, [...maybe.map((t) => tap(el('span', { className: 'xfs-pill lock' + (lock.includes(t) ? ' yes' : ''), onclick: () => { Feel.tick(); flip(t); } }, [ico('lock'), t]), lock.includes(t) ? `放开${t}` : `锁住${t}`)), ui.lockAdd ? adder('比如：嘴硬', (v) => (lock.includes(v) ? again() : flip(v))) : pill('＋ 自己写', () => { ui.lockAdd = true; again(); setTimeout(() => box.querySelector('.xfw-dypills input')?.focus(), 40); })]),
+          el('p', { className: 'tip', textContent: '锁上的，小兔不许写成变了' }),
+          head('看谁'), el('div', { className: 'xfw-dypills' }, [...s.who.map((x) => tap(el('span', { className: 'xfs-pill on', textContent: s.who.length > 1 ? `${x} ×` : x, onclick: () => { if (s.who.length < 2) return; Feel.tick(); change((a) => { a.who = s.who.filter((q) => q !== x); }); again(); } }), x)), ui.whoAdd ? adder('名字，跟正文里一样', (v) => { if (!s.who.includes(v)) change((a) => { a.who = [...s.who, v].slice(0, 5); }); again(); }) : pill('＋ 再看一个人', () => { ui.whoAdd = true; again(); setTimeout(() => [...box.querySelectorAll('.xfw-dypills input')].at(-1)?.focus(), 40); })]),
+          el('p', { className: 'tip', textContent: '一张卡里有好几个人的，写上名字，一回一起看，还是花 1 次' }),
+        ));
+      }
+      const off3 = on(() => { if (!box.isConnected) { conn?.flush(); return void off3(); } return true; });
+      draw();
+    }
+
+    // ----- 问题单 -----
+    const putSheet = (list, goneId) => {
+      const d = desk();
+      d.ask = { list: list.map((q) => { const o = M.BANK.find((x) => x.id === q.id); return o ? Object.fromEntries(Object.entries(q).filter(([k, v]) => k === 'id' || k === 'by' || JSON.stringify(o[k]) !== JSON.stringify(v))) : q; }), gone: [...new Set([...(d.ask?.gone || []), ...(goneId ? [goneId] : [])])].filter((id) => !list.some((q) => q.id === id)) };
+      keep();
+    };
+    function sheetPage(b) {
+      b.style.position = 'relative'; // 拖着排的时候，一行行的位置从这一页量起
+      const box = el('div', { className: 'xfw-ar' });
+      const f = el('div', { className: 'xfw-arfoot' });
+      b.replaceChildren(box, f);
+      const draw = () => {
+        const d = desk();
+        const all = M.sheet(d.ask);
+        const by = ui.by || 'ai';
+        const list = all.filter((q) => q.by === by);
+        const on2 = (k) => all.filter((q) => q.by === k && q.on).length;
+        const set = (q, x) => { putSheet(all.map((y) => (y.id === q.id ? { ...y, ...x } : y))); };
+        const kind = (q) => [q.type === 'yes' ? '是非' : '开放', M.LEN[q.len], q.ev ? '要原话' : '', q.av ? '只问这张卡' : ''].filter(Boolean).join(' · ');
+        const other = (q) => q.av && q.av !== hereAv();
+        const rowOf = new Map();
+        const rows = el('div', { className: 'rows' });
+        const sort = by === 'ai' && nav.sorter ? nav.sorter({ page: b, list: rows, item: (n) => rowOf.get(n), folder: () => null, fold: () => {}, row: '.qr', dress: (copy) => el('div', { className: 'xfw-ar rows' }, [copy]), done: (shape) => { const ids = shape.map((x) => x.it.id); const now = M.sheet(desk().ask); const mine = new Map(now.map((q) => [q.id, q])); putSheet([...ids.map((id) => mine.get(id)), ...now.filter((q) => !ids.includes(q.id))]); draw(); } }) : null; // 只问别的卡的那几题看不见，排在最后
+        const row = (q, i) => {
+          const x = el('div', { className: 'qr' + (q.on ? '' : ' off') }, kid(by === 'ai' ? el('em', { textContent: String(i + 1) }) : null, tap(el('p', { onclick: () => { Feel.tick(); P1.one(q.id); } }, kid(by === 'ai' ? q.n || you(q.t) : M.named(q.t, '她', '他'), by === 'ai' ? el('small', { textContent: kind(q) }) : q.av ? el('small', { textContent: '只问这张卡' }) : null)), '点开这一题'), sw(q.on, (v, c) => { set(q, { on: v }); c.closest('.qr').classList.toggle('off', !v); heads(); }, q.n || q.t)));
+          rowOf.set(x, q);
+          if (sort) x.prepend(sort.grip(x, q.n || q.t));
+          return x;
+        };
+        const seg = el('div');
+        const heads = () => { const a2 = M.sheet(desk().ask); const k = (y) => a2.filter((q) => q.by === y && q.on).length; seg.replaceChildren(segs([['ai', `问 AI · ${k('ai')} 题`], ['him', `采访他 · ${k('him')} 题`]], by, (v) => { ui.by = v; draw(); b.scrollTop = 0; })); };
+        heads();
+        if (by === 'ai') rows.append(...list.filter((q) => !other(q)).map(row));
+        const talk = (x) => { d.talk = { ...d.talk, ...x }; keep(); draw(); };
+        const self = d.talk.way === 'self';
+        box.replaceChildren(...kid(seg, by === 'ai' ? [on2('ai') > M.MANY ? el('p', { className: 'tip', textContent: `开了 ${on2('ai')} 题，有点多，每题会答得浅。十题以内最好` }) : null, rows] : [
+          head('采访稿怎么来'), segs([['draw', '从题库里抽'], ['self', '小兔自己拟']], d.talk.way, (v) => talk({ way: v })),
+          self ? el('p', { className: 'tip', textContent: '照这几轮发生的事，小兔先拟一份提纲，再去找他聊。提纲也会摆出来给你看' }) : [head('每回抽几题'), segs([[5, '4～5 题'], [8, '6～8 题']], d.talk.n > 5 ? 8 : 5, (v) => talk({ n: v })), el('p', { className: 'tip', textContent: '最近问过的先不抽，免得老问一样的' })],
+          head('至少聊几个来回'), segs([[5, '5 个'], [8, '8 个'], [12, '12 个']], d.talk.least, (v) => talk({ least: v })),
+          head('他每回说多少'), segs([['s', '简短'], ['m', '标准'], ['l', '详细']], d.talk.len, (v) => talk({ len: v })),
+          self ? null : switchRow('顺着他的话往下追', '他绕开的、说漏的，接着问', d.talk.chase, (v) => { desk().talk = { ...desk().talk, chase: v }; keep(); }),
+          self ? [head('想让小兔多往哪边问'), area(d.talk.hint, '可以空着。比如：多问问他小时候的事', 2, (v) => { desk().talk = { ...desk().talk, hint: v.trim().slice(0, 200) }; keep(); })]
+            : [...M.ROOMS, '自己加的'].map((g) => { const l = list.filter((q) => (M.ROOMS.includes(q.g) ? q.g : '自己加的') === g && !other(q)); return l.length ? [el('h5', { textContent: g }), el('div', { className: 'rows' }, l.map(row))] : null; }),
+        ]));
+        const lost = M.BANK.filter((q) => q.by === by && (d.ask?.gone || []).includes(q.id));
+        if (lost.length && !(self && by === 'him')) box.append(el('div', { className: 'ends' }, [link(`找回删掉的 ${lost.length} 题`, () => { d.ask.gone = d.ask.gone.filter((id) => !lost.some((q) => q.id === id)); keep(); draw(); })]));
+        f.replaceChildren(...(self && by === 'him' ? [] : [el('div', { className: 'xfw-opbtns' }, [big(by === 'ai' ? '＋ 新建一题' : '＋ 往题库里加一题', () => P1.one(''))])]));
+      };
+      draw();
+    }
+    function onePage(b, id) {
+      const box = el('div', { className: 'xfw-ar one' });
+      b.replaceChildren(box);
+      const all = M.sheet(desk().ask);
+      const by = id ? all.find((q) => q.id === id)?.by : ui.by || 'ai';
+      const old = M.BANK.find((q) => q.id === id);
+      const q = id ? { ...all.find((x) => x.id === id) } : { id: 'my' + M.uid(), by, g: '自己加的', n: '', t: '', d: '', type: 'open', len: 'm', ev: true, on: true };
+      let known = !!id;
+      const save = () => { // 新的一题，写了字才算
+        if (!known && !q.t.trim()) return;
+        const now = M.sheet(desk().ask);
+        const k = now.findIndex((x) => x.id === q.id);
+        if (k >= 0) now[k] = { ...now[k], ...q };
+        else now.push({ ...q });
+        known = true;
+        putSheet(now);
+      };
+      const field = (k, ph, rows) => { const t = area(you(q[k] || ''), ph, rows, (v) => { q[k] = v; save(); size(); }); const size = () => { t.style.height = ''; t.style.height = t.scrollHeight + 4 + 'px'; }; setTimeout(size, 0); return t; };
+      const draw = () => box.replaceChildren(...kid(
+        by === 'ai' ? [head('叫什么'), (() => { const t = el('input', { className: 'text_pole', value: q.n || '', placeholder: '四五个字，列表里好认' }); t.addEventListener('input', () => { q.n = t.value.trim().slice(0, 14); save(); }); return t; })()] : null,
+        head(by === 'ai' ? '问什么' : '当面问他什么'), field('t', by === 'ai' ? '比如：他最近还会一个人喝酒吗？' : '用「你」来问，比如：那把伞你还留着吗？', 2),
+        by === 'ai' ? [
+          head('细则', '给 AI 看的'), field('d', '看哪儿、怎么才算、什么不算。可以空着', 3),
+          old?.vs ? null : [head('题型'), segs([['open', '开放题'], ['yes', '是非题']], q.type, (v) => { q.type = v; save(); draw(); })],
+          head('答多长'), segs([['s', '简短'], ['m', '标准'], ['l', '详细']], q.len, (v) => { q.len = v; save(); draw(); }),
+          switchRow('要拿原话作证', '写明第几楼，正文里找不到的不算数', q.ev, (v) => { q.ev = v; save(); }),
+        ] : null,
+        head('哪张卡问'), segs([['', '都问'], [hereAv(), `只问${names().he}`]], q.av === hereAv() ? q.av : '', (v) => { if (v) q.av = v; else delete q.av; save(); draw(); }),
+        old?.src ? el('p', { className: 'tip', textContent: `从哪儿来的：${old.src}` }) : null,
+        el('div', { className: 'ends' }, kid(
+          old ? link('用回原来的', () => { for (const k of Object.keys(q)) if (!['on'].includes(k)) delete q[k]; Object.assign(q, old, { on: q.on }); const now = M.sheet(desk().ask).map((x) => (x.id === old.id ? { ...old, on: q.on } : x)); putSheet(now); draw(); toast('success', '用回原来的了'); }) : el('span'),
+          id ? link('删掉这一题', async () => { if (!(await askConfirm('删掉这一题？', [`「${escHtml(q.n || you(q.t))}」`, old ? '想要回来的话，去「问题单」最底下点「找回删掉的」。' : '自己写的题，删了就没了。']))) return; putSheet(M.sheet(desk().ask).filter((x) => x.id !== id), id); P1.sheet(-1); }) : null,
+        )),
+      ));
+      draw();
+      if (!id) setTimeout(() => box.querySelector(by === 'ai' ? 'input' : 'textarea')?.focus({ preventScroll: true }), 380);
+    }
+
+    const off = on(() => {
+      if (!root.isConnected) return void off();
+      const t = doc.activeElement;
+      if (t && root.contains(t) && ui.edit) return true; // 她正在改字，别抢
+      if (t && foot.contains(t) && ui.ask) return true;
+      paint();
+      return true;
+    });
+    paint();
+  }
+
+  // ---------- 长按头像：现在的他 ----------
+  function peek() {
+    const s = S();
+    const n = s.who[0];
+    const d = s.now(n);
+    if (!d) return { title: '还没看过他', list: [] };
+    return { title: `现在的他 · 第 ${d.f} 楼`, list: d.changes.filter((c) => c.on).slice(0, 4).map((c) => c.t), none: d.changes.length ? '变了的几处，你都没打勾' : '跟作者写的一样' };
+  }
+
+  // ---------- 开张 ----------
+  let timer = 0;
+  const later = (fn, ms) => { clearTimeout(timer); timer = setTimeout(fn, ms); };
+  function settleWait() { // 上回看好的时候她不在，现在放进去
+    const d = desk();
+    const l = d.wait[chatId()];
+    if (!l?.length || !hereAv()) return;
+    delete d.wait[chatId()];
+    for (const x of l) if (fits(x.got)) store(x.got, x.asked);
+    keep();
+  }
+  function init() {
+    const es = ctx().eventSource;
+    const T = ctx().eventTypes || {};
+    const safe = (fn) => () => { try { fn(); } catch (e) { console.warn('[工作台] 弧光', e); } };
+    es?.on?.(T.CHAT_CHANGED || 'chat_id_changed', () => {
+      apply();
+      setTimeout(safe(() => {
+        settleWait();
+        const s = S();
+        const ix = desk().ix;
+        if (hereAv() && s.runs.length && ix[chatId()]?.f !== s.at) { // 存档改了名、分了岔：认回来，存档页上才有「弧光」
+          ix[chatId()] = { av: hereAv(), f: s.at, t: Date.now() };
+          keep();
+        }
+        apply();
+        tell();
+      }), 900);
+    });
+    for (const t of [T.MESSAGE_DELETED, T.MESSAGE_SWIPED, T.MESSAGE_EDITED].filter(Boolean)) es?.on?.(t, () => setTimeout(safe(apply), 300));
+    for (const t of [T.CHARACTER_MESSAGE_RENDERED, T.GENERATION_ENDED].filter(Boolean)) es?.on?.(t, () => later(safe(soonLook), 2600));
+    apply();
+  }
+  return { init, on, hear, page, peek, words, S, gaps, desk, go, lookNow, soonLook, askHim, run, own: (x) => !!x && typeof x === 'object' && OWN.has(x), has: (id) => !!desk().ix[id], META, here: hereAv, missing, nameOf };
+});
+
 // ==========================================================
 //  小兔布局：一个开关把酒馆的聊天界面整个换掉（设置 → 聊天布局）
 //  · 只加自己的一张样式表和几个小元件（顶栏、＋、小兔、重写），酒馆原来的东西都还在页面里，关掉就原样回来
@@ -27545,6 +28939,7 @@ Object.assign(ICO, {
   layout: 'M4 5h16v14H4ZM4 9.500h16M4 15h16',
   leaf: 'M19.500 4.500C10.500 4.600 5.500 8.500 5.500 14.300c0 2.900 1.900 4.700 4.700 4.700 6 0 9.100-5.900 9.300-14.500ZM4.500 20.500c1.800-4.700 4.600-7.800 9-9.700',
   heart: 'M12 20.2C7.200 16.600 4 13.700 4 10.100 4 7.600 5.900 5.700 8.300 5.700c1.500 0 2.900.8 3.700 2.100.8-1.300 2.200-2.100 3.700-2.100 2.400 0 4.300 1.900 4.300 4.400 0 3.600-3.200 6.500-8 10.100Z',
+  next: 'M9.500 5l7 7-7 7',
   zoom: 'M4.500 9V4.500H9M15 4.500h4.500V9M19.500 15v4.500H15M9 19.500H4.500V15',
 });
 const SHELL_CSS = String.raw`
@@ -27593,11 +28988,11 @@ html[data-xfs="native"] { --xfs-bar: var(--topBarBlockSize); }
 html[data-xfs="native"] #top-bar { background: var(--xfs-bg) !important; box-shadow: none !important; border-bottom: 1px solid var(--xfs-line) !important; border-radius: 0 !important; }
 html[data-xfs="native"] #top-settings-holder { background: none !important; }
 html[data-xfs="native"] .drawer-icon { color: var(--xfs-text); filter: none; }
-#xfs-bar { position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 3010; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 2px; box-sizing: border-box; background: var(--xfs-bg); border-bottom: 1px solid var(--xfs-line); color: var(--xfs-text); font-family: var(--xfs-ui); transition: transform .34s var(--xfs-smooth); will-change: transform; -webkit-user-select: none; user-select: none; }
+#xfs-bar { position: fixed; top: 0; left: 0; right: 0; height: 52px; z-index: 3010; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 2px; box-sizing: border-box; background: var(--xfs-bg); border-bottom: 1px solid var(--xfs-line); color: var(--xfs-text); font-family: var(--xfs-ui); transition: transform .34s var(--xfs-smooth); will-change: transform; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #xfs-bar .xfs-ib { width: 42px; height: 46px; display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent; }
 #xfs-bar .xfs-ib svg { width: 23px; height: 23px; } #xfs-bar .xfs-ib .xfw-ico { display: flex; }
 #xfs-bar .xfs-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 46px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-#xfs-bar .xfs-who img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; flex: none; background: var(--xfs-soft); }
+#xfs-bar .xfs-who img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; flex: none; background: var(--xfs-soft); pointer-events: none; }
 #xfs-bar .xfs-nm { min-width: 0; line-height: 1.3; }
 #xfs-bar .xfs-nm b, #xfs-bar .xfs-nm small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #xfs-bar .xfs-nm b { font-size: 15.5px; font-weight: 600; } #xfs-bar .xfs-nm small { font-size: 11.5px; opacity: .55; }
@@ -27786,6 +29181,42 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 
 /* 日子 */
 #xfs-sheet .xfs-lns > div:not(:empty) + .xfs-ln { border-top: 1px solid var(--xfs-line); }
+/* 弧光 */
+#xfs-sheet .xfs-grid:has(> :nth-child(5)) { grid-template-columns: repeat(5, 1fr); } #xfs-sheet .xfs-top:has(+ .xfs-grid > :nth-child(5)) { grid-template-columns: 58px minmax(0, 1fr) 20%; }
+#xfs-sheet .xfw-argear { margin: -4px -4px -4px auto; width: 38px; height: 38px; display: grid; place-items: center; opacity: .55; cursor: pointer; } #xfs-sheet .xfw-argear .xfw-ico { width: 21px; height: 21px; display: flex; }
+#xfs-sheet .xfw-ar { display: flex; flex-direction: column; font-size: 14.5px; line-height: 1.6; } #xfs-sheet .xfw-ar u { text-decoration: none; cursor: pointer; font-weight: 600; } #xfs-sheet .xfw-ar :is(p, h4, h5, ol) { margin: 0; } #xfs-sheet .xfw-ar .xfw-ico { display: flex; } #xfs-sheet .xfw-ar .xfw-ico svg { width: 100%; height: 100%; }
+#xfs-sheet .xfw-ar .tip { margin: 9px 2px 2px; font-size: 12.5px; line-height: 1.65; opacity: .58; } :is(#xfs-sheet .xfw-ar, #xfs-sheet .xfw-arfoot) .mid { margin: 9px 2px 0; text-align: center; font-size: 12.5px; line-height: 1.6; opacity: .58; }
+#xfs-sheet .xfw-ar > h4 { margin: 17px 2px 9px; font-size: 14.5px; font-weight: 600; } #xfs-sheet .xfw-ar > h4:first-child { margin-top: 4px; } #xfs-sheet .xfw-ar h4 > small { margin-left: 9px; font-size: 12.5px; font-weight: 400; opacity: .5; } #xfs-sheet .xfw-ar h5 { margin: 15px 2px 3px; font-size: 12.5px; font-weight: 400; opacity: .55; }
+#xfs-sheet .xfw-ar > .xfw-capsule + .in { margin-top: 12px; } #xfs-sheet .xfw-ar .stamp { display: flex; justify-content: space-between; gap: 12px; padding: 11px 3px 9px; font-size: 12.5px; } #xfs-sheet .xfw-ar .stamp > span { opacity: .58; } #xfs-sheet .xfw-ar .stamp > u { flex: none; }
+#xfs-sheet .xfw-ar .who { display: flex; align-items: center; gap: 9px; padding: 5px 2px 9px; } #xfs-sheet .xfw-ar .who > b { flex: 1; font-size: 16px; font-weight: 600; } #xfs-sheet .xfw-ar .who > small { font-size: 12.5px; opacity: .55; } #xfs-sheet .xfw-ar .talk + .who, #xfs-sheet .xfw-ar .xfw-arcard + .who { padding-top: 14px; } #xfs-sheet .xfw-ar .whos { padding: 0 0 11px; }
+#xfs-sheet .xfw-ar .xfw-bun { flex: none; width: 27px; height: 27px; } #xfs-sheet .xfw-arface { flex: none; width: 27px; height: 27px; border-radius: 8px; object-fit: cover; background: var(--xfs-soft); }
+#xfs-sheet .xfw-arcard { border: 1px solid var(--xfs-line); border-radius: 20px; padding: 0 15px; margin-bottom: 8px; } #xfs-sheet .xfw-arcard.open { padding-bottom: 12px; } #xfs-sheet .xfw-arcard > .top { display: flex; align-items: center; gap: 10px; min-height: 46px; cursor: pointer; }
+#xfs-sheet .xfw-arcard > .top > i { flex: none; width: 13px; font-style: normal; font-size: 13px; opacity: .45; } #xfs-sheet .xfw-arcard > .top > b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.45; padding: 9px 0; overflow-wrap: anywhere; } #xfs-sheet .xfw-arcard > .top > small { flex: none; font-size: 12.5px; opacity: .55; } #xfs-sheet .xfw-arcard > .top > .chev { flex: none; width: 16px; height: 16px; opacity: .4; transition: rotate .25s; } #xfs-sheet .xfw-arcard.open > .top > .chev { rotate: 180deg; } #xfs-sheet .xfw-arcard > .top > .chev .xfw-ico { width: 16px; height: 16px; }
+#xfs-sheet .xfw-ar em { font-style: normal; flex: none; font-size: 12px; line-height: 20px; padding: 0 9px; border-radius: 11px; border: 1px solid color-mix(in srgb, var(--xfs-text) 18%, transparent); color: color-mix(in srgb, var(--xfs-text) 70%, transparent); } #xfs-sheet .xfw-ar em.k { background: var(--xfs-accent); border-color: transparent; color: var(--xfs-on); } #xfs-sheet .xfw-arcard > .top > em:empty { display: none; }
+#xfs-sheet .xfw-ar .t { font-size: 13.5px; line-height: 1.6; opacity: .58; } #xfs-sheet .xfw-ar .a { display: flex; gap: 9px; margin: 9px 0 2px; } #xfs-sheet .xfw-ar .a > p { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; -webkit-user-select: text; user-select: text; }
+#xfs-sheet .xfw-ar .ev { margin: 6px 0 2px 36px; padding-left: 11px; border-left: 2px solid var(--xfs-line); } #xfs-sheet .xfw-ar .q { display: flex; gap: 9px; padding: 1px 0; font-size: 13.5px; line-height: 1.65; overflow-wrap: anywhere; color: color-mix(in srgb, var(--xfs-text) 78%, transparent); } #xfs-sheet .xfw-ar .q > small { flex: none; font-size: 12.5px; line-height: 22px; opacity: .7; cursor: pointer; }
+#xfs-sheet .xfw-arcard.plan > .top { min-height: 40px; cursor: default; } #xfs-sheet .xfw-arcard.plan { padding-bottom: 11px; } #xfs-sheet .xfw-ar ol { padding: 0; list-style: none; counter-reset: n; } #xfs-sheet .xfw-ar ol > li { display: flex; gap: 9px; font-size: 13.5px; line-height: 1.75; opacity: .78; } #xfs-sheet .xfw-ar ol > li::before { counter-increment: n; content: counter(n); opacity: .55; }
+#xfs-sheet .xfw-ar .talk { padding: 4px 0 2px; } #xfs-sheet .xfw-ar .talk > div { display: flex; justify-content: flex-end; align-items: flex-start; gap: 9px; margin-bottom: 10px; } #xfs-sheet .xfw-ar .talk > div > p { max-width: 80%; padding: 8px 14px; border-radius: 19px 6px 19px 19px; background: var(--xfs-soft); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; -webkit-user-select: text; user-select: text; } #xfs-sheet .xfw-ar .talk > .me { justify-content: flex-start; } #xfs-sheet .xfw-ar .talk > .me > p { flex: 1; max-width: none; padding: 1px 0; background: none; font-weight: 600; } #xfs-sheet .xfw-ar .talk > .her > small { flex: none; width: 27px; height: 27px; border-radius: 14px; display: grid; place-items: center; font-size: 12px; background: var(--xfs-t05); } #xfs-sheet .xfw-ar .talk > .wait > p { opacity: .5; }
+#xfs-sheet .xfw-arfoot { position: sticky; bottom: 0; z-index: 2; background: linear-gradient(to top, var(--xfs-bg) 84%, transparent); } #xfs-sheet .xfw-arfoot:not(:empty) { padding: 12px 0 2px; } #xfs-sheet .xfw-arfoot u { text-decoration: none; cursor: pointer; }
+#xfs-sheet .xfw-arfoot > .ask { display: flex; align-items: flex-end; gap: 6px; padding: 4px 5px 4px 6px; border: 1px solid var(--xfs-line); border-radius: 24px; background: var(--xfs-bg); } #xfs-sheet .xfw-arfoot > .ask textarea { flex: 1; min-width: 0; margin: 0; padding: 7px 10px; border: 0 !important; background: none !important; box-shadow: none !important; outline: 0; resize: none; color: var(--xfs-text); font: 400 16px/1.45 var(--xfs-ui); min-height: 0; } #xfs-sheet .xfw-arfoot > .ask > span { flex: none; width: 37px; height: 37px; border-radius: 50%; display: grid; place-items: center; background: var(--xfs-t05); cursor: pointer; } #xfs-sheet .xfw-arfoot > .ask .xfw-ico { width: 18px; height: 18px; display: flex; }
+:is(#xfs-sheet .xfw-ar, #xfs-sheet .xfw-arfoot) .ends { display: flex; justify-content: space-between; gap: 14px; padding: 12px 3px 2px; font-size: 12.5px; } :is(#xfs-sheet .xfw-ar, #xfs-sheet .xfw-arfoot) .ends > u { opacity: .62; font-weight: 400; } #xfs-sheet .xfw-arfoot > .ends { padding: 2px 3px; font-size: 13px; }
+#xfs-sheet .xfw-ar .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; } #xfs-sheet .xfw-ar .two > div { padding: 10px 14px 11px; border-radius: 18px; background: var(--xfs-soft); } #xfs-sheet .xfw-ar .two small, #xfs-sheet .xfw-ar .ln > small { font-size: 12.5px; opacity: .55; } #xfs-sheet .xfw-ar .two p { font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; }
+#xfs-sheet .xfw-ar .ln { display: flex; gap: 12px; padding: 5px 0; } #xfs-sheet .xfw-ar .ln > small { flex: none; width: 39px; line-height: 1.5; padding-top: 2px; } #xfs-sheet .xfw-ar .ln > :is(p, div) { flex: 1; min-width: 0; line-height: 1.7; overflow-wrap: anywhere; } #xfs-sheet .xfw-ar s { opacity: .5; } #xfs-sheet .xfw-ar .no { padding: 5px 0 0; text-align: right; font-size: 12.5px; } #xfs-sheet .xfw-ar .no > u { font-weight: 400; opacity: .5; }
+#xfs-sheet .xfw-ar .base { display: flex; gap: 11px; margin: 2px 0 4px; padding: 11px 15px 12px; border-radius: 19px; background: var(--xfs-soft); } #xfs-sheet .xfw-ar .base > .xfw-ico { flex: none; width: 17px; height: 17px; margin-top: 3px; opacity: .6; } #xfs-sheet .xfw-ar .base b { font-weight: 600; } #xfs-sheet .xfw-ar .base p { font-size: 13.5px; opacity: .7; }
+#xfs-sheet .xfw-ar .tick { display: flex; gap: 13px; padding: 12px 2px; border-bottom: 1px solid var(--xfs-line); } #xfs-sheet .xfw-ar .tick > i { flex: none; box-sizing: border-box; width: 23px; height: 23px; margin-top: 1px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 24%, transparent); display: grid; place-items: center; cursor: pointer; position: relative; } #xfs-sheet .xfw-ar .tick > i::after { content: ''; position: absolute; inset: -10px; } #xfs-sheet .xfw-ar .tick > i.on { background: var(--xfs-accent); border-color: transparent; color: var(--xfs-on); } #xfs-sheet .xfw-ar .tick > i .xfw-ico { width: 14px; height: 14px; } #xfs-sheet .xfw-ar .tick > div { flex: 1; min-width: 0; } #xfs-sheet .xfw-ar .tick p { font-size: 15px; line-height: 1.7; cursor: pointer; overflow-wrap: anywhere; } #xfs-sheet .xfw-ar .tick > div > small, #xfs-sheet .xfw-ar .want > small { display: block; font-size: 12.5px; opacity: .55; }
+#xfs-sheet .xfw-ar .want { margin-top: 7px; padding: 8px 12px; border-radius: 14px; background: var(--xfs-soft); } #xfs-sheet .xfw-ar .want > small { opacity: .75; line-height: 1.6; } #xfs-sheet .xfw-ar .want > div { display: flex; gap: 18px; padding-top: 3px; font-size: 13.5px; } #xfs-sheet .xfw-ar .want u + u { opacity: .55; font-weight: 400; } #xfs-sheet .xfw-ar .in > .xfw-capsule { margin-top: 15px; } #xfs-sheet .xfw-ar textarea.text_pole { width: 100%; box-sizing: border-box; margin: 0; padding: 10px 14px; border: 1px solid transparent; border-radius: 17px; background: var(--xfs-soft); color: var(--xfs-text); font: 400 16px/1.6 var(--xfs-ui); resize: none; min-height: 0; } #xfs-sheet .xfw-ar input.text_pole { height: 44px; box-sizing: border-box; margin: 0; padding: 0 16px; border: 1px solid transparent; border-radius: 22px; background: var(--xfs-soft); color: var(--xfs-text); font: 400 16px/1.4 var(--xfs-ui); width: 100%; } #xfs-sheet .xfw-ar :is(textarea, input).text_pole:focus { border-color: var(--xfs-t40); outline: 0; }
+#xfs-sheet .xfw-ar .busy { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 11px 15px; border-radius: 19px; background: var(--xfs-soft); } #xfs-sheet .xfw-ar .busy > div { flex: 1; min-width: 0; } #xfs-sheet .xfw-ar .busy b { font-weight: 600; } #xfs-sheet .xfw-ar .busy p { font-size: 12.5px; opacity: .6; } #xfs-sheet .xfw-ar .busy > u { flex: none; font-size: 13px; } #xfs-sheet .xfw-arspin { flex: none; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--xfs-t12); border-top-color: var(--xfs-text); animation: xfw-arspin .9s linear infinite; } @keyframes xfw-arspin { to { rotate: 360deg; } }
+#xfs-sheet .xfw-ar .none { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 18px; text-align: center; } #xfs-sheet .xfw-ar .none .xfw-bun { width: 46px; height: 46px; margin-bottom: 8px; } #xfs-sheet .xfw-ar .none > b { font-size: 16.5px; font-weight: 600; } #xfs-sheet .xfw-ar .none > p { margin-top: 5px; font-size: 13.5px; opacity: .62; } #xfs-sheet .xfw-ar > .xfw-opbtns { margin-top: 12px; } #xfs-sheet .xfw-ar .xfw-operr { margin: 10px 0 0; } #xfs-sheet .xfw-ar .xfw-operr > u { margin-left: 11px; }
+#xfs-sheet .xfw-ar .t8 { position: relative; padding: 2px 0 0 24px; } #xfs-sheet .xfw-ar .t8::before { content: ''; position: absolute; left: 5px; top: 14px; bottom: 44px; width: 1.5px; background: var(--xfs-line); } #xfs-sheet .xfw-ar .nd { position: relative; padding: 0 0 13px; } #xfs-sheet .xfw-ar .nd[role] { cursor: pointer; } #xfs-sheet .xfw-ar .nd::before { content: ''; position: absolute; left: -23px; top: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--xfs-text); box-shadow: 0 0 0 4px var(--xfs-bg); } #xfs-sheet .xfw-ar .fh { display: flex; align-items: center; gap: 9px; min-height: 29px; } #xfs-sheet .xfw-ar .fh > b { font-size: 13.5px; font-weight: 600; opacity: .62; } #xfs-sheet .xfw-ar .fh > small { margin-left: auto; font-size: 12.5px; opacity: .55; } #xfs-sheet .xfw-ar .fh > span { font-size: 13.5px; opacity: .45; } #xfs-sheet .xfw-ar .nd > p { font-size: 14.5px; line-height: 1.7; }
+#xfs-sheet .xfw-ar .nd.no { padding-bottom: 8px; } #xfs-sheet .xfw-ar .nd.no::before { left: -21.5px; top: 12px; width: 6px; height: 6px; background: color-mix(in srgb, var(--xfs-text) 22%, var(--xfs-bg)); } #xfs-sheet .xfw-ar .nd.no .fh > b { font-weight: 400; opacity: .45; } #xfs-sheet .xfw-ar .nd.st0::before { box-sizing: border-box; background: var(--xfs-bg); border: 1.5px solid var(--xfs-text); } #xfs-sheet .xfw-ar .nd.top .fh > b { font-size: 15px; opacity: 1; } #xfs-sheet .xfw-ar .nd.top .fh > em { background: var(--xfs-accent); color: var(--xfs-on); border-color: transparent; }
+#xfs-sheet .xfw-ar .b8 { margin-top: 5px; padding: 6px 15px 7px; border: 1px solid var(--xfs-line); border-radius: 20px; } #xfs-sheet .xfw-ar .b8 > div { padding: 7px 0; } #xfs-sheet .xfw-ar .b8 > div + div { border-top: 1px solid var(--xfs-line); } #xfs-sheet .xfw-ar .b8 > div > p:not(.q) { display: flex; align-items: center; gap: 10px; line-height: 1.6; } #xfs-sheet .xfw-ar .b8 > div > p > s { font-weight: 400; } #xfs-sheet .xfw-ar .b8 em { margin-left: auto; } #xfs-sheet .xfw-ar .b8 em:not(.k, .o) { border-color: transparent; padding-right: 0; opacity: .7; } #xfs-sheet .xfw-ar .logs > div { padding: 7px 2px; border-bottom: 1px solid var(--xfs-line); } #xfs-sheet .xfw-ar .logs b { font-weight: 500; }
+#xfs-sheet .xfw-ar .step { display: flex; align-items: center; gap: 9px; padding: 13px 2px 1px; } #xfs-sheet .xfw-ar .step > span { flex: 1; } #xfs-sheet .xfw-ar .step > i { flex: none; width: 37px; height: 37px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 17px; background: var(--xfs-t05); cursor: pointer; } #xfs-sheet .xfw-ar .step > input.text_pole { flex: none; width: 58px; height: 37px; padding: 0; text-align: center; border-radius: 14px; font-weight: 600; } #xfs-sheet .xfw-ar input[type="number"] { -moz-appearance: textfield; appearance: textfield; } #xfs-sheet .xfw-ar input[type="number"]::-webkit-inner-spin-button { display: none; }
+#xfs-sheet .xfw-arcard.radios { margin: 10px 0 0; } #xfs-sheet .xfw-arcard.radios > div, #xfs-sheet .xfw-arcard.steps > div { display: flex; align-items: flex-start; gap: 12px; padding: 9px 0; } #xfs-sheet .xfw-arcard.radios > div { cursor: pointer; } #xfs-sheet .xfw-arcard:is(.radios, .steps) > div + div { border-top: 1px solid var(--xfs-line); } #xfs-sheet .xfw-arcard:is(.radios, .steps) > div > i { flex: none; box-sizing: border-box; width: 21px; height: 21px; margin-top: 2px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 24%, transparent); display: grid; place-items: center; } #xfs-sheet .xfw-arcard.radios > .on > i { border: 6.5px solid var(--xfs-accent); } #xfs-sheet .xfw-arcard.steps > .ok > i { background: var(--xfs-accent); border-color: transparent; color: var(--xfs-on); } #xfs-sheet .xfw-arcard.steps > .now > i { border: 2.5px solid var(--xfs-t12); border-top-color: var(--xfs-text); } #xfs-sheet .xfw-arcard.steps > div > i .xfw-ico { width: 13px; height: 13px; } #xfs-sheet .xfw-arcard:is(.radios, .steps) p { font-size: 14.5px; line-height: 1.5; } #xfs-sheet .xfw-arcard:is(.radios, .steps) small { display: block; font-size: 12.5px; opacity: .55; overflow-wrap: anywhere; }
+#xfs-sheet .xfw-ar .conn { padding: 10px 0 0; } #xfs-sheet .xfw-arrow { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfw-arrow > p { flex: 1; } :is(#xfs-sheet .xfw-arrow, #xfs-sheet .xfw-arsw) small { display: block; font-size: 12.5px; line-height: 1.5; opacity: .55; } #xfs-sheet .xfw-arrow > .xfw-ico { flex: none; width: 17px; height: 17px; opacity: .4; } #xfs-sheet .xfw-ar > :not(.xfw-arrow) + .xfw-arrow { margin-top: 13px; border-top: 1px solid var(--xfs-line); } #xfs-sheet .xfw-arsw { display: flex; align-items: center; gap: 14px; margin: 13px 0 0; padding: 11px 2px; border-top: 1px solid var(--xfs-line); border-bottom: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfw-arsw > span { flex: 1; }
+#xfs-sheet .xfw-ar .xfw-dypills { align-items: center; padding: 0; } #xfs-sheet .xfw-ar .xfs-pill.on { background: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfw-ar .xfs-pill.lock { display: inline-flex; align-items: center; gap: 6px; opacity: .55; } #xfs-sheet .xfw-ar .xfs-pill.lock.yes { opacity: 1; } #xfs-sheet .xfw-ar .xfs-pill.lock .xfw-ico { width: 13px; height: 13px; } #xfs-sheet .xfw-ar .xfw-dypills > input.text_pole { width: 172px; height: 34px; } #xfs-sheet .xfw-ar .range { display: flex; align-items: center; gap: 8px; padding-bottom: 11px; } #xfs-sheet .xfw-ar .range > input.text_pole { flex: none; width: 70px; padding: 0; text-align: center; border-radius: 15px; font-weight: 600; } #xfs-sheet .xfw-ar .form > .xfw-dypills { padding-top: 9px; }
+#xfs-sheet .xfw-ar .rows { padding-top: 5px; } #xfs-sheet .xfw-ar .qr { display: flex; align-items: center; gap: 8px; min-height: 50px; } #xfs-sheet .xfw-ar .qr > em { width: 17px; padding: 0; border: 0; font-size: 13px; text-align: center; opacity: .6; } #xfs-sheet .xfw-ar .qr > p { flex: 1; min-width: 0; padding: 7px 0; cursor: pointer; line-height: 1.5; overflow-wrap: anywhere; } #xfs-sheet .xfw-ar .qr > p > small { display: block; font-size: 12px; opacity: .5; } #xfs-sheet .xfw-ar .qr.off > :is(em, p) { opacity: .42; } #xfs-sheet .xfw-ar .qr > .xfw-switch { flex: none; }
+#xfs-sheet .xfs-grip { flex: none; align-self: stretch; display: flex; align-items: center; width: 27px; margin: 0 -2px 0 -4px; padding: 0 0 0 3px; opacity: .3; cursor: grab; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } #xfs-sheet .xfs-grip .xfw-ico { width: 17px; height: 17px; pointer-events: none; } #xfs-sheet .xfs-held { position: absolute !important; left: 0; height: 0; min-height: 0 !important; overflow: hidden; opacity: 0 !important; } #xfs-sheet .xfs-gap { position: relative; } #xfs-sheet .xfs-gap::before { content: ''; position: absolute; inset: 4px -4px; border-radius: 14px; background: var(--xfs-t05); } #xfs-sheet .xfs-sorting { -webkit-user-select: none; user-select: none; } #xfs-sheet .xfs-ghost { position: absolute; z-index: 30; margin: 0 !important; padding: 0 !important; box-sizing: border-box; pointer-events: none; border-radius: 16px; background: linear-gradient(var(--xfs-soft) 0 0) var(--xfs-bg); box-shadow: 0 0 0 1px var(--xfs-line), 0 12px 34px rgba(0, 0, 0, .16); scale: 1.02; will-change: translate; }
+#xfs-peek { position: fixed; inset: 0; z-index: 3008; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #xfs-peek > .xfs-pk { position: absolute; max-width: min(300px, calc(100% - 40px)); box-sizing: border-box; padding: 13px 18px 13px; border-radius: 22px; border: 1px solid var(--xfs-line); background: var(--xfs-bg); color: var(--xfs-text); font: 400 14.5px/1.6 var(--xfs-ui); box-shadow: 0 14px 40px rgba(0, 0, 0, .16); transform-origin: 24px 0; cursor: pointer; } #xfs-peek small { font-size: 12.5px; opacity: .55; } #xfs-peek p { margin: 3px 0 0; font-size: 15px; font-weight: 600; line-height: 1.6; } #xfs-peek p.q { font-weight: 400; } #xfs-peek u { display: block; margin-top: 8px; font-size: 13px; text-decoration: none; opacity: .62; }
 /* 开场白 */
 #xfs-sheet .xfw-op { display: flex; flex-direction: column; font-size: 14.5px; line-height: 1.6; } #xfs-sheet :is(.xfw-op, .xfw-opfoot) u { text-decoration: none; cursor: pointer; font-weight: 600; margin-left: 10px; } #xfs-sheet .xfw-op > p { margin: 12px 2px 2px; font-size: 12.5px; opacity: .6; } #xfs-sheet .xfw-op > p.top { margin: 0 2px 4px; } #xfs-sheet .xfw-op > h4 { margin: 14px 2px 2px; font-size: 12.5px; font-weight: 400; opacity: .5; letter-spacing: .04em; }
 #xfs-sheet .xfw-oprow { display: flex; align-items: center; gap: 13px; min-height: 50px; padding: 6px 2px; box-sizing: border-box; border-bottom: 1px solid var(--xfs-line); cursor: pointer; font-size: 15px; } #xfs-sheet .xfw-oprow > i { font-style: normal; flex: none; width: 20px; text-align: center; font-size: 13px; opacity: .45; } #xfs-sheet .xfw-oprow > span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.45; } #xfs-sheet .xfw-oprow > small { flex: none; font-size: 12.5px; opacity: .55; } #xfs-sheet .xfw-oprow > em { flex: none; font-style: normal; font-size: 12.5px; line-height: 24px; padding: 0 11px; border-radius: 12px; background: var(--xfs-accent); color: var(--xfs-on); }
@@ -28346,6 +29777,7 @@ const Shell = (() => {
     const dot = el('span', { className: 'xfs-dot', style: { display: 'none' } });
     const more = ib('dots', '酒馆的各个面板', () => (live.more ? closeMore() : openMore()));
     more.append(dot);
+    if (Arc.page) onHold(who, () => openPeek(who)); // 长按他的头像：现在的他
     live.bar = hold(el('div', { id: 'xfs-bar' }, [back, who, onHold(ib(bunny(), '小兔', () => openSheet()), () => openTalk()), more]));
     live.paintBar = () => {
       const d = opened();
@@ -29133,7 +30565,7 @@ const Shell = (() => {
     };
     box.addEventListener('touchstart', (ev) => {
       const t = ev.touches[0];
-      if (ev.touches.length !== 1 || box.classList.contains('xfw-zoomed') || ev.target.closest('input[type="search"], select')) return void (g = null);
+      if (ev.touches.length !== 1 || box.classList.contains('xfw-zoomed') || ev.target.closest('input[type="search"], select, .xfs-grip')) return void (g = null);
       const ta = ev.target.closest('textarea');
       const sc = ev.target.closest('.xfs-scroll');
       if (ta && ta.scrollTop > 0) return void (g = null);
@@ -29197,6 +30629,50 @@ const Shell = (() => {
     P.requestAnimationFrame(() => Feel.play(box, [{ transform: `translateY(${box.offsetHeight + 40}px)` }, { transform: 'none' }], 520));
     return { dim, box };
   }
+  // 收起面板，停到第几楼：还没加载出来的旧楼交给酒馆自己跳
+  async function toFloor(n) {
+    closeSheet(true);
+    const chat = $id('chat');
+    const at = () => chat?.querySelector(`.mes[mesid="${n}"]`);
+    if (!at()) {
+      try {
+        await ctx().executeSlashCommandsWithOptions?.(`/chat-jump ${n}`);
+      } catch (e) { /* 跳不过去就停在原地 */ }
+    }
+    for (let k = 0; k < 10 && !at(); k++) await new Promise((r) => setTimeout(r, 120));
+    const m = at();
+    if (!m) return void toast('info', `没找到第 ${n} 楼`);
+    handAt = Date.now();
+    chat.scrollTop += m.getBoundingClientRect().top - chat.getBoundingClientRect().top - 8;
+    Feel.play(m, [{ backgroundColor: 'color-mix(in srgb, var(--xfs-text) 9%, transparent)' }, { backgroundColor: 'transparent' }], 1600, 'ease-out');
+  }
+  // 长按顶栏他的头像：现在的他，三四句话
+  function openPeek(who) {
+    if (!Arc.page || opened() || live.wall || live.one || !Arc.here()) return;
+    $id('xfs-peek')?.remove();
+    const x = Arc.peek();
+    const card = role(hold(el('div', { className: 'xfs-pk' }, [el('small', { textContent: x.title }), ...x.list.map((t) => el('p', { textContent: t })), x.list.length || !x.none ? null : el('p', { className: 'q', textContent: x.none }), el('u', { textContent: x.list.length || x.none ? '打开弧光 ›' : '去看看他 ›' })].filter(Boolean))), '打开弧光');
+    const veil = el('div', { id: 'xfs-peek' }, [card]);
+    const born = Date.now();
+    const shut = () => {
+      const a = Feel.play(card, [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.94 }], 150, 'ease-in', { fill: 'forwards' });
+      veil.style.pointerEvents = 'none';
+      if (a) a.finished.then(() => veil.remove(), () => veil.remove());
+      else veil.remove();
+    };
+    veil.addEventListener('click', (ev) => {
+      if (Date.now() - born < 420) return; // 长按抬手的那一下
+      Feel.tick();
+      if (card.contains(ev.target)) {
+        veil.remove();
+        openSheet({ page: 'arc' });
+      } else shut();
+    });
+    root.append(veil);
+    const r = who.querySelector('img').getBoundingClientRect();
+    Object.assign(card.style, { top: r.bottom + 14 + 'px', left: Math.max(12, r.left - 6) + 'px' });
+    Feel.play(card, [{ opacity: 0, scale: 0.86 }, { opacity: 1, offset: 0.3 }, { scale: 1 }], 460);
+  }
   function openSheet(at = {}) {
     const { dim, box } = newSheet();
     const alive = () => live?.sheet === dim;
@@ -29233,6 +30709,16 @@ const Shell = (() => {
         if (m) chat.scrollTop += m.getBoundingClientRect().top - chat.getBoundingClientRect().top - 8;
       }, 120);
     } }, at2), null, undefined, dir);
+    // 弧光：里面一层一层怎么走由它自己定；点楼层就收起来，停到那一楼
+    const openArc = (dir = 1, at2 = {}) => go(at2.src ? `弧光 · ${at2.src.title}` : '弧光', (body, head) => Arc.page(body, { head, sorter, floor: toFloor, home: (x) => openArc(-1, x), go: (title, fill, right, back, d) => go(title, fill, right, back || (() => openArc(-1, at2)), d) }, at2), null, at2.src ? () => go('存档', savesPage, null, undefined, -1) : undefined, dir);
+    async function otherArc(s) { // 别的存档的弧光：翻出来看看，改要切进去改
+      if (s.id === String(ctx().getCurrentChatId?.() || '')) return openArc();
+      const r = await P.fetch(apiUrl('api/chats/get'), { method: 'POST', headers: { 'Content-Type': 'application/json', ...stHeaders() }, body: JSON.stringify({ ch_name: info.name, file_name: s.id, avatar_url: s.av }) });
+      const j = r.ok ? await r.json() : null;
+      const a = (Array.isArray(j) ? j : Object.values(j || {}))[0]?.chat_metadata?.[Arc.META];
+      if (!a?.runs?.length) throw new Error('这个存档还没看过他');
+      openArc(1, { src: { a, title: Cards.saveTitle(s) } });
+    }
     // 日子：从小兔面板进来；里面再点进去的一层，返回是回到这一页
     const openDays = (dir = 1) => go('日子', (body) => Days.page(body, { go: (title, fill) => go(title, fill, null, () => openDays(-1)), home: () => openDays(-1) }), null, undefined, dir);
     const line = ({ img: src, title, sub, right, on: lit, fn }) => role(el('div', { className: 'xfs-ln' + (lit ? ' on' : ''), onclick: fn }, [
@@ -29300,6 +30786,7 @@ const Shell = (() => {
         el('div', { className: 'xfs-top' }, [el('img', { src: info.face, alt: '' }), el('div', {}, [el('b', { textContent: info.name }), el('small', { textContent: info.title }), me]), note, preset]),
         el('div', { className: 'xfs-grid' }, [
           cell('clap', '开场白', () => openOpens()),
+          ...(Arc.page ? [cell('arc', '弧光', () => openArc())] : []),
           cell('clock', '存档', () => go('存档', savesPage)),
           cell('user', '人设', () => go('人设', personaPage, wholeWho())),
           cell('slide', '预设', () => go('预设', presetPage)),
@@ -29324,6 +30811,7 @@ const Shell = (() => {
       const box = await Cards.quick.saveBox(info.av, {
         into: (s) => (s.id === String(ctx().getCurrentChatId?.() || '') ? closeSheet(true) : act(() => Cards.enterSave(s))),
         changed: () => live?.paintBar?.(), // 起了备注名，顶栏那行小字跟着换
+        arc: Arc.page ? otherArc : null,
       });
       if (alive()) body.replaceChildren(line({ title: '新聊天', right: '＋', fn: () => act(() => Cards.quick.fresh(info.av)) }), box);
     }
@@ -29504,6 +30992,7 @@ const Shell = (() => {
     else if (at.page === 'preset') go('预设', presetPage);
     else if (at.page === 'days' && Days.page) openDays();
     else if (at.page === 'open' && Opens.page) openOpens(1, at.i);
+    else if (at.page === 'arc' && Arc.page) openArc(1, { tab: at.tab });
     else home();
   }
 
@@ -29545,6 +31034,7 @@ const Shell = (() => {
     fabDrag(fab, hangCarrot(fab));
     watchWait(fab, chat);
     if (Opens.hear) live.off.push(Opens.hear(({ text, i }) => { if (!live?.say?.(text, () => openSheet({ page: 'open', i }))) toast('info', text); })); // 开场白接好了，她又没在那一页，小兔说一声
+    if (Arc.hear) live.off.push(Arc.hear(({ text }) => { if (!live?.say?.(text, () => openSheet({ page: 'arc' }))) toast('info', text); }), () => $id('xfs-peek')?.remove());
     if (Days.hear) { // 日子近了，小兔说一声；正开着别的页，就在边上闪一句
       live.off.push(Days.hear(({ text }) => { if (!live?.say?.(text, () => openSheet({ page: 'days' }))) toast('info', text); }), Days.on(() => live?.paintBar?.()));
     }
@@ -36038,6 +37528,7 @@ async function init() {
   attempt();
   Plot.init?.();
   Days.init?.();
+  Arc.init?.();
   Shell.init();
   try {
     Cards.init?.();
