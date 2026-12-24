@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.29.0': '新来一页「省电」，在「···」最底下，那片小叶子。像手机设置里的电池用量：平时不声不响，点进去就看得到今天谁最忙、占百分之几；一个钟头一根柱子，点哪根看哪个钟头，也能看最近七天。点开一个看它为什么忙，能先让它停住，也能直接去它的设置。旁边一格是谁占内存。最底下还有个开关：放着不动，动画就歇着，一碰就接着动。「正文不跳」的补位也轻了很多，划着不会顿那一下。',
   '3.28.5': '旧楼不闪、也不会空出一大截了：酒馆自己管着楼里的小页面，轻舟又把旧楼的小页面收成一条，两边抢同一块，就一秒几十次地闪。现在两个都开着也没事。以后楼里不管哪一块在来回变高变矮，小兔都会把它按住。「正文不跳」在 iPhone 新系统上也管用了。',
   '3.28.4': '刚写完就翻，正文不跳了：手指划着的时候，谁都拽不走画面；上面的状态栏、画卷晚一步冒出来，也不会把你正看的那行推走。状态栏还没加载好，先照上回的高度给它占好位置。',
   '3.28.3': '合成小点心不乱飞了：合出大一号的时候，是慢慢鼓起来把旁边的顶开，不会再一碰就弹上天。滚、挤、叠都还在，砸下去软软的；顶在一个头上的会自己滚下来，不悬在那儿。',
@@ -19865,6 +19866,30 @@ const Exts = safeModule('扩展', () => {
     return got;
   }
 
+  // 一段代码、一个编号是哪个扩展的：list [[记号, 文字]…] → { own: 记号 → 文件夹, names: 文件夹 → 名字 }。编号好几家都有的不算；长长一段代码找到一家就够了
+  async function whose(list, all) { // all：没什么要找的也走一遍，量量每个扩展的文件多大（sizes）
+    const own = new Map();
+    const names = new Map();
+    const sizes = new Map();
+    const m = await mod();
+    const off = new Set(settings(m).disabledExtensions || []);
+    const hits = new Map();
+    const want = list.filter(([, t]) => t && t.length > 6 && !t.includes('[native code]'));
+    for (const name of (m?.extensionNames || []).filter((n) => n.startsWith('third-party') && !off.has(n))) {
+      const man = await manOf(m, name);
+      names.set(folder(name), clean(man.display_name) || folder(name));
+      if (!want.length && !all) continue;
+      const text = await codeOf(name, man);
+      codes.delete(name); // 一个看完就放掉，免得占内存
+      const css = man.css ? await P.fetch(extUrl(name, man.css)).then((r) => (r.ok ? r.text() : ''), () => '') : '';
+      sizes.set(folder(name), text.length + css.length);
+      for (const [k, t] of want) if (!(t.length > 80 && hits.has(k)) && (text.includes(t) || css.includes(t))) hits.set(k, (hits.get(k) || []).concat(folder(name)));
+      await wait(0); // 一个一个来，别把界面卡住
+    }
+    for (const [k, l] of hits) if (l.length === 1) own.set(k, l[0]);
+    return { own, names, sizes };
+  }
+
   // ---------- 名单 ----------
   const need = new Set(); // 动过，要刷新才生效的
   const fresh = new Set(); // 已经更新好、等刷新的
@@ -20342,7 +20367,7 @@ const Exts = safeModule('扩展', () => {
     },
     host: () => $id('tavern_helper'),
   };
-  return { usable, read, link, box, check, busy: () => !!checking, update, turn, remove, install, need, regex, helper, folder };
+  return { usable, read, whose, link, box, check, busy: () => !!checking, update, turn, remove, install, need, regex, helper, folder };
 });
 
 // ==========================================================
@@ -25127,6 +25152,626 @@ const Sharp = safeModule('背景描清楚', () => {
 });
 
 // ==========================================================
+//  谁在费电：平时悄悄瞄着，记一本账，点进去像手机的电池用量那样看
+//  · 不是一直盯着（那样最费电的就是它自己）：隔一会儿瞄几秒，AI 写字、刚写完、手指划着的时候多瞄几眼，再按实际用了多久折算
+//  · 瞄的那几秒里给定时器、每帧都跑的、酒馆的事件包一层记账，瞄完就换回原样；平时只有一个两秒一响的小钟在数时间
+//  · 是谁：扩展的代码从来路上的文件夹名认；认不出的，拿那段代码、那个编号去每个扩展的文件里找，认过一次就记住
+//  · 电量和内存浏览器不给看。代码忙多久是量的；动画费多少、占多少内存是估的，页面上写明是估的
+// ==========================================================
+const Heat = safeModule('谁在费电', () => {
+  const STORE = 'xfw_heat';
+  const PH = ['idle', 'move', 'write', 'after'];
+  const now = () => P.performance.now();
+  const raw = { raf: P.requestAnimationFrame, every: P.setInterval, late: P.setTimeout, stop: P.clearInterval };
+  const folder = (url) => {
+    const m = /third-party\/([^/?#:)]+)/.exec(url);
+    if (!m) return '';
+    try {
+      return decodeURIComponent(m[1]);
+    } catch (e) {
+      return m[1];
+    }
+  };
+  const extKey = (name) => (name === EXT_NAME ? 'self' : 'e:' + name);
+  const hash = (t) => {
+    let n = 2166136261;
+    for (let i = 0; i < t.length; i++) n = Math.imul(n ^ t.charCodeAt(i), 16777619);
+    return (n >>> 0).toString(36);
+  };
+
+  // ---------- 账本 ----------
+  // days：一天一页，留七天。{ t: 各时候用了多少秒, s: 各时候瞄了多少秒, h: { 几点: { b 忙了多少毫秒, t 用了多少秒, w: { 谁: 毫秒 } } }, who: { 谁: 一格 }, mv: 谁把正文顶高过 }
+  // 一格：{ c 各时候忙了多少毫秒（折算过）, a 其中动画估的, n 放着时瞄到几次 { raf, timer, dom }, net, st 跟着写字跑的毫秒（瞄到的）, top 最久的一下, dn 几样在动, hv 动的是什么, fl 哪几楼 }
+  // own：认过的 { 记号: 是谁 }；codes：还没认的 { 记号: 代码开头 }；nm：{ 文件夹: 名字 }
+  const book = (() => {
+    const b = lsGet(STORE, null);
+    return b?.v === 2 ? b : { v: 2, days: {}, own: {}, codes: {}, nm: {} };
+  })();
+  const two = (n) => String(n).padStart(2, '0');
+  const dayKey = (d = new Date()) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  const today = () => {
+    const k = dayKey();
+    if (!book.days[k]) {
+      book.days[k] = { t: {}, s: {}, h: {}, who: {}, mv: {} };
+      for (const old of Object.keys(book.days).sort().slice(0, -7)) delete book.days[old];
+    }
+    return book.days[k];
+  };
+  const cell = (day, key) => (day.who[key] ||= { c: {}, a: 0, n: {}, net: 0, st: 0, top: 0, dn: 0, hv: [], fl: [] });
+  const r1 = (n) => Math.round(n * 10) / 10;
+  let dirty = false;
+  let savedAt = 0;
+  function save(force) {
+    if (!dirty || (!force && Date.now() - savedAt < 60e3)) return;
+    dirty = false;
+    savedAt = Date.now();
+    const slim = (o) => { for (const k of Object.keys(o)) if (typeof o[k] === 'number') o[k] = r1(o[k]); };
+    for (const d of Object.values(book.days)) {
+      slim(d.t);
+      slim(d.s);
+      const all = Object.entries(d.who).map(([k, x]) => [k, PH.reduce((n, p) => n + (x.c[p] || 0), 0)]);
+      const sum = all.reduce((n, [, v]) => n + v, 0);
+      for (const [k, v] of all) if (v < sum * 0.0005 && all.length > 40) delete d.who[k]; // 小得看不见的不留
+      for (const x of Object.values(d.who)) { slim(x); slim(x.c); }
+      for (const h of Object.values(d.h)) { slim(h); slim(h.w); }
+    }
+    const used = new Set(Object.values(book.days).flatMap((d) => Object.keys(d.who)));
+    for (const k of Object.keys(book.codes)) if (!used.has(k) || book.own[k] !== undefined) delete book.codes[k];
+    for (const k of Object.keys(book.own).slice(0, -500)) delete book.own[k];
+    lsSet(STORE, book);
+  }
+
+  // ---------- 记账 ----------
+  let run = null; // 正在瞄：{ t0, phase, since, secs, who, … }
+  let cur = null; // 正在跑的那一段
+  let hand = 0; // 手指最后一次碰屏幕
+  let wrote = 0; // AI 最近一次写完
+  let token = 0; // 最近一次冒字
+  const writing = () => doc.body.dataset.generating === 'true';
+  const phaseNow = () => {
+    const t = Date.now();
+    if (writing() && t - token < 1500) return 'write'; // 字在往外冒才算；发出去干等的那会儿还算放着
+    if (t - wrote < 5000) return 'after';
+    return t - hand < 700 ? 'move' : 'idle';
+  };
+  function turn() { // 时候变了：前一段的时间记上
+    const t = now();
+    run.secs[run.phase] = (run.secs[run.phase] || 0) + (t - run.since) / 1000;
+    run.since = t;
+    run.phase = phaseNow();
+  }
+  const tally = (key) => {
+    let b = run.who.get(key);
+    if (!b) run.who.set(key, b = { ms: {}, hits: {}, st: 0, top: 0, net: 0 });
+    return b;
+  };
+  function put(key, kind, ms) {
+    turn();
+    const b = tally(key);
+    const p = run.phase;
+    b.ms[p] = (b.ms[p] || 0) + ms;
+    if (p === 'idle') b.hits[kind] = (b.hits[kind] || 0) + 1;
+    if (kind === 'token') b.st += ms;
+    if (kind === 'net') b.net++;
+    if (ms > b.top) b.top = ms;
+  }
+  // 跑一段，把时间记在它头上；里面又叫了别人的，那部分归别人
+  function spend(key, kind, fn, self, args) {
+    if (!run) return fn.apply(self, args);
+    const up = cur;
+    const me = cur = { kid: 0 };
+    const t = now();
+    try {
+      return fn.apply(self, args);
+    } finally {
+      const d = now() - t;
+      cur = up;
+      if (up) up.kid += d;
+      if (run) put(key, kind, Math.max(0, d - me.kid));
+    }
+  }
+  const codeKeys = new WeakMap(); // 函数 → 'c:记号'
+  function keyOf(fn) { // 每次新做一个的，内容一样就算同一个
+    let k = codeKeys.get(fn);
+    if (k) return k;
+    const t = String(fn).slice(0, 400);
+    k = 'c:' + hash(t);
+    if (book.own[k] === undefined && !book.codes[k]) book.codes[k] = t;
+    codeKeys.set(fn, k);
+    return k;
+  }
+  // 是谁挂上来的：顺着来路往回找第一个扩展；来路上没有（iPhone 会把最后一步的来路省掉），就记下这段代码。skip：我们自己垫在中间的有几层
+  function caller(skip, fn) {
+    const lines = String(new Error().stack || '').split('\n').filter((l) => /:\d+/.test(l)).slice(skip);
+    for (const l of lines) {
+      const n = folder(l);
+      if (n) return extKey(n);
+      if (/TH-|about:srcdoc|blob:/.test(l)) return 'helper';
+    }
+    return fn ? keyOf(fn) : 'st';
+  }
+
+  // ---------- 换上会记账的，瞄完换回去 ----------
+  // 一扇窗一套，做好了一直用同一套。别人在我们上面又包了一层的，就留在里面不动，下回不再包第二层
+  const suits = new WeakMap();
+  function suit(w, fixed) {
+    if (suits.has(w)) return suits.get(w);
+    const parts = [];
+    const add = (name, make) => {
+      const it = { name, old: null, mine: null, stuck: false };
+      it.mine = make((...a) => it.old.apply(w, a));
+      parts.push(it);
+    };
+    add('requestAnimationFrame', (old) => function (fn) {
+      if (!run || typeof fn !== 'function') return old(fn);
+      const k = fixed || caller(2, fn);
+      return old(function (t) { return spend(k, 'raf', fn, this, [t]); });
+    });
+    const clock = (old) => function (fn, ms, ...a) {
+      if (!run || typeof fn !== 'function') return old(fn, ms, ...a);
+      const k = fixed || caller(2, fn);
+      return old(function () { return spend(k, 'timer', fn, this, a); }, ms);
+    };
+    add('setTimeout', clock);
+    if (fixed) add('setInterval', clock);
+    else add('fetch', (old) => function (...a) {
+      if (run) put(caller(2), 'net', 0);
+      return old(...a);
+    });
+    const s = {
+      on: () => { for (const it of parts) if (!it.stuck && typeof w[it.name] === 'function') { it.old = w[it.name]; try { w[it.name] = it.mine; } catch (e) { it.old = null; } } },
+      off: () => { for (const it of parts) if (it.old && !it.stuck) { if (w[it.name] === it.mine) w[it.name] = it.old; else it.stuck = true; } },
+    };
+    suits.set(w, s);
+    return s;
+  }
+  // 循环的定时器多半是开机时就挂上的，瞄的时候再认就晚了：从现在起记着每一个是谁挂的，平时照常放行
+  P.setInterval = function (fn, ms, ...a) {
+    if (typeof fn !== 'function') return raw.every.call(P, fn, ms, ...a);
+    const k = caller(2, fn);
+    return raw.every.call(P, function () { return run ? spend(k, 'timer', fn, this, a) : fn.apply(this, a); }, ms);
+  };
+  // 酒馆一有动静，谁跟着跑：瞄的时候，派活那一下把名单换成会记账的那份，名单本身不动
+  function hookEvents() {
+    const es = ctx().eventSource;
+    if (!es?.events || typeof es.events !== 'object') return () => {};
+    const was = {};
+    for (const name of ['emit', 'emitAndWait']) {
+      if (typeof es[name] !== 'function') continue;
+      was[name] = Object.getOwnPropertyDescriptor(es, name) || null;
+      const old = es[name];
+      es[name] = function (ev, ...a) {
+        const list = this.events?.[ev];
+        if (!run || !Array.isArray(list) || !list.length) return old.call(this, ev, ...a);
+        const kind = ev === 'stream_token_received' ? 'token' : 'event';
+        const copy = list.map((f) => (typeof f === 'function' ? function (...b) { return spend(keyOf(f), kind, f, this, b); } : f));
+        const back = () => { if (this.events[ev] === copy) this.events[ev] = list; };
+        copy.slice = () => { back(); return Array.prototype.slice.call(copy); }; // 它一拿走这份抄本，原来的名单马上放回去
+        this.events[ev] = copy;
+        try {
+          return old.call(this, ev, ...a);
+        } finally {
+          back();
+        }
+      };
+    }
+    return () => { for (const [n, d] of Object.entries(was)) { if (d) Object.defineProperty(es, n, d); else delete es[n]; } };
+  }
+
+  // ---------- 屏幕上这个东西是谁的 ----------
+  // 回：{ key, floor }。key：self 我们自己｜helper 酒馆助手｜card 正文里的样式｜st 酒馆自己｜t:编号、x:编号（在正文里）等会儿拿去找
+  const NATIVE = /^(mes|chat|fa|swipe|menu|text|inline|interactable|popup|drawer|flex|margin|padding|justify|width|wide|avatar|character|bg|sheld|form|send|options|extension|tt|last|user|tag|name|cm|ui|jquery|reasoning|media|img|custom)([-_]|$)|^(root|body|top|html)$/i;
+  let known = new WeakMap();
+  const upOf = (n) => n.parentElement || n.getRootNode?.()?.host || null;
+  function whoIs(n) {
+    if (known.has(n)) return known.get(n);
+    let key = '';
+    let floor = null;
+    let tok = '';
+    let text = false;
+    let inText = false;
+    for (let x = n; x && x !== doc.documentElement; x = upOf(x)) {
+      const names = [x.id, ...(x.classList || []), ...(x.getAttributeNames ? x.getAttributeNames().filter((a) => a.startsWith('data-')).map((a) => a.slice(5)) : [])].filter(Boolean);
+      if (!key && names.some((a) => /^(xfs|xfw|wbm)-/.test(a))) key = 'self';
+      if (!key && names.some((a) => /^TH-/.test(a) || a === 'tavern_helper')) key = 'helper';
+      if (x.classList?.contains('mes_text')) { text = true; inText = !!tok; }
+      if (x.classList?.contains('mes')) { floor = Number(x.getAttribute('mesid')); break; }
+      if (!tok && !text) tok = names.find((a) => a.length > 6 && /[-_]/.test(a) && !NATIVE.test(a)) || '';
+    }
+    const out = { key: key || (tok ? (inText ? 'x:' : 't:') + tok : text ? 'card' : 'st'), floor };
+    known.set(n, out);
+    return out;
+  }
+
+  // ---------- 一直在动的 ----------
+  const LIGHT = new Set(['transform', 'translate', 'rotate', 'scale', 'opacity', 'offsetDistance']);
+  const PLAIN = new Set(['offset', 'computedOffset', 'easing', 'composite']);
+  const WORDS = [[/shadow/i, '发光、阴影'], [/^filter|backdrop/i, '模糊'], [/background|mask/i, '底色、流光'], [/^(color|fill|stroke|border|outline)/i, '颜色'], [/^(width|height|top|left|right|bottom|margin|padding|inset|font|line|letter)/i, '大小、位置'], [/clip/i, '裁切']];
+  const wordOf = (p) => (WORDS.find(([r]) => r.test(p)) || [0, '样子'])[1];
+  let hosts = [];
+  let hostsAt = 0;
+  const findHosts = (fresh) => {
+    if (!fresh && Date.now() - hostsAt < 60e3) return;
+    hostsAt = Date.now();
+    hosts = [...doc.querySelectorAll('body *')].filter((n) => n.shadowRoot);
+  };
+  const frames = () => [...doc.querySelectorAll('iframe')].filter((f) => { try { return !!f.contentDocument?.documentElement; } catch (e) { return false; } });
+  const frameKey = (f) => { const m = /^TH-script--(.+?)--/.exec(f.id); return m ? 'th:' + m[1] : /^TH-/.test(f.id) || f.closest('.TH-render') ? 'helper' : whoIs(f).key; };
+  function moving(fresh) { // [{ a 动画, el, key, floor, box 露出来的那块有多大 }]
+    findHosts(fresh);
+    const out = [];
+    const seen = new Set();
+    const wide = P.innerWidth;
+    const high = P.innerHeight;
+    const add = (a, off, own) => {
+      if (seen.has(a) || a.playState !== 'running') return;
+      seen.add(a);
+      const el2 = a.effect?.target;
+      const t = a.effect?.getComputedTiming?.();
+      if (!el2 || !t || !(t.iterations === Infinity || t.duration * t.iterations > 6000)) return;
+      const r = el2.getBoundingClientRect();
+      const [x, y] = off ? [off.left, off.top] : [0, 0];
+      const clip = off || { left: 0, top: 0, right: wide, bottom: high };
+      const w = Math.min(r.right + x, clip.right, wide) - Math.max(r.left + x, clip.left, 0);
+      const h = Math.min(r.bottom + y, clip.bottom, high) - Math.max(r.top + y, clip.top, 0);
+      const who = own || whoIs(el2);
+      out.push({ a, el: el2, key: who.key, floor: who.floor, box: w > 0 && h > 0 ? w * h : 0 });
+    };
+    for (const root2 of [doc, ...hosts.filter((n) => n.isConnected).map((n) => n.shadowRoot)]) for (const a of root2.getAnimations?.() || []) add(a);
+    for (const f of frames()) {
+      const list = f.contentDocument.getAnimations?.() || [];
+      if (list.length) { const who = { key: frameKey(f), floor: whoIs(f).floor }; const box = f.getBoundingClientRect(); for (const a of list) add(a, box, who); }
+    }
+    return out;
+  }
+  function look() { // 看一眼什么在动。只动位置、透明度的便宜，动别的每一帧都得重画；越大越贵。估成「一秒忙多少毫秒」
+    const all = new Map();
+    for (const { a, key, floor, box } of moving()) {
+      if (!box) continue;
+      const heavy = [...new Set((a.effect.getKeyframes?.() || []).flatMap((k) => Object.keys(k)).filter((k) => !PLAIN.has(k) && !LIGHT.has(k)).map(wordOf))];
+      const d = all.get(key) || all.set(key, { n: 0, cost: 0, heavy: new Set(), floors: new Set() }).get(key);
+      d.n++;
+      d.cost += heavy.length ? 14 + Math.min(60, box / 2500) : 7 + Math.min(12, box / 16000);
+      for (const h of heavy) d.heavy.add(h);
+      if (floor !== null) d.floors.add(floor);
+    }
+    run.dance = all;
+  }
+
+  // ---------- 瞄一会儿 ----------
+  const owed = {}; // 各时候攒了多少秒还没折算
+  const pend = {}; // 各时候瞄到了、还不够一秒的
+  function open(ms) {
+    if (run || doc.hidden || paused) return;
+    const t = now();
+    const me = run = { t0: t, since: t, phase: phaseNow(), secs: {}, who: new Map(), dance: new Map(), dom: new Map(), moves: [], off: [] };
+    const main = suit(P, '');
+    main.on();
+    me.off.push(() => main.off());
+    for (const f of frames()) {
+      const s = suit(f.contentWindow, frameKey(f));
+      s.on();
+      me.off.push(() => { try { s.off(); } catch (e) { /* 小页面已经没了 */ } });
+    }
+    me.off.push(hookEvents());
+    // 谁在改页面（写字的时候本来就一直在改，不看）
+    const dom = new P.MutationObserver((list) => {
+      if (!run || writing()) return;
+      turn();
+      if (run.phase !== 'idle') return;
+      for (const r of list.slice(0, 200)) {
+        const n = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+        if (!n?.isConnected || (r.type === 'attributes' && (n === doc.body || n === doc.documentElement))) continue;
+        const { key, floor } = whoIs(n);
+        const d = run.dom.get(key) || run.dom.set(key, { n: 0, floors: new Set() }).get(key);
+        d.n++;
+        if (floor !== null) d.floors.add(floor);
+      }
+    });
+    dom.observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'src', 'hidden'] });
+    me.off.push(() => dom.disconnect());
+    raw.late.call(P, () => { if (run === me) { try { look(); } catch (e) { console.warn('[工作台] 看什么在动', e); } } }, 600);
+    raw.late.call(P, () => { if (run === me) close(); }, ms);
+  }
+  function close() {
+    const r = run;
+    if (!r) return;
+    turn();
+    run = null;
+    cur = null;
+    for (const f of r.off.reverse()) {
+      try {
+        f();
+      } catch (e) {
+        console.warn('[工作台] 瞄完收拾', e);
+      }
+    }
+    const day = today();
+    const hour = (day.h[new Date().getHours()] ||= { b: 0, t: 0, w: {} });
+    for (const p of PH) {
+      if (!r.secs[p]) continue;
+      const q = (pend[p] ||= { s: 0, who: new Map(), dance: null });
+      q.s += r.secs[p];
+      for (const [k, b] of r.who) {
+        if (!b.ms[p] && !(p === 'idle' && Object.keys(b.hits).length) && !b.net) continue;
+        const x = q.who.get(k) || q.who.set(k, { ms: 0, st: 0, hits: {}, top: 0, net: 0 }).get(k);
+        x.ms += b.ms[p] || 0;
+        x.top = Math.max(x.top, b.top);
+        if (p === 'write') x.st += b.st;
+        if (p === 'idle') for (const [kind, n] of Object.entries(b.hits)) x.hits[kind] = (x.hits[kind] || 0) + n;
+        x.net += b.net;
+        b.net = 0;
+      }
+      if (p === 'idle') for (const [k, d] of r.dom) { const x = q.who.get(k) || q.who.set(k, { ms: 0, st: 0, hits: {}, top: 0, net: 0 }).get(k); x.hits.dom = (x.hits.dom || 0) + d.n; x.fl = d.floors; }
+      q.dance = r.dance;
+      if (q.s < 1) continue;
+      // 折算：这一段实际用了多久，就按多久算
+      delete pend[p];
+      const T = Math.max(q.s, Math.min(owed[p] || 0, 900));
+      owed[p] = 0;
+      const k2 = T / q.s;
+      day.t[p] = (day.t[p] || 0) + T;
+      day.s[p] = (day.s[p] || 0) + q.s;
+      hour.t += T;
+      const pay = (key, ms, anim) => {
+        const x = cell(day, key);
+        x.c[p] = (x.c[p] || 0) + ms;
+        if (anim) x.a += ms;
+        hour.b += ms;
+        hour.w[key] = (hour.w[key] || 0) + ms;
+        return x;
+      };
+      for (const [key, b] of q.who) {
+        const x = pay(key, b.ms * k2, false);
+        for (const [kind, n] of Object.entries(b.hits)) x.n[kind] = (x.n[kind] || 0) + n;
+        x.st += b.st;
+        x.net += b.net;
+        x.top = Math.max(x.top, Math.round(b.top));
+        if (b.fl?.size) x.fl = [...new Set([...x.fl, ...b.fl])].slice(-6);
+        // 放着也每一帧都跑：代码再轻，屏幕也没法歇，另外算一点
+        if (p === 'idle' && (b.hits.raf || 0) / q.s > 15) pay(key, 12 * T, false);
+      }
+      for (const [key, d] of q.dance || []) {
+        const x = pay(key, d.cost * T, true);
+        x.dn = Math.max(x.dn, d.n);
+        x.hv = [...new Set([...x.hv, ...d.heavy])].slice(0, 4);
+        x.fl = [...new Set([...x.fl, ...d.floors])].slice(-6);
+      }
+    }
+    dirty = true;
+    save();
+  }
+
+  // ---------- 哪一楼变过高、是里面哪一块顶的 ----------
+  function watchTall(chat) {
+    const PARTS = ':scope > .mes_block > *, .mes_text > *, .TH-render, iframe, [data-bbi-slot], .bbs-fp-host, img, video, details';
+    const tall = new WeakMap();
+    const parts = (m) => new Map([...m.querySelectorAll(PARTS)].slice(0, 300).map((n) => [n, n.offsetHeight]));
+    const near = () => Date.now() - wrote < 25000; // 只管刚写完那一会儿：平时谁也不去量
+    const ro = new P.ResizeObserver((list) => {
+      if (writing() || !near()) { for (const { target: m } of list) tall.delete(m); return; }
+      for (const { target: m } of list) {
+        const old = tall.get(m);
+        const [h, kids] = [m.offsetHeight, parts(m)];
+        tall.set(m, { h, kids });
+        if (!old || Math.abs(h - old.h) < 6) continue;
+        let best = null;
+        const see = (n, d) => { if (Math.abs(d) >= 6 && (!best || Math.abs(d) > Math.abs(best.d) + 2 || (Math.abs(d) > Math.abs(best.d) - 4 && best.n.contains(n)))) best = { n, d }; };
+        for (const [n, x] of kids) see(n, x - (old.kids.get(n) ?? 0));
+        for (const [n, x] of old.kids) if (!kids.has(n)) see(n, -x);
+        if (!best || best.n.matches('p, li, blockquote, h1, h2, h3, h4, hr')) continue; // 就是正文自己多了几行
+        const key = best.n.isConnected ? whoIs(best.n).key : known.get(best.n)?.key || 'st';
+        const v = (today().mv[key] ||= { n: 0, up: 0, fl: [] });
+        v.n++;
+        v.up = Math.max(v.up, Math.abs(h - old.h));
+        v.fl = [...new Set([...v.fl, Number(m.getAttribute('mesid'))])].slice(-4);
+        dirty = true;
+      }
+    });
+    // 写完那一下，把最后几楼现在多高记下来，后面再变就比得出来
+    const base = () => { for (const m of [...chat.querySelectorAll(':scope > .mes')].slice(-6)) { tall.set(m, { h: m.offsetHeight, kids: parts(m) }); ro.observe(m); } };
+    const free = () => ro.disconnect();
+    return { base, free };
+  }
+
+  // ---------- 平时：两秒数一次时间，到点瞄几秒 ----------
+  let paused = false; // 正看着省电那一页：不瞄
+  let guard = null;
+  function watch(on) {
+    if (!on) {
+      guard?.();
+      guard = null;
+      return;
+    }
+    if (guard) return;
+    const off = [];
+    const last = { idle: 0, move: 0, write: 0, after: 0 };
+    const chat = doc.getElementById('chat');
+    const tallness = chat ? watchTall(chat) : null;
+    const touch = () => { hand = Date.now(); if (run) turn(); };
+    for (const t of ['touchstart', 'touchmove', 'wheel', 'keydown']) {
+      doc.addEventListener(t, touch, { passive: true, capture: true });
+      off.push(() => doc.removeEventListener(t, touch, { capture: true }));
+    }
+    const es = ctx().eventSource;
+    const T = { ...ctx().event_types, ...ctx().eventTypes };
+    const onToken = () => { token = Date.now(); };
+    const evToken = T.STREAM_TOKEN_RECEIVED || 'stream_token_received';
+    es?.on?.(evToken, onToken);
+    off.push(() => (es?.removeListener || es?.off)?.call(es, evToken, onToken));
+    let was = writing();
+    let tail = 0;
+    const gen = new P.MutationObserver(() => {
+      const w = writing();
+      if (was && !w) { // 刚写完：最容易卡、最容易跳的几秒
+        wrote = Date.now();
+        close();
+        last.after = Date.now();
+        open(5200);
+        tallness?.base();
+        clearTimeout(tail);
+        tail = raw.late.call(P, () => tallness?.free(), 26000);
+      }
+      was = w;
+    });
+    gen.observe(doc.body, { attributes: true, attributeFilter: ['data-generating'] });
+    off.push(() => { gen.disconnect(); clearTimeout(tail); tallness?.free(); });
+    const clock = raw.every.call(P, () => {
+      if (doc.hidden) return;
+      const p = phaseNow();
+      owed[p] = (owed[p] || 0) + 2;
+      if (run || paused) return;
+      const [t, away] = [Date.now(), Date.now() - hand > 180e3];
+      const gap = { idle: away ? 180e3 : 40e3, move: 9e3, write: 12e3, after: 6e3 }[p];
+      if (t - last[p] < gap) return;
+      last[p] = t;
+      open({ idle: 5000, move: 3000, write: 4000, after: 3000 }[p]);
+    }, 2000);
+    off.push(() => raw.stop.call(P, clock));
+    const bye = () => { if (doc.hidden) { close(); save(true); } };
+    const gone = () => { close(); save(true); };
+    doc.addEventListener('visibilitychange', bye);
+    P.addEventListener('pagehide', gone);
+    off.push(() => { doc.removeEventListener('visibilitychange', bye); P.removeEventListener('pagehide', gone); gone(); });
+    guard = () => { for (const f of off.reverse()) f(); };
+  }
+
+  // ---------- 翻账 ----------
+  const nameOf = (k) => (k === 'self' ? '工作台' : k === 'st' ? '酒馆自己' : k === 'card' ? '正文里的样式' : k === 'helper' ? '酒馆助手 · 楼里的小页面' : k.startsWith('th:') ? `脚本「${k.slice(3)}」` : k.startsWith('e:') ? book.nm[k.slice(2)] || k.slice(2) : '');
+  const real = (k) => (/^[txc]:/.test(k) ? book.own[k] : k);
+  // 还没认出来的，去扩展的文件里找一遍；找过就记住。回：有没有新认出来的
+  async function learn() {
+    const cost = new Map();
+    for (const d of Object.values(book.days)) for (const [k, x] of Object.entries(d.who)) if (real(k) === undefined) cost.set(k, (cost.get(k) || 0) + PH.reduce((n, p) => n + (x.c[p] || 0), 0));
+    for (const d of Object.values(book.days)) for (const k of Object.keys(d.mv)) if (real(k) === undefined) cost.set(k, (cost.get(k) || 0) + 50);
+    const list = [...cost].sort((a, b) => b[1] - a[1]).slice(0, 80).map(([k]) => [k, k[0] === 'c' ? book.codes[k] : k.slice(2)]);
+    const { own, names, sizes } = await Exts.whose(list, true);
+    for (const [f, n] of names) book.nm[f] = n;
+    for (const [k] of list) book.own[k] = own.has(k) ? extKey(own.get(k)) : k[0] === 'x' ? 'card' : 'st';
+    dirty = true;
+    save(true);
+    return { found: list.length, sizes };
+  }
+  function rank(days, hour) { // 几天的账并在一起，从忙到闲。hour：只看这一个钟头
+    const all = new Map();
+    const secs = {};
+    const seen = {};
+    let sum = 0;
+    let loose = 0; // 还没认出来的
+    for (const d of days) {
+      for (const p of PH) { secs[p] = (secs[p] || 0) + (d.t[p] || 0); seen[p] = (seen[p] || 0) + (d.s[p] || 0); }
+      for (const [k0, x] of Object.entries(d.who)) {
+        const v = hour === undefined ? PH.reduce((n, p) => n + (x.c[p] || 0), 0) : d.h[hour]?.w[k0] || 0;
+        const k = real(k0);
+        sum += v;
+        if (k === undefined) { loose += v; continue; }
+        const o = all.get(k) || all.set(k, { key: k, name: nameOf(k), cost: 0, c: {}, a: 0, n: {}, net: 0, st: 0, top: 0, dn: 0, hv: [], fl: [] }).get(k);
+        o.cost += v;
+        for (const p of PH) o.c[p] = (o.c[p] || 0) + (x.c[p] || 0);
+        for (const [kind, n] of Object.entries(x.n)) o.n[kind] = (o.n[kind] || 0) + n;
+        for (const f of ['a', 'net', 'st']) o[f] += x[f];
+        for (const f of ['top', 'dn']) o[f] = Math.max(o[f], x[f]);
+        o.hv = [...new Set([...o.hv, ...x.hv])];
+        o.fl = [...new Set([...o.fl, ...x.fl])].sort((a, b) => a - b).slice(-6);
+      }
+    }
+    const list = [...all.values()].filter((o) => o.cost > 0).sort((a, b) => b.cost - a.cost);
+    for (const o of list) {
+      o.share = sum ? o.cost / sum : 0;
+      o.all = PH.reduce((n, p) => n + (o.c[p] || 0), 0); // 这几天一共（cost 可能只是其中一个钟头）
+      o.rate = Object.fromEntries(Object.entries(o.n).map(([k, n]) => [k, seen.idle ? n / seen.idle : 0])); // 放着的时候，一秒几次
+      o.busy = Object.fromEntries(PH.map((p) => [p, secs[p] ? o.c[p] / secs[p] / 10 : 0])); // 百分之几的时间在替它干活
+    }
+    return { list, secs, sum, loose };
+  }
+  const hourOf = (d) => Array.from({ length: 24 }, (_, i) => { const h = d?.h[i]; return { i, busy: (h?.b || 0) / 1000, t: h?.t || 0 }; }); // 每个钟头一共忙了多少秒
+  function week() {
+    const out = [];
+    for (let i = 6; i >= 0; i--) {
+      const at = new Date(Date.now() - i * 864e5);
+      const d = book.days[dayKey(at)];
+      const t = d ? PH.reduce((n, p) => n + (d.t[p] || 0), 0) : 0;
+      const b = d ? Object.values(d.who).reduce((n, x) => n + PH.reduce((m, p) => m + (x.c[p] || 0), 0), 0) : 0;
+      out.push({ i, day: d, name: i ? '周' + '日一二三四五六'[at.getDay()] : '今天', busy: b / 1000, t });
+    }
+    return out;
+  }
+  const lifts = (days) => { // 谁把正文顶高过
+    const all = new Map();
+    for (const d of days) for (const [k0, v] of Object.entries(d.mv || {})) {
+      const k = real(k0);
+      if (k === undefined) continue;
+      const o = all.get(k) || all.set(k, { name: nameOf(k), n: 0, up: 0, fl: [] }).get(k);
+      o.n += v.n;
+      o.up = Math.max(o.up, v.up);
+      o.fl = [...new Set([...o.fl, ...v.fl])].slice(-4);
+    }
+    return [...all.values()].sort((a, b) => b.n - a.n).slice(0, 5);
+  };
+
+  // ---------- 占内存 ----------
+  // 每个扩展的代码自己吃了多少，浏览器不给看。数得出来的几样大头：图片（解开以后多大）、小页面、页面上的东西、扩展的文件
+  function room(sizes) {
+    const mb = (n) => n / 1048576;
+    const pics = new Map(); // 第几楼 → [几张, 多大]
+    let other = 0;
+    for (const i of doc.images) {
+      const n = i.naturalWidth * i.naturalHeight * 4;
+      if (!n) continue;
+      const floor = whoIs(i).floor;
+      if (floor === null) { other += n; continue; }
+      const p = pics.get(floor) || pics.set(floor, [0, 0]).get(floor);
+      p[0]++;
+      p[1] += n;
+    }
+    findHosts(true);
+    for (const h of hosts) for (const i of h.shadowRoot.querySelectorAll('img')) {
+      const n = i.naturalWidth * i.naturalHeight * 4;
+      const floor = whoIs(h).floor;
+      if (!n) continue;
+      if (floor === null) { other += n; continue; }
+      const p = pics.get(floor) || pics.set(floor, [0, 0]).get(floor);
+      p[0]++;
+      p[1] += n;
+    }
+    let draws = 0;
+    for (const c of doc.querySelectorAll('canvas')) draws += c.width * c.height * 4;
+    const small = frames().filter((f) => f.srcdoc || f.src);
+    const kinds = { page: small.filter((f) => f.closest('.mes')).length, script: small.filter((f) => /^TH-script/.test(f.id)).length };
+    const rest = small.length - kinds.page - kinds.script;
+    const nodes = doc.getElementsByTagName('*').length;
+    const floors = doc.querySelectorAll('#chat > .mes').length;
+    const code = [...(sizes || [])].sort((a, b) => b[1] - a[1]);
+    const bytes = code.reduce((n, [, v]) => n + v, 0);
+    return {
+      pics: { mb: mb([...pics.values()].reduce((n, p) => n + p[1], 0) + other + draws), floors: [...pics].sort((a, b) => b[1][1] - a[1][1]).slice(0, 4).map(([f, [n, v]]) => ({ f, n, mb: mb(v) })), n: [...pics.values()].reduce((n, p) => n + p[0], 0), other: mb(other + draws) },
+      pages: { mb: small.length * 12, ...kinds, rest },
+      nodes: { mb: mb(nodes * 1200), n: nodes, floors },
+      code: { mb: mb(bytes * 3), n: code.length, top: code.slice(0, 6).map(([f, v]) => ({ name: book.nm[f] || f, key: extKey(f), mb: mb(v) })) },
+    };
+  }
+
+  // ---------- 停一停 ----------
+  const hushed = new Set(); // 让它先别动的
+  const held = new Set(); // 我们按停的那些动画
+  const mine = (m, key) => (real(m.key) ?? m.key) === key;
+  function hush(key, on = true) {
+    if (on) {
+      hushed.add(key);
+      for (const m of moving(true)) if (mine(m, key)) { m.a.pause(); held.add(m); }
+    } else {
+      hushed.delete(key);
+      for (const m of [...held]) if (mine(m, key)) { held.delete(m); try { m.a.play(); } catch (e) { /* 已经没了 */ } }
+    }
+  }
+  return {
+    watch, learn, rank, room, moving, hush, hushed: (k) => hushed.has(k), lifts, week,
+    today, day: (k) => book.days[k], hours: () => hourOf(today()), hold: (v) => { paused = v; if (v) { close(); save(true); } }, on: () => !!guard, peek: open, shut: close,
+    fresh: () => Object.values(book.days).some((d) => Object.keys(d.who).some((k) => real(k) === undefined)),
+  };
+});
+
+// ==========================================================
 //  小兔布局：一个开关把酒馆的聊天界面整个换掉（设置 → 聊天布局）
 //  · 只加自己的一张样式表和几个小元件（顶栏、＋、小兔、重写），酒馆原来的东西都还在页面里，关掉就原样回来
 //  · 酒馆的美化先歇着：颜色、字体都用工作台现在这套皮肤的；不改她存着的美化和设置
@@ -25143,6 +25788,7 @@ Object.assign(ICO, {
   copy: 'M9 9h10.500v10.500H9ZM15 9V4.500H4.500V15H9',
   send: 'M20 4 3.500 10.500l6.500 3 3 6.500ZM20 4 10 13.500',
   layout: 'M4 5h16v14H4ZM4 9.500h16M4 15h16',
+  leaf: 'M19.500 4.500C10.500 4.600 5.500 8.500 5.500 14.300c0 2.900 1.900 4.700 4.700 4.700 6 0 9.100-5.900 9.300-14.500ZM4.500 20.500c1.800-4.700 4.600-7.800 9-9.700',
   heart: 'M12 20.2C7.200 16.600 4 13.700 4 10.100 4 7.600 5.900 5.700 8.300 5.700c1.500 0 2.900.8 3.700 2.100.8-1.300 2.200-2.100 3.700-2.100 2.400 0 4.300 1.900 4.300 4.400 0 3.600-3.200 6.500-8 10.100Z',
   zoom: 'M4.500 9V4.500H9M15 4.500h4.500V9M19.500 15v4.500H15M9 19.500H4.500V15',
 });
@@ -25626,7 +26272,6 @@ html[data-xfs-fabside="l"] #xfs-fab > .xfs-invite { right: auto; left: calc(100%
 html[data-xfs-asking]:not([data-xfs-fab="none"]) #xfs-fab { opacity: 1; pointer-events: auto; transform: none; }
 html[data-xfs-room]:not([data-xfs-fab="always"], [data-xfs-carrot]) #chat { padding-bottom: calc(var(--xfs-form, 110px) + 66px) !important; }
 html[data-xfs] #chat .TH-render[data-xfs-tall] { min-height: var(--xfs-tall); border-radius: 12px; background: var(--xfs-soft); } html[data-xfs] #chat .TH-render[data-xfs-tall]:has(> .tt-pb-collapsed-box) { min-height: 0; background: none; }
-html[data-xfs-keep] #chat::before { content: ''; display: block; flex: none; width: 1px; height: 0; margin-top: var(--xfs-keep, 0px); pointer-events: none; }
 
 /* ---------- 聊天背景 ---------- */
 #xfs-scene { position: absolute; left: 0; top: 0; width: 100%; height: max(100%, var(--xfs-sch, 100%)); z-index: -1; overflow: hidden; pointer-events: none; background: var(--xfs-bg); }
@@ -25651,6 +26296,17 @@ html[data-xfs-scene][data-xfs-hide] #chat { --sc-m: linear-gradient(transparent,
 #xfs-nudge { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 12px; padding: 0 0 34px; box-sizing: border-box; touch-action: none; color: #fff; font-family: var(--xfs-ui); -webkit-user-select: none; user-select: none; } #xfs-nudge > small { font-size: 13.5px; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
 #xfs-nudge > div { display: flex; gap: 10px; padding: 7px; border-radius: 999px; background: rgba(20,20,24,.46); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); } #xfs-nudge .xfs-pill { padding: 12px 22px; border-radius: 999px; font-size: 14.5px; line-height: 1; cursor: pointer; background: rgba(255,255,255,.14); color: #fff; } #xfs-nudge .xfs-pill.solid { background: #fff; color: #1b1b20; font-weight: 600; }
 html[data-xfs-nudge] :is(#chat, #form_sheld, #xfs-bar, #xfs-fab) { opacity: .12 !important; pointer-events: none !important; transition: opacity .25s; }
+
+/* ---------- 省电：像手机的电池用量那样 ---------- */
+:is(#xfs-wall, .xfs-in) .xfs-shelf.xfs-heat { padding-top: 12px; padding-bottom: 30px; }
+:is(#xfs-wall, .xfs-in) .xfs-hthead { padding: 24px 0 18px; } :is(#xfs-wall, .xfs-in) .xfs-hthead small { display: block; font-size: 12.5px; opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-hthead b { display: block; margin: 8px 0 0; font: 600 27px/1.32 var(--xfs-font); overflow-wrap: anywhere; } :is(#xfs-wall, .xfs-in) .xfs-hthead b i { font-style: normal; opacity: .4; } :is(#xfs-wall, .xfs-in) .xfs-hthead p { margin: 8px 0 0; font-size: 14px; line-height: 1.7; opacity: .6; }
+:is(#xfs-wall, .xfs-in) .xfs-htbars { display: flex; align-items: flex-end; height: 128px; margin: 22px 0 12px; border-bottom: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-htbars > span { position: relative; flex: 1; align-self: stretch; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-htbars u { width: 62%; max-width: 26px; border-radius: 4px 4px 0 0; background: var(--xfs-accent); text-decoration: none; transition: opacity .24s; } :is(#xfs-wall, .xfs-in) .xfs-htbars .off u { opacity: .22; } :is(#xfs-wall, .xfs-in) .xfs-htbars .none { cursor: default; }
+:is(#xfs-wall, .xfs-in) .xfs-htbars i { position: absolute; bottom: -20px; left: 0; font: 400 11px/14px var(--xfs-ui); opacity: .42; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-htbars.week i { left: 50%; translate: -50% 0; }
+:is(#xfs-wall, .xfs-in) .xfs-htlist { padding: 24px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-htlist.near { padding: 0; } :is(#xfs-wall, .xfs-in) .xfs-htrow { position: relative; border-bottom: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-htrow::after { content: ''; position: absolute; left: 0; bottom: -1.5px; width: var(--w); height: 2px; border-radius: 1px; background: var(--xfs-accent); }
+:is(#xfs-wall, .xfs-in) .xfs-htline { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 10px 0; box-sizing: border-box; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-htline .xfs-bt { flex: 1; min-width: 0; } :is(#xfs-wall, .xfs-in) .xfs-htline .xfs-bt b { display: block; font-size: 15px; font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-htline .xfs-bt small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.5; opacity: .55; } :is(#xfs-wall, .xfs-in) .xfs-htline em { flex: none; font: 400 17px/1.2 var(--xfs-font); font-variant-numeric: tabular-nums; }
+:is(#xfs-wall, .xfs-in) .xfs-htmore { padding: 0 0 18px; } :is(#xfs-wall, .xfs-in) .xfs-htmore p { margin: 0; padding: 4px 0; font-size: 13.5px; line-height: 1.65; opacity: .66; } :is(#xfs-wall, .xfs-in) .xfs-htmore p.dim { opacity: .42; font-size: 12.5px; } :is(#xfs-wall, .xfs-in) .xfs-htmore .xfs-pacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-htmore .xfs-scline { display: flex; align-items: center; padding: 10px 0 2px; gap: 14px; justify-content: space-between; } :is(#xfs-wall, .xfs-in) .xfs-htmore .xfs-scline > span:first-child { font-size: 13.5px; opacity: .66; }
+:is(#xfs-wall, .xfs-in) .xfs-htnote { padding: 20px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-htnote b { display: block; font-size: 13px; font-weight: 600; opacity: .7; padding-bottom: 3px; } :is(#xfs-wall, .xfs-in) .xfs-htnote p { margin: 0; font-size: 12.5px; line-height: 1.75; opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-htask { margin: 0; padding: 16px 0 0; font-size: 13px; opacity: .5; }
+:is(#xfs-wall, .xfs-in) .xfs-heat > .xfs-sr { margin-top: 22px; border-top: 1px solid var(--xfs-line); padding: 4px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-heat .xfs-xmore { padding: 16px 0 0; line-height: 1.8; }
 `;
 const Shell = (() => {
   const KEY = 'xfw_shell';
@@ -25659,7 +26315,7 @@ const Shell = (() => {
   const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
   // 酒馆和 TT 自带的菜单项（固定的编号），别的都算自己装的
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
-  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, indent: false };
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, indent: false };
   const root = doc.documentElement;
   const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
   const $id = (x) => doc.getElementById(x);
@@ -25982,6 +26638,7 @@ const Shell = (() => {
       })),
       item({ name: row ? '布局' : '聊天布局', face: () => ico('layout') }, () => bench(openPage), true),
       Play.failed ? null : item({ name: '小游戏', face: boardIcon }, openPlay),
+      Heat.failed ? null : item({ name: '省电', face: () => ico('leaf') }, openHeat),
     ]));
     const veil2 = tapOut(hold(el('div', { id: 'xfs-veil' })), closeMore);
     live.more = [veil2, box];
@@ -27085,6 +27742,11 @@ const Shell = (() => {
     keepPlace(chat);
     calmFloor(chat);
     saveRoom(chat);
+    if (!Heat.failed) {
+      watchNap(chat);
+      Heat.watch(true);
+      live.off.push(() => Heat.watch(false));
+    }
     buildPlus();
     buildNative();
     buildRedo(chat);
@@ -29508,7 +30170,7 @@ const Shell = (() => {
     live.paintBar();
   }
 
-  function openExts() {
+  function openExts({ ext = '' } = {}) { // ext：一进来就点开哪个扩展的设置
     closeMore();
     closeSheet();
     live.closePlus?.();
@@ -29517,6 +30179,7 @@ const Shell = (() => {
     if (live.wall?.kind === 'ext') return live.wall.top();
     leaveWall();
     const at = { tab: 'ext', sub: '', open: [], fold: [], ...lsGet(XT, {}), book: '' }; // book：自己挑出来看的那本世界书
+    if (ext) at.tab = 'ext';
     const keep = () => lsSet(XT, { tab: at.tab, sub: at.sub, open: at.open, fold: at.fold });
     const seen = new Set(); // 点开看着的正则、脚本、文件夹
     let d = null; // 扩展名单
@@ -29634,6 +30297,9 @@ const Shell = (() => {
         if (me !== no || !alive()) return;
         d = got;
         drawExt();
+        const aim = ext && d.rows.find((r) => r.ext === ext);
+        ext = '';
+        if (aim) return void extPage(aim);
         if (!Exts.busy() && Date.now() - d.checkedAt > 3 * 3600e3) recheck();
       } else {
         const got = at.tab === 'regex' ? await Exts.regex.read() : await Exts.helper.read(at.book);
@@ -32668,11 +33334,19 @@ const Shell = (() => {
       Object.assign(mark, { n: best.n, at: best.i });
       return best.top;
     }
+    // 往回挪，借的是最上面那一楼的外边距。写在整页上的话，一两万样东西的样式都要重算一遍，划着正好卡一下；写在它一个身上几乎不花时间
+    let peg = null; // 正借着哪一楼：{ m, was 原来写的 }
     const put = (v) => {
       shift = v;
-      if (v) root.style.setProperty('--xfs-keep', v + 'px');
-      else root.style.removeProperty('--xfs-keep');
-      root.toggleAttribute('data-xfs-keep', !!v);
+      const m = v ? chat.querySelector(':scope > .mes') : null;
+      if (peg && peg.m !== m) {
+        if (peg.was) peg.m.style.setProperty('margin-top', peg.was);
+        else peg.m.style.removeProperty('margin-top');
+        peg = null;
+      }
+      if (!m) return;
+      peg ||= { m, was: m.style.getPropertyValue('margin-top') };
+      m.style.setProperty('margin-top', v + 'px', 'important');
     };
     // 被推走了多少，补回去。floors 是刚变了高的那几楼
     function check(fresh, floors) {
@@ -32744,7 +33418,9 @@ const Shell = (() => {
     });
     const mo = new P.MutationObserver((list) => {
       for (const r of list) for (const n of r.addedNodes) if (n.classList?.contains('mes')) ro.observe(n);
-      if (!chat.querySelector(':scope > .mes')) { mark = null; put(0); } // 换聊天，清空了
+      const m = chat.querySelector(':scope > .mes');
+      if (!m) { mark = null; put(0); } // 换聊天，清空了
+      else if (shift && peg?.m !== m) put(shift); // 上面又摆了几楼，或者那一楼换了新的：挪到现在最上面的身上
     });
     mo.observe(chat, { childList: true });
     for (const m of chat.querySelectorAll(':scope > .mes')) ro.observe(m);
@@ -32824,6 +33500,7 @@ const Shell = (() => {
   function calmFloor(chat) {
     const seen = new WeakMap(); // 楼 → { list 最近几次的高度, shot 其中一次里每一块多高 }
     const held = new Map(); // 按住的那块 → { h 按在多高, timer, mo }
+    const tried = new WeakSet(); // 不在眼前的时候松开过一回的
     const same = (a, b) => Math.abs(a - b) <= 2;
     const WORDS = 'p, li, ul, ol, blockquote, q, em, i, strong, b, u, s, del, span, font, a, h1, h2, h3, h4, h5, h6, pre, code'; // 字不许按，按住就看不全了
     const free = (n) => {
@@ -32841,8 +33518,9 @@ const Shell = (() => {
       if (!n.isConnected) return void free(n);
       const box = chat.getBoundingClientRect();
       const r = n.getBoundingClientRect();
-      if (r.bottom < box.top || r.top > box.bottom) { // 不在眼前，那会儿多高不作数
-        k.timer = setTimeout(look, 2000, n);
+      if (r.bottom < box.top || r.top > box.bottom) { // 不在眼前：头一回就松开，它变高了也推不走正在看的；松开又来回变的，往后只等它到了眼前再说
+        if (tried.has(n)) k.timer = setTimeout(look, 2000, n);
+        else { tried.add(n); free(n); }
         return;
       }
       n.removeAttribute('data-xfs-held');
@@ -32900,6 +33578,215 @@ const Shell = (() => {
     const touch = (ev) => { const n = ev.target.closest?.('[data-xfs-held]'); if (n) free(n); };
     chat.addEventListener('pointerdown', touch, true); // 赶在它自己的按钮前面
     live.off.push(() => { chat.removeEventListener('pointerdown', touch, true); ro.disconnect(); mo.disconnect(); for (const n of [...held.keys()]) free(n); });
+  }
+  // ---------- 省电：像手机的电池用量那样，点进来看是谁在忙、谁占地方 ----------
+  const HP = { idle: '放着', move: '划着', write: 'AI 写字', after: '刚写完' };
+  const HWHO = { helper: '状态栏、小剧场这一类，是卡或者预设自己带的。', card: '卡或者正则写在正文里的样式。', st: '酒馆自己的活，平时也省不掉。', self: '就是小兔这边。忙得不对劲就去找小克。' };
+  const heatAt = { tab: 'busy', span: 'day', bar: -1, open: new Set(), rest: false };
+  let heatSizes = null; // 每个扩展的文件多大（这次打开酒馆量过一回就够了）
+  const longText = (s) => { const m = Math.round(s / 60); return m < 1 ? '不到一分钟' : m < 60 ? `${m} 分钟` : `${Math.floor(m / 60)} 小时${m % 60 ? ` ${m % 60} 分` : ''}`; };
+  const floorText = (l) => (l.length ? `第 ${l.join('、')} 楼` : '');
+  const pct = (n) => (n >= 0.095 ? `${Math.round(n * 100)}%` : n >= 0.01 ? `${Math.round(n * 100)}%` : '不到 1%');
+
+  // 一个人为什么忙，挑要紧的说
+  function heatWhy(x) {
+    const out = [];
+    const at = floorText(x.fl);
+    const add = (w, t) => out.push({ w, t });
+    if (x.a) add(x.a, `${at}${x.dn > 1 ? `有 ${x.dn} 样` : '有一样'}东西一直在动${x.hv.length ? `，动的是${x.hv.slice(0, 2).join('、')}，每一帧都得重画` : ''}`);
+    const { raf = 0, timer = 0, dom = 0 } = x.rate;
+    const idle = Math.max(0, (x.c.idle || 0) - (x.c.idle ? x.a * ((x.c.idle || 0) / x.all) : 0));
+    if (raf > 15) add(idle + 1, `放着不动也一直在跑，一秒 ${Math.round(raf)} 次，屏幕没法歇`);
+    else if (timer >= 0.5) add(idle, `放着不动，定时器一秒响 ${timer < 10 ? Math.round(timer * 10) / 10 : Math.round(timer)} 次`);
+    else if (dom >= 2) add(idle, `放着不动，${at}也一直在改页面`);
+    if (x.c.write > x.all * 0.12) add(x.c.write * 0.98, x.st > 40 ? 'AI 每冒几个字，它就跟着跑一遍' : 'AI 写字的时候忙得多');
+    const main = Object.keys(HP).reduce((a, b) => ((x.c[b] || 0) > (x.c[a] || 0) ? b : a)); // 哪个时候忙得最多
+    if (x.c.after > x.all * 0.2) add(x.c.after * 0.96, main === 'after' ? '主要忙在刚写完那几秒' : '刚写完那几秒也挺忙');
+    if (x.c.move > x.all * 0.3) add(x.c.move * 0.95, main === 'move' ? '主要忙在手指划着的时候' : '手指划着的时候也挺忙');
+    if (x.top >= 120) add(x.all * 0.1, `有一下连着忙了 ${(x.top / 1000).toFixed(1)} 秒，会卡一下`);
+    return out.sort((a, b) => b.w - a.w).map((o) => o.t);
+  }
+
+  function openHeat() {
+    if (live.wall?.kind === 'heat') { closeMore(); closeSheet(); endOne(); return live.wall.top(); }
+    const body = el('div', { className: 'xfs-shelf xfs-heat' });
+    const page = el('div', { className: 'xfs-wallpage' }, [body]);
+    const { alive } = newWall('heat', page, { title: () => '省电', again: () => draw(), bye: () => Heat.hold(false) });
+    Heat.hold(true); // 看账的时候先不瞄，省得把翻账也记进去
+    let asking = false;
+    const pill = (t, fn, cls = '') => role(el('span', { className: `xfs-pill ${cls}`.trim(), textContent: t, onclick: () => { Feel.tick(); fn(); } }), t);
+    const flip = (key, wrap, paint) => () => { Feel.tick(); if (!heatAt.open.delete(key)) heatAt.open.add(key); Feel.grow(wrap, paint); };
+
+    // 一行：名字、一句为什么、占多少；底下那条线就是占多少
+    function line({ key, name, sub, side, share, more }) {
+      const wrap = el('div', { className: 'xfs-htrow' });
+      wrap.style.setProperty('--w', `${Math.max(1.5, Math.min(100, share * 100))}%`);
+      const paint = () => {
+        const on = heatAt.open.has(key);
+        wrap.classList.toggle('on', on);
+        wrap.replaceChildren(...[
+          role(el('div', { className: 'xfs-htline', onclick: more ? flip(key, wrap, paint) : null }, [
+            el('div', { className: 'xfs-bt' }, [el('b', { textContent: name }), sub && !on ? el('small', { textContent: sub }) : null].filter(Boolean)), el('em', { textContent: side }),
+          ]), `${name}，${side}`),
+          on && more ? el('div', { className: 'xfs-htmore' }, more(paint).filter(Boolean)) : null,
+        ].filter(Boolean));
+      };
+      paint();
+      return wrap;
+    }
+    const say = (t, dim) => el('p', { className: dim ? 'dim' : '', textContent: t });
+
+    // ---- 谁在忙 ----
+    function busy() {
+      const day = heatAt.span === 'day';
+      const bars = day ? Heat.hours().map((b) => ({ ...b, name: `${b.i} 点` })) : Heat.week();
+      if (heatAt.bar >= 0 && !bars[heatAt.bar]?.t) heatAt.bar = -1;
+      const pick = bars[heatAt.bar];
+      const days = day ? [Heat.today()] : pick ? [pick.day] : Heat.week().map((b) => b.day).filter(Boolean);
+      const { list, secs, loose, sum } = Heat.rank(days, day && pick ? pick.i : undefined);
+      const used = pick ? pick.t : Object.values(secs).reduce((a, b) => a + b, 0);
+      const most = Math.max(day ? 40 : 480, ...bars.map((b) => b.busy)); // 清闲的时候不会顶满
+      const lead = list[0];
+      const big = list.filter((x) => x.share >= 0.02 || x === lead).slice(0, 12);
+      const tiny = list.filter((x) => !big.includes(x));
+      const chart = el('div', { className: 'xfs-htbars' + (day ? '' : ' week') }, bars.map((b, i) => role(el('span', { className: [i === heatAt.bar ? 'on' : '', b.t ? '' : 'none', heatAt.bar >= 0 && i !== heatAt.bar ? 'off' : ''].filter(Boolean).join(' '), onclick: () => {
+        if (!b.t) return;
+        Feel.tick();
+        heatAt.bar = heatAt.bar === i ? -1 : i;
+        draw();
+      } }, [(() => { const u = el('u'); u.style.height = `${b.t ? Math.max(4, (b.busy / most) * 100) : 0}%`; return u; })(), el('i', { textContent: day ? (b.i % 6 ? '' : String(b.i)) : b.name })]), `${b.name}，${b.t ? `忙了 ${Math.round(b.busy)} 秒` : '没用'}`)));
+      const lifts = Heat.lifts(days);
+      const bare = used < 30; // 还没什么账：图和说明都先不摆
+      const span = !bare || Heat.week().some((b) => b.t >= 30) ? capsule([['day', '今天'], ['week', '最近七天']], heatAt.span, (v) => { heatAt.span = v; heatAt.bar = -1; draw(); }, { fill: true }) : null;
+      return [
+        el('div', { className: 'xfs-hthead' }, [
+          el('small', { textContent: `${pick ? pick.name : day ? '今天' : '最近七天'} · ${used < 30 ? '刚开始记' : `用了 ${longText(used)}`}` }),
+          lead && used >= 30 ? el('b', {}, [el('i', { textContent: '最忙的是 ' }), lead.name]) : el('b', { textContent: '小兔刚开始记' }),
+          used < 30 ? el('p', { textContent: '你照常用就好，过几分钟再来看，就有账了。' }) : null,
+        ].filter(Boolean)),
+        span,
+        ...(bare ? [] : [chart,
+        big.length ? el('div', { className: 'xfs-htlist' }, big.map((x) => {
+          const why = heatWhy(x);
+          return line({ key: x.key, name: x.name, sub: why[0] || '', side: pct(x.share), share: x.share / (lead.share || 1), more: (paint) => [
+            ...why.slice(0, 4).map((t) => say(t)),
+            why.length ? null : say('零零碎碎的，没有哪一样特别忙。'),
+            say(Object.keys(HP).filter((p) => (x.c[p] || 0) > x.all * 0.03).sort((a, b) => x.c[b] - x.c[a]).map((p) => `${HP[p]} ${Math.round((x.c[p] / x.all) * 100)}%`).join(' · '), true),
+            HWHO[x.key] ? say(HWHO[x.key], true) : null,
+            x.key === 'st' ? fpsRow() : null,
+            x.a || x.key.startsWith('e:') ? el('div', { className: 'xfs-pacts' }, [
+              x.a ? pill(Heat.hushed(x.key) ? '接着动' : '先让它停住', () => { Heat.hush(x.key, !Heat.hushed(x.key)); paint(); }) : null,
+              x.key.startsWith('e:') ? pill('去它的设置', () => openExts({ ext: 'third-party/' + x.key.slice(2) })) : null,
+            ].filter(Boolean)) : null,
+          ] });
+        })) : null,
+        asking ? say2(`还有占 ${pct(loose / (sum || 1))} 的几样，小兔正在认是谁…`) : null,
+        tiny.length ? role(el('div', { className: 'xfs-xmore', textContent: heatAt.rest ? tiny.map((x) => x.name).join('、') : `还有 ${tiny.length} 样，加起来${pct(tiny.reduce((n, x) => n + x.share, 0)).replace(/^\d/, ' $&')} ⌄`, onclick: () => { heatAt.rest = !heatAt.rest; draw(); } }), '其余的') : null,
+        lifts.length ? el('div', { className: 'xfs-htnote' }, [el('b', { textContent: '刚写完的时候，把正文顶高过的' }), ...lifts.map((m) => el('p', { textContent: `${m.name}：${m.n} 回，最多顶了 ${m.up}（${floorText(m.fl)}）` }))]) : null,
+        el('div', { className: 'xfs-htnote' }, [el('p', { textContent: '百分比是跟别人比：今天所有的忙里，它占多少。代码忙多久是瞄几秒再折算的；一直在动的那些费多少，手机不给看，是照它有多大、动的是什么估的。' })])]),
+      ];
+    }
+    const say2 = (t) => el('p', { className: 'xfs-htask', textContent: t });
+    // AI 写字时一秒重画几次：酒馆自己的设置，就在这儿改
+    function fpsRow() {
+      const pu = ctx().powerUserSettings;
+      if (!pu) return null;
+      const v = Number(pu.streaming_fps) || 30;
+      const items = [...new Set([30, 20, 12, v])].sort((a, b) => b - a).map((n) => [n, String(n)]);
+      return el('div', { className: 'xfs-scline' }, [el('span', { textContent: 'AI 写字时一秒刷几次' }), capsule(items, v, (n) => {
+        pu.streaming_fps = n;
+        for (const id of ['streaming_fps', 'streaming_fps_counter']) if ($id(id)) $id(id).value = n;
+        ctx().saveSettingsDebounced?.();
+        draw();
+      })]);
+    }
+
+    // ---- 占内存 ----
+    function space() {
+      const r = Heat.room(heatSizes);
+      const mb = (n) => (n >= 1000 ? `${(n / 1024).toFixed(1)} GB` : n >= 10 ? `${Math.round(n)} MB` : n >= 0.1 ? `${n.toFixed(1)} MB` : '不到 0.1 MB');
+      const sum = r.pics.mb + r.pages.mb + r.nodes.mb + r.code.mb;
+      const rows = [
+        { key: 'm:pics', name: '图片', v: r.pics.mb, sub: r.pics.floors.length ? `最大的在第 ${r.pics.floors[0].f} 楼` : '头像、封面这些', more: () => [
+          ...r.pics.floors.map((f) => say(`第 ${f.f} 楼：${f.n} 张，${mb(f.mb)}`)), r.pics.other > 0.5 ? say(`头像、封面、背景这些：${mb(r.pics.other)}`) : null, say('图看着小，解开来是按它原本的大小占地方的。', true)] },
+        { key: 'm:code', name: '扩展的代码', v: r.code.mb, sub: heatSizes ? `${r.code.n} 个扩展` : '小兔正在量…', more: () => [...r.code.top.map((c) => say(`${c.name}：${mb(c.mb)}`)), say('照文件大小估的。开着就占，关掉、刷新以后才还回来。', true)] },
+        { key: 'm:pages', name: '小页面', v: r.pages.mb, sub: [r.pages.page ? `状态栏那种 ${r.pages.page} 个` : '', r.pages.script ? `酒馆助手的脚本 ${r.pages.script} 个` : '', r.pages.rest ? `别的 ${r.pages.rest} 个` : ''].filter(Boolean).join(' · ') || '一个都没开', more: () => [say('每一个都像单独开了一张小网页，按一个 12 MB 估。'), say('划远了的，TT 会自己收起来。', true)] },
+        { key: 'm:nodes', name: '楼层和界面', v: r.nodes.mb, sub: `聊天里摆着 ${r.nodes.floors} 楼`, more: () => [say(`页面上一共 ${r.nodes.n.toLocaleString()} 样东西。聊天一次摆得越多，占得越多。`), el('div', { className: 'xfs-pacts' }, [pill('去改一次摆几楼', () => { leaveWall(); bench(openPage); })])] },
+      ].sort((a, b) => b.v - a.v);
+      const top = Math.max(...rows.map((x) => x.v), 1);
+      return [
+        el('div', { className: 'xfs-hthead' }, [el('small', { textContent: '现在这一刻，数得出来的' }), el('b', {}, [el('i', { textContent: '大约 ' }), mb(sum)])]),
+        el('div', { className: 'xfs-htlist near' }, rows.map((x) => line({ key: x.key, name: x.name, sub: x.sub, side: mb(x.v), share: x.v / top, more: x.more }))),
+        el('div', { className: 'xfs-htnote' }, [el('p', { textContent: '都是照大小估的。每个扩展跑起来自己吃了多少内存，iPhone 不给网页看。' })]),
+      ];
+    }
+
+    function draw() {
+      if (!alive()) return;
+      const y = page.scrollTop;
+      const nap = el('input', { type: 'checkbox', checked: !!cfg().nap });
+      nap.classList.add('xfw-switch');
+      nap.setAttribute('aria-label', '放着不动，动画就歇着');
+      nap.addEventListener('change', () => { Feel.tick(); set({ nap: nap.checked }); live?.nap?.(); });
+      body.replaceChildren(...[
+        capsule([['busy', '谁在忙'], ['room', '占内存']], heatAt.tab, (v) => { heatAt.tab = v; draw(); page.scrollTop = 0; }, { fill: true }),
+        ...(heatAt.tab === 'busy' ? busy() : space()),
+        heatAt.tab === 'busy' ? el('div', { className: 'xfs-sr' }, [el('label', {}, [el('div', { className: 'xfs-bt' }, [el('b', { textContent: '放着不动，动画就歇着' }), el('small', { textContent: '十几秒没碰屏幕，状态栏、画卷那些一直在动的先停住，一碰就接着动' })]), nap])]) : null,
+      ].filter(Boolean));
+      page.scrollTop = y;
+    }
+    // 还有没认出来的，去扩展的文件里找；顺便量量每个文件多大
+    async function ask() {
+      if (asking || (!Heat.fresh() && heatSizes)) return;
+      asking = true;
+      draw();
+      try {
+        const got = await Heat.learn();
+        if (got.sizes?.size) heatSizes = got.sizes;
+      } catch (e) {
+        console.warn('[工作台] 认扩展', e);
+      }
+      asking = false;
+      draw();
+    }
+    draw();
+    ask();
+  }
+
+  // ---------- 放着不动，动画就歇着 ----------
+  function watchNap(chat) {
+    let t = 0;
+    let seen = Date.now();
+    let asleep = null;
+    const wake = () => {
+      seen = Date.now();
+      if (!asleep) return;
+      for (const a of asleep) { try { a.play(); } catch (e) { /* 已经没了 */ } }
+      asleep = null;
+      tick();
+    };
+    const tick = () => {
+      clearTimeout(t);
+      if (!cfg().nap || asleep) return;
+      t = setTimeout(() => {
+        if (!live) return;
+        if (doc.body.dataset.generating === 'true' || Date.now() - seen < 12000 || doc.hidden) return tick();
+        asleep = Heat.moving().filter((m) => m.key !== 'self').map((m) => m.a);
+        for (const a of asleep) a.pause();
+        if (!asleep.length) { asleep = null; tick(); }
+      }, 6000);
+    };
+    for (const type of ['touchstart', 'touchmove', 'wheel', 'keydown']) {
+      doc.addEventListener(type, wake, { passive: true, capture: true });
+      live.off.push(() => doc.removeEventListener(type, wake, { capture: true }));
+    }
+    const blur = () => { if (doc.activeElement?.tagName === 'IFRAME') wake(); }; // 点进了状态栏那种小页面
+    P.addEventListener('blur', blur);
+    const gen = new P.MutationObserver(() => { if (doc.body.dataset.generating === 'true') wake(); });
+    gen.observe(doc.body, { attributes: true, attributeFilter: ['data-generating'] });
+    live.nap = () => { wake(); tick(); };
+    live.off.push(() => { clearTimeout(t); wake(); clearTimeout(t); P.removeEventListener('blur', blur); gen.disconnect(); });
+    tick();
   }
 
   // ---------- 设置 → 聊天布局 ----------
