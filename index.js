@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.28.4': '刚写完就翻，正文不跳了：手指划着的时候，谁都拽不走画面；上面的状态栏、画卷晚一步冒出来，也不会把你正看的那行推走。状态栏还没加载好，先照上回的高度给它占好位置。',
   '3.28.3': '合成小点心不乱飞了：合出大一号的时候，是慢慢鼓起来把旁边的顶开，不会再一碰就弹上天。滚、挤、叠都还在，砸下去软软的；顶在一个头上的会自己滚下来，不悬在那儿。',
   '3.28.2': '小游戏没玩完就走了，下回进来先问一句：继续上一局，还是新开一局，下面写着上回玩到哪。已经输掉的不留，进来就是新的一局。',
   '3.28.1': '小游戏里划完马上去点按钮，安卓上有时候没反应，修好了。聊天背景调亮、调暗，记的是「比小兔定的再亮多少」，换哪张卡都是你喜欢的那个亮度。',
@@ -25621,7 +25622,9 @@ html[data-xfs-carrot]:not([data-xfs-hide]) #xfs-fab { bottom: max(var(--xfs-fb, 
 .xfs-invite { position: absolute; right: calc(100% + 9px); top: calc(50% - 18px); height: 36px; line-height: 35px; padding: 0 15px; border-radius: 18px; box-sizing: border-box; background: var(--xfs-bg); border: 1px solid var(--xfs-line); box-shadow: 0 4px 16px rgba(0,0,0,.08); color: var(--xfs-text); font: 600 14px/34px var(--xfs-ui); white-space: nowrap; cursor: pointer; transform-origin: 100% 50%; -webkit-user-select: none; user-select: none; }
 html[data-xfs-fabside="l"] #xfs-fab > .xfs-invite { right: auto; left: calc(100% + 9px); transform-origin: 0 50%; } html > .xfs-invite { position: fixed; z-index: 3000; right: 14px; top: auto; bottom: calc(var(--xfs-form, 110px) + 12px); }
 html[data-xfs-asking]:not([data-xfs-fab="none"]) #xfs-fab { opacity: 1; pointer-events: auto; transform: none; }
-html[data-xfs-asking]:not([data-xfs-fab="always"], [data-xfs-carrot]) #chat { padding-bottom: calc(var(--xfs-form, 110px) + 66px) !important; }
+html[data-xfs-room]:not([data-xfs-fab="always"], [data-xfs-carrot]) #chat { padding-bottom: calc(var(--xfs-form, 110px) + 66px) !important; }
+html[data-xfs] #chat .TH-render[data-xfs-tall] { min-height: var(--xfs-tall); border-radius: 12px; background: var(--xfs-soft); }
+html[data-xfs-keep] #chat::before { content: ''; display: block; flex: none; width: 1px; height: 0; margin-top: var(--xfs-keep, 0px); pointer-events: none; }
 
 /* ---------- 聊天背景 ---------- */
 #xfs-scene { position: absolute; left: 0; top: 0; width: 100%; height: max(100%, var(--xfs-sch, 100%)); z-index: -1; overflow: hidden; pointer-events: none; background: var(--xfs-bg); }
@@ -25989,11 +25992,12 @@ const Shell = (() => {
     root.removeAttribute('data-xfs-hide');
     root.removeAttribute('data-xfs-read');
   };
+  let handAt = 0; // 手指最后一次碰聊天是什么时候
   function watchScroll(chat) {
     let last = chat.scrollTop;
     let run = 0; // 同一个方向上走了多远
     let hand = 0; // 手指（或滚轮）最后一次动是什么时候：生成时酒馆自己往下滚的不算
-    const touch = () => { hand = Date.now(); };
+    const touch = () => { hand = handAt = Date.now(); };
     const onScroll = () => {
       const y = chat.scrollTop;
       const d = y - last;
@@ -26027,7 +26031,7 @@ const Shell = (() => {
     const fit = () => {
       const h = Math.round(form.getBoundingClientRect().height);
       if (!h || h === was) return;
-      const stick = chat.scrollHeight - chat.clientHeight - chat.scrollTop < 60;
+      const stick = chat.scrollHeight - chat.clientHeight - chat.scrollTop < 60 && Date.now() - handAt > 700; // 手指刚划着：不把它拽回底下
       was = h;
       root.style.setProperty('--xfs-form', h + 'px');
       if (stick) chat.scrollTop = chat.scrollHeight;
@@ -27092,6 +27096,8 @@ const Shell = (() => {
     live.off.push(() => fab.remove());
     watchForm(chat, form);
     watchScroll(chat);
+    keepPlace(chat);
+    saveRoom(chat);
     buildPlus();
     buildNative();
     buildRedo(chat);
@@ -32044,11 +32050,18 @@ const Shell = (() => {
   function watchWait(fab, chat) {
     const tag = role(hold(el('span', { className: 'xfs-invite', textContent: '玩一会儿？' })), '玩一会儿');
     let t = 0;
-    const mark = (on) => { // 底下多留一截给它，别压着字；本来停在最后一句的，还停在最后一句
-      const end = chat.scrollHeight - chat.clientHeight - chat.scrollTop < 80;
+    const left = () => chat.scrollHeight - chat.clientHeight - chat.scrollTop;
+    const mark = (on) => {
       root.toggleAttribute('data-xfs-asking', on);
+      if (!on) return spare();
+      const end = left() < 80 && Date.now() - handAt > 700; // 本来停在最后一句的，还停在最后一句；手指正划着就不动
+      root.setAttribute('data-xfs-room', ''); // 底下多留一截给它，别压着字
       if (end) chat.scrollTop = chat.scrollHeight;
     };
+    const spare = () => { // 多留的那截，等它滑出屏幕了再收，不然最后几行会往下掉一截
+      if (root.hasAttribute('data-xfs-room') && !root.hasAttribute('data-xfs-asking') && left() > 120) root.removeAttribute('data-xfs-room');
+    };
+    on(chat, 'scroll', spare);
     const drop = (now) => {
       clearTimeout(t);
       if (!tag.isConnected || tag.dataset.out) return;
@@ -32078,7 +32091,7 @@ const Shell = (() => {
     });
     mo.observe(doc.body, { attributes: true, attributeFilter: ['data-generating'] });
     for (const type of ['touchmove', 'wheel']) on(chat, type, () => drop());
-    live.off.push(Play.hear?.((o) => { if (o) drop(); }) || (() => {}), () => { mo.disconnect(); clearTimeout(t); tag.remove(); root.removeAttribute('data-xfs-asking'); });
+    live.off.push(Play.hear?.((o) => { if (o) drop(); }) || (() => {}), () => { mo.disconnect(); clearTimeout(t); tag.remove(); root.removeAttribute('data-xfs-asking'); root.removeAttribute('data-xfs-room'); });
   }
   function openPlay() { // 从「···」进来：开着的页先收
     const d = opened();
@@ -32568,6 +32581,251 @@ const Shell = (() => {
       back?.();
     }
     Feel.play(box.lastChild, [{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], 420);
+  }
+  // ---------- 正文不跳：手指划着的时候谁都不许拽；正看着的那一行，不许被上面的东西推走 ----------
+  // 刚写完的时候，好几样东西排着队往楼里补（状态栏撑开、画卷出来、小结贴上去），上面一变高，正看着的字就被推下去。
+  // 做法：记着屏幕最上面那一行字离顶多远；谁变了高，赶在这一帧画出来之前把差的那点补回去。
+  // 划着的时候补在整串内容上（往回挪一截，不碰滚动位置，滑着不会顿）；停稳了再一次换成滚动位置，看不出来。
+  // 新一点的浏览器自己会补（overflow-anchor），那就让它补，这里只管前一半。
+  function keepPlace(chat) {
+    const own = !P.CSS?.supports?.('overflow-anchor', 'auto');
+    let mark = null; // 最上面那一行：{ n 哪个节点, at 第几个字, text 往后几个字, head 这一段开头, id 第几楼, top 离屏幕顶多远, y 那会儿滚到哪, first 最上面是第几楼, t 什么时候记的 }
+    let shift = 0; // 正往回挪着多少
+    let finger = null; // 按着的手指：{ y, moved }
+    let drive = false; // 是手指带着在滚（松手以后还在滑也算）
+    let mine = false; // 这一下是我们自己滚的
+    let tap = 0; // 最后一次点按：点开折叠、点小页面里的按钮，变高是应该的
+    let timer = 0;
+    const range = doc.createRange();
+    const busy = () => root.hasAttribute('data-xfs-edit') || root.hasAttribute('data-xfs-home') || chat.dataset.ttChatSurface === 'bounded';
+    const roll = (y) => {
+      mine = true;
+      still = Date.now() + 90;
+      chat.scrollTop = y;
+      mine = false;
+    };
+
+    // ---- 划着的时候，别人要改滚动位置：不听 ----
+    const kept = Object.getOwnPropertyDescriptor(chat, 'scrollTop');
+    const raw = kept || Object.getOwnPropertyDescriptor(P.Element.prototype, 'scrollTop');
+    const free = () => mine || !drive || busy();
+    const jump = chat.scrollTo;
+    if (raw?.set && (!kept || kept.configurable)) {
+      Object.defineProperty(chat, 'scrollTop', { configurable: true, get() { return raw.get.call(chat); }, set(v) { if (free()) raw.set.call(chat, v); } });
+      chat.scrollTo = function (...a) { if (free()) jump.apply(chat, a); };
+      live.off.push(() => {
+        if (kept) Object.defineProperty(chat, 'scrollTop', kept);
+        else delete chat.scrollTop;
+        delete chat.scrollTo;
+      });
+    }
+
+    // ---- 记住最上面那一行 ----
+    const firstId = () => chat.querySelector(':scope > .mes')?.getAttribute('mesid') ?? '';
+    const headOf = (n) => n.parentElement?.closest('p, li, blockquote, h1, h2, h3, h4, td, summary, div')?.textContent.slice(0, 24); // 这一段开头几个字，同样的话出现好几遍时靠它认
+    const topOf = (n, at) => {
+      if (n.nodeType !== 3) return n.getBoundingClientRect().top;
+      if (!n.data.length) return null;
+      const i = Math.min(at, n.data.length - 1);
+      range.setStart(n, i);
+      range.setEnd(n, i + 1);
+      const q = range.getClientRects();
+      return q.length ? q[0].top : null;
+    };
+    function note() { // 从最上面往下探，碰到的第一行字；没有字，就记那张图、那个小页面
+      mark = null;
+      const box = chat.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const x = box.left + Math.min(box.width * 0.42, 190);
+      const bar = root.hasAttribute('data-xfs-hide') ? 0 : live?.bar?.getBoundingClientRect().bottom || 0;
+      let spare = null;
+      for (let y = Math.max(box.top, bar) + 5; y < box.top + box.height * 0.72; y += 16) {
+        const hit = doc.elementFromPoint(x, y);
+        const m = hit && chat.contains(hit) ? hit.closest('.mes') : null;
+        if (!m) continue;
+        const r = doc.caretRangeFromPoint?.(x, y);
+        const n = r?.startContainer;
+        if (n?.nodeType === 3 && m.contains(n) && n.data.trim()) {
+          const at = Math.min(r.startOffset, n.data.length - 1);
+          const top = topOf(n, at);
+          if (top !== null && top > y - 40 && top < y + 30) {
+            mark = { n, at, text: n.data.slice(at, at + 16), head: headOf(n), id: m.getAttribute('mesid'), top };
+            break;
+          }
+        }
+        const b = spare || hit === m ? null : hit.getBoundingClientRect();
+        if (b && b.height < box.height * 2) spare = { n: hit, at: 0, text: '', id: m.getAttribute('mesid'), top: b.top };
+      }
+      mark = mark || spare;
+      if (mark) Object.assign(mark, { y: chat.scrollTop, first: firstId(), t: P.performance.now() });
+    }
+    function where() { // 那一行现在在哪；整楼重画过的，照着字找回来
+      if (mark.n.isConnected) return topOf(mark.n, mark.at);
+      const m = mark.text.trim().length > 4 ? chat.querySelector(`:scope > .mes[mesid="${mark.id}"]`) : null;
+      if (!m) return null;
+      const walk = doc.createTreeWalker(m, 4);
+      let best = null;
+      while (walk.nextNode()) {
+        const n = walk.currentNode;
+        for (let i = n.data.indexOf(mark.text); i >= 0; i = n.data.indexOf(mark.text, i + 1)) {
+          const top = topOf(n, i);
+          if (top === null) continue;
+          const far = Math.abs(top - mark.top) + (headOf(n) === mark.head ? 0 : 1e6);
+          if (!best || far < best.far) best = { n, i, top, far };
+        }
+      }
+      if (!best) return null;
+      Object.assign(mark, { n: best.n, at: best.i });
+      return best.top;
+    }
+    const put = (v) => {
+      shift = v;
+      if (v) root.style.setProperty('--xfs-keep', v + 'px');
+      else root.style.removeProperty('--xfs-keep');
+      root.toggleAttribute('data-xfs-keep', !!v);
+    };
+    // 被推走了多少，补回去
+    function check(fresh) {
+      if (!mark || busy()) return;
+      const y = chat.scrollTop;
+      if (mark.first !== firstId()) return; // 上面多出（少了）几楼：酒馆自己会接着原来的地方
+      if (!drive && y !== mark.y) return; // 没在划，位置却变了：是谁有意滚的，不拦
+      if (fresh && P.performance.now() - mark.t > 160) return; // 记得太早，不作数
+      if (Date.now() - tap < 900) return;
+      const now = where();
+      if (now === null) return;
+      const d = Math.round((now + y - mark.top - mark.y) * 2) / 2;
+      if (Math.abs(d) < 1) return;
+      if (drive) put(shift - d);
+      else roll(y + d);
+    }
+    function settle() { // 停稳了：挪着的那截换成滚动位置
+      drive = false;
+      if (!shift) return;
+      const [y, s] = [chat.scrollTop, shift];
+      put(0);
+      roll(y - s);
+      note();
+    }
+    const later = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => (finger ? later() : settle()), 170);
+    };
+    const move = (ev) => {
+      if (!finger || finger.moved || Math.abs(ev.touches[0].clientY - finger.y) < 8) return;
+      finger.moved = drive = true;
+    };
+    const up = (ev) => {
+      if (ev.touches?.length) return;
+      if (finger && !finger.moved) tap = Date.now();
+      finger?.off();
+      finger = null;
+      later();
+    };
+    on(chat, 'touchstart', (ev) => {
+      if (ev.touches.length > 1) return;
+      finger?.off();
+      // 听在按着的那个东西上：划到一半它那一楼被重画、从页面里拿走了，后面的动静只有它自己听得见
+      const n = ev.target;
+      const how = { passive: true };
+      const all = [['touchmove', move], ['touchend', up], ['touchcancel', up]];
+      for (const [t, fn] of all) n.addEventListener(t, fn, how);
+      finger = { y: ev.touches[0].clientY, moved: false, off: () => { for (const [t, fn] of all) n.removeEventListener(t, fn, how); } };
+      if (own && !busy()) note();
+    });
+    on(chat, 'scroll', () => {
+      if (drive) later();
+      if (!own || busy()) return;
+      check(true);
+      note();
+    });
+    live.off.push(() => { clearTimeout(timer); finger?.off(); put(0); });
+    if (!own) return;
+    const seen = new WeakSet();
+    const ro = new P.ResizeObserver((list) => {
+      let old = false;
+      for (const { target } of list) {
+        if (seen.has(target)) old = true;
+        else seen.add(target);
+      }
+      if (!old || busy()) return;
+      check();
+      note();
+    });
+    const mo = new P.MutationObserver((list) => {
+      for (const r of list) for (const n of r.addedNodes) if (n.classList?.contains('mes')) ro.observe(n);
+      if (!chat.querySelector(':scope > .mes')) { mark = null; put(0); } // 换聊天，清空了
+    });
+    mo.observe(chat, { childList: true });
+    for (const m of chat.querySelectorAll(':scope > .mes')) ro.observe(m);
+    note();
+    live.off.push(() => { ro.disconnect(); mo.disconnect(); });
+  }
+  // ---------- 状态栏还没出来，先照上回的高度给它占好位置 ----------
+  // 酒馆助手把一楼里的前端代码换成小页面，刚放进来只有一点点高，等它自己加载完才一截一截撑开，正文就跟着一截一截往下跳。
+  // 同一种小页面每楼都差不多高：认代码开头，记着上回多高，新的一出来就先撑到那么高；它自己撑好了，占位就撤掉。
+  function saveRoom(chat) {
+    const KEEP = 'xfw_tall'; // { 记号: 高 }，最多记八十个
+    const es = ctx().eventSource;
+    const tall = new Map(Object.entries(lsGet(KEEP, {}) || {}).filter(([, h]) => h > 0));
+    const wait = new Map(); // 小页面 → { box, ro, timer, on }
+    const sign = (box) => {
+      const t = (box.querySelector('pre')?.textContent || '').trim().slice(0, 240);
+      if (t.length < 24) return '';
+      let n = 2166136261;
+      for (let i = 0; i < t.length; i++) n = Math.imul(n ^ t.charCodeAt(i), 16777619);
+      return (n >>> 0).toString(36);
+    };
+    const save = () => {
+      const all = [...tall].slice(-80);
+      lsSet(KEEP, Object.fromEntries(all));
+    };
+    const free = (box) => {
+      delete box.dataset.xfsTall;
+      box.style.removeProperty('--xfs-tall');
+    };
+    const done = (frame) => {
+      const w = wait.get(frame);
+      if (!w) return;
+      wait.delete(frame);
+      clearTimeout(w.timer);
+      w.ro?.disconnect();
+      free(w.box);
+      const h = Math.round(frame.offsetHeight);
+      if (!w.sign || h < 40 || !w.loaded) return;
+      tall.delete(w.sign); // 重新放到最后：最近用过的
+      tall.set(w.sign, h);
+      save();
+    };
+    const start = (id) => {
+      const frame = $id(id);
+      const box = frame?.closest('.TH-render');
+      if (!box || !chat.contains(box) || wait.has(frame)) return;
+      const w = { box, sign: sign(box), loaded: false, timer: 0 };
+      wait.set(frame, w);
+      const h = tall.get(w.sign);
+      if (!h || h <= box.offsetHeight + 4) return;
+      box.dataset.xfsTall = '';
+      box.style.setProperty('--xfs-tall', h + 'px');
+    };
+    const ready = (id) => {
+      const frame = $id(id);
+      const w = frame && wait.get(frame);
+      if (!w || w.loaded) return;
+      w.loaded = true;
+      const rest = (ms) => { clearTimeout(w.timer); w.timer = setTimeout(() => done(frame), ms); };
+      w.ro = new P.ResizeObserver(() => rest(700)); // 高度半天没再变，就算撑好了
+      w.ro.observe(frame);
+      rest(1600);
+    };
+    const drop = new P.MutationObserver(() => { for (const f of wait.keys()) if (!f.isConnected) { wait.get(f).ro?.disconnect(); clearTimeout(wait.get(f).timer); wait.delete(f); } });
+    drop.observe(chat, { childList: true });
+    const safe = (fn) => (id) => { try { fn(id); } catch (e) { console.warn('[工作台] 给小页面占位', e); } };
+    for (const [t, fn] of [['message_iframe_render_started', safe(start)], ['message_iframe_render_ended', safe(ready)]]) {
+      es?.on?.(t, fn);
+      live.off.push(() => (es?.removeListener || es?.off)?.call(es, t, fn));
+    }
+    live.off.push(() => { drop.disconnect(); for (const [f, w] of wait) { w.ro?.disconnect(); clearTimeout(w.timer); free(w.box); wait.delete(f); } });
   }
 
   // ---------- 设置 → 聊天布局 ----------
