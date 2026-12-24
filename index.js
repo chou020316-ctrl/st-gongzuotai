@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.30.1': '正文底下有时候冒出来的一大块灰色空白没了：那是小兔给还没加载好的小页面占的位置，可它把同一个作者的状态栏和续写认成了同一种，占得太高，还要等图片字体全下好才收。现在分得清了，正文一出来就收。成就详情里的回忆录，攒多了按卡折成一行，写着几条、最近一条是什么，点开新的在上面。「日子」里多了一格「是什么日子」，写了就跟名字一起告诉 AI；「过三年」旁边多了「到」，能直接写到几年几月几日。',
   '3.30.0': '小兔面板里多了一行「日子」。故事走到哪天，小兔自己从柏宝书、变量或者状态栏里看；记一个日子，比如来这里满三年就得走，它会数还剩多少天，越近，AI 写正文的时候越当回事，谁知道、谁不知道也能选。角色的岁数跟着日子长。往事离今天多久，也替 AI 标好了，正月、腊月、元年都认得，不会再什么都说成昨天。全在手机里算，不多花次数。',
   '3.29.2': '小兔面板里的「换存档」改叫「存档」：最上面是新聊天，下面每条点一下就摊开，回到聊天、备注、玩后感、导出都在，跟角色卡里那一页一样。不用切过去，也能给别的存档起名字、写玩后感。还没开始聊的，收在最底下一行里。扩展页右上角菜单里的「装一个新的」也改叫「安装扩展」了，整段话贴进去也行，小兔自己把链接挑出来。',
   '3.29.1': '长按小兔，不会再跳出蓝色的选字了：面板升上来的时候手指还按着，iPhone 就把手指底下那个字选中了，现在抬手之前拿一层透明的挡住。跟小兔聊剧情、写大纲的时候读什么，也直接摆在外面了：正文几楼、柏宝书、千千结，点一下就换，两边是同一份；没打开的灰着，这个存档还没有记忆的会写出来。「写成大纲」挪到了小兔最后一句的右下角。',
@@ -1052,6 +1053,10 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-nums::-webkit-scrollbar { display: none; }
 .wbm-root .xfw-nums > span { min-width: 34px; height: 30px; box-sizing: border-box; padding: 0 11px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.88em; cursor: pointer; border: 1px solid var(--SmartThemeBorderColor); }
 .wbm-root .xfw-nums > span.on { background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); border-color: transparent; }
+.wbm-root .xfw-memos { border: 1px solid var(--SmartThemeBorderColor); border-radius: 14px; overflow: hidden; }
+.wbm-root .xfw-memog { display: flex; flex-direction: column; gap: 6px; padding: 0 12px; } .wbm-root .xfw-memog + .xfw-memog { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-memog.on { padding-bottom: 12px; }
+.wbm-root .xfw-memoh { display: flex; align-items: center; gap: 11px; min-height: 58px; padding: 6px 0; box-sizing: border-box; cursor: pointer; } .wbm-root .xfw-memot { flex: 1; min-width: 0; } .wbm-root .xfw-memoh b { display: block; font-size: 0.96em; line-height: 1.5; } .wbm-root .xfw-memoh small { display: block; font-size: 0.76em; opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbm-root .xfw-memoh em { font-style: normal; font-size: 0.82em; opacity: 0.6; white-space: nowrap; } .wbm-root .xfw-memoh > .xfw-ico { width: 15px; height: 15px; opacity: 0.45; transition: rotate 0.3s; } .wbm-root .xfw-memog.on > .xfw-memoh > .xfw-ico { rotate: 180deg; }
 .wbm-root .xfw-dangerline { align-self: center; padding: 14px 24px; font-size: 0.9em; color: #d6282f; color: light-dark(#d6282f, #ff7a78); cursor: pointer; }
 /* 一条存档 */
 .wbm-root .xfw-save { border: 0; border-top: 1px solid var(--SmartThemeBorderColor); padding: 11px 0 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -18959,6 +18964,36 @@ const Comp = (() => {
     ])]);
   }
 
+  // 回忆录攒多了：一张卡收成一行，写着几条、最近一条是什么；点开新的在上面，一次看十条
+  function memoFold(memo, one) {
+    const by = new Map();
+    for (const e of memo) {
+      const k = e.av || e.n || '';
+      if (!by.has(k)) by.set(k, []);
+      by.get(k).push(e);
+    }
+    const groups = [...by].map(([av, l]) => ({ av, l: [...l].sort((a, b) => (b.t || 0) - (a.t || 0)) })).sort((a, b) => (b.l[0].t || 0) - (a.l[0].t || 0));
+    return el('div', { className: 'xfw-memos' }, groups.map(({ av, l }) => {
+      const wrap = el('div', { className: 'xfw-memog' });
+      let open = false;
+      let n = 10;
+      const name = l[0].n || charName(av) || '已经删掉的卡';
+      const paint = () => {
+        const head = el('div', { className: 'xfw-memoh', onclick: () => { open = !open; n = 10; Feel.tick(); Feel.grow(wrap, paint); } }, [
+          l[0].av ? face(l[0].av, '38px', true) : null,
+          el('div', { className: 'xfw-memot' }, [el('b', { textContent: name }), el('small', { textContent: open ? `${fmtStamp(l.at(-1).t).slice(0, 10)} 起` : [fmtStamp(l[0].t), l[0].e].filter(Boolean).join(' · ') })]),
+          el('em', { textContent: `${l.length} 条` }), ico('down'),
+        ].filter(Boolean));
+        head.setAttribute('role', 'button');
+        head.setAttribute('aria-expanded', String(open));
+        wrap.classList.toggle('on', open);
+        wrap.replaceChildren(head, ...(open ? [...l.slice(0, n).map((e) => one(e)), l.length > n ? linkText(`再看 ${Math.min(10, l.length - n)} 条`, () => Feel.grow(wrap, () => { n += 10; paint(); })) : null].filter(Boolean) : []));
+      };
+      paint();
+      return wrap;
+    }));
+  }
+
   // ---------- 成就详情 ----------
   let cur = null; // 正打开的陪伴页
   function openAchDetail(id) {
@@ -19031,13 +19066,15 @@ const Comp = (() => {
     let memo = it.kind !== 'data' && !secret ? (p?.list || []) : [];
     if (!memo.length && got && u[4]) memo = [{ q: u[4], f: u[5], t: u[0], av: u[1], n: u[2] }];
     if (memo.length) {
-      scroll.append(block('回忆录', memo.slice(-60).map((e) => el('div', {
+      const many = el('span', { textContent: `${memo.length} 条`, style: { fontSize: '0.8em', opacity: '0.6' } });
+      const one = (e, alone) => el('div', {
         className: 'xfw-memo',
         style: { padding: '8px 10px', borderRadius: '10px', borderLeft: `3px solid ${RAR_COLOR[it.rar]}`, background: 'rgba(127, 127, 127, 0.08)', display: 'flex', flexDirection: 'column', gap: '4px' },
       }, [
         el('div', { textContent: `「${e.q}」`, style: { fontSize: '0.9em', lineHeight: '1.6', whiteSpace: 'pre-wrap' } }),
-        el('div', { textContent: [e.n || charName(e.av), `#${e.f}`, fmtStamp(e.t), e.e, e.key && e.key !== e.e ? e.key : ''].filter(Boolean).join(' · '), style: { fontSize: '0.72em', opacity: '0.6' } }),
-      ])), el('span', { textContent: `${memo.length} 条`, style: { fontSize: '0.8em', opacity: '0.6' } })));
+        el('div', { textContent: [alone ? e.n || charName(e.av) : '', `#${e.f}`, fmtStamp(e.t), e.e, e.key && e.key !== e.e ? e.key : ''].filter(Boolean).join(' · '), style: { fontSize: '0.72em', opacity: '0.6' } }),
+      ]);
+      scroll.append(block('回忆录', memo.length < 4 ? memo.map((e) => one(e, true)) : [memoFold(memo, one)], many));
     } else if (it.id === 273 && !Ach.cfg().bday) {
       scroll.append(note('还没填生日：成就页最下面「小设置」里填好就能算。', { textAlign: 'left', padding: '0 4px' }));
     }
@@ -26264,8 +26301,8 @@ const Days = safeModule('日子', () => {
   const still = (t, due) => { const s = M.left(t.x, due); return `${t.x.d ? '' : '大约'}还有${/^\d/.test(s) ? ' ' : ''}${s}`; };
 
   // ---------- 记着的日子 ----------
-  // { id, t: 叫什么, at: 哪天 | from: 从哪天算起 + span: 过多久, yearly: 每年都过, know: { 名字: 0 知道 1 有点察觉 2 不知道 }, act: 那天要不要演到, made: 哪天记下的, told: 提醒到哪一段 }
-  const dueOf = (it, t) => (it.from ? M.add(lift(it.from, t), it.span || {}) : lift(it.at, t));
+  // { id, t: 叫什么, about: 是什么日子, at: 哪天 | from: 从哪天算起 + (span: 过多久 | to: 到哪天), yearly: 每年都过, know: { 名字: 0 知道 1 有点察觉 2 不知道 }, act: 那天要不要演到, made: 哪天记下的, told: 提醒到哪一段 }
+  const dueOf = (it, t) => (!it.from ? lift(it.at, t) : it.to ? lift(it.to, t) : M.add(lift(it.from, t), it.span || {}));
   function look(it, t) {
     const due = dueOf(it, t);
     if (!due) return null;
@@ -26293,6 +26330,7 @@ const Days = safeModule('日子', () => {
     const c = ctx();
     return [...new Set([String(c.name1 || ''), String(c.name2 || ''), ...data().who.map((p) => p.name)])].filter(Boolean);
   };
+  const told = (it) => { const s = String(it.about || '').replace(/\s*\n\s*/g, ' ').trim(); return s ? s + (/[。！？!?…~～”」』）)]$/.test(s) ? '' : '。') : ''; };
   // 谁知道、谁不知道
   function secret(it, k) {
     const me = String(ctx().name1 || '');
@@ -26335,14 +26373,14 @@ const Days = safeModule('日子', () => {
       if (v.it.yearly) {
         if (v.left > 10) continue;
         if (v.it.born) out.push(v.left ? `${n}还有 ${v.left} 天。` : `今天是${n}，满 ${grown(v, t)} 岁。谁记得、谁没想起来，照各人的性子来。`);
-        else out.push(v.left ? `${n}还有 ${v.left} 天。` : `今天是${n}${v.nth > 0 ? `，整${M.cnt(v.nth)}年了` : ''}。谁记得、谁没想起来，照各人的性子来。`);
+        else out.push((v.left ? `${n}还有 ${v.left} 天。` : `今天是${n}${v.nth > 0 ? `，整${M.cnt(v.nth)}年了` : ''}。谁记得、谁没想起来，照各人的性子来。`) + told(v.it));
         continue;
       }
       const from = v.it.from ? `从${M.full(lift(v.it.from, t), true)}算起，${v.left ? '已经' : '到今天整'}${M.long(M.span(lift(v.it.from, t), x))}${v.left ? '了，' : '。'}` : '';
       const quiet = v.it.act === false && (v.k === 'eve' || v.k === 'day');
-      out.push(`${n}：${from}${v.left ? `在${M.full(v.due, true)}，${still(t, v.due)}。` : ''}${quiet ? '这一段先不用写到，{{user}}会自己安排。' : pace(v.k, turn, v.it.know?.[String(c.name2 || '')] === 2)}${secret(v.it, v.k)}`);
+      out.push(`${n}：${told(v.it)}${from}${v.left ? `在${M.full(v.due, true)}，${still(t, v.due)}。` : ''}${quiet ? '这一段先不用写到，{{user}}会自己安排。' : pace(v.k, turn, v.it.know?.[String(c.name2 || '')] === 2)}${secret(v.it, v.k)}`);
     }
-    for (const v of data().list.map((it) => look(it, t)).filter((q) => q?.k === 'past' && q.left >= -7 && q.it.act !== false && !q.it.yearly)) out.push(`「${v.it.t}」过去 ${-v.left} 天了。`);
+    for (const v of data().list.map((it) => look(it, t)).filter((q) => q?.k === 'past' && q.left >= -7 && q.it.act !== false && !q.it.yearly)) out.push(`「${v.it.t}」过去 ${-v.left} 天了。${told(v.it)}`);
     out.push('日子是往前走的：天气、衣裳、天黑得早晚，照今天来。提到往事，照真正隔了多久说，昨天的事才说昨天。');
     if (note) out.push(note);
     return `${MARK}\n${out.join('\n')}`;
@@ -26650,10 +26688,11 @@ const Days = safeModule('日子', () => {
   function dayForm(body, nav, it) {
     const t = today();
     if (!t) return nav.home();
-    const w = { id: it?.id || rid(), t: it?.t || '', mode: it && !it.from ? 'at' : 'from', from: it?.from || bare(t.first), span: it?.span || null, words: it?.words || '', at: it?.at || null, yearly: !!it?.yearly, know: { ...it?.know }, act: it?.act !== false, made: it?.made || bare(t.x) };
+    const w = { id: it?.id || rid(), t: it?.t || '', about: it?.about || '', how: it?.to ? 'to' : 'span', to: it?.to || null, mode: it && !it.from ? 'at' : 'from', from: it?.from || bare(t.first), span: it?.span || null, words: it?.words || '', at: it?.at || null, yearly: !!it?.yearly, know: { ...it?.know }, act: it?.act !== false, made: it?.made || bare(t.x) };
     const box = el('div', { className: 'xfw-dy form' });
     const make = () => {
-      const base = { id: w.id, t: w.t.trim(), know: w.know, act: w.act, made: w.made };
+      const base = { id: w.id, t: w.t.trim(), ...(w.about.trim() ? { about: w.about.trim() } : null), know: w.know, act: w.act, made: w.made };
+      if (w.mode === 'from' && w.how === 'to') return w.from && w.to && M.apart(lift(w.from, t), lift(w.to, t)) > 0 ? { ...base, from: w.from, to: w.to } : null;
       if (w.mode === 'from') return w.from && w.span ? { ...base, from: w.from, span: w.span, words: w.words } : null;
       return w.at ? { ...base, at: w.at, ...(w.yearly ? { yearly: true } : null) } : null;
     };
@@ -26669,7 +26708,8 @@ const Days = safeModule('日子', () => {
       const x = make();
       const v = x && look(x, t);
       const span = v && v.left != null;
-      say.textContent = !x ? (w.mode === 'from' ? '写个「三年」「一百天」「两年零三个月」都行' : '') : !span ? `是 ${M.full(v?.due || w.at)}` : v.it.yearly ? `下一回 ${M.full(v.due)}，${v.left ? still(t, v.due) : '就是今天'}` : v.left > 0 ? `到 ${M.full(v.due)}，${still(t, v.due)}` : v.left === 0 ? '就是今天' : `${M.full(v.due)}，${M.ago(v.due, t.x)}，会放进「记着的」`;
+      const all = v?.it.to ? `从头到尾${M.long(M.span(lift(w.from, t), v.due))}，` : '';
+      say.textContent = !x ? (w.mode !== 'from' ? '' : w.how === 'span' ? '写个「三年」「一百天」「两年零三个月」都行' : w.to ? '得在算起的那天后面' : '写成「二十二年腊月初七」这样，没写年份就往后找最近的') : !span ? `是 ${M.full(v?.due || w.at)}` : v.it.yearly ? `下一回 ${M.full(v.due)}，${v.left ? still(t, v.due) : '就是今天'}` : v.left > 0 ? `${all}到 ${M.full(v.due)}，${still(t, v.due)}` : v.left === 0 ? '就是今天' : `${M.full(v.due)}，${M.ago(v.due, t.x)}，会放进「记着的」`;
       end.fit();
       const need = !!span && !v.it.yearly && v.left >= 0;
       if (need === shown) return;
@@ -26695,10 +26735,24 @@ const Days = safeModule('日子', () => {
     name.addEventListener('input', () => { w.t = name.value; end.fit(); });
     const when = el('div', { className: 'xfw-dywhen' });
     const paintWhen = () => {
-      if (w.mode === 'from') {
-        const i = el('input', { className: 'text_pole', value: w.words || (w.span ? M.long(w.span) : ''), placeholder: '三年' });
-        i.addEventListener('input', () => { w.words = i.value.trim(); w.span = M.spanOf(i.value); fit(); });
-        return when.replaceChildren(fromPick(t, w.from, (x) => { w.from = x; fit(); }), el('div', { className: 'xfw-dypast' }, [el('span', { textContent: '过' }), i]));
+      if (w.mode === 'from') { // 过三年；或者直接写到哪天
+        const line2 = el('div', { className: 'xfw-dypast' });
+        const paintPast = () => {
+          let i = null;
+          if (w.how === 'to') i = dateIn(w.to ? M.full(lift(w.to, t)) : '', '二十二年腊月初七', t.x, 'next', (x) => { w.to = x; fit(); });
+          else {
+            i = el('input', { className: 'text_pole', value: w.words || (w.span ? M.long(w.span) : ''), placeholder: '三年' });
+            i.addEventListener('input', () => { w.words = i.value.trim(); w.span = M.spanOf(i.value); fit(); });
+          }
+          line2.replaceChildren(segs([['span', '过'], ['to', '到']], w.how, (v) => {
+            if (v === 'to' && !w.to && w.span) w.to = bare(dueOf({ from: w.from, span: w.span }, t)); // 写了三年再换成「到」，那天先替她填上
+            w.how = v;
+            paintPast();
+            fit();
+          }), i);
+        };
+        paintPast();
+        return when.replaceChildren(fromPick(t, w.from, (x) => { w.from = x; fit(); }), line2);
       }
       const sw = el('input', { type: 'checkbox', className: 'xfw-switch', checked: w.yearly });
       sw.addEventListener('change', () => { w.yearly = sw.checked; fit(); });
@@ -26708,7 +26762,11 @@ const Days = safeModule('日子', () => {
     const paintMode = () => modeBox.replaceChildren(segs([['from', '从某天算起'], ['at', '就是那天']], w.mode, (v) => { w.mode = v; paintMode(); Feel.grow(when, paintWhen); fit(); }));
     paintMode();
     paintWhen();
-    box.append(sec('叫什么', name), sec('哪天', modeBox, when, say), secretBox, end.node);
+    const about = el('textarea', { className: 'text_pole', rows: 2, value: w.about, placeholder: '可以不写。这天是干什么的、为什么要紧，会跟名字一起告诉 AI' });
+    const tall = () => { about.style.height = 'auto'; about.style.height = `${Math.min(P.innerHeight * 0.3, about.scrollHeight + 2)}px`; };
+    about.addEventListener('input', () => { w.about = about.value; tall(); });
+    setTimeout(tall, 0);
+    box.append(sec('叫什么', name), sec('是什么日子', about), sec('哪天', modeBox, when, say), secretBox, end.node);
     body.replaceChildren(box);
     fit();
   }
@@ -27048,7 +27106,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfw-dy input.text_pole { width: 100%; height: 44px; box-sizing: border-box; margin: 0; padding: 0 16px; border-radius: 22px; border: 1px solid transparent; background: var(--xfs-soft); color: var(--xfs-text); font: 400 16px/1.4 var(--xfs-ui); } #xfs-sheet .xfw-dy .xfw-dyfix input.text_pole { background: var(--xfs-bg); } #xfs-sheet .xfw-dy input.text_pole:focus { border-color: var(--xfs-t40); outline: 0; }
 #xfs-sheet .xfw-dy.form > .xfw-dysec { padding-top: 14px; } #xfs-sheet .xfw-dy.form .xfw-dysec > h4 { margin-bottom: 8px; font-size: 14.5px; font-weight: 600; opacity: 1; letter-spacing: 0; } #xfs-sheet .xfw-dy.form > .xfw-dysec:first-child { padding-top: 2px; } #xfs-sheet .xfw-dywhen { padding-top: 10px; } #xfs-sheet .xfw-dysay { display: block; min-height: 21px; padding: 9px 2px 0; font-size: 13px; opacity: .62; }
 #xfs-sheet .xfw-dychips { display: flex; flex-wrap: wrap; gap: 8px; } #xfs-sheet .xfw-dychip { display: flex; flex-direction: column; justify-content: center; min-height: 46px; box-sizing: border-box; padding: 5px 15px; border-radius: 18px; background: var(--xfs-soft); font-size: 14px; line-height: 1.35; cursor: pointer; transition: background-color .2s, color .2s; } #xfs-sheet .xfw-dychip > small { font-size: 11.5px; opacity: .6; color: inherit; } #xfs-sheet .xfw-dychip.on { background: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfw-dyfrom > input { margin-top: 9px !important; } #xfs-sheet .xfw-dyfrom > small { display: block; padding: 6px 4px 0; font-size: 12.5px; opacity: .6; }
-#xfs-sheet .xfw-dypast { display: flex; align-items: center; gap: 10px; padding-top: 10px; } #xfs-sheet .xfw-dypast > span { flex: none; opacity: .6; } #xfs-sheet .xfw-dywho { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; } #xfs-sheet .xfw-dywho > span { width: 62px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-sheet .xfw-dywho > .xfw-capsule { flex: 1; min-width: 0; }
+#xfs-sheet .xfw-dypast { display: flex; align-items: center; gap: 10px; padding-top: 10px; } #xfs-sheet .xfw-dypast > .xfw-capsule { flex: none; width: 108px; } #xfs-sheet .xfw-dy textarea.text_pole { min-height: 68px; max-height: 30vh; resize: none; border-radius: 20px; border-color: transparent; background: var(--xfs-soft); padding: 11px 16px; line-height: 1.6; } #xfs-sheet .xfw-dy textarea.text_pole:focus { border-color: var(--xfs-t40); outline: 0; } #xfs-sheet .xfw-dywho { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; } #xfs-sheet .xfw-dywho > span { width: 62px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-sheet .xfw-dywho > .xfw-capsule { flex: 1; min-width: 0; }
 #xfs-sheet .xfw-dyfoot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0 2px; background: linear-gradient(to top, var(--xfs-bg) 82%, transparent); } #xfs-sheet .xfw-dyfoot > .xfs-main { align-self: stretch; } #xfs-sheet .xfw-dyfoot > u { padding: 10px 20px; font-size: 13.5px; opacity: .6; }
 .xfs-invite { max-width: min(74vw, 320px); overflow: hidden; text-overflow: ellipsis; }
 
@@ -27296,7 +27354,7 @@ html[data-xfs-carrot]:not([data-xfs-hide]) #xfs-fab { bottom: max(var(--xfs-fb, 
 html[data-xfs-fabside="l"] #xfs-fab > .xfs-invite { right: auto; left: calc(100% + 9px); transform-origin: 0 50%; } html > .xfs-invite { position: fixed; z-index: 3000; right: 14px; top: auto; bottom: calc(var(--xfs-form, 110px) + 12px); }
 html[data-xfs-asking]:not([data-xfs-fab="none"]) #xfs-fab { opacity: 1; pointer-events: auto; transform: none; }
 html[data-xfs-room]:not([data-xfs-fab="always"], [data-xfs-carrot]) #chat { padding-bottom: calc(var(--xfs-form, 110px) + 66px) !important; }
-html[data-xfs] #chat .TH-render[data-xfs-tall] { min-height: var(--xfs-tall); border-radius: 12px; background: var(--xfs-soft); } html[data-xfs] #chat .TH-render[data-xfs-tall]:has(> .tt-pb-collapsed-box) { min-height: 0; background: none; }
+html[data-xfs] #chat .TH-render[data-xfs-tall] { min-height: var(--xfs-tall); } html[data-xfs] #chat .TH-render[data-xfs-tall="wait"] { border-radius: 12px; background: var(--xfs-soft); } html[data-xfs] #chat .TH-render[data-xfs-tall]:has(> .tt-pb-collapsed-box) { min-height: 0; background: none; }
 
 /* ---------- 聊天背景 ---------- */
 #xfs-scene { position: absolute; left: 0; top: 0; width: 100%; height: max(100%, var(--xfs-sch, 100%)); z-index: -1; overflow: hidden; pointer-events: none; background: var(--xfs-bg); }
@@ -34491,17 +34549,25 @@ const Shell = (() => {
   }
   // ---------- 状态栏还没出来，先照上回的高度给它占好位置 ----------
   // 酒馆助手把一楼里的前端代码换成小页面，刚放进来只有一点点高，等它自己加载完才一截一截撑开，正文就跟着一截一截往下跳。
-  // 同一种小页面每楼都差不多高：认代码开头，记着上回多高，新的一出来就先撑到那么高；它自己撑好了，占位就撤掉。
+  // 同一种小页面每楼都差不多高：认得出是哪一种，记着上回多高，新的一出来就先撑到那么高；它自己撑好了，占位就撤掉。
+  // 「加载完」那一声要等里面的图、字体全下好，网慢能等十几秒，所以不听它的：高度第一次自己变了，就是正文出来了，再稳半秒就撤
   function saveRoom(chat) {
-    const KEEP = 'xfw_tall'; // { 记号: 高 }，最多记八十个
+    const KEEP = 'xfw_tall2'; // { 记号: 高 }，最多记八十个（头一版的记号会认错，不用了）
+    P.localStorage.removeItem('xfw_tall');
     const es = ctx().eventSource;
     const tall = new Map(Object.entries(lsGet(KEEP, {}) || {}).filter(([, h]) => h > 0));
-    const wait = new Map(); // 小页面 → { box, ro, timer, on }
+    const wait = new Map(); // 小页面 → { box, sign, in 正文出来了, ro, mo, timer, cap }
+    // 是哪一种小页面：看样式、代码里起的名字、最外面几层标签。里面的字每楼都不一样，不看；
+    // 只看开头几行也不行，同一个作者写的状态栏和续写，开头一模一样
     const sign = (box) => {
-      const t = (box.querySelector('pre')?.textContent || '').trim().slice(0, 240);
-      if (t.length < 24) return '';
+      const t = box.querySelector('pre')?.textContent || '';
+      if (t.trim().length < 24) return '';
+      const all = (re, n, from = t) => [...from.matchAll(re)].slice(0, n).map((m) => m.slice(1).join(' ')).join('|');
+      const css = all(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi, 9).replace(/[^\x20-\x7e]+|\d+|\s+/g, '').slice(0, 6000);
+      const body = t.replace(/<(style|script)\b[\s\S]*?<\/\1\s*>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+      const k = [css, all(/\b(?:function|const|let|var)\s+([\w$]+)/g, 40), all(/<([a-z][\w-]*)(?:[^>]*?\sclass=["']([^"']*))?/gi, 10, body)].join('#');
       let n = 2166136261;
-      for (let i = 0; i < t.length; i++) n = Math.imul(n ^ t.charCodeAt(i), 16777619);
+      for (let i = 0; i < k.length; i++) n = Math.imul(n ^ k.charCodeAt(i), 16777619);
       return (n >>> 0).toString(36);
     };
     const save = () => {
@@ -34512,48 +34578,76 @@ const Shell = (() => {
       delete box.dataset.xfsTall;
       box.style.removeProperty('--xfs-tall');
     };
-    const done = (frame) => {
+    const quit = (frame) => {
       const w = wait.get(frame);
-      if (!w) return;
+      if (!w) return null;
       wait.delete(frame);
       clearTimeout(w.timer);
+      clearTimeout(w.cap);
       w.ro?.disconnect();
+      w.mo?.disconnect();
       free(w.box);
+      return w;
+    };
+    const record = (key, frame) => {
       const h = Math.round(frame.offsetHeight);
-      if (!w.sign || h < 40 || !w.loaded) return;
-      tall.delete(w.sign); // 重新放到最后：最近用过的
-      tall.set(w.sign, h);
+      if (!key || h < 40 || doc.activeElement === frame) return; // 正点着它的（多半是展开了什么）不作数
+      tall.delete(key); // 重新放到最后：最近用过的
+      tall.set(key, h);
       save();
+    };
+    const done = (frame) => {
+      const w = quit(frame);
+      if (w?.in) record(w.sign, frame);
+    };
+    const seen = (frame) => { // 正文出来了：底下那层灰先撤掉，等它稳半秒
+      const w = wait.get(frame);
+      if (!w) return;
+      const rest = (ms) => { clearTimeout(w.timer); w.timer = setTimeout(() => done(frame), ms); };
+      if (!w.in) {
+        w.in = true;
+        clearTimeout(w.cap);
+        w.cap = setTimeout(() => done(frame), 2600); // 高度一直在动的，也不多等
+        if ('xfsTall' in w.box.dataset) w.box.dataset.xfsTall = 'in';
+        w.ro = new P.ResizeObserver(() => rest(500));
+        w.ro.observe(frame);
+      }
+      rest(700);
     };
     const start = (id) => {
       const frame = $id(id);
       const box = frame?.closest('.TH-render');
       if (!box || !chat.contains(box) || wait.has(frame) || box.querySelector(':scope > .tt-pb-collapsed-box')) return; // 轻舟已经把它收成一条了，不用占
-      const w = { box, sign: sign(box), loaded: false, timer: 0 };
+      const w = { box, sign: sign(box), in: false, timer: 0, cap: 0 };
       wait.set(frame, w);
+      w.mo = new P.MutationObserver(() => { if (frame.style.height) seen(frame); });
+      w.mo.observe(frame, { attributes: true, attributeFilter: ['style'] });
+      const cap = () => { // 一直没动静：在眼前的，六秒就不等了；还没翻到的先留着
+        const r = box.getBoundingClientRect();
+        if (r.bottom > -200 && r.top < P.innerHeight + 200) quit(frame);
+        else w.cap = setTimeout(cap, 3000);
+      };
+      w.cap = setTimeout(cap, 6000);
       const h = tall.get(w.sign);
       if (!h || h <= box.offsetHeight + 4) return;
-      box.dataset.xfsTall = '';
+      box.dataset.xfsTall = 'wait';
       box.style.setProperty('--xfs-tall', h + 'px');
     };
-    const ready = (id) => {
+    const ready = (id) => { // 图和字体也都下好了：还没撤的撤掉；早就撤了的，把最后的高度再记一回
       const frame = $id(id);
-      const w = frame && wait.get(frame);
-      if (!w || w.loaded) return;
-      w.loaded = true;
-      const rest = (ms) => { clearTimeout(w.timer); w.timer = setTimeout(() => done(frame), ms); };
-      w.ro = new P.ResizeObserver(() => rest(700)); // 高度半天没再变，就算撑好了
-      w.ro.observe(frame);
-      rest(1600);
+      if (!frame) return;
+      if (wait.has(frame)) return seen(frame);
+      const key = chat.contains(frame) && frame.closest('.TH-render') ? sign(frame.closest('.TH-render')) : '';
+      if (key) setTimeout(() => { if (frame.isConnected) record(key, frame); }, 900);
     };
-    const drop = new P.MutationObserver(() => { for (const f of wait.keys()) if (!f.isConnected) { wait.get(f).ro?.disconnect(); clearTimeout(wait.get(f).timer); wait.delete(f); } });
+    const drop = new P.MutationObserver(() => { for (const f of [...wait.keys()]) if (!f.isConnected) quit(f); });
     drop.observe(chat, { childList: true });
     const safe = (fn) => (id) => { try { fn(id); } catch (e) { console.warn('[工作台] 给小页面占位', e); } };
     for (const [t, fn] of [['message_iframe_render_started', safe(start)], ['message_iframe_render_ended', safe(ready)]]) {
       es?.on?.(t, fn);
       live.off.push(() => (es?.removeListener || es?.off)?.call(es, t, fn));
     }
-    live.off.push(() => { drop.disconnect(); for (const [f, w] of wait) { w.ro?.disconnect(); clearTimeout(w.timer); free(w.box); wait.delete(f); } });
+    live.off.push(() => { drop.disconnect(); for (const f of [...wait.keys()]) quit(f); });
   }
   // ---------- 有一块在两个高度之间来回变：按住那一块 ----------
   // 真碰上过：酒馆把滑远了的小页面换成一块一样高的空白，别的扩展又把这张小页面压成没有高度，
