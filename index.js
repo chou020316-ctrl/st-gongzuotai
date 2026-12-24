@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.29.2': '小兔面板里的「换存档」改叫「存档」：最上面是新聊天，下面每条点一下就摊开，回到聊天、备注、玩后感、导出都在，跟角色卡里那一页一样。不用切过去，也能给别的存档起名字、写玩后感。还没开始聊的，收在最底下一行里。扩展页右上角菜单里的「装一个新的」也改叫「安装扩展」了，整段话贴进去也行，小兔自己把链接挑出来。',
   '3.29.1': '长按小兔，不会再跳出蓝色的选字了：面板升上来的时候手指还按着，iPhone 就把手指底下那个字选中了，现在抬手之前拿一层透明的挡住。跟小兔聊剧情、写大纲的时候读什么，也直接摆在外面了：正文几楼、柏宝书、千千结，点一下就换，两边是同一份；没打开的灰着，这个存档还没有记忆的会写出来。「写成大纲」挪到了小兔最后一句的右下角。',
   '3.29.0': '新来一页「省电」，在「···」最底下，那片小叶子。像手机设置里的电池用量：平时不声不响，点进去就看得到今天谁最忙、占百分之几；一个钟头一根柱子，点哪根看哪个钟头，也能看最近七天。点开一个看它为什么忙，能先让它停住，也能直接去它的设置。旁边一格是谁占内存。最底下还有个开关：放着不动，动画就歇着，一碰就接着动。「正文不跳」的补位也轻了很多，划着不会顿那一下。',
   '3.28.5': '旧楼不闪、也不会空出一大截了：酒馆自己管着楼里的小页面，轻舟又把旧楼的小页面收成一条，两边抢同一块，就一秒几十次地闪。现在两个都开着也没事。以后楼里不管哪一块在来回变高变矮，小兔都会把它按住。「正文不跳」在 iPhone 新系统上也管用了。',
@@ -8990,13 +8991,29 @@ const Cards = safeModule('角色卡', () => {
   // 聊天界面里点小兔出来的那一小块用的（不打开工作台）
   const quickApi = {
     personas: personasOfCard, books: readCardBooks, fresh: newSave,
-    saves: async (av) => {
-      const store = loadStore();
-      const list = (await chatsOf(av)).filter((s) => started(s) || isCurSave(s));
-      const pin = (s) => metaOf(store, av, s.id).pin || 0;
-      return list.sort((a, b) => pin(b) - pin(a) || b.last - a.last).map((s) => ({
-        ...s, title: saveTitle(store, s), sub: [`${s.n} 楼`, s.last ? ago(s.last) : '', String(metaOf(store, av, s.id).note || '').trim()].filter(Boolean).join(' · '), cur: isCurSave(s),
-      }));
+    // 「存档」那一页：每条跟卡片档案里的一样，点开有切进去、备注、玩后感、导出；还没开始聊的收在最底下
+    saveBox: async (av, { into, changed }) => {
+      const box = el('div', { className: 'xfw-saves' });
+      Object.assign(saveOpen, { key: '', edit: false });
+      let list = [];
+      let bare = false; // 没开始聊的那几条摊开没有
+      const read = async () => { list = await chatsOf(av); };
+      const draw = () => {
+        const store = loadStore();
+        const all = sortSaves(store, list);
+        const some = all.filter((s) => started(s) || isCurSave(s));
+        const rest = all.filter((s) => !some.includes(s));
+        const item = (s) => saveItem(store, s, { into, repaint: again });
+        box.replaceChildren(...some.map(item), ...(rest.length ? [el('div', { className: 'xfw-line xfw-moreline', onclick: () => { bare = !bare; Feel.tick(); Feel.grow(box, draw); } }, [el('span', { className: 'xfw-quiet', textContent: bare ? '收起来' : `还有 ${rest.length} 条没开始聊的`, style: { flex: '1', textAlign: 'center' } })])] : []), ...(bare ? rest.map(item) : []));
+      };
+      const again = async (reload) => {
+        if (reload) await read();
+        Feel.grow(box, draw);
+        changed?.();
+      };
+      await read();
+      draw();
+      return box;
     },
     review: async (av, done) => {
       const store = loadStore();
@@ -9069,7 +9086,7 @@ const Cards = safeModule('角色卡', () => {
   const quoteSnip = (t) => (/[「」『』“”"]/.test(t) ? t : `「${t}」`); // 里面已经有对白引号的不再套一层
   const saveOpen = { key: '', edit: false };
   const keyOf = (s) => s.av + '\n' + s.id;
-  function saveItem(store, s, { showCard = false, repaint }) {
+  function saveItem(store, s, { showCard = false, repaint, into }) {
     const m = metaOf(store, s.av, s.id);
     const rv = saveRv(store, s.av, s.id);
     const cur = isCurSave(s);
@@ -9123,7 +9140,7 @@ const Cards = safeModule('角色卡', () => {
         return a;
       };
       const acts = [
-        act('chat', cur ? '回到聊天' : '切进去', () => enterSave(s)),
+        act('chat', cur ? '回到聊天' : '切进去', () => (into || enterSave)(s)),
         act('pen', '备注', () => { saveOpen.edit = true; repaint(); }),
         act('star', rv ? '改玩后感' : '玩后感', () => { saveOpen.edit = 'review'; repaint(); }),
         act('out', '导出', () => exportSave(s)),
@@ -9202,7 +9219,7 @@ const Cards = safeModule('角色卡', () => {
       wrap.append(secHead('存档', list.length, linkText('＋ 新开', () => newSave(avatar).catch((e) => toast('error', errText(e))))));
       if (err) wrap.append(muted('存档读不出来：' + err));
       else if (!list.length) wrap.append(asEmpty(bunSay('还没有存档，点「打开聊天」就有第一条啦', { padding: '4px 2px', opacity: '0.7' })));
-      for (const s of shown) wrap.append(saveItem(store, s, { repaint: (r) => paint(r) }));
+      for (const s of shown) wrap.append(saveItem(store, s, { repaint: (r) => (r ? paint(r) : Feel.grow(wrap, () => { paint(); })) }));
       if (sorted.length > show) wrap.append(el('div', { className: 'xfw-line xfw-moreline', onclick: () => { show += 10; paint(); } }, [el('span', { className: 'xfw-quiet', textContent: `还有 ${sorted.length - show} 条`, style: { flex: '1' } }), el('span', { className: 'xfw-liner', textContent: '展开' })]));
     };
     wrap.append(bunSay('小兔在翻存档…', { opacity: '0.6' }));
@@ -20086,7 +20103,12 @@ const Exts = safeModule('扩展', () => {
     else need.add(r.ext);
   }
   const remove = async (r, wipe) => (await mod()).deleteExtension(r.ext.replace('third-party', ''), wipe);
-  const install = async (url) => (await mod()).installExtension(url, false, '');
+  // 装新的：整段话贴进来也行，自己把链接挑出来；贴的是仓库里某一页的，退回仓库本身，页面上带着分支的就装那个分支
+  const install = async (text) => {
+    const url = /https?:\/\/[^\s"'<>，。；、）)】」]+/i.exec(text)?.[0] || text;
+    const m = /^(https?:\/\/(?:www\.)?github\.com\/[^/]+\/[^/?#]+)(?:\/tree\/([^?#]+))?(?:[/?#].*)?$/i.exec(url);
+    return (await mod()).installExtension(m ? m[1] : url, false, m?.[2]?.replace(/\/+$/, '') || '');
+  };
 
   // ---------- 正则：名单从酒馆的正则引擎里读，动手都按它自己那几个按钮 ----------
   const RX = { global: ['GLOBAL', 'saved_regex_scripts', 'open_regex_editor'], scoped: ['SCOPED', 'saved_scoped_scripts', 'open_scoped_editor', 'regex_scoped_toggle'], preset: ['PRESET', 'saved_preset_scripts', 'open_preset_editor', 'regex_preset_toggle'] };
@@ -26056,7 +26078,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfs-desc { padding: 0 0 14px; } #xfs-sheet .xfs-ta { position: relative; } #xfs-sheet .xfs-ta textarea { display: block; min-height: 92px; max-height: 44vh; resize: none; border-radius: 18px; background: var(--xfs-soft); border-color: transparent; padding: 12px 44px 12px 15px; font-size: 16px; line-height: 1.75; } #xfs-sheet .xfs-ta textarea:focus { border-color: var(--xfs-t40); outline: 0; } #xfs-sheet .xfs-zoom { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--xfs-bg); border: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfs-zoom .xfw-ico { width: 17px; height: 17px; }
 #xfs-sheet .xfs-descbar { display: flex; align-items: center; gap: 8px; padding: 9px 2px 0; } #xfs-sheet .xfs-descbar > small { opacity: .5; font-size: 12px; } #xfs-sheet .xfs-descbar > i { flex: 1; } #xfs-sheet .xfs-hd + .xfs-scroll > .xfw-peekhead { min-height: 40px; }
 #xfs-sheet .xfs-main { background: var(--xfs-accent); color: var(--xfs-on); border-radius: 22px; padding: 12px; text-align: center; font-size: 14.5px; cursor: pointer; flex: none; } #xfs-sheet .xfs-main.off { opacity: .4; }
-#xfs-sheet .xfs-hd { display: flex; align-items: center; gap: 6px; font-size: 15.5px; font-weight: 600; min-height: 30px; } #xfs-sheet .xfs-hd > span:first-child { padding: 4px 10px 4px 0; cursor: pointer; display: flex; } #xfs-sheet .xfs-hd svg { width: 20px; height: 20px; }
+#xfs-sheet .xfw-save :is(input, textarea).text_pole { font-size: 16px !important; } #xfs-sheet .xfw-save textarea.text_pole { resize: none !important; } #xfs-sheet .xfs-ln + .xfw-saves > .xfw-save:first-child { border-top: 0; } #xfs-sheet .xfw-moreline { padding: 14px 0; font-size: 13.5px; } #xfs-sheet .xfs-hd { display: flex; align-items: center; gap: 6px; font-size: 15.5px; font-weight: 600; min-height: 30px; } #xfs-sheet .xfs-hd > span:first-child { padding: 4px 10px 4px 0; cursor: pointer; display: flex; } #xfs-sheet .xfs-hd svg { width: 20px; height: 20px; }
 #xfs-sheet .xfs-hd > span:first-child { margin-left: -5px; } #xfs-sheet .xfs-hd > u { margin-left: auto; padding: 6px 0; text-decoration: none; font-size: 13px; font-weight: 400; opacity: .6; cursor: pointer; } #xfs-sheet input[type="search"] { height: 40px; padding: 0 16px; border-radius: 999px; background: var(--xfs-input); border: 1px solid var(--xfs-line); color: var(--xfs-text); font-family: var(--xfs-ui); }
 #xfs-sheet .xfw-rvedit { border: 0 !important; padding: 0 !important; } #xfs-sheet .xfw-rvedit > div:first-child { display: none; } #xfs-sheet .xfw-peeklist { max-height: none; overflow: visible; --pk-box: var(--xfs-soft); } #xfs-sheet .xfw-pkgrp.on > .xfw-peekgroup { margin: 0 -4px; padding: 0 4px; }
 #xfs-sheet textarea { width: 100%; box-sizing: border-box; min-height: 116px; background: var(--xfs-input); color: var(--xfs-text); border: 1px solid var(--xfs-line); border-radius: 14px; padding: 11px 13px; font: 400 16px/1.7 var(--xfs-ui); resize: vertical; margin: 0; }
@@ -27530,7 +27552,7 @@ const Shell = (() => {
         el('div', { className: 'xfs-top' }, [el('img', { src: info.face, alt: '' }), el('div', { style: { minWidth: '0', flex: '1' } }, [el('b', { textContent: info.name }), el('small', { textContent: info.title }), me])]),
         el('div', { className: 'xfs-grid' }, [
           cell('pen', '记一笔', () => go(`记一笔 · ${info.title}`, async (body) => { body.append(await Cards.quick.review(info.av, () => closeSheet(true))); })),
-          cell('clock', '换存档', () => go('换存档', savesPage)),
+          cell('clock', '存档', () => go('存档', savesPage)),
           cell('user', '人设', () => go('人设', personaPage, wholeWho())),
           cell('slide', '预设', () => go('预设', presetPage)),
         ]),
@@ -27550,12 +27572,11 @@ const Shell = (() => {
     }
     async function savesPage(body) {
       body.append(muted('小兔在找…', { padding: '14px 0' }));
-      const list = await Cards.quick.saves(info.av);
-      if (!alive()) return;
-      body.replaceChildren(
-        line({ title: '新开一段', right: '＋', fn: () => act(() => Cards.quick.fresh(info.av)) }),
-        ...list.map((s) => line({ title: s.title, sub: s.sub, right: s.cur ? '正在聊' : '', on: s.cur, fn: () => (s.cur ? closeSheet(true) : act(() => Cards.enterSave(s))) })),
-      );
+      const box = await Cards.quick.saveBox(info.av, {
+        into: (s) => (s.id === String(ctx().getCurrentChatId?.() || '') ? closeSheet(true) : act(() => Cards.enterSave(s))),
+        changed: () => live?.paintBar?.(), // 起了备注名，顶栏那行小字跟着换
+      });
+      if (alive()) body.replaceChildren(line({ title: '新聊天', right: '＋', fn: () => act(() => Cards.quick.fresh(info.av)) }), box);
     }
     // 人设：按「哪张卡在用」分组，这张卡的在最上面；点一下展开看设定，直接就能改
     const wholeWho = () => (cfg().who && Personas.lock ? role(el('u', { textContent: '整页看 ›', onclick: () => openPeople({ after: () => openSheet({ page: 'user' }) }) }), '去人设页') : null);
@@ -30857,10 +30878,9 @@ const Shell = (() => {
         ].filter(Boolean) : []), native());
       },
       ext: (m) => m.append(...[
-        pop.mi('装一个新的', async () => {
-          const url = String((await askInput('贴上扩展的链接', '')) || '').trim();
-          if (!url) return;
-          if (await Exts.install(url)) paint();
+        pop.mi('安装扩展', async () => {
+          const t = String((await askInput('贴上扩展的 GitHub 链接', '')) || '').trim();
+          if (t && (await Exts.install(t))) paint();
         }),
         pop.mi('选几个整理', () => batch({ set: new Set(), into: '' })),
         pop.mi('新建一个箱子', async () => {
