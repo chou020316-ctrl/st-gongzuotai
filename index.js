@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.28.5': '旧楼不闪、也不会空出一大截了：酒馆自己管着楼里的小页面，轻舟又把旧楼的小页面收成一条，两边抢同一块，就一秒几十次地闪。现在两个都开着也没事。以后楼里不管哪一块在来回变高变矮，小兔都会把它按住。「正文不跳」在 iPhone 新系统上也管用了。',
   '3.28.4': '刚写完就翻，正文不跳了：手指划着的时候，谁都拽不走画面；上面的状态栏、画卷晚一步冒出来，也不会把你正看的那行推走。状态栏还没加载好，先照上回的高度给它占好位置。',
   '3.28.3': '合成小点心不乱飞了：合出大一号的时候，是慢慢鼓起来把旁边的顶开，不会再一碰就弹上天。滚、挤、叠都还在，砸下去软软的；顶在一个头上的会自己滚下来，不悬在那儿。',
   '3.28.2': '小游戏没玩完就走了，下回进来先问一句：继续上一局，还是新开一局，下面写着上回玩到哪。已经输掉的不留，进来就是新的一局。',
@@ -25235,7 +25236,8 @@ html[data-xfs-fabside="l"] #xfs-fab { right: auto; left: 14px; } #xfs-fab.drag {
 /* ---------- 楼层 ---------- */
 html[data-xfs] #chat .mes { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 auto !important; padding: 0 0 8px !important; width: 100%; max-width: 720px; box-sizing: border-box; display: block; color: var(--xfs-text); }
 /* 楼层一律照真的高度排：TT 和柏宝箱会给屏幕外的楼层先占个估出来的高度，跟真的对不上时，停在交界的地方会一帧一跳 */
-html[data-xfs] #chat > .mes { content-visibility: visible !important; contain-intrinsic-size: none !important; }
+html[data-xfs] #chat > .mes { content-visibility: visible !important; contain-intrinsic-size: none !important; flex-shrink: 0 !important; } html[data-xfs-own] #chat { overflow-anchor: none !important; }
+html[data-xfs] #chat [data-xfs-held] { max-height: var(--xfs-held) !important; min-height: 0 !important; overflow: hidden !important; }
 html[data-xfs] #chat .mes.selected { background: color-mix(in srgb, #d8453e 14%, transparent) !important; border-radius: 12px !important; }
 html[data-xfs] #chat .mes_block { width: 100%; padding: 0 !important; margin: 0; overflow: visible; display: flex; flex-direction: column; align-items: stretch; box-sizing: border-box; }
 html[data-xfs] #chat .mes_text { font-family: var(--xfs-font) !important; font-size: var(--xfs-size) !important; line-height: var(--xfs-lh) !important; color: var(--xfs-ink) !important; --SmartThemeQuoteColor: var(--xfs-inkq) !important; --SmartThemeEmColor: var(--xfs-inke) !important; padding: 0 !important; margin: 0; max-width: 100%; min-height: 0; letter-spacing: .01em; }
@@ -25623,7 +25625,7 @@ html[data-xfs-carrot]:not([data-xfs-hide]) #xfs-fab { bottom: max(var(--xfs-fb, 
 html[data-xfs-fabside="l"] #xfs-fab > .xfs-invite { right: auto; left: calc(100% + 9px); transform-origin: 0 50%; } html > .xfs-invite { position: fixed; z-index: 3000; right: 14px; top: auto; bottom: calc(var(--xfs-form, 110px) + 12px); }
 html[data-xfs-asking]:not([data-xfs-fab="none"]) #xfs-fab { opacity: 1; pointer-events: auto; transform: none; }
 html[data-xfs-room]:not([data-xfs-fab="always"], [data-xfs-carrot]) #chat { padding-bottom: calc(var(--xfs-form, 110px) + 66px) !important; }
-html[data-xfs] #chat .TH-render[data-xfs-tall] { min-height: var(--xfs-tall); border-radius: 12px; background: var(--xfs-soft); }
+html[data-xfs] #chat .TH-render[data-xfs-tall] { min-height: var(--xfs-tall); border-radius: 12px; background: var(--xfs-soft); } html[data-xfs] #chat .TH-render[data-xfs-tall]:has(> .tt-pb-collapsed-box) { min-height: 0; background: none; }
 html[data-xfs-keep] #chat::before { content: ''; display: block; flex: none; width: 1px; height: 0; margin-top: var(--xfs-keep, 0px); pointer-events: none; }
 
 /* ---------- 聊天背景 ---------- */
@@ -26650,30 +26652,14 @@ const Shell = (() => {
         else if (m.getAnimations?.({ subtree: true }).length) m.classList.add('xfs-away'); // 只管真有动画的（状态栏、小剧场之类）
       }
     }, { root: chat, rootMargin: '60% 0px' });
-    // 万一还有别的东西让哪一楼的高度来回变：半秒里在两个高度之间换了六次以上，就先按高的撑住，别把正在看的地方推来推去
-    const seen = new WeakMap();
-    const ro = new P.ResizeObserver((list) => {
-      const now = performance.now();
-      for (const { target: m, borderBoxSize: b } of list) {
-        const h = Math.round(b?.[0]?.blockSize ?? m.offsetHeight);
-        const l = (seen.get(m) || []).filter((x) => now - x.t < 500).concat({ t: now, h }).slice(-7);
-        seen.set(m, l);
-        if (l.length < 7 || Math.abs(h - l[5].h) < 8 || !l.every((x, i) => x.h === l[5 + ((i + 1) % 2)].h)) continue;
-        m.style.setProperty('min-height', Math.max(h, l[5].h) + 'px', 'important');
-        seen.delete(m);
-        console.warn('[工作台] 这一楼的高度在来回变，先撑住', m.getAttribute('mesid'), h, l[5].h);
-        setTimeout(() => m.style.removeProperty('min-height'), 20000);
-      }
-    });
-    const eye2 = (m) => { io.observe(m); ro.observe(m); };
     const mo = new P.MutationObserver((list) => {
-      for (const r of list) for (const n of r.addedNodes) if (n.classList?.contains('mes')) eye2(n);
+      for (const r of list) for (const n of r.addedNodes) if (n.classList?.contains('mes')) io.observe(n);
       soon();
     });
     mo.observe(chat, { childList: true });
-    for (const m of chat.querySelectorAll(':scope > .mes')) eye2(m);
+    for (const m of chat.querySelectorAll(':scope > .mes')) io.observe(m);
     place();
-    live.off.push(() => { mo.disconnect(); io.disconnect(); ro.disconnect(); b.remove(); chat.querySelectorAll('.xfs-away').forEach((x) => x.classList.remove('xfs-away')); });
+    live.off.push(() => { mo.disconnect(); io.disconnect(); b.remove(); chat.querySelectorAll('.xfs-away').forEach((x) => x.classList.remove('xfs-away')); });
   }
 
   // ---------- 点一下小兔 ----------
@@ -27097,6 +27083,7 @@ const Shell = (() => {
     watchForm(chat, form);
     watchScroll(chat);
     keepPlace(chat);
+    calmFloor(chat);
     saveRoom(chat);
     buildPlus();
     buildNative();
@@ -32587,14 +32574,17 @@ const Shell = (() => {
   // 做法：记着屏幕最上面那一行字离顶多远；谁变了高，赶在这一帧画出来之前把差的那点补回去。
   // 划着的时候补在整串内容上（往回挪一截，不碰滚动位置，滑着不会顿）；停稳了再一次换成滚动位置，看不出来。
   // 新一点的浏览器自己会补（overflow-anchor），那就让它补，这里只管前一半。
+  // 苹果除外：iPhone 从 27 起也说自己会补，可只要有谁在滑动的时候量过位置（好些扩展都这么做），它就停手，从此不补了。所以苹果上一律自己来，叫它歇着。
   function keepPlace(chat) {
-    const own = !P.CSS?.supports?.('overflow-anchor', 'auto');
+    const own = ON_IOS || !P.CSS?.supports?.('overflow-anchor', 'auto');
+    root.toggleAttribute('data-xfs-own', own);
+    live.off.push(() => root.removeAttribute('data-xfs-own'));
     let mark = null; // 最上面那一行：{ n 哪个节点, at 第几个字, text 往后几个字, head 这一段开头, id 第几楼, top 离屏幕顶多远, y 那会儿滚到哪, first 最上面是第几楼, t 什么时候记的 }
     let shift = 0; // 正往回挪着多少
-    let finger = null; // 按着的手指：{ y, moved }
+    let finger = null; // 按着的手指：{ y, moved, m 按在哪一楼 }
     let drive = false; // 是手指带着在滚（松手以后还在滑也算）
     let mine = false; // 这一下是我们自己滚的
-    let tap = 0; // 最后一次点按：点开折叠、点小页面里的按钮，变高是应该的
+    let tap = { t: 0, m: null }; // 最后一次点按，点在哪一楼：点开折叠、点小页面里的按钮，那一楼变高是应该的
     let timer = 0;
     const range = doc.createRange();
     const busy = () => root.hasAttribute('data-xfs-edit') || root.hasAttribute('data-xfs-home') || chat.dataset.ttChatSurface === 'bounded';
@@ -32684,14 +32674,14 @@ const Shell = (() => {
       else root.style.removeProperty('--xfs-keep');
       root.toggleAttribute('data-xfs-keep', !!v);
     };
-    // 被推走了多少，补回去
-    function check(fresh) {
+    // 被推走了多少，补回去。floors 是刚变了高的那几楼
+    function check(fresh, floors) {
       if (!mark || busy()) return;
       const y = chat.scrollTop;
       if (mark.first !== firstId()) return; // 上面多出（少了）几楼：酒馆自己会接着原来的地方
       if (!drive && y !== mark.y) return; // 没在划，位置却变了：是谁有意滚的，不拦
       if (fresh && P.performance.now() - mark.t > 160) return; // 记得太早，不作数
-      if (Date.now() - tap < 900) return;
+      if (Date.now() - tap.t < 900 && (!floors || floors.has(tap.m))) return;
       const now = where();
       if (now === null) return;
       const d = Math.round((now + y - mark.top - mark.y) * 2) / 2;
@@ -32717,7 +32707,7 @@ const Shell = (() => {
     };
     const up = (ev) => {
       if (ev.touches?.length) return;
-      if (finger && !finger.moved) tap = Date.now();
+      if (finger && !finger.moved) tap = { t: Date.now(), m: finger.m };
       finger?.off();
       finger = null;
       later();
@@ -32730,7 +32720,7 @@ const Shell = (() => {
       const how = { passive: true };
       const all = [['touchmove', move], ['touchend', up], ['touchcancel', up]];
       for (const [t, fn] of all) n.addEventListener(t, fn, how);
-      finger = { y: ev.touches[0].clientY, moved: false, off: () => { for (const [t, fn] of all) n.removeEventListener(t, fn, how); } };
+      finger = { y: ev.touches[0].clientY, moved: false, m: n.closest?.('.mes') || null, off: () => { for (const [t, fn] of all) n.removeEventListener(t, fn, how); } };
       if (own && !busy()) note();
     });
     on(chat, 'scroll', () => {
@@ -32749,7 +32739,7 @@ const Shell = (() => {
         else seen.add(target);
       }
       if (!old || busy()) return;
-      check();
+      check(false, new Set(list.map((x) => x.target)));
       note();
     });
     const mo = new P.MutationObserver((list) => {
@@ -32800,7 +32790,7 @@ const Shell = (() => {
     const start = (id) => {
       const frame = $id(id);
       const box = frame?.closest('.TH-render');
-      if (!box || !chat.contains(box) || wait.has(frame)) return;
+      if (!box || !chat.contains(box) || wait.has(frame) || box.querySelector(':scope > .tt-pb-collapsed-box')) return; // 轻舟已经把它收成一条了，不用占
       const w = { box, sign: sign(box), loaded: false, timer: 0 };
       wait.set(frame, w);
       const h = tall.get(w.sign);
@@ -32826,6 +32816,90 @@ const Shell = (() => {
       live.off.push(() => (es?.removeListener || es?.off)?.call(es, t, fn));
     }
     live.off.push(() => { drop.disconnect(); for (const [f, w] of wait) { w.ro?.disconnect(); clearTimeout(w.timer); free(w.box); wait.delete(f); } });
+  }
+  // ---------- 有一块在两个高度之间来回变：按住那一块 ----------
+  // 真碰上过：酒馆把滑远了的小页面换成一块一样高的空白，别的扩展又把这张小页面压成没有高度，
+  // 于是远了两屏高、近了没有，一秒几十次地换。原先是把整楼按高的撑住，里面照样闪。
+  // 现在看准是哪一块在变，照矮的那个高度按住它；手指碰到它，或者它在眼前稳稳当当地变高了，就松开。
+  function calmFloor(chat) {
+    const seen = new WeakMap(); // 楼 → { list 最近几次的高度, shot 其中一次里每一块多高 }
+    const held = new Map(); // 按住的那块 → { h 按在多高, timer, mo }
+    const same = (a, b) => Math.abs(a - b) <= 2;
+    const WORDS = 'p, li, ul, ol, blockquote, q, em, i, strong, b, u, s, del, span, font, a, h1, h2, h3, h4, h5, h6, pre, code'; // 字不许按，按住就看不全了
+    const free = (n) => {
+      const k = held.get(n);
+      if (!k) return;
+      held.delete(n);
+      clearTimeout(k.timer);
+      k.mo.disconnect();
+      delete n.dataset.xfsHeld;
+      n.style.removeProperty('--xfs-held');
+    };
+    const look = (n) => { // 它里里外外安静了一会儿：量一眼它自己想多高
+      const k = held.get(n);
+      if (!k) return;
+      if (!n.isConnected) return void free(n);
+      const box = chat.getBoundingClientRect();
+      const r = n.getBoundingClientRect();
+      if (r.bottom < box.top || r.top > box.bottom) { // 不在眼前，那会儿多高不作数
+        k.timer = setTimeout(look, 2000, n);
+        return;
+      }
+      n.removeAttribute('data-xfs-held');
+      const z = n.offsetHeight;
+      n.dataset.xfsHeld = '';
+      k.mo.takeRecords();
+      if (z > k.h + 8) free(n);
+    };
+    const hold = (n, h) => {
+      free(n);
+      n.style.setProperty('--xfs-held', h + 'px');
+      n.dataset.xfsHeld = '';
+      const k = { h, timer: setTimeout(look, 1600, n), mo: null };
+      k.mo = new P.MutationObserver(() => { clearTimeout(k.timer); k.timer = setTimeout(look, 1600, n); });
+      k.mo.observe(n, { attributes: true, childList: true, subtree: true, characterData: true });
+      held.set(n, k);
+    };
+    const shoot = (m) => {
+      const map = new Map();
+      for (const n of m.querySelectorAll('.mes_text *')) {
+        if (n.offsetHeight !== undefined) map.set(n, n.offsetHeight);
+        if (map.size > 5000) break;
+      }
+      return map;
+    };
+    const ro = new P.ResizeObserver((list) => {
+      const now = P.performance.now();
+      for (const { target: m, borderBoxSize: b } of list) {
+        const h = Math.round(b?.[0]?.blockSize ?? m.offsetHeight);
+        const s = seen.get(m) || { list: [], shot: null };
+        const l = s.list = s.list.filter((x) => now - x.t < 600).concat({ t: now, h }).slice(-7);
+        seen.set(m, s);
+        const k = l.length;
+        // 高、矮、高、矮：两个高度之间换了一个来回还多
+        if (k < 4 || same(h, l[k - 2].h) || !same(h, l[k - 3].h) || !same(l[k - 2].h, l[k - 4].h) || Math.abs(h - l[k - 2].h) < 8) { s.shot = null; continue; }
+        if (!s.shot) { s.shot = { h, map: shoot(m) }; continue; }
+        if (same(h, s.shot.h)) continue;
+        const all = [...s.shot.map].map(([n, a]) => [n, a, n.isConnected ? n.offsetHeight : a]).filter(([, a, z]) => Math.abs(a - z) >= 8);
+        const last = all.filter(([n]) => !all.some(([x]) => x !== n && n.contains(x))); // 只要最里面的那几块
+        const sum = last.reduce((t, [, a, z]) => t + Math.abs(a - z), 0);
+        if (last.length && last.length <= 6 && sum >= Math.abs(h - s.shot.h) * 0.7 && !last.some(([n]) => n.matches(WORDS))) {
+          for (const [n, a, z] of last) hold(n, Math.min(a, z));
+          seen.delete(m);
+          console.warn('[工作台] 这一楼有一块的高度在来回变，按住了', m.getAttribute('mesid'), last.map(([n, a, z]) => `${n.tagName}.${n.className} ${a}↔${z}`));
+        } else if (k === 7) { // 找不到是哪一块：还是先把整楼按高的撑一会儿
+          m.style.setProperty('min-height', Math.max(h, l[k - 2].h) + 'px', 'important');
+          seen.delete(m);
+          setTimeout(() => m.style.removeProperty('min-height'), 20000);
+        }
+      }
+    });
+    const mo = new P.MutationObserver((list) => { for (const r of list) for (const n of r.addedNodes) if (n.classList?.contains('mes')) ro.observe(n); });
+    mo.observe(chat, { childList: true });
+    for (const m of chat.querySelectorAll(':scope > .mes')) ro.observe(m);
+    const touch = (ev) => { const n = ev.target.closest?.('[data-xfs-held]'); if (n) free(n); };
+    chat.addEventListener('pointerdown', touch, true); // 赶在它自己的按钮前面
+    live.off.push(() => { chat.removeEventListener('pointerdown', touch, true); ro.disconnect(); mo.disconnect(); for (const n of [...held.keys()]) free(n); });
   }
 
   // ---------- 设置 → 聊天布局 ----------

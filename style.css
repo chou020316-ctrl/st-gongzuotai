@@ -71,3 +71,8 @@
   .xfw-gflip-in { transition: none; }
   .xfw-gflip.on .xfw-gfront { animation: none; }
 }
+
+/* 轻舟（TT 性能助手）把旧楼的小页面收成一条以后，酒馆不知道，它滑远时还是照原来的高度垫一块空白：
+   远了两屏高、近了没有高，一秒几十次地换，整楼就跟着闪。收成一条的时候不垫，展开了照旧 */
+#chat .tt-pb-collapsed-box ~ .tt-runtime-ghost { min-height: 0 !important; }
+#chat .tt-pb-collapsed-box ~ .tt-runtime-placeholder { display: none !important; }
