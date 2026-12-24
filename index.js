@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.29.1': '长按小兔，不会再跳出蓝色的选字了：面板升上来的时候手指还按着，iPhone 就把手指底下那个字选中了，现在抬手之前拿一层透明的挡住。跟小兔聊剧情、写大纲的时候读什么，也直接摆在外面了：正文几楼、柏宝书、千千结，点一下就换，两边是同一份；没打开的灰着，这个存档还没有记忆的会写出来。「写成大纲」挪到了小兔最后一句的右下角。',
   '3.29.0': '新来一页「省电」，在「···」最底下，那片小叶子。像手机设置里的电池用量：平时不声不响，点进去就看得到今天谁最忙、占百分之几；一个钟头一根柱子，点哪根看哪个钟头，也能看最近七天。点开一个看它为什么忙，能先让它停住，也能直接去它的设置。旁边一格是谁占内存。最底下还有个开关：放着不动，动画就歇着，一碰就接着动。「正文不跳」的补位也轻了很多，划着不会顿那一下。',
   '3.28.5': '旧楼不闪、也不会空出一大截了：酒馆自己管着楼里的小页面，轻舟又把旧楼的小页面收成一条，两边抢同一块，就一秒几十次地闪。现在两个都开着也没事。以后楼里不管哪一块在来回变高变矮，小兔都会把它按住。「正文不跳」在 iPhone 新系统上也管用了。',
   '3.28.4': '刚写完就翻，正文不跳了：手指划着的时候，谁都拽不走画面；上面的状态栏、画卷晚一步冒出来，也不会把你正看的那行推走。状态栏还没加载好，先照上回的高度给它占好位置。',
@@ -1000,7 +1001,10 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-plpills { display: flex; flex-wrap: wrap; gap: 6px; } .wbm-root .xfw-plpills > span { font-size: 0.82em; line-height: 1.5; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--SmartThemeBorderColor, #666); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; box-sizing: border-box; -webkit-user-select: none; user-select: none; } .wbm-root .xfw-plpills > span.on { background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); border-color: transparent; }
 .wbm-root .xfw-plpills > input { width: 5.6em !important; margin: 0 !important; padding: 2px 10px !important; height: auto !important; font-size: 0.82em !important; line-height: 1.5 !important; border-radius: 999px !important; text-align: center; box-sizing: border-box; }
 .wbm-root :is(.xfw-plask, .xfw-pledit) textarea.text_pole { width: 100%; margin: 0; box-sizing: border-box; resize: none; line-height: 1.65; font-size: 0.9em; border-radius: 14px; padding: 9px 12px; }
-.wbm-root .xfw-plread { display: flex; align-items: center; gap: 8px; } .wbm-root .xfw-plread > i { flex: 1; } .wbm-root .xfw-plread > small { min-width: 0; } .wbm-root :is(.xfw-plread, .xfw-pltalk) > u { flex: none; }
+.wbm-root .xfw-rdrow { display: flex; flex-wrap: wrap; gap: 7px; } .wbm-root .xfw-rdrow > span { display: inline-flex; align-items: center; gap: 6px; min-height: 31px; padding: 0 12px; box-sizing: border-box; border: 1px solid transparent; border-radius: 999px; font-size: 0.84em; line-height: 1.4; white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; transition: background-color 0.22s, color 0.22s, border-color 0.22s, opacity 0.22s; } .wbm-root .xfw-rdrow .xfw-ico { flex: none; width: 1.15em; height: 1.15em; opacity: 0.7; }
+.wbm-root .xfw-rdn { background: var(--xfw-soft, rgba(127, 127, 127, 0.1)); } .wbm-root .xfw-rdn > .xfw-ico:last-child { width: 0.95em; height: 0.95em; margin: 0 -3px 0 -1px; opacity: 0.45; transition: rotate 0.3s; } .wbm-root .xfw-rdn.on > .xfw-ico:last-child { rotate: 180deg; }
+.wbm-root .xfw-rdrow > .xfw-rdm { border-color: var(--SmartThemeBorderColor, #666); color: color-mix(in srgb, var(--SmartThemeBodyColor, #333) 52%, transparent); } .wbm-root .xfw-rdrow > .xfw-rdm.on { background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); border-color: transparent; } .wbm-root .xfw-rdrow > .xfw-rdm.shut { border-style: dashed; opacity: 0.62; }
+.wbm-root .xfw-pltalk > u { flex: none; }
 .wbm-root .xfw-pltalk { display: flex; align-items: center; gap: 8px; font-size: 0.85em; padding: 8px 12px; border-radius: 14px; background: rgba(127, 127, 127, 0.08); } .wbm-root .xfw-pltalk > span { flex: 1; min-width: 0; }
 .wbm-root .xfw-plbox { display: flex; flex-direction: column; gap: 4px; padding: 11px 12px 6px; border-radius: 14px; border: 1px dashed var(--SmartThemeBorderColor, #666); } .wbm-root .xfw-plbox > .xfw-plpills { padding-bottom: 5px; } .wbm-root .xfw-plsw { display: flex; align-items: center; gap: 10px; min-height: 38px; margin: 0; cursor: pointer; font-size: 0.9em; } .wbm-root .xfw-plsw > span { flex: 1; min-width: 0; } .wbm-root .xfw-plsw small { margin-left: 8px; }
 .wbm-root .xfw-plhead { display: flex; align-items: flex-start; gap: 12px; } .wbm-root .xfw-plhead > div { flex: 1; min-width: 0; } .wbm-root .xfw-plhead > div > b { display: block; font-size: 1.24em; line-height: 1.4; overflow-wrap: anywhere; } .wbm-root .xfw-plhead > div > small { display: block; font-size: 0.8em; opacity: 0.55; margin-top: 2px; } .wbm-root .xfw-plhead > label { flex: none; display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 5px; font-size: 0.82em; cursor: pointer; } .wbm-root .xfw-plhead > label > span { opacity: 0.6; }
@@ -1029,9 +1033,9 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-tkb { align-self: flex-start; max-width: 86%; box-sizing: border-box; padding: 9px 14px; border-radius: 18px 18px 18px 6px; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)); font-size: 0.95em; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } .wbm-root .xfw-tkb.me { align-self: flex-end; border-radius: 18px 18px 6px 18px; background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); }
 .wbm-root .xfw-tkb.wait { display: flex; gap: 5px; padding: 15px 16px; } .wbm-root .xfw-tkb.wait > i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.25; animation: xfw-tkwait 1.2s infinite; } .wbm-root .xfw-tkb.wait > i:nth-child(2) { animation-delay: 0.18s; } .wbm-root .xfw-tkb.wait > i:nth-child(3) { animation-delay: 0.36s; } @keyframes xfw-tkwait { 0%, 60%, 100% { opacity: 0.22; } 30% { opacity: 0.75; } }
 .wbm-root .xfw-tkidea { align-self: stretch; padding: 10px 14px; border: 1px solid var(--SmartThemeBorderColor, #666); border-radius: 16px; cursor: pointer; font-size: 0.93em; line-height: 1.7; -webkit-user-select: text; user-select: text; } .wbm-root .xfw-tkidea.on { border-color: var(--SmartThemeQuoteColor); } .wbm-root .xfw-tkidea > b { display: block; font-weight: 600; } .wbm-root .xfw-tkidea > span { opacity: 0.85; overflow-wrap: anywhere; } .wbm-root .xfw-tkacts { display: flex; gap: 20px; padding-top: 8px; } .wbm-root :is(.xfw-tkacts, .xfw-tkend, .xfw-tkerr) u { text-decoration: none; font-size: 0.92em; font-weight: 600; cursor: pointer; padding: 3px 0; white-space: nowrap; }
-.wbm-root .xfw-tkend { display: flex; padding: 0 4px; } .wbm-root .xfw-tkend > u { font-size: 0.82em; font-weight: 400; opacity: 0.55; } .wbm-root .xfw-tkerr { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border: 1px dashed var(--SmartThemeBorderColor, #666); border-radius: 15px; font-size: 0.88em; line-height: 1.6; } .wbm-root .xfw-tkerr > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .wbm-root .xfw-tkerr.two { flex-wrap: wrap; row-gap: 4px; } .wbm-root .xfw-tkerr.two > span { flex: 1 1 100%; }
+.wbm-root .xfw-tkend { display: flex; align-items: center; min-height: 32px; padding: 0 0 0 4px; } .wbm-root .xfw-tkend > i { flex: 1; } .wbm-root .xfw-tkend > u { font-size: 0.82em; font-weight: 400; opacity: 0.55; } .wbm-root .xfw-tkgo { display: inline-flex; align-items: center; gap: 6px; min-height: 31px; padding: 0 13px; box-sizing: border-box; border-radius: 999px; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)); font-size: 0.84em; font-weight: 600; cursor: pointer; } .wbm-root .xfw-tkgo > .xfw-ico { width: 1.1em; height: 1.1em; opacity: 0.7; } .wbm-root .xfw-tkerr { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border: 1px dashed var(--SmartThemeBorderColor, #666); border-radius: 15px; font-size: 0.88em; line-height: 1.6; } .wbm-root .xfw-tkerr > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .wbm-root .xfw-tkerr.two { flex-wrap: wrap; row-gap: 4px; } .wbm-root .xfw-tkerr.two > span { flex: 1 1 100%; }
 .wbm-root .xfw-tkhi { padding: 0 6px 14px; text-align: center; } .wbm-root .xfw-tkhi > p { margin: 0 auto 16px; max-width: 22em; font-size: 0.9em; line-height: 1.8; opacity: 0.6; } .wbm-root .xfw-tkhi > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .wbm-root .xfw-tkhi > div > span { font-size: 0.9em; line-height: 1.5; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--SmartThemeBorderColor, #666); cursor: pointer; }
-.wbm-root .xfw-tkfoot { flex: none; display: flex; flex-direction: column; gap: 9px; } .wbm-root .xfw-tktools { display: flex; gap: 8px; } .wbm-root .xfw-tktools > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.84em; line-height: 1.5; padding: 5px 12px; border-radius: 999px; background: var(--xfw-soft, rgba(127, 127, 127, 0.1)); cursor: pointer; } .wbm-root .xfw-tktools > span > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wbm-root .xfw-tktools > span:not(.strong) > * { opacity: 0.7; } .wbm-root .xfw-tktools > span.strong { flex: none; font-weight: 600; } .wbm-root .xfw-tktools .xfw-ico { flex: none; width: 1.15em; height: 1.15em; }
+.wbm-root .xfw-tkfoot { flex: none; display: flex; flex-direction: column; gap: 9px; } 
 .wbm-root .xfw-tkin { display: flex; align-items: flex-end; gap: 8px; } .wbm-root .xfw-tkin > textarea.text_pole { flex: 1; min-width: 0; min-height: 44px !important; height: 44px; max-height: 120px; margin: 0; box-sizing: border-box; resize: none; border-radius: 22px; padding: 10px 16px; font-size: 16px; line-height: 22px; } .wbm-root .xfw-tksend { flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--SmartThemeQuoteColor); color: var(--wbm-on-accent, #fff); cursor: pointer; transition: opacity 0.2s; } .wbm-root .xfw-tksend.dim { opacity: 0.35; } .wbm-root .xfw-tksend > .xfw-ico { width: 20px; height: 20px; }
 /* 细线折叠行 */
 .wbm-root .xfw-fold { border-top: 1px solid var(--SmartThemeBorderColor); }
@@ -20644,7 +20648,12 @@ const Plot = safeModule('大纲', () => {
     return s;
   }
   const keep = () => ctx().saveSettingsDebounced?.();
-  const opt = () => ({ hush: true, read: true, floors: 30, mem: {}, hidden: false, way: 'note', scope: 'chat', whole: false, ...desk().opt });
+  const opt = () => {
+    const d = desk().opt;
+    if (d.read === false) Object.assign(d, { floors: 0, mem: { bbs: false, qqj: false } }); // 以前有个「读正文」的总开关：关着的，就是哪样都不读
+    delete d.read;
+    return { hush: true, floors: 30, mem: {}, hidden: false, way: 'note', scope: 'chat', whole: false, ...d };
+  };
   const setOpt = (p) => { Object.assign(desk().opt, p); keep(); };
   const askOf = (av) => {
     const a = desk().ask;
@@ -20865,7 +20874,7 @@ const Plot = safeModule('大纲', () => {
   // ---------- 小兔读什么 ----------
   // 两个记忆插件都给别的插件留了只读的口子，只从那儿读，不碰它们自己存的东西
   const MEM = [
-    { id: 'bbs', name: '柏宝书', has: () => typeof P.STBaiBaiBook?.getHistory === 'function',
+    { id: 'bbs', name: '柏宝书', here: () => !!P.STBaiBaiBook, has: () => typeof P.STBaiBaiBook?.getHistory === 'function',
       read: async (first) => {
         const b = P.STBaiBaiBook;
         let h = null;
@@ -20883,7 +20892,7 @@ const Plot = safeModule('大纲', () => {
         const text = String(h?.relativeText || h?.text || '').trim();
         return text ? text + now : '';
       } },
-    { id: 'qqj', name: '千千结', has: () => {
+    { id: 'qqj', name: '千千结', here: () => !!P.qqj_v3_public_bridge_v1, has: () => {
       try {
         const b = P.qqj_v3_public_bridge_v1;
         return typeof b?.readMemory === 'function' && b.getStatus?.()?.status !== 'disabled';
@@ -20897,6 +20906,8 @@ const Plot = safeModule('大纲', () => {
   ];
   const mems = () => MEM.filter((m) => m.has());
   const memOn = (m) => opt().mem[m.id] !== false;
+  const bare = { chat: '', ids: new Set() }; // 上回去读的时候，哪个插件里这个存档还什么都没记
+  const isBare = (m) => bare.chat === String(ctx().getCurrentChatId?.() || '') && bare.ids.has(m.id);
   const isHid = (m) => !!m?.is_system && !m.extra?.type; // 被 /hide 藏起来的楼层（酒馆自己的提示不算）
   const hiddenN = () => (hereAv() ? (ctx().chat || []).filter(isHid).length : 0);
   function floors(n, hidden) {
@@ -20917,10 +20928,12 @@ const Plot = safeModule('大纲', () => {
     const list = floors(o.floors, o.hidden);
     const first = list[0]?.i ?? (ctx().chat || []).length;
     const parts = [];
+    Object.assign(bare, { chat: String(ctx().getCurrentChatId?.() || ''), ids: new Set() });
     for (const m of mems().filter(memOn)) {
       try {
         const t = await m.read(first);
         if (t) parts.push(`【更早的剧情（${m.name}记的）】\n${kit().tame(t)}`);
+        else if (first > 0) bare.ids.add(m.id); // 正文从第一楼就读了的，它没有更早的可给，不算
       } catch (e) {
         console.warn('[工作台] 读不到', m.name, e);
       }
@@ -20982,7 +20995,7 @@ const Plot = safeModule('大纲', () => {
     else if (a.who === 'mine' && a.mine.trim()) parts.push(`【她演的人】\n${kit().tame(a.mine.trim())}`);
     else parts.push(`【她演的人】\n名字：${who.name}${who.text ? `\n${kit().tame(who.text)}` : ''}`);
     const from = fromOf(av);
-    if (from !== 'open' && opt().read) {
+    if (from !== 'open') {
       const s = await story();
       if (s) parts.push(s);
     }
@@ -21097,22 +21110,44 @@ const Plot = safeModule('大纲', () => {
       isHere(av) ? row('从哪开始', pills(kid(plan() ? [['more', '接着上一份']] : [], [['now', '聊到的地方'], ['open', '开场白']]), from, (k) => set({ from: k }))) : null,
     ));
   }
-  // 特别交代 + 读多少正文
+  // 特别交代 + 小兔读什么
   function extras(av, repaint) {
     const a = askOf(av);
-    const o = opt();
-    const from = fromOf(av);
-    const list = mems();
     const talk = a.talk?.length ? el('div', { className: 'xfw-pltalk' }, [ico('chat'), el('span', { textContent: `照刚才跟小兔聊的写（${a.talk.length} 句）` }), link('不要了', () => { a.talk = null; keep(); repaint(); })]) : null;
-    const said = !o.read ? '不读正文' : kid(o.floors < 0 ? '全部正文' : o.floors ? `最近 ${o.floors} 楼` : null, list.filter(memOn).map((m) => m.name)).join(' ＋ ') || '不读正文';
-    const line = from === 'open' ? null : el('div', { className: 'xfw-plread' }, [
-      chip(`📜 读正文${o.read ? '' : '（关）'}`, o.read, () => { setOpt({ read: !o.read }); repaint(); }, { fontSize: '0.82em', padding: '3px 10px' }),
-      el('small', { textContent: said }), el('i'), o.read ? linkText(ui.read ? '收起' : '改一改 ›', () => { ui.read = !ui.read; repaint(); }) : null,
-    ].filter(Boolean));
+    const reads = fromOf(av) !== 'open';
     return el('div', { className: 'xfw-plask' }, kid(
-      field(a.want, '特别想看到的、千万别出现的，写在这儿（可以空着）', 2, (t) => { a.want = t; keep(); }), talk, line,
-      line && o.read && ui.read ? readBox(repaint) : null,
+      field(a.want, '特别想看到的、千万别出现的，写在这儿（可以空着）', 2, (t) => { a.want = t; keep(); }), talk,
+      reads ? el('div', { className: 'xfw-rdrow' }, readRow(ui, repaint)) : null,
+      reads && ui.read ? readBox(repaint) : null,
     ));
+  }
+  // 小兔读什么，一排：正文读几楼（点开再挑），两个记忆插件各一格，点一下就换。写大纲、聊剧情都用它。box.read：正文那格摊开没有
+  function readRow(box, repaint) {
+    const n = opt().floors;
+    const mem = (m) => {
+      const word = el('span');
+      const node = tap(el('span', { className: 'xfw-rdm' }, [word]), `读${m.name}的记忆`);
+      const dress = () => {
+        const can = m.has();
+        const yes = can && memOn(m);
+        node.classList.toggle('on', yes);
+        node.classList.toggle('shut', !can);
+        node.setAttribute('aria-pressed', String(yes));
+        word.textContent = m.name + (yes && isBare(m) ? ' · 还没有记忆' : '');
+      };
+      node.addEventListener('click', () => {
+        if (!m.has()) return void toast('info', `${m.name}没打开，去它自己的设置里开一下，小兔就能读了`);
+        Feel.tick();
+        setOpt({ mem: { ...opt().mem, [m.id]: !memOn(m) } });
+        dress();
+      });
+      dress();
+      return node;
+    };
+    return [
+      tap(el('span', { className: 'xfw-rdn' + (box.read ? ' on' : ''), onclick: () => { Feel.tick(); box.read = !box.read; repaint(); } }, [ico('book'), el('span', { textContent: n < 0 ? '读全部正文' : n ? `读最近 ${n} 楼` : '不读正文' }), ico('down')]), '正文读多少'),
+      ...MEM.filter((m) => m.here()).map(mem),
+    ];
   }
   function readBox(repaint) {
     const o = opt();
@@ -21127,12 +21162,10 @@ const Plot = safeModule('大纲', () => {
     };
     const pick = pills(PRE.map((n) => [n, n < 0 ? '全部' : n ? `${n} 楼` : '不读']), o.floors, (n) => { setOpt({ floors: n }); repaint(); });
     pick.append(num);
-    const list = mems();
     const hid = hiddenN();
     return el('div', { className: 'xfw-plbox' }, kid(
       pick,
-      list.map((m) => sw(`${m.name}的记忆`, memOn(m), (v) => setOpt({ mem: { ...o.mem, [m.id]: v } }), m.id === 'bbs' ? '更早的剧情从它那儿读' : '')),
-      list.length ? null : el('small', { textContent: '装了柏宝书或者千千结，更早的剧情能从它们那儿读' }),
+      MEM.some((m) => m.here()) ? null : el('small', { textContent: '装了柏宝书或者千千结，更早的剧情能从它们那儿读' }),
       hid ? sw('藏起来的楼层也读', o.hidden, (v) => setOpt({ hidden: v }), `有 ${hid} 楼`) : null,
     ));
   }
@@ -21412,7 +21445,7 @@ const Plot = safeModule('大纲', () => {
     try {
       const store = kit().store();
       const p = plan();
-      const base = [await kit().context(store, av), `【她演的人】\n名字：${me().name}${me().text ? `\n${kit().tame(me().text)}` : ''}`, opt().read ? await story() : '', p ? `【正在演的大纲】\n${planText(p, true)}` : ''].filter(Boolean).join('\n\n');
+      const base = [await kit().context(store, av), `【她演的人】\n名字：${me().name}${me().text ? `\n${kit().tame(me().text)}` : ''}`, await story(), p ? `【正在演的大纲】\n${planText(p, true)}` : ''].filter(Boolean).join('\n\n');
       const mask = kit().maskNote();
       const add = desk().pre.add.trim();
       const pack = mine ? await mineWords(list.filter((m) => m.me).at(-1)?.t || '') : null;
@@ -21507,20 +21540,20 @@ const Plot = safeModule('大纲', () => {
       if (talk.busy && talk.busy === chatId()) out.push(el('div', { className: 'xfw-tkb wait' }, [el('i'), el('i'), el('i')]));
       else if (talk.err || l.at(-1)?.me) out.push(el('div', { className: 'xfw-tkerr' + (talk.cold ? ' two' : '') }, [el('span', { textContent: talk.err ? `小兔没回上来：${talk.err}` : '这句小兔还没回' }), link('再试一次', () => { stick = true; say('', paint); }), talk.cold && Presets.usable?.() ? link('换我现在的预设再试一次', () => swapMine(), 'strong') : null].filter(Boolean)));
       else if (sorry(l.at(-1)?.t || '')) out.push(el('div', { className: 'xfw-tkerr two' }, [el('span', { textContent: '这句是 AI 在推脱，不是小兔的本意' }), link('再试一次', () => { stick = true; putTalk(l.slice(0, -1)); say('', paint); }), !sayCfg().mine && Presets.usable?.() ? link('换我现在的预设再试一次', () => { putTalk(l.slice(0, -1)); swapMine(); }, 'strong') : null].filter(Boolean)));
-      else if (l.length) {
-        out.push(el('div', { className: 'xfw-tkend' }, [link('换个说法', () => { stick = true; putTalk(l.slice(0, -1)); say('', paint); }), el('i')]));
+      if (!talk.busy && l.some((m) => !m.me)) { // 聊完这几句能做的：没说好就换一版，聊定了就写成大纲
+        const fine = !talk.err && !l.at(-1).me && !sorry(l.at(-1).t);
+        out.push(el('div', { className: 'xfw-tkend' }, [
+          fine ? link('换个说法', () => { stick = true; putTalk(l.slice(0, -1)); say('', paint); }) : null, el('i'),
+          tap(el('span', { className: 'xfw-tkgo', onclick: toPlan }, [ico('pen'), el('span', { textContent: '写成大纲' })]), '写成大纲'),
+        ].filter(Boolean)));
       }
       list.replaceChildren(...out);
       list.scrollTop = stick ? list.scrollHeight : y;
       if (drawn >= 0) out.slice(drawn, said).forEach((x, i) => Feel.play(x, [{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], 340 + i * 70, Feel.smooth)); // 新的一句从底下冒上来
       drawn = said;
-      const reads = !opt().read ? '没读正文' : [opt().floors < 0 ? '全部正文' : opt().floors ? `最近 ${opt().floors} 楼` : '', ...mems().filter(memOn).map((m) => m.name)].filter(Boolean).join(' ＋ ') || '没读正文';
       foot.replaceChildren(...[
         talk.read ? el('div', { className: 'xfw-plask' }, [readBox(paint)]) : null,
-        el('div', { className: 'xfw-tktools' }, [
-          l.some((m) => !m.me) ? tap(el('span', { className: 'strong', onclick: toPlan }, [ico('pen'), el('span', { textContent: '写成大纲' })]), '写成大纲') : null,
-          tap(el('span', { className: talk.read ? 'on' : '', onclick: () => { Feel.tick(); talk.read = !talk.read; paint(); } }, [ico('book'), el('span', { textContent: `读 ${reads}` })]), '小兔读多少'),
-        ].filter(Boolean)),
+        el('div', { className: 'xfw-rdrow' }, readRow(talk, paint)),
         el('div', { className: 'xfw-tkin' }, [input, send]),
       ].filter(Boolean));
       send.classList.toggle('dim', !input.value.trim() || !!talk.busy);
@@ -26092,7 +26125,8 @@ html[data-xfs-tall] #nonQRFormItems > .tt-chat-input-expand-corner:not([hidden])
 /* 摊开的书：书名一直贴在搜索框底下，看到哪儿都能收 */
 :is(#xfs-wall, .xfs-in) .xfs-bk.on > .xfs-br { position: sticky; top: 60px; z-index: 3; background: linear-gradient(var(--xfs-soft), var(--xfs-soft)), var(--xfs-bg); } :is(#xfs-wall, .xfs-in) .xfs-blist > .xfs-bk.on > .xfs-br { background: var(--xfs-bg); }
 
-/* 长按封面进聊天：抬手之前不让系统去选底下的字 */
+/* 长按封面进聊天、长按小兔开面板：抬手之前不让系统去选底下的字 */
+#xfs-dim.xfs-noselect * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
 #xfs-hold { position: fixed; inset: 0; z-index: 9500; background: transparent; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } html[data-xfs-hold] :is(#chat, #chat *, :is(#xfs-wall, .xfs-in) *) { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
 /* 标签浮上来时封面自己也淡下去，圆角边上不露深色的细线 */
 :is(#xfs-wall, .xfs-in) .xfs-cell.on > .xfw-cov > img { -webkit-mask-image: linear-gradient(#000 62%, transparent 94%); mask-image: linear-gradient(#000 62%, transparent 94%); }
@@ -26771,12 +26805,14 @@ const Shell = (() => {
   }
 
   // ---------- 悬浮小兔：点开面板；能拖，松手吸到左边或右边，位置记住 ----------
-  // 长按打开的面板：手指还按着，松手时浏览器可能在原地补一下点击，正好落在空白处就把它关了。这一下不算
-  function holdOpen(fn) {
+  // 长按打开的面板：手指还按着，松手时浏览器可能在原地补一下点击，正好落在空白处就把它关了。这一下不算。
+  // 面板是从手指底下升上来的，抬手之前也不让 iPhone 去选它里面的字
+  function holdOpen(fn, node) {
     Feel.tick();
     fn();
     const dim = live?.sheet;
     if (!dim) return;
+    holdOff(node, dim);
     dim.held = true;
     const free = () => {
       for (const t of ['pointerup', 'pointercancel', 'touchend']) P.removeEventListener(t, free, true);
@@ -26794,7 +26830,7 @@ const Shell = (() => {
       if (ev.button) return;
       from = [ev.clientX, ev.clientY];
       clearTimeout(t);
-      t = setTimeout(() => { held = true; holdOpen(fn); }, 430);
+      t = setTimeout(() => { held = true; holdOpen(fn, node); }, 430);
     });
     node.addEventListener('pointermove', (ev) => { if (from && Math.hypot(ev.clientX - from[0], ev.clientY - from[1]) > 9) clearTimeout(t); });
     for (const k of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(k, () => clearTimeout(t));
@@ -26828,7 +26864,7 @@ const Shell = (() => {
         g = null;
         held = true;
         fab.classList.remove('press');
-        holdOpen(openTalk);
+        holdOpen(openTalk, fab);
       }, 430);
     });
     fab.addEventListener('pointermove', (ev) => {
@@ -28451,23 +28487,35 @@ const Shell = (() => {
   const wallTags = new Set(); // 正按哪些标签筛（只记这次打开酒馆期间，免得下回纳闷卡怎么少了）
   const nativeCards = () => drawers().find((d) => d.id === 'rightNavHolder');
   const leaveWall = () => { if (live?.wall) live.wall.close(); };
-  // 长按开聊：墙收掉的时候手指还按着，iPhone 会接着去选底下聊天里的字。抬手之前拿一层透明的挡住；
-  // 抬了手就拿走，平时在聊天里长按选字、复制照旧
-  function holdOff(node) {
+  // 长按以后画面换了，手指却还按着：iPhone 会接着去选这会儿在手指底下的字。抬手之前拿一层透明的挡住；
+  // 抬了手就拿走，平时长按选字、复制照旧。sheet：长按打开的是面板，这期间只管面板里的字；不给就管聊天和墙
+  function holdOff(node, sheet) {
     const veil = el('div', { id: 'xfs-hold' });
+    const none = () => {
+      const s = P.getSelection?.();
+      if (s && !s.isCollapsed) s.removeAllRanges();
+    };
+    none();
     root.append(veil);
-    root.setAttribute('data-xfs-hold', '');
+    if (sheet) sheet.classList.add('xfs-noselect');
+    else root.setAttribute('data-xfs-hold', '');
+    doc.addEventListener('selectionchange', none);
     let over = false;
+    const drop = () => {
+      if (!veil.isConnected) return;
+      veil.remove();
+      doc.removeEventListener('selectionchange', none);
+      if (sheet) sheet.classList.remove('xfs-noselect');
+      else if (!$id('xfs-hold')) root.removeAttribute('data-xfs-hold');
+    };
     const free = () => {
       if (over) return;
       over = true;
       for (const t of ['touchend', 'touchcancel', 'pointerup']) node.removeEventListener(t, free);
-      setTimeout(() => {
-        veil.remove();
-        if (!$id('xfs-hold')) root.removeAttribute('data-xfs-hold');
-      }, 320);
+      setTimeout(drop, 320);
     };
-    for (const t of ['touchend', 'touchcancel', 'pointerup']) node.addEventListener(t, free, { passive: true }); // 墙拿掉以后，抬手还是会告诉原来按的那一格
+    for (const t of ['touchend', 'touchcancel', 'pointerup']) node.addEventListener(t, free, { passive: true }); // 原来按的那一格就算拿掉了，抬手还是会告诉它
+    veil.addEventListener('pointerdown', () => { free(); drop(); }); // 按到这一层上的一定是新的一下：原来那根手指早就抬了
     setTimeout(free, 8000);
   }
   // after、gone：跟别的整页一样，从工作台「挑卡」进来的，点 ‹ 回挑卡。show：直接打开这张卡的详情，点 ‹ 就回去，不经过墙
