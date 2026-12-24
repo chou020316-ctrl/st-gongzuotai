@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.28.3': '合成小点心不乱飞了：合出大一号的时候，是慢慢鼓起来把旁边的顶开，不会再一碰就弹上天。滚、挤、叠都还在，砸下去软软的；顶在一个头上的会自己滚下来，不悬在那儿。',
   '3.28.2': '小游戏没玩完就走了，下回进来先问一句：继续上一局，还是新开一局，下面写着上回玩到哪。已经输掉的不留，进来就是新的一局。',
   '3.28.1': '小游戏里划完马上去点按钮，安卓上有时候没反应，修好了。聊天背景调亮、调暗，记的是「比小兔定的再亮多少」，换哪张卡都是你喜欢的那个亮度。',
   '3.28.0': '小游戏又来了五个：2048、倒汽水、放方块、合成小点心、叠蛋糕。点面板左上角的名字，就能换一个玩，没玩完的都写着玩到哪了，下回接着来。倒汽水能选轻松 / 刚好 / 烧脑，倒不动了有提示、能加一个空瓶；小点心一路往上合，最大的是小兔大福；蛋糕叠歪了会被切掉，叠完小兔坐到最上面。每一局都是新的，最高分会记着。',
@@ -22379,18 +22380,47 @@ const Blocks = (() => {
 
 // 合成小点心的盒子：圆滚滚的东西掉下来、滚开、挤在一起；两个一样的碰上就合成大一号的
 // 位置法：一步拆成八小步，每小步先走、再把压在一起的推开（带摩擦，所以会滚），速度从挪了多少倒推回来
+// 倒推出来的速度里，「被推开」的那份要收掉：碰着的两个，分开得最多跟撞过来的几成一样快。不收的话，一挤就弹上天
 const Merge = (() => {
   const [W, H] = [300, 345]; // 盒子多大；界面只管放大缩小
   const R = [11, 16, 20.5, 25, 31, 38, 46, 54, 61.5, 71, 81]; // 十一种，一种比一种大
   const GAIN = [1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66];
   const [SUB, G, MU] = [8, 1500, 0.45];
+  const [HARD, SPRING, MOST] = [80, 0.16, 95]; // 撞得比这个快（每秒多少像素）才弹；弹回来几成；最多弹这么快
+  const [FAST, LIFT, SIDE] = [780, 110, 240]; // 往下、往上、往旁边，最多这么快
+  const EASE = 0.5; // 一小步里两个最多推开这么多像素
   const STEP = 1 / 60;
-  const make = (k, x, y, more = {}) => ({ k, x, y, vx: 0, vy: 0, a: 0, w: 0, px: x, py: y, pa: 0, r: R[k], age: 0, grow: 1, over: 0, ...more });
-  function push(a, b, d2, on) { // 两个压在一起的：按轻重推开，再按摩擦往回拉一点、带着转
+  const make = (k, x, y, more = {}) => ({ k, x, y, vx: 0, vy: 0, a: 0, w: 0, px: x, py: y, pa: 0, r: R[k], age: 0, grow: 1, over: 0, wall: 99, fromL: 99, fromR: 99, ...more });
+  const touch = []; // 这一小步里碰着的：谁跟谁（a 空着就是墙和地）、朝哪边、分开最多多快
+  let touched = 0;
+  function note(a, b, nx, ny) {
+    const t = touch[touched] || (touch[touched] = {});
+    touched += 1;
+    if (!a) b.wall = 0; // 刚刚碰过墙和地
+    else if (nx > 0.02) b.fromL = a.fromR = 0; // 刚刚被左边、右边的顶过
+    else if (nx < -0.02) b.fromR = a.fromL = 0;
+    const v = (b.vx - (a ? a.vx : 0)) * nx + (b.vy - (a ? a.vy : 0)) * ny; // 撞上之前，负的是冲着过来
+    [t.a, t.b, t.nx, t.ny, t.most] = [a, b, nx, ny, v < -HARD ? Math.min(MOST, -v * SPRING) : 0];
+  }
+  function tame() { // 收掉多出来的：两个分开得比该有的快，就按轻重匀回去
+    for (let i = 0; i < touched; i++) {
+      const { a, b, nx, ny, most } = touch[i];
+      if (b.gone || (a && a.gone)) continue;
+      const more = (b.vx - (a ? a.vx : 0)) * nx + (b.vy - (a ? a.vy : 0)) * ny - most;
+      if (more <= 0) continue;
+      const [ma, mb] = [a ? 1 / (a.r * a.r) : 0, 1 / (b.r * b.r)];
+      const l = more / (ma + mb);
+      b.vx -= nx * l * mb;
+      b.vy -= ny * l * mb;
+      if (a) { a.vx += nx * l * ma; a.vy += ny * l * ma; }
+    }
+  }
+  function push(a, b, d2) { // 两个压在一起的：按轻重推开，再按摩擦往回拉一点、带着转
     const d = Math.sqrt(d2) || 0.001;
     const [nx, ny] = d > 0.001 ? [(b.x - a.x) / d, (b.y - a.y) / d] : [0, -1];
     const [ma, mb] = [1 / (a.r * a.r), 1 / (b.r * b.r)];
-    const deep = a.r + b.r - d;
+    note(a, b, nx, ny);
+    const deep = Math.min(EASE, a.r + b.r - d); // 叠得深的分几小步挪开，不会一下子跳过去
     const l = deep / (ma + mb);
     a.x -= nx * l * ma;
     a.y -= ny * l * ma;
@@ -22405,9 +22435,9 @@ const Merge = (() => {
     b.y -= ty * f * mb;
     a.a += (2 * f * ma) / a.r;
     b.a += (2 * f * mb) / b.r;
-    on?.();
   }
   function wall(b, nx, ny, deep) { // 靠墙、落地
+    note(null, b, nx, ny);
     b.x += nx * deep;
     b.y += ny * deep;
     const [tx, ty] = [-ny, nx];
@@ -22423,11 +22453,15 @@ const Merge = (() => {
     const made = [];
     for (const b of all) {
       b.age += STEP;
-      if (b.grow < 1) { b.grow = Math.min(1, b.grow + STEP / 0.14); b.r = R[b.k] * (0.72 + 0.28 * b.grow); }
+      if (b.grow < 1) { b.grow = Math.min(1, b.grow + STEP / 0.2); b.r = R[b.k] * (b.from + (1 - b.from) * b.grow); }
     }
     for (let s = 0; s < SUB; s++) {
+      touched = 0;
       for (const b of all) {
-        b.vy += G * h;
+        b.wall++;
+        b.fromL++;
+        b.fromR++;
+        b.vy = Math.min(FAST, b.vy + G * h);
         [b.px, b.py, b.pa] = [b.x, b.y, b.a];
         b.x += b.vx * h;
         b.y += b.vy * h;
@@ -22457,27 +22491,40 @@ const Merge = (() => {
         if (b.x < b.r) wall(b, 1, 0, b.r - b.x);
         else if (b.x > W - b.r) wall(b, -1, 0, b.x - (W - b.r));
         if (b.y > H - b.r) wall(b, 0, -1, b.y - (H - b.r));
-        const [vx, vy] = [(b.x - b.px) / h, (b.y - b.py) / h];
-        const v2 = vx * vx + vy * vy;
-        const k = v2 < 5 ? 0.9 : v2 < 64 ? 0.975 : 0.9995; // 快停了：多拦一把，不然会慢慢滚个没完
-        b.vx = vx * k;
-        b.vy = vy * k;
+        b.vx = (b.x - b.px) / h;
+        b.vy = (b.y - b.py) / h;
+      }
+      tame();
+      tame();
+      for (const b of all) {
+        if (b.vy < -LIFT) b.vy = -LIFT;
+        if (Math.abs(b.vx) > SIDE) b.vx = Math.sign(b.vx) * SIDE;
+        const v2 = b.vx * b.vx + b.vy * b.vy;
+        const nest = b.wall < 9 || (b.fromL < 9 && b.fromR < 9); // 靠着墙和地，或者左右都有人顶着，才算窝住了；只顶在一个头上的，由着它滚下来
+        if (nest && v2 < 5 && Math.abs(b.a - b.pa) * b.r < 0.1) b.a = b.pa + (b.a - b.pa) * 0.1; // 停在那儿的不许原地慢慢转
+        const k = !nest ? 0.9995 : v2 < 5 ? 0.9 : v2 < 64 ? 0.975 : 0.9995; // 快停了：多拦一把，不然会慢慢滚个没完
+        b.vx *= k;
+        b.vy *= k;
         b.w = ((b.a - b.pa) / h) * (k < 0.99 ? k : 0.9985);
       }
       if (made.length) for (let i = all.length - 1; i >= 0; i--) if (all[i].gone) all.splice(i, 1);
-      for (const n of made) if (!n.put) { // 新的先小一点再鼓起来，别把旁边的弹飞
+      for (const n of made) if (!n.put) { // 新的从塞得下的大小慢慢鼓起来，把旁边的顶开，不是一下子崩开
         n.put = true;
         if (n.k >= R.length) continue; // 两个最大的碰到一起：都收走
         const [a, b] = n.from;
-        const t = make(n.k, Math.min(W - R[n.k] * 0.72, Math.max(R[n.k] * 0.72, n.x)), n.y, { vx: (a.vx + b.vx) / 2, vy: (a.vy + b.vy) / 2, a: Math.abs(Math.sin(a.a / 2)) < Math.abs(Math.sin(b.a / 2)) ? a.a : b.a, grow: 0, age: 1 });
-        t.r = R[n.k] * 0.72;
+        const full = R[n.k];
+        let room = full * 0.8;
+        for (const o of all) room = Math.min(room, Math.hypot(o.x - n.x, o.y - n.y) - o.r);
+        const from = Math.max(0.5, room / full);
+        const t = make(n.k, Math.min(W - full * from, Math.max(full * from, n.x)), Math.min(H - full * from, n.y), { vx: (a.vx + b.vx) / 2, vy: (a.vy + b.vy) / 2, a: Math.abs(Math.sin(a.a / 2)) < Math.abs(Math.sin(b.a / 2)) ? a.a : b.a, grow: 0, from, age: 1 });
+        t.r = full * from;
         [t.px, t.py, t.pa] = [t.x, t.y, t.a];
         n.ball = t;
         all.push(t);
       }
     }
     for (const b of all) { // 这一步挪了多少：连着十几步都没动，才算安静下来
-      b.still = Math.abs(b.x - b.sx) + Math.abs(b.y - b.sy) + Math.abs(b.a - b.sa) * b.r < 0.07 && b.grow === 1 ? (b.still || 0) + 1 : 0;
+      b.still = Math.abs(b.x - b.sx) + Math.abs(b.y - b.sy) + Math.abs(b.a - b.sa) * b.r < 0.02 && b.grow === 1 ? (b.still || 0) + 1 : 0;
       [b.sx, b.sy, b.sa] = [b.x, b.y, b.a];
     }
     return made;
@@ -24464,7 +24511,7 @@ const Play = safeModule('小游戏', () => {
         if (Merge.calm(balls)) return false;
         if (ticks % 60) return true;
         const here = balls.map((b) => [b, b.x, b.y, b.a]);
-        const same = idle?.length === here.length && here.every(([b, x, y, a], i) => idle[i][0] === b && Math.abs(x - idle[i][1]) + Math.abs(y - idle[i][2]) + Math.abs(a - idle[i][3]) * b.r < 0.7);
+        const same = idle?.length === here.length && here.every(([b, x, y, a], i) => idle[i][0] === b && Math.abs(x - idle[i][1]) + Math.abs(y - idle[i][2]) + Math.abs(a - idle[i][3]) * b.r < 1.6);
         idle = here;
         return !same;
       }
