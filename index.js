@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.37.1': '他写字的时候，输入栏右边的小飞机换成停止键，写完再换回来，不再两个挤在一起。',
   '3.37.0': '预设「搬家」比出来的，现在都能点开看了：哪几条两边写得不一样、哪几条只有你有、哪些开关不同，一类一行，点进去是全文，差在哪几个字标着颜色，左右翻着看，在底下选用谁的。同名又写得差不多的（只差标点、只差几个字），不再照搬成两条，先用新版那条，想换回你的点一下就行。给的旧版跟你那份对不上，小兔会直说，不会把作者改的算成是你改的；作者把思考的标签换了，收尾那条会自己跟上开头。「缝预设」里碰到同名的，也能点「比一比差在哪儿」。预设页的数值底下多了一条 token：预设占多少、一共多少、上限多少，点开看聊天记录、世界书、角色卡各占几成，每一组、每一条后面也写着，跟酒馆原来那一页是同一个数。「跟小兔说」改成把整本书从头到尾读完再挑，只花 1 次，不会光看标题就漏掉；书太厚装不下的，再换成「先看目录」。',
   '3.36.1': '小兔读你的故事，读得更干净了：采访、聊剧情、写大纲、点成就、写信的时候，段评、内心之声、摘要、小剧场、楼顶那块抬头都不再混进去，不会把评论区的话当成他说的，也省字。从前的采访和成就都不受影响。',
   '3.36.0': '存档的「导出」多了一格「小说」：小兔把这段聊天从头看一遍，只留正文，装成一本能翻的书。状态栏、选项、思维链自己去掉，跟 AI 说的话也不进书；认不准的几楼列出来问你，不悄悄丢掉。正文里写着章节名就照它分，没写的照故事里的日子，或者隔几楼一章；章名能改，能并到上一章，也能从哪一楼断开。你写的话留不留、番外和小剧场放在最后还是跟着正文、从第几楼到第几楼，都能选。画过的图放回原来那一段后面，一张图画过好几版的，在「插图」里挑放哪一版。存之前先「翻翻看」，再存成 EPUB（有封面、有目录，苹果的「图书」能打开）或者 TXT。不花 API，聊天记录一个字都不动；原样导出存档还在旁边那一格。「日子」也认得更准了：小剧场、日记、捡来的手机里写的日期，不会再当成今天。',
@@ -32538,6 +32539,7 @@ html[data-xfs] #send_textarea::placeholder { color: var(--xfs-text); opacity: .3
 html[data-xfs] #send_form :is(#leftSendForm, #rightSendForm) { display: flex; flex-wrap: nowrap; align-items: center; width: auto; height: auto; min-height: 40px; order: 0; gap: 0; padding: 0; } html[data-xfs] #send_form #rightSendForm { order: 9; }
 html[data-xfs] #send_form :is(#leftSendForm, #rightSendForm) > div { width: 38px; height: 40px; margin: 0; padding: 0; opacity: .72; filter: none; color: var(--xfs-text); background-color: transparent; border: 0; font-size: 17px; line-height: 1; align-items: center; justify-content: center; box-sizing: border-box; }
 html[data-xfs] #send_form :is(#leftSendForm, #rightSendForm) > div:not(.displayNone, .stscript_btn, .mes_stop, [style*="display: none"], #xfs-plus) { display: flex; }
+html[data-xfs] body[data-generating="true"] #send_form #rightSendForm > #send_but { display: none; } /* 他在写：小飞机让位给停止键，写完再回来 */
 html[data-xfs] #form_sheld:not(.isExecutingCommandsFromChatInput) #send_form .stscript_btn { display: none; }
 html[data-xfs] #send_form #send_but { opacity: 1; width: 40px; } html[data-xfs] #send_form.no-connection #send_but { opacity: .3; }
 html[data-xfs-plus] #send_form :is(#options_button, #extensionsMenuButton) { display: none !important; } html:not([data-xfs-plus]) #send_form #xfs-plus { display: none; }
