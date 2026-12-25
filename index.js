@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.41.0': '写大纲能请导演了：「尾声」下面多了一行「导演」——不请、小兔来选、随机抽、我来指定。导演池里有四十五位（华语、日本、韩国、欧美和别处，还有一位特邀作家），每位带两部代表作和一招「下一件事怎么接」的办法。小兔来选的时候，它看着正文和人设自己请一位，大纲上会标请了谁、为什么；重写某一拍还是这一位。导演池点开能一位位关掉。导演只管事情怎么安排，味道还是听你选的和声、旋律、节奏。请不请都是 1 次。',
   '3.40.0': '采访的小兔凑齐十三只了：新来了狡黠、审讯、深夜、酒友、神助攻、辩论，还有较真、十问、硬碰硬。前十只的问法换成了更有活人感的写法，每只多了一句心声。「我来指定」那儿平时只摆选中的那只，点「换一只」再展开来挑。所有小兔共用的那条规矩换成了「采访人格总则」：他可以隐瞒、撒谎、恼羞成怒，小兔也可能判断错、被识破、被牵着走，采访可以失败；在 采访的设置 → 采访人格 → 总则 里能看、能改。你自己改过的问法都还在。',
   '3.39.0': '采访有了「谁来问」：开一期的时候，在「采访谁」下面选——原来的、小兔自己挑、随机抽、我来指定。先有四只：知心小兔（走进他心里）、镜子小兔（让他自己说出口）、拱火小兔（唯恐天下不乱）、娱记小兔（只想要爆料），稿子上会标这一期是哪只问的。不管哪只，他都可以不答、反问、岔开，也可以把小兔问住。采访的设置里多了「采访人格」：哪只不想要就关掉，问法能改、能用回原来的，也能自己加一只；每隔几轮小兔自己去的那几期派谁，也在这儿定（默认小兔自己挑）。换哪只都还是 1 次。',
   '3.38.1': '开场白「小兔来接」之前，可以先写一句要求：全文页底下多了一个框，想让它从哪儿接、哪儿别动，写在里面再点「小兔来接」。空着也能接，跟以前一样；写了的，接好的页上会说一声，之后「再改改」「照现在的重新接」都还照着这句来。还是花 1 次。副 API 那页，按「存着的连接」里的哪儿，不会再整个框一起变淡了。采访的设置里也放了一份「读什么」（跟「开一期」那页是同一份，自己出刊的那几期照它读）。',
@@ -1043,6 +1044,11 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-plcard > .best { margin: 0; padding: 9px 0; border-top: 1px solid var(--SmartThemeBorderColor, #666); font-size: 0.9em; line-height: 1.6; opacity: 0.8; } .wbm-root .xfw-plcard > .e { display: flex; align-items: baseline; gap: 10px; padding: 9px 0 1px; border-top: 1px solid var(--SmartThemeBorderColor, #666); } .wbm-root .xfw-plchip { flex: none; font-size: 0.82em; line-height: 1.5; padding: 3px 12px; border: 1px solid var(--SmartThemeBorderColor, #666); border-radius: 999px; cursor: pointer; white-space: nowrap; }
 .wbm-root .xfw-plcard > .g { padding: 9px 0; border-top: 1px solid var(--SmartThemeBorderColor, #666); } .wbm-root .xfw-plcard > .g > div:first-child { display: flex; align-items: center; gap: 11px; } .wbm-root .xfw-plcard > .g p { flex: 1; min-width: 0; margin: 0; font-size: 0.93em; line-height: 1.5; overflow-wrap: anywhere; } .wbm-root .xfw-plcard > .g p > small { display: block; font-size: 0.84em; } .wbm-root .xfw-plcard > .g .w { flex: none; max-width: 44%; font-size: 0.86em; line-height: 1.5; opacity: 0.62; } .wbm-root .xfw-plcard > .g span.w[role] { cursor: pointer; } .wbm-root .xfw-plcard > .g > .xfw-plpills { padding-top: 9px; } .wbm-root .xfw-plcard > input.text_pole { width: 100% !important; height: 42px !important; margin: 4px 0 6px !important; padding: 0 14px !important; box-sizing: border-box; border-radius: 14px !important; font-size: 16px !important; }
 .wbm-root .xfw-plpace { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; } .wbm-root .xfw-plpace > div { padding: 9px 6px 8px; border: 1px solid var(--SmartThemeBorderColor, #666); border-radius: 15px; text-align: center; cursor: pointer; -webkit-user-select: none; user-select: none; transition: border-color 0.22s, background-color 0.22s; } .wbm-root .xfw-plpace > div.on { border-color: var(--SmartThemeQuoteColor); box-shadow: inset 0 0 0 1px var(--SmartThemeQuoteColor); } .wbm-root .xfw-plpace svg { display: block; width: 72%; height: auto; margin: 0 auto 5px; } .wbm-root .xfw-plpace b { display: block; font-size: 0.84em; font-weight: 600; line-height: 1.5; } .wbm-root .xfw-plpace small { display: block; font-size: 0.72em; line-height: 1.5; opacity: 0.55; }
+.wbm-root .xfw-pldir { display: flex; flex-direction: column; gap: 7px; } .wbm-root .xfw-pldir > .lab { font-size: 0.85em; font-weight: bold; } .wbm-root .xfw-pldir > small, .wbm-root .xfw-pldlist > p { font-size: 0.78em; opacity: 0.62; line-height: 1.5; margin: 0; } .wbm-root .xfw-pldir u { text-decoration: none; font-weight: bold; cursor: pointer; margin-left: 6px; opacity: 1; white-space: nowrap; }
+.wbm-root .xfw-pldcard { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--SmartThemeBorderColor, #555); background: var(--xfw-soft, transparent); } .wbm-root :is(.xfw-pldcard, .xfw-pldlist .row) > p { flex: 1; min-width: 0; margin: 0; line-height: 1.45; } .wbm-root :is(.xfw-pldcard, .xfw-pldlist .row) > p > b { margin-right: 8px; } .wbm-root :is(.xfw-pldcard, .xfw-pldlist .row) > p > span { font-size: 0.82em; opacity: 0.72; } .wbm-root :is(.xfw-pldcard, .xfw-pldlist .row) > p > small { display: block; font-size: 0.75em; opacity: 0.52; }
+.wbm-root .xfw-pldcard > u { flex: none; font-size: 0.82em; margin: 0; }
+.wbm-root .xfw-pldlist { display: flex; flex-direction: column; } .wbm-root .xfw-pldlist > h6 { margin: 12px 0 2px; font-size: 0.76em; font-weight: normal; opacity: 0.55; letter-spacing: 0.04em; } .wbm-root .xfw-pldlist .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, #555) 45%, transparent); cursor: pointer; } .wbm-root .xfw-pldlist .row.off > p { opacity: 0.4; } .wbm-root .xfw-pldlist .row > i { flex: none; box-sizing: border-box; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent); } .wbm-root .xfw-pldlist .row.on > i { border: 5.5px solid currentColor; } .wbm-root .xfw-pldlist .row > .xfw-switch { flex: none; margin: 0; }
+.wbm-root .xfw-pldwho { display: flex; align-items: flex-start; gap: 9px; } .wbm-root .xfw-pldwho > em { flex: none; font-style: normal; font-size: 0.72em; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--SmartThemeBorderColor, #555); margin-top: 2px; } .wbm-root .xfw-pldwho > p { margin: 0; font-size: 0.9em; line-height: 1.5; } .wbm-root .xfw-pldwho small { display: block; font-size: 0.86em; opacity: 0.65; }
 .wbm-root .xfw-plheart { display: flex; flex-direction: column; } .wbm-root .xfw-plheart > .xfw-plsw { min-height: 0; padding: 2px 0; font-size: 0.95em; } .wbm-root .xfw-plheart .xfw-plsw small { display: block; margin: 1px 0 0; } .wbm-root .xfw-plheart > .xfw-plgap { margin-top: 7px; } .wbm-root .xfw-plheart .xfw-plgap small { opacity: 0.55; }
 .wbm-root .xfw-placts, .wbm-root .xfw-plfoot { display: flex; align-items: center; gap: 18px; } .wbm-root .xfw-placts { padding: 10px 0 0 18px; } .wbm-root .xfw-plfoot { padding: 2px 4px; } .wbm-root .xfw-placts > i, .wbm-root .xfw-plfoot > i { flex: 1; } .wbm-root .xfw-pledit { display: flex; flex-direction: column; gap: 7px; padding: 2px 0 2px; } .wbm-root .xfw-pledit > .xfw-placts { padding-left: 0; } .wbm-root .xfw-pledit > .xfw-plrow > b { width: 5.2em; font-weight: 400; opacity: 0.6; } .wbm-root .xfw-pledit > .xfw-plrow > textarea { flex: 1; min-width: 0; }
 .wbm-root :is(.xfw-plpage, .xfw-plan, .xfw-plask, .xfw-plfoot, .xfw-pldrive) u { text-decoration: none; font-size: 0.84em; opacity: 0.68; cursor: pointer; padding: 3px 0; white-space: nowrap; } .wbm-root .xfw-placts u.strong { opacity: 1; font-weight: 600; }
@@ -21145,7 +21151,61 @@ const PlotMath = (() => {
     for (const g of p.guns || []) for (const k of ['hang', 'fire']) if (g[k] && !ids.has(g[k])) g[k] = '';
     return p;
   };
-  return { TURNS, T, tidy, dot, many, spots, table, nth, cn, extra, dress, guns, joinGuns, has, curve, flat, check, more, from, bare, heatOf };
+  // ---------- 导演：四十五位，每位一招「下一件事怎么接」 ----------
+  // 手法是香菜大王和 g老师在小克的初稿上润的。works 两部代表作只给人看，不进提示词。名字只是标签，起作用的是 how
+  const DIR_GROUPS = ["华语", "日本", "韩国", "欧美和别处", "特邀作家"];
+  const DIRS = [
+    { id: "d01", g: "华语", name: "王家卫", tag: "这回还照旧吗", works: ["花样年华", "重庆森林"], how: "从前文找一件两人做惯了的小事。这回他还照旧做，却少了往常替他接手的人。让他在原本该结束的地方多等一会儿，给玩家一次接上旧习或改掉它的机会。别为了写遗憾，硬让两个人错过。" },
+    { id: "d02", g: "华语", name: "李安", tag: "他肯为谁破例", works: ["卧虎藏龙", "饮食男女"], how: "挑一条他真心认同、也要求别人遵守的规矩。他私下为一个人破了例，如今另一个人当众拿这件事作先例，求他照办。让他亲自处理这第二份请求，把上次破例的凭据留给玩家。别让他开口解释自己有多为难。" },
+    { id: "d03", g: "华语", name: "侯孝贤", tag: "从小事看出变故", works: ["悲情城市", "刺客聂隐娘"], how: "让一件早有征兆的大事在别处发生。眼下的人照常过日子，只在办一件小事时碰了壁，比如照旧送饭，收饭的人却让他以后少送一份。留一个知道部分内情的人可供打听，别抢先把来龙去脉讲完。" },
+    { id: "d04", g: "华语", name: "杨德昌", tag: "各忙各的，彼此牵连", works: ["一一", "牯岭街少年杀人事件"], how: "同一天里，挑两位各有难处的人。一个人好不容易办成一件事，恰好占了另一个人唯一能用的时间、地方或人手。让两份安排在玩家面前碰头，双方却都不知道对方为什么不能让步。给玩家一个能把两人叫到一起的机会。" },
+    { id: "d05", g: "华语", name: "胡金铨", tag: "一出手就露了底", works: ["龙门客栈", "侠女"], how: "让试探的一方借递物、让座或请人带路，故意留一个只有行家才会留意的破绽。对手下意识地补了这一步，随即设法遮掩。让玩家有机会重试一次，看看这回谁先收手。别靠自报来历揭底。" },
+    { id: "d06", g: "华语", name: "徐克", tag: "旧东西有了新用法", works: ["黄飞鸿", "青蛇"], how: "让原本最稳妥的办法突然失效。翻一翻前文他拿手的本事和眼下用得上的东西，挑一样用在谁也没想过的地方。奇招替他打开一条路，也弄坏了下一步要用的东西。把补救的机会留在现场，别临时添新本领。" },
+    { id: "d07", g: "华语", name: "杜琪峰", tag: "看谁替谁补位", works: ["枪火", "PTU"], how: "安排一件几个人早有默契、各管一段的差事。中途有一人没能照常到位，最先发现的那个人若替他顶上，自己的位置就得空出来。让玩家看清刚空出的那一处，来得及补上或改动原计划。别让众人停下来把情义讲一遍。" },
+    { id: "d08", g: "华语", name: "周星驰", tag: "丢脸的本事救了场", works: ["功夫", "喜剧之王"], how: "让他为争一点面子，使出一套旁人觉得可笑的笨办法。越想圆场，越显出他私下练了多久。等眼前真有人需要这门本事，他得当众再丢一次脸才帮得上忙。给玩家留个能替他打掩护的机会，别靠突然变强翻身。" },
+    { id: "d09", g: "华语", name: "许鞍华", tag: "帮忙也得留点体面", works: ["桃姐", "女人，四十"], how: "从生计、住处或照料家人的难处里挑一件，写清他靠什么办法撑到了今天。把他偷偷省下的那笔开销摆到玩家眼前，再让他主动揽下一件自己拿手的活。这样玩家若想帮忙，也有办法让他堂堂正正地收下这份好意。" },
+    { id: "d10", g: "华语", name: "姜文", tag: "当众把客套话坐实", works: ["让子弹飞", "阳光灿烂的日子"], how: "挑一句场面上的漂亮话，让席间有人偏当了真，当众请说话的人立刻兑现。对方若答应就得让出实惠，若推辞就得承认先前那话有几分假。给玩家一个能作证或改条件的位置。写清这一轮谁拿到了什么。" },
+    { id: "d11", g: "华语", name: "张艺谋", tag: "偏要讨个说法", works: ["秋菊打官司", "活着"], how: "先弄清他要讨回的究竟是什么。让管事的人给足看得见的补偿，偏偏漏了他最在意的那一句话或那道手续。若再往上找，已经到手的好处也可能失去。把这份差了一点的答复交到现场，留出重新交涉的余地。" },
+    { id: "d12", g: "华语", name: "陈凯歌", tag: "散了场也卸不下身份", works: ["霸王别姬", "黄土地"], how: "找一个他扮了太久、旁人早已当真的身份。让他私下难得做回自己，偏有最信任他的人照着他从前的样子来求他办事。让他试着卸下一项旧职责，看谁仍把他的拒绝当作谦让。给玩家机会换个称呼或换种托付。" },
+    { id: "d13", g: "华语", name: "贾樟柯", tag: "老办法过不了新日子", works: ["小武", "三峡好人"], how: "从前文已有的变迁里挑一处，让他拿着旧凭据去找从前说得上话的人。人还认得他，事情却已归别人管了。旧交肯私下通融这一次，柜上却要收走凭据。把交还凭据之前这点时间留给玩家，下一次靠什么办事还没着落。" },
+    { id: "d37", g: "华语", name: "宁浩", tag: "几拨人抢同一样东西", works: ["疯狂的石头", "疯狂的赛车"], how: "挑一件前文已有的东西，让几拨人出于不同目的来找它。每个人都只知道它的一种用处。让一方费尽心思把东西送走，恰好替另一方送到了门口。把交接安排在玩家能碰上的地方，谁先发现送错了，就能改它的去处。" },
+    { id: "d38", g: "华语", name: "郑晓龙", tag: "一份赏赐，两边猜心", works: ["甄嬛传", "芈月传"], how: "安排一次人人看得懂分量的赏赐或提拔。受赏的人还没表态，就有人认定他从此跟某位权贵是一伙的，上门请他办事。写清这份好处为何让人这样想，又有谁因此开始避嫌。给玩家机会借回礼或转交改变旁人的判断。" },
+    { id: "d14", g: "日本", name: "黑泽明", tag: "谁肯来，谁肯留下", works: ["七武士", "罗生门"], how: "给他一件报酬抵不上风险、却有人盼着他管的事。让他按缺的本事去请帮手，每个人点头时都带着自己的条件。刚要动身，其中一人最想要的那份报酬落了空。让那人有理由走，也给玩家一次重新谈条件的机会。" },
+    { id: "d15", g: "日本", name: "小津安二郎", tag: "人走了才想起一件事", works: ["东京物语", "晚春"], how: "离别已定，送行时让送行的人把一切都张罗妥当，连原本得再见一面才能办的事也提前办完。等人走后，他照常做起两个人的家务，才发现往后有一样用不着了。把那件东西留下，给玩家一个再次联系的由头。" },
+    { id: "d16", g: "日本", name: "是枝裕和", tag: "今天轮到谁照顾谁", works: ["小偷家族", "海街日记"], how: "挑一件从来没人分派、每天却都有人做好的家务。这回惯常做事的人顾不上了，接手的人才发现，同一件小事得照着每个人的习惯做几遍。让玩家能从中接手一项。下次怎么分工，就能看出谁把谁当自己人。" },
+    { id: "d17", g: "日本", name: "滨口龙介", tag: "他改了哪个词", works: ["驾驶我的车", "偶然与想象"], how: "让他在一次不赶时间的交谈里，重讲一件双方都知道的旧事。讲到谁该负责，他把从前惯用的一个说法换了。譬如上回说「他辞了差事」，这回却说「我撤了他的职」。让这次改口影响他眼下的请求，留给玩家追问。" },
+    { id: "d18", g: "日本", name: "岩井俊二", tag: "旧心意今天才送到", works: ["情书", "四月物语"], how: "让一件早就存在的东西经由一次合理的转交，在今天露出当年没能传到的心意。写清它为什么迟到，又有哪件小事证明当年那个人如今已经变了。留下一条今天仍能回信的途径，别用一封旧信替现在的人表态。" },
+    { id: "d19", g: "日本", name: "北野武", tag: "一瞬间改了主意", works: ["花火", "菊次郎的夏天"], how: "让他等一件要紧事的结果，闲来无事，和旁人玩起一个无聊的游戏。消息一到，他立刻做了那件早有缘由、却迟迟下不了决心的事，转头还要接着玩。给玩家看清这回桌上少了什么，留出接着玩或叫住他的机会。" },
+    { id: "d20", g: "日本", name: "宫崎骏", tag: "照料时学会新办法", works: ["千与千寻", "哈尔的移动城堡"], how: "让他接下一件得亲手照料的差事。按自己的习惯照顾，反倒添了麻烦。等他留意到对方每天主动做的一件事，才弄懂对方需要什么。给玩家留下能一起试的新办法，让刚学会的本事也能解眼前的难题。别凭空添神力。" },
+    { id: "d21", g: "日本", name: "今敏", tag: "把记忆当成了眼前事", works: ["红辣椒", "千年女优"], how: "从梦、旧事或戏文里挑一个和眼前相似的细节。让他误把两段经历接在一起，照着记忆里接下来会发生的事提前做了准备。准备留下实物，可供玩家查验。把他确信的事和能证实的事分开，别用梦抹掉已演的事实。" },
+    { id: "d22", g: "日本", name: "新海诚", tag: "约定还能不能赶上", works: ["你的名字。", "秒速5厘米"], how: "两人已有约定，偏偏其中一方只收到了一半变更消息，比如知道改了时辰，却还守在旧地方。写清双方最后确认过什么、还有哪条路能传话。给玩家一次赶路或改约的机会，别让每条路都恰好断掉。" },
+    { id: "d39", g: "日本", name: "三谷幸喜", tag: "一人得演两个身份", works: ["有顶天酒店", "魔幻时刻"], how: "让他为了应付两拨人，分别答应以不同身份出面。原本错开的两场会面临时挪到了同一处。安排一个好心人要把双方介绍给彼此，越热心越难收场。让玩家有机会替他安排出场次序，别让知情人无故认不出他。" },
+    { id: "d40", g: "日本", name: "黑泽清", tag: "怪事也开始照常发生", works: ["回路", "X圣治"], how: "选一件熟悉得没人留心的日常小事，改掉一个细节。第二回，在另一处毫不相干的地方，竟有人也照着做了。让最早指出古怪的人渐渐开始替这种做法找理由。留一处玩家能亲自验证的差别，别急着搬出鬼怪解释。" },
+    { id: "d23", g: "韩国", name: "朴赞郁", tag: "同一件事换了受益人", works: ["老男孩", "小姐"], how: "挑一件看似已经解释清楚的旧事，保留当时发生的一切，只补上另一位当事人那时做过、如今能被查到的一步。让人重新看懂那份好意究竟护住了谁。把能改变眼下合作条件的证据留给玩家，别替玩家暗设一场骗局。" },
+    { id: "d24", g: "韩国", name: "奉俊昊", tag: "谁替这份方便买单", works: ["寄生虫", "杀人回忆"], how: "从一件人人习以为常的便利入手，写清他凭什么身份能省下一道麻烦。顺着那道手续找下去，看谁得替他多跑一趟。下回他照旧要行方便，偏偏那个替他跑腿的人也正来办自己的事。让玩家有机会改变这一次的先后次序。" },
+    { id: "d25", g: "韩国", name: "李沧东", tag: "凭这点疑心做什么", works: ["燃烧", "密阳"], how: "给他一件说不上哪里不对的小事。越往下查，越能找到支持疑心的迹象，可同一条迹象也有平常的解释。赶在查清之前，让一件日常托付找上门来。让玩家有机会核实细节，看他还肯不肯照旧信任对方。别急着证实猜想。" },
+    { id: "d26", g: "欧美和别处", name: "希区柯克", tag: "玩家先看见危险", works: ["后窗", "惊魂记"], how: "先让玩家所在的位置能看见危险和它何时会发生，交代当事人为什么还不知情。他照平常的规矩办事，每多办一步，留给人干预的时间就少一点。让玩家来得及提醒他。若提醒得早，就把难处转到眼下怎么脱险。" },
+    { id: "d27", g: "欧美和别处", name: "诺兰", tag: "哪一步发生得更早", works: ["记忆碎片", "盗梦空间"], how: "先写一个反常的结果，再从两条时间线补齐原因。例如撤令比原令先送到，办事的人却只认最后收到的那一封。写清两封信各在何时发出、何时送达。把能核对先后的凭据交到现场，留给玩家赶在执行前纠正。" },
+    { id: "d28", g: "欧美和别处", name: "昆汀", tag: "闲聊里撞破了秘密", works: ["低俗小说", "无耻混蛋"], how: "让彼此提防的两个人暂且绕开正事，聊一件双方都懂的琐碎讲究。其中一人为了纠正对方，顺嘴说出一个按他自称的身份绝不该知道的细节。给他一次圆话的机会，让玩家可以顺着闲话再试一句。别急着让双方翻脸。" },
+    { id: "d29", g: "欧美和别处", name: "韦斯·安德森", tag: "为小事郑重其事", works: ["布达佩斯大饭店", "月升王国"], how: "让几个人为一件旁人觉得不值当的小事认真分工，连出错后如何补救都事先说好。唯独有一步，大家照旧留给了一个已经不在场的人。计划停在这里，谁也不肯删掉这一步。给玩家机会另想办法，把这个位置留下来。" },
+    { id: "d30", g: "欧美和别处", name: "斯皮尔伯格", tag: "最先发现的人没人信", works: ["E.T. 外星人", "大白鲨"], how: "让一个平时说话没人当真的人，从自己最熟悉的小事里发现异常。他第一次求助时，旁人有充分理由当他弄错了。等第二处迹象出现，只有他知道去哪里验证。给玩家机会在众人相信以前就跟他去看一眼。" },
+    { id: "d31", g: "欧美和别处", name: "大卫·芬奇", tag: "查到了自己的名字", works: ["七宗罪", "消失的爱人"], how: "让他拿两份本该对得上的记录逐项核查，先证实一处差错。顺着这处差错查经手人，竟查到自己先前做过的一件寻常事。若继续追查，他也得交出一份不愿公开的记录。给玩家一条可以独立核对的线索。" },
+    { id: "d32", g: "欧美和别处", name: "科恩兄弟", tag: "补个小错惹出大祸", works: ["冰血暴", "老无所依"], how: "让他为占一点小便宜做件自以为稳妥的事。出了小错，本来承认就能收场，他偏又编了个省事的借口。让另一个人把这借口当了真，热心替他奔走，越帮事情越大。把知情人找来核实的机会留给玩家，别再另降一场横祸。" },
+    { id: "d33", g: "欧美和别处", name: "林克莱特", tag: "聊到该分开的时候", works: ["爱在黎明破晓前", "少年时代"], how: "给两人一段有尽头的闲暇，从沿途看见的小事聊起。让他顺着谈话临时改变一个小安排，比如走到岔路口，才提起还有一条远路也能到。多出来的时间够把刚才的话聊完。让玩家决定要不要同行，别靠外人打断制造波折。" },
+    { id: "d34", g: "欧美和别处", name: "侯麦", tag: "嘴上有原则，脚下绕路", works: ["慕德家一夜", "绿光"], how: "让他把自己最信的一条原则讲得头头是道。碰到一件正好能照办的小事，他却给自己找了个听起来同样有理的例外。每次只多走半步，回头看才发现，他已做了自己从前最反对的事。给玩家机会拿他的原话来问他。" },
+    { id: "d35", g: "欧美和别处", name: "基耶斯洛夫斯基", tag: "差一步就会遇见谁", works: ["机遇之歌", "两生花"], how: "让一次微小的偶然改变他今天遇见的人。只写实际发生的那条路。后来，那个与他错身的人因这次错过，留下了一样东西或一个空位，正好落到玩家眼前。留一条仍能找到对方的线索，不另写平行结局。" },
+    { id: "d36", g: "欧美和别处", name: "德尔·托罗", tag: "谁肯护住弱者", works: ["潘神的迷宫", "水形物语"], how: "让众人忌惮的异类和一位受人敬重的人，先后碰到同一个无力自保的求助者。前者冒险护住了对方，后者为保住体面要求把人交出去。把一个可以庇护或作证的机会留给玩家。若设定里没有怪物，就用被人排斥的普通人。" },
+    { id: "d41", g: "欧美和别处", name: "诺拉·艾芙隆", tag: "当面拌嘴，信里投缘", works: ["西雅图夜未眠", "电子情书"], how: "挑一件让两个人当面总要拌嘴的事。换到书信、留言或托人传话时，他却能耐心听完，还认真采纳了对方的好主意。等两人再次见面，让他不经意间用出那一招。给玩家留一个能认出来的细节，别硬添匿名身份。" },
+    { id: "d42", g: "欧美和别处", name: "瑟琳·席安玛", tag: "谁在观察谁", works: ["燃烧女子的肖像", "假小子"], how: "让一个人受托替另一个人写传、画像或做评语，起初只由他决定记下什么。草稿交出去，对方却指出他观察别人时自己常有的小动作。把修改的权利交还给被记录的人，也给玩家留一处能亲自增删的地方。" },
+    { id: "d43", g: "欧美和别处", name: "阿斯哈·法哈蒂", tag: "说出实话会伤到谁", works: ["一次别离", "推销员"], how: "让他手里握着一句足以替人澄清的实话。等旁人请他作证，才发现说清自己为何知道这件事，就会牵连另一个曾信任他的人。把两边的难处都交代清楚，让玩家有机会追问或另找证人。别临时添个坏人替大家担责。" },
+    { id: "d44", g: "欧美和别处", name: "乔治·米勒", tag: "赶路时的两难", works: ["疯狂的麦克斯4：狂暴之路", "疯狂的麦克斯：狂暴女神"], how: "先写清一行人要赶到哪里，凭什么能到。途中让两件急事抢用同一样东西，比如探路的快马也是唯一能驮伤员的坐骑。每作一次取舍，都要改变谁能先到、哪条路还能走。让玩家能调配人手或改道，别靠不断添追兵催场。" },
+    { id: "d45", g: "特邀作家", name: "J.K. 罗琳", tag: "第一课藏着谜底", works: ["哈利·波特与魔法石", "哈利·波特与阿兹卡班囚徒"], how: "从课堂、恶作剧或古怪的校规里挑件趣事，让玩家在笑话里看懂一条魔法规则。谜团出现时，最可疑的人确实撒了谎，却可能只想藏住另一桩糗事。让玩家能亲手重试那条规则，分清谎话和罪证。普通世界就用已有的规矩。" },
+  ];
+  const DIR_RULE = '导演只管事情怎么安排：下一件事是什么、谁先知道、谁在场、她哪里能插手。味道（和声、旋律、篇幅、节奏、尾声）照她选的来，两边对不上的时候听她的。不提哪部作品，不学里面的人物和台词，导演的名字也不要写进大纲的正文里。';
+  // dir：{ one: 定好的一位 }，或者 { pick: [几位] } 让它自己请
+  const dirText = (dir) => (dir?.one ? `这回请的是「${dir.one.name}」的路数（${dir.one.tag}）：\n${dir.one.how}\n${DIR_RULE}`
+    : dir?.pick?.length ? `这回请哪位导演，你自己定。看正文停在哪儿、他是什么人、还有哪几条线没收，从下面挑最贴的一位，整份大纲都照这一位的办法来安排。拿不准的时候，挑少添新设定、最能接住上一楼的那位：\n${dir.pick.map((x) => `· ${x.name}（${x.tag}）：${x.how}`).join('\n')}\n${DIR_RULE}` : '');
+  return { DIRS, DIR_GROUPS, DIR_RULE, dirText, TURNS, T, tidy, dot, many, spots, table, nth, cn, extra, dress, guns, joinGuns, has, curve, flat, check, more, from, bare, heatOf };
 })();
 
 // ==========================================================
@@ -21514,15 +21574,15 @@ const Plot = safeModule('大纲', () => {
   const turnLine = M.TURNS.map(([n, t]) => `${n}（${t}${n === '见分晓' ? '，好坏照「尾声」来；开放式的只答一半，留个口子' : ''}）`).join('、');
   const LINKS = 'link：跟前一拍怎么连，只写「所以」或者「可是」，第一拍留空。要是只能写「然后」，说明不是前一拍逼出来的，换一个写法。';
   const GAP = 'hope：这一拍开头，char 原以为会怎样；got：结果怎样。各二十五字以内。真的没有落差，got 就老实写「跟他想的一样」。';
-  const FMT = (range, pace, mel) => {
+  const FMT = (range, pace, mel, dir = null) => {
     const [a, b] = range || [5, 7];
     return `只输出一个 JSON 对象，不要代码块，不要别的话：
-{"title":"","blurb":"","gist":"","hang":"","stake":"","beats":[{"name":"","turn":"","link":"","tease":"","what":"","hope":"","got":"","end":"","heat":2,"hook":""}],"guns":[{"what":"","floor":0,"hang":0,"fire":0}]}
+{"title":"","blurb":"","gist":"","hang":"","stake":"",${dir ? '"dir":"","why":"",' : ''}"beats":[{"name":"","turn":"","link":"","tease":"","what":"","hope":"","got":"","end":"","heat":2,"hook":""}],"guns":[{"what":"","floor":0,"hang":0,"fire":0}]}
 要求：
 1. title：给这段剧情起个名字，十个字以内。
 2. blurb：像印在书背面的那样，一两句话让人想往下看，不能透露结局和反转。
 3. gist：从头到尾讲了什么，三四句话，可以剧透。
-4. hang：从头悬到尾的那一个问题，一句话，二十五字以内，不要把答案写进去。stake：输了会丢掉什么，要是他真舍不得的，二十字以内。
+4. hang：从头悬到尾的那一个问题，一句话，二十五字以内，不要把答案写进去。stake：输了会丢掉什么，要是他真舍不得的，二十字以内。${dir ? `\n   dir：${dir.pick ? '你请的那位导演的名字，照抄' : '留空'}。why：${dir.pick ? '为什么请这位' : '这位的办法这回落在哪件事上'}，一句话，四十字以内，只提已经读到的事，不透露后面几拍。` : ''}
 5. beats ${range ? (a === b ? `正好 ${a} 拍` : `${a}～${b} 拍`) : '有几拍照「篇幅」来'}，照先后排。
    name：短名，八个字以内。
    what：这一拍发生什么，80～160 字。
@@ -21537,11 +21597,11 @@ ${M.table(a, b)}
 6. guns：墙上挂着的枪，两到四把：前面露过面、后面一定要派上用场的东西、话、人情。先从正文里挑还没收的。what 十二个字以内；floor 是正文第几楼就有的，不是就写 0；hang 是大纲第几拍露的面，不是就写 0；fire 是第几拍派上用场。
 7. ${BOUND}`;
   };
-  function sys(fmt) {
+  function sys(fmt, dirT = '') {
     const pre = desk().pre;
     const mods = MODS2.map((m) => kit().modIn(pre, m)).filter((m) => m.on && m.text.trim()).map((m) => m.text.trim());
     const add = pre.add.trim();
-    return [...mods, add ? `她的补充：\n${add}` : '', kit().maskNote(), fmt].filter(Boolean).join('\n\n');
+    return [...mods, dirT, add ? `她的补充：\n${add}` : '', kit().maskNote(), fmt].filter(Boolean).join('\n\n');
   }
   const preset = (card, back) => kit().presetPage(card, back, {
     title: '写大纲用的小兔设定', pre: () => desk().pre, mods: MODS2, fmt: FMT(), fmtTitle: '04 规则和输出格式',
@@ -21591,6 +21651,30 @@ ${M.table(a, b)}
     open: '从开场白开始写：第一拍接着开场白往下。',
     more: '接着上一份大纲往下写：前面演过的、写过的别重复，先把还没收的线接起来，再往新的地方走。上一份里挂着还没派上用场的枪，挑合适的在这几拍里用上：guns 里 what 照抄它的名字，floor、hang 写 0，fire 写新的第几拍。只输出新写的这几拍，拍数从 1 重新数。',
   };
+  // ---------- 导演：这一份请谁 ----------
+  const DBY = [['off', '不请'], ['auto', '小兔来选'], ['rand', '随机抽'], ['pick', '我来指定']];
+  function dirDesk() {
+    const d = desk();
+    if (!d.dir || typeof d.dir !== 'object') d.dir = {};
+    const x = d.dir; // 就地补齐，别换成新的一份：页面上拿着的还是这一个
+    if (!DBY.some(([k]) => k === x.by)) x.by = 'auto';
+    x.id = String(x.id || ''); x.rand = String(x.rand || '');
+    if (!Array.isArray(x.off)) x.off = [];
+    return x;
+  }
+  const dirsOn = () => { const off = dirDesk().off; return M.DIRS.filter((x) => !off.includes(x.id)); };
+  const dirOf = (id) => M.DIRS.find((x) => x.id === id) || null;
+  const dirIn = (id) => dirsOn().find((x) => x.id === id) || null; // 开着的才算
+  const rollDir = (not = '') => { const l = dirsOn(); const p = l.length > 1 ? l.filter((x) => x.id !== not) : l; return p[Math.floor(Math.random() * p.length)] || null; };
+  function pickDir() { // { one } 定好的一位；{ pick } 让小兔在开着的里头请；null 不请
+    const d = dirDesk();
+    const on = dirsOn();
+    if (d.by === 'off' || !on.length) return null;
+    const lean = ({ id, name, tag, how }) => ({ id, name, tag, how });
+    const self = { pick: on.map(lean) };
+    const one = (x) => (x ? { one: lean(x) } : self);
+    return d.by === 'rand' ? one(dirIn(d.rand) || rollDir()) : d.by === 'pick' ? one(dirIn(d.id)) : self;
+  }
   async function askAi(system, user) {
     const j = await kit().ask(system, user);
     return j;
@@ -21608,12 +21692,15 @@ ${M.table(a, b)}
       const heart = a.heart ? inner(av) : null;
       const dirs = `${heart ? heartText(heart) + '\n\n' : ''}【她这次想要的方向】\n${kit().dirs(sel)}${a.want.trim() ? `\n她特别交代的：${a.want.trim()}` : ''}${a.talk?.length ? `\n\n【她刚跟你聊过的，照聊定的来写】\n${a.talk.map((m) => `${m.me ? '她' : '你'}：${m.t}`).join('\n')}` : ''}`;
       if (kind === 'all') {
-        const j = await askAi(sys(FMT(rangeOf(sel.len), sel.pace, sel.mel)), `${text}\n\n${dirs}\n\n【从哪儿写起】\n${FROM[fromOf(av)]}`);
+        const dir = pickDir();
+        const j = await askAi(sys(FMT(rangeOf(sel.len), sel.pace, sel.mel, dir), M.dirText(dir)), `${text}\n\n${dirs}\n\n【从哪儿写起】\n${FROM[fromOf(av)]}`);
+        const led = dir?.one || dir?.pick?.find((x) => x.name === str(j.dir, 20)) || null; // 让它自己请的，认它报回来的名字；没报、报错了就不标
+        if (dirDesk().by === 'rand') { dirDesk().rand = ''; keep(); } // 抽到的这位用掉了，下回再抽
         const all = (Array.isArray(j.beats) ? j.beats : []).slice(0, 16).map(beatIn);
         const guns = M.guns(j.guns, all, rid);
         const beats = M.dress(all.filter((b) => b.what));
         if (!beats.length) throw odd(j);
-        desk().draft[av] = { title: str(j.title, 30) || '还没起名字', blurb: str(j.blurb, 300), gist: str(j.gist, 1200), hang: str(j.hang, 80), stake: str(j.stake, 60), beats, guns, hooks: [...(sel.hooks || [])], pace: sel.pace || '', more: fromOf(av) === 'more', at: Date.now(), model: String(Judge.apiFor('muse').model || '') };
+        desk().draft[av] = { title: str(j.title, 30) || '还没起名字', blurb: str(j.blurb, 300), gist: str(j.gist, 1200), hang: str(j.hang, 80), stake: str(j.stake, 60), beats, guns, hooks: [...(sel.hooks || [])], pace: sel.pace || '', more: fromOf(av) === 'more', at: Date.now(), model: String(Judge.apiFor('muse').model || ''), ...(led ? { dir: { id: led.id, name: led.name, tag: led.tag }, why: str(j.why, 80) } : {}) };
         M.tidy(desk().draft[av]);
         ui.ask.delete(av);
         for (const k of ['open', 'show']) ui[k].clear();
@@ -21626,7 +21713,7 @@ ${M.table(a, b)}
         const inG = (k) => (p.guns || []).filter((g) => g[k] === b0.id).map((g) => `「${g.t}」`).join('、');
         const stay = [b0.turn && `这一拍是「${b0.turn}」，别换掉`, inG('hang') && `这一拍要让${inG('hang')}露一面`, inG('fire') && `这一拍要让${inG('fire')}派上用场`].filter(Boolean).join('；');
         const fmt = `只输出一个 JSON 对象，不要代码块，不要别的话：{"name":"","tease":"","what":"","end":""${rich ? ',"link":"","hope":"","got":"","heat":2,"hook":""' : ''}}\nname 是短名，八个字以内；what 是这一拍发生什么，80～160 字；end 是走到哪儿就算演完，一句话；tease 是一句不透露关键的小预告。${rich ? `\n${LINKS}\n${GAP}\nheat：有多紧，1 到 5，1 是喘口气，5 是最紧，要跟前后几拍有高有低。hook：用上了哪个指定的梗，照抄；没有就留空。` : ''}\n${BOUND}`;
-        const j = await askAi(sys(fmt), `${text}\n\n${dirs}\n\n【现在的大纲】\n${planText(p, at.live)}\n\n只重写${beatName(i)}，别的几拍不动，要跟前后接得上。${stay ? `${stay}。` : ''}${at.hint ? `她想要的是：${at.hint}` : '换一个跟原来不一样的写法。'}`);
+        const j = await askAi(sys(fmt, p.dir && dirOf(p.dir.id) ? M.dirText({ one: dirOf(p.dir.id) }) : ''), `${text}\n\n${dirs}\n\n【现在的大纲】\n${planText(p, at.live)}\n\n只重写${beatName(i)}，别的几拍不动，要跟前后接得上。${stay ? `${stay}。` : ''}${at.hint ? `她想要的是：${at.hint}` : '换一个跟原来不一样的写法。'}`);
         const b = beatIn(j.beats?.[0] || j);
         if (!b.what) throw odd(j);
         await editBeat(p, at.live, at.id, { name: b.name, tease: b.tease, what: b.what, end: b.end, ...(rich ? { link: i ? b.link || b0.link : '', hope: b.hope, got: b.got, heat: b.heat || b0.heat, hook: b.hook } : {}) });
@@ -21673,7 +21760,7 @@ ${M.table(a, b)}
       const o = opt();
       const old = plan();
       const beats = d.beats.map((b) => ({ ...b }));
-      const p = { v: 1, id: rid(), title: d.title, blurb: d.blurb, gist: d.gist, hang: d.hang || '', stake: d.stake || '', beats, guns: (d.guns || []).map((g) => ({ ...g })), now: 0, way: o.way === 'book' && canBook() ? 'book' : 'note', scope: o.scope, whole: o.way === 'book' && !!o.whole, at: Date.now() };
+      const p = { v: 1, id: rid(), title: d.title, blurb: d.blurb, gist: d.gist, hang: d.hang || '', stake: d.stake || '', ...(d.dir ? { dir: d.dir, why: d.why || '' } : {}), beats, guns: (d.guns || []).map((g) => ({ ...g })), now: 0, way: o.way === 'book' && canBook() ? 'book' : 'note', scope: o.scope, whole: o.way === 'book' && !!o.whole, at: Date.now() };
       if (mode === 'more' && old) {
         p.beats = [...old.beats, ...beats];
         p.guns = M.joinGuns(old.guns, p.guns);
@@ -21690,7 +21777,7 @@ ${M.table(a, b)}
   }
 
   // ---------- 画出来 ----------
-  const ui = { ask: new Set(), open: new Set(), show: new Set(), act: '', edit: '', hint: '', gist: false, saves: '', read: false, gun: '' };
+  const ui = { ask: new Set(), open: new Set(), show: new Set(), act: '', edit: '', hint: '', gist: false, saves: '', read: false, gun: '', dirs: false };
   const kid = (...a) => a.flat().filter(Boolean);
   const tap = (node, label) => {
     node.setAttribute('role', 'button');
@@ -21740,6 +21827,38 @@ ${M.table(a, b)}
     x.setAttribute('aria-pressed', String(cur === n));
     return x;
   }));
+  // 导演：不请 / 小兔来选 / 随机抽 / 我来指定。抽到的、指定的那位摆成一张卡；导演池点开能一位位关掉
+  function dirBox(repaint) {
+    const d = dirDesk();
+    const on = dirsOn();
+    if (d.by === 'rand' && !dirIn(d.rand)) d.rand = rollDir()?.id || '';
+    if (d.by === 'pick' && !dirIn(d.id)) d.id = on[0]?.id || '';
+    const works = (x) => `《${x.works[0]}》《${x.works[1]}》`;
+    const card = (x, act) => el('div', { className: 'xfw-pldcard' }, kid(el('p', {}, [el('b', { textContent: x.name }), el('span', { textContent: x.tag }), el('small', { textContent: works(x) })]), act));
+    const pool = () => el('div', { className: 'xfw-pldlist' }, kid(
+      el('p', {}, [d.by === 'pick' ? '点名字就请这一位。右边关掉的，小兔来选、随机抽的时候也不会请到' : '右边关掉的，小兔来选、随机抽的时候不会请到', link('收起来', () => { ui.dirs = false; repaint(); })]),
+      ...M.DIR_GROUPS.flatMap((g) => [el('h6', { textContent: g }), ...M.DIRS.filter((x) => x.g === g).map((x) => {
+        const yes = !d.off.includes(x.id);
+        const sw = el('input', { type: 'checkbox', className: 'xfw-switch', checked: yes });
+        sw.setAttribute('aria-label', `导演池里有没有${x.name}`);
+        sw.addEventListener('click', (ev) => ev.stopPropagation());
+        sw.addEventListener('change', () => { Feel.tick(); d.off = sw.checked ? d.off.filter((k) => k !== x.id) : [...d.off, x.id]; keep(); Feel.slid(sw, repaint); });
+        return tap(el('div', { className: 'row' + (yes ? '' : ' off') + (d.by === 'pick' && d.id === x.id ? ' on' : ''), onclick: () => { if (d.by !== 'pick' || !yes) return; Feel.tick(); d.id = x.id; ui.dirs = false; keep(); repaint(); } }, [d.by === 'pick' ? el('i') : null, el('p', {}, [el('b', { textContent: x.name }), el('span', { textContent: x.tag }), el('small', { textContent: works(x) })]), sw].filter(Boolean)), x.name);
+      })]),
+    ));
+    const open = (t) => link(t, () => { ui.dirs = true; repaint(); });
+    return el('div', { className: 'xfw-pldir' }, kid(
+      el('span', { className: 'lab', textContent: '导演' }),
+      capsule(DBY, d.by, (k) => { d.by = k; ui.dirs = false; keep(); repaint(); }, { fill: true, size: '0.9em', pad: '7px 4px' }),
+      d.by === 'off' ? null
+        : !on.length ? el('small', {}, ['导演池里一位都没开，这一份照原来的写。', open('去开几位')])
+          : ui.dirs ? pool()
+            : d.by === 'auto' ? el('small', {}, [`写的时候它自己请一位，大纲上会标是谁、为什么。`, open(`导演池 ${on.length} 位`)])
+              : d.by === 'rand' ? [card(dirIn(d.rand), on.length > 1 ? link('再抽一位', () => { d.rand = rollDir(d.rand)?.id || ''; keep(); repaint(); }) : null), el('small', {}, [open(`导演池 ${on.length} 位`)])]
+                : card(dirIn(d.id), on.length > 1 ? open('换一位') : null),
+      d.by !== 'off' && on.length && !ui.dirs ? el('small', { textContent: '导演只管下一件事怎么接，味道还听上面选的。请不请都是 1 次' }) : null,
+    ));
+  }
   // 特别交代 + 小兔读什么
   function extras(av, repaint) {
     const a = askOf(av);
@@ -21751,7 +21870,7 @@ ${M.table(a, b)}
       a.heart ? el('small', { textContent: `读第 ${h.no} 期：“${h.title}”` }) : null,
     )) : null;
     return el('div', { className: 'xfw-plask' }, kid(
-      heart, field(a.want, '特别想看到的、千万别出现的，写在这儿（可以空着）', 2, (t) => { a.want = t; keep(); }), talk,
+      dirBox(repaint), heart, field(a.want, '特别想看到的、千万别出现的，写在这儿（可以空着）', 2, (t) => { a.want = t; keep(); }), talk,
       reads ? el('div', { className: 'xfw-rdrow' }, readRow(ui, repaint)) : null,
       reads && ui.read ? readBox(repaint) : null,
     ));
@@ -21909,6 +22028,7 @@ ${M.table(a, b)}
       el('div', {}, kid(el('b', { textContent: p.title }), el('small', { textContent: live ? (end ? `${p.beats.length} 拍都演完了` : `${p.rest ? '先停着 · ' : ''}${beatName(now)} · 一共${cn(p.beats.length)}拍`) : `一共${cn(p.beats.length)}拍` }))),
       el('label', {}, [el('span', { textContent: '防剧透' }), sw]),
     ]);
+    const led = p.dir?.name ? el('div', { className: 'xfw-pldwho' }, kid(el('em', { textContent: '导演' }), el('p', {}, kid(el('b', { textContent: p.dir.name }), p.dir.tag ? ` · ${p.dir.tag}` : '', p.why ? el('small', { textContent: p.why }) : null)))) : null;
     const cover = (i) => o.hush && !end && i > now && !ui.show.has(p.beats[i].id);
     const gistHid = o.hush && !end && !ui.gist;
     const rich = M.has(p); // 有坎、有起伏线的；从前写的没有，照原来的样子画
@@ -21980,7 +22100,7 @@ ${M.table(a, b)}
       return box;
     };
     const gist = p.gist ? (gistHid ? link('整段讲了什么（会剧透）›', () => { ui.gist = true; repaint(); }, 'xfw-plgist') : el('p', { className: 'xfw-plblurb', textContent: p.gist })) : null;
-    if (!rich) return el('div', { className: 'xfw-plan' }, kid(head, p.blurb ? el('p', { className: 'xfw-plblurb', textContent: p.blurb }) : null, gist, el('div', { className: 'xfw-plbeats' }, p.beats.map(card))));
+    if (!rich) return el('div', { className: 'xfw-plan' }, kid(head, led, p.blurb ? el('p', { className: 'xfw-plblurb', textContent: p.blurb }) : null, gist, el('div', { className: 'xfw-plbeats' }, p.beats.map(card))));
     const host = el('div', { className: 'xfw-plan' });
     const go = (i) => {
       const b = p.beats[i];
@@ -21988,7 +22108,7 @@ ${M.table(a, b)}
       toBeat(host, b.id);
     };
     host.append(...kid(
-      head, p.hang || p.stake ? el('div', { className: 'xfw-plhang' }, kid(pair('悬着', p.hang), pair('赌上', p.stake))) : p.blurb ? el('p', { className: 'xfw-plblurb', textContent: p.blurb }) : null,
+      head, led, p.hang || p.stake ? el('div', { className: 'xfw-plhang' }, kid(pair('悬着', p.hang), pair('赌上', p.stake))) : p.blurb ? el('p', { className: 'xfw-plblurb', textContent: p.blurb }) : null,
       curveCard(p, { live, now, weak, hid: cover, go }), gist,
       el('div', { className: 'xfw-plbeats rich' }, p.beats.flatMap((b, i) => kid(i ? el('div', { className: 'xfw-pllink', textContent: cover(i) ? '' : b.link || '然后' }) : null, card(b, i)))),
       live ? null : faultCard(p, marks, { av, store, repaint }), gunCard(p, { live, now, hid: cover, repaint }),
