@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.39.0': '采访有了「谁来问」：开一期的时候，在「采访谁」下面选——原来的、小兔自己挑、随机抽、我来指定。先有四只：知心小兔（走进他心里）、镜子小兔（让他自己说出口）、拱火小兔（唯恐天下不乱）、娱记小兔（只想要爆料），稿子上会标这一期是哪只问的。不管哪只，他都可以不答、反问、岔开，也可以把小兔问住。采访的设置里多了「采访人格」：哪只不想要就关掉，问法能改、能用回原来的，也能自己加一只；每隔几轮小兔自己去的那几期派谁，也在这儿定（默认小兔自己挑）。换哪只都还是 1 次。',
   '3.38.1': '开场白「小兔来接」之前，可以先写一句要求：全文页底下多了一个框，想让它从哪儿接、哪儿别动，写在里面再点「小兔来接」。空着也能接，跟以前一样；写了的，接好的页上会说一声，之后「再改改」「照现在的重新接」都还照着这句来。还是花 1 次。副 API 那页，按「存着的连接」里的哪儿，不会再整个框一起变淡了。采访的设置里也放了一份「读什么」（跟「开一期」那页是同一份，自己出刊的那几期照它读）。',
   '3.38.0': '副 API 能存好几个了：填地址和密钥的地方，上面多了一排「存着的连接」，点一下就换，「＋ 新增一个」再存一个，还能改名、删掉。以前各处填过的都自动收进来了，副 API、小兔的、聊剧情的、采访的这四处共用这一本；密钥照旧只存在你这台设备的酒馆设置里。采访的「读什么」里，千千结旁边多了一粒「人物」：连它记的人物档案和状态（千人、双丝网）一起读，不多花 API，点亮的时候会告诉你读到了谁。',
   '3.37.1': '他写字的时候，输入栏右边的小飞机换成停止键，写完再换回来，不再两个挤在一起。',
@@ -28859,6 +28860,18 @@ const TalkMath = (() => {
 · 一次问一件，要短，落在具体的事上：哪一天，哪样东西，谁说了哪句话。不问「你有什么感受」「你怎么看待这段关系」。
 · 顺着刚说的往下追。绕开的、说漏的、嘴上说的跟手上做的对不上的，接着问。实在不想说，就放过去，换一件。
 · 别夸人，别替人总结，也别把答案塞进问题里。`;
+  // ---------- 谁来问：小兔的几种问法 ----------
+  // ref：这一路问法参考了谁（只是学问法，小兔还是小兔）。how 是说给 AI 听的
+  const FACES = [
+    { id: 'heart', name: '知心小兔', aim: '走进他心里', ref: '', how: '这回你是来听他说的。先接住他刚说的那一句，再顺着往里问一小步：那天后来怎么过的，谁在旁边，手上拿着什么。他停下来，你就等一等，别急着换题。不劝，不安慰，不替他把心情说出来。' },
+    { id: 'mirror', name: '镜子小兔', aim: '让他自己说出口', ref: '易立竞', how: '这回你不附和，不安慰，脸上没什么表情。他说了什么，就把那句话原样拿回来问他。嘴上说的跟做过的对不上，就把两件事并排摆出来，问他哪个是真的。要的是他自己听见自己说了什么：他说出口了就停，别替他下结论。' },
+    { id: 'stir', name: '拱火小兔', aim: '唯恐天下不乱', ref: '《康熙来了》', how: '这回你看热闹不嫌事大。几个人都在的时候，把一个人刚说的话转手递给另一个人，问他信不信；谁想岔开，就把话头拽回来。只有一个人的时候没人可拱，就拿他自己从前说过的话、做过的事，来拆他现在这一句。嘴可以损，不羞辱人，不编他们没做过的事。' },
+    { id: 'scoop', name: '娱记小兔', aim: '只想要爆料', ref: '', how: '这回你只想要料。问是谁、哪一天、在哪儿、谁看见了、谁先开的口、消息是从谁那儿听来的，一件事刨到有名有姓为止。他打太极，就换个角度再问一遍。只刨人设和正文里真有影子的事，没影子的不硬说成爆料。' },
+  ];
+  const FACE_RULE = '不管哪种问法：他可以不答、反问、岔开、撒谎，也可以把你问住。问不出来就照实写，别让他为了配合你忽然交了底。问法只管你怎么问，他是什么人不变。';
+  // face：{ one: 定好的一只 }，或者 { pick: [几只] } 让它自己挑
+  const faceText = (face) => (face?.one ? `这回你是「${face.one.name}」${face.one.aim ? `（${face.one.aim}）` : ''}：\n${face.one.how}\n${FACE_RULE}`
+    : face?.pick?.length ? `这回用哪种问法，你自己挑。看他是什么人、最近的正文在讲什么，从下面几种里挑最合适的一种，整场都用它：\n${face.pick.map((f) => `· ${f.name}${f.aim ? `（${f.aim}）` : ''}：${f.how}`).join('\n')}\n${FACE_RULE}` : '');
   const CROWD = `他们之间：
 · 几个人都在场，彼此说的话都听得见。一个问题谁想答谁答，可以抢着说、补一句，也可以一声不吭。你看谁躲着，就点他的名，单问他。
 · 关系照人设和正文里的来：熟的互相拆台、打趣、替对方说漏嘴；不对付的夹枪带棒、阴阳怪气，真吵起来也行；不熟的客客气气。谁怕谁、谁让着谁、谁欠着谁，要听得出来。
@@ -28869,21 +28882,21 @@ const TalkMath = (() => {
     : way === 'draw' ? `这回要问到的。换成当面说话的口气，别照着念；提到旧事，就把是哪件事说清楚；先后跟着话头调。说出了更值得追的，就先追那边：\n${qs.map((q, i) => `${i + 1}. ${named(q.t, me, he)}`).join('\n')}`
       : `问什么你来定。先看最近的正文，挑三四件最值得问的：真发生过的，尤其是做了、可没说为什么的。从小事问起，别一上来就问最重的。${hint ? `\n她想让你多往这边问：${hint}` : ''}`);
   // who：采访谁（写在稿子上的名字）；card：里头哪个是照着卡名写的，不一定是人名；real：{ 卡名: 真名 }；hear：她演的人在不在场
-  function system({ who = [], card = '', real = {}, me = '她', hear = false, len = 'm', way = 'self', qs = [], hint = '', bound = '', mask = '' }) {
+  function system({ who = [], card = '', real = {}, me = '她', hear = false, len = 'm', way = 'self', qs = [], hint = '', bound = '', mask = '', face = null }) {
     const many = who.length > 1;
     const say = (n) => real[n] || n;
     const l = LONG[len] || LONG.m;
     const unsure = who.includes(card) && !real[card];
     return [
       `你是「小兔」，一位采访人。你在帮一位成年用户，她在 SillyTavern 里跟角色玩了很久，想听听${THEM(who)}自己怎么说。这回你放下正文，${many ? `把 ${who.map(say).join('、')} 请到一块儿` : `请 ${say(who[0] || '他')} 坐下来`}聊一场，写成一篇采访稿。${unsure ? `\n「${card}」要是卡名、不是人名，说的就是人设里的主角，稿子上写他真正的名字，另外多写一行 <谁>他真正叫什么</谁>。` : ''}`,
-      RULES(many, me), len === 'quick' ? '' : ASK, many ? CROWD : '',
+      RULES(many, me), len === 'quick' ? '' : ASK, faceText(face), many ? CROWD : '',
       hear ? `${me} 就坐在旁边听，${THEM(who)}看得见。有 ${me} 在，有的话会收着，有的话是故意说给 ${me} 听的。${me} 自己不开口。` : `${me} 不在场，${THEM(who)}当 ${me} 听不见。`,
       bound ? `有一条不能越：${bound}问和答都一样，不往那边问，也不往那边答。` : '',
       mask,
       wayOf({ way, qs, hint, me, he: say(who[0] || '他') }),
       len === 'quick' ? `这回是快问快答：你一口气问${many ? l[2] : l[1]}短问题，一个接一个，不解释。${THEM(who)}只答几个字，最多一句，来不及想。${many ? '几个人抢着答，谁快谁先。' : ''}有一两个没接住的也写上。` : `聊${many ? `${l[2]}问题，每个问题后面可以有好几个人接话` : `${l[1]}来回`}${len === 'l' ? '，中间换两三回话头' : ''}。答得长还是短，照${many ? '各人' : '他'}的性子，一般一到三句，说到要紧处可以多几句。聊到自然停得住的地方就停，不硬收尾。`,
       `照下面的格式回，标签一个字别改，别的话都不要。
-<导语>一两句，写${THEM(who)}怎么来的、坐在哪儿、手上在忙什么。要看得见，别评价人</导语>
+${face?.pick?.length ? '<兔>你挑的那种问法的名字</兔>\n' : ''}<导语>一两句，写${THEM(who)}怎么来的、坐在哪儿、手上在忙什么。要看得见，别评价人</导语>
 <聊>
 兔：……
 ${who.map((n) => `${say(n)}：……`).join('\n')}
@@ -28974,10 +28987,10 @@ ${who.map((n) => `${say(n)}：……`).join('\n')}`,
   function parse(got, who, { real = {}, me = '' } = {}) {
     const s = cleanOut(got);
     const name = str(tag(s, '谁').split('\n')[0], 12);
-    const body = /<聊>/.test(s) ? tag(s, '聊') : s.replace(/<(导语|题|记|谁)>[\s\S]*?<\/\1\s*>/g, '');
+    const body = /<聊>/.test(s) ? tag(s, '聊') : s.replace(/<(导语|题|记|谁|兔)>[\s\S]*?<\/\1\s*>/g, '');
     const l = lines(body, who, { real, me });
     const h = headline(l, tag(s, '题'));
-    return { ok: his(l).length > 0 && l.length >= 2, lines: l, lead: str(tag(s, '导语').replace(/\s*\n\s*/g, ''), 160), title: h.t, by: h.w, tags: str(tag(s, '记').split('\n')[0], 40), name, shut: /<\/聊\s*>/.test(s) };
+    return { ok: his(l).length > 0 && l.length >= 2, lines: l, lead: str(tag(s, '导语').replace(/\s*\n\s*/g, ''), 160), title: h.t, by: h.w, tags: str(tag(s, '记').split('\n')[0], 40), name, face: str(tag(s, '兔').split('\n')[0], 16), shut: /<\/聊\s*>/.test(s) };
   }
 
   // 她插的那一句，回来的几行：没写名字的，算被问的那个说的
@@ -29014,7 +29027,7 @@ ${who.map((n) => `${say(n)}：……`).join('\n')}`,
     }
     return { list: list.sort((x, y) => x.at - y.at), real };
   }
-  return { ROOMS, DUO, MINE, BANK, LONG, HOWMANY, GROUP, sheet, usable, draw, swap, named, system, user, extra, lines, headline, parse, answers, issues, isOf, turn, due, text, fromArc, his, uid, bare };
+  return { ROOMS, DUO, MINE, BANK, FACES, FACE_RULE, faceText, LONG, HOWMANY, GROUP, sheet, usable, draw, swap, named, system, user, extra, lines, headline, parse, answers, issues, isOf, turn, due, text, fromArc, his, uid, bare };
 })();
 
 // ==========================================================
@@ -29176,6 +29189,38 @@ const Talk = safeModule('采访', () => {
     }
   }
 
+  // ---------- 谁来问：几只小兔 ----------
+  const BYS = [['off', '原来的'], ['auto', '小兔自己挑'], ['rand', '随机抽'], ['pick', '我来指定']];
+  const BYS_AUTO = [['off', '原来的'], ['auto', '小兔自己挑'], ['rand', '随机抽'], ['last', '跟上一期']];
+  function faces() { // 内置的几只（改过问法的用她改的），加上她自己添的；on：开着没有
+    const f = obj(desk().faces);
+    const off = Array.isArray(f.off) ? f.off : [];
+    const txt = obj(f.text);
+    const mine = (Array.isArray(f.own) ? f.own : []).filter((x) => x?.id && String(x.name || '').trim() && String(x.how || '').trim());
+    return [...M.FACES.map((x) => (String(txt[x.id] || '').trim() ? { ...x, how: String(txt[x.id]), edited: true } : { ...x })), ...mine.map((x) => ({ id: x.id, name: String(x.name).trim(), aim: String(x.aim || '').trim(), how: String(x.how), ref: '', own: true }))].map((x) => ({ ...x, on: !off.includes(x.id) }));
+  }
+  const facesOn = () => faces().filter((x) => x.on);
+  const faceOf = (id) => faces().find((x) => x.id === id) || null;
+  const putFaces = (fn) => { const d = desk(); const f = { off: [], text: {}, own: [], ...obj(d.faces) }; fn(f); d.faces = f; keep(); };
+  const rollFace = (not = '') => { const l = facesOn(); const p = l.length > 1 ? l.filter((x) => x.id !== not) : l; return p[Math.floor(Math.random() * p.length)] || null; };
+  const byOf = () => (BYS.some(([k]) => k === desk().by) ? desk().by : 'auto');
+  const byAutoOf = () => (BYS_AUTO.some(([k]) => k === desk().byAuto) ? desk().byAuto : 'auto');
+  // 这一期谁来问：{ one } 定好的一只；{ pick: [...] } 让小兔在开着的里头自己挑；null 就是原来的问法
+  function pickFace(auto) {
+    const d = desk();
+    const on = facesOn();
+    if (!on.length) return null;
+    const lean = ({ id, name, aim, how }) => ({ id, name, aim, how: kit().tame(how) });
+    const self = { pick: on.map(lean) };
+    const one = (x) => (x?.on ? { one: lean(x) } : self);
+    const m = auto ? byAutoOf() : byOf();
+    if (m === 'off') return null;
+    if (m === 'rand') return one((!auto && faceOf(d.byRand)) || rollFace());
+    if (m === 'pick') return one(faceOf(d.byId));
+    if (m === 'last') { const l = S().list?.at(-1); return l?.face ? one(faceOf(l.face)) : self; }
+    return self;
+  }
+
   // ---------- 用哪个 AI ----------
   const OWN = new WeakSet(); // 借主 API 问的时候，酒馆会把这一份也当成正文发给别的功能看；自己的那几样认得出来就不碰
   const APIS = [['api2', '小兔的副 API', '工作台里填好的，直接用'], ['api', '副 API', '判成就的那个'], ['api3', '聊剧情的副 API', '聊剧情单独的那个']];
@@ -29275,14 +29320,16 @@ const Talk = safeModule('采访', () => {
     const olds = s.of(o.who.length > 1 ? ALL : o.who[0]);
     const last = olds.at(-1);
     const word = (n) => say(n, s.real);
-    const sys = M.system({ who: o.who, card: he, real: s.real, me, hear: !!o.hear, len: o.len, way: o.way, qs: o.qs || [], hint: o.hint || '', bound: Plot.BOUND, mask: kit().maskNote() });
+    const sys = M.system({ who: o.who, card: he, real: s.real, me, hear: !!o.hear, len: o.len, way: o.way, qs: o.qs || [], hint: o.hint || '', bound: Plot.BOUND, mask: kit().maskNote(), face: o.face || null });
     const usr = M.user({ card, me: persona(), past, people: ppl, floors: list.map((x) => ({ ...x, t: kit().tame(x.t) })), last: last ? kit().tame(M.text(last, { me, say: word })).slice(-3500) : '', done: olds.slice(-9, -1).map((x) => `第 ${x.no} 期「${x.title}」${x.tags ? `：${x.tags}` : ''}`) });
     const { text, finish } = await send([{ role: 'system', content: sys }, { role: 'user', content: usr }]);
     const R = M.parse(text, o.who, { real: s.real, me });
     const half = !R.shut && /length|max/i.test(finish);
     if (!R.ok || (half && R.lines.length < 6)) throw Object.assign(new Error(whyNot(text, finish)), { raw: text.trim().slice(0, 1200) });
     if (half && R.lines.at(-1).w === 'q') R.lines.pop();
-    const x = { id: M.uid(), who: [...o.who], f0: list[0]?.i ?? 0, f: end, at: Date.now(), sig: sigOf(end, all), title: open2(R.title), by: R.by, lead: open2(R.lead), tags: R.tags, lines: R.lines.map((l) => ({ w: l.w, t: open2(l.t) })), ...(o.hear ? { hear: true } : {}), ...(half ? { cut: true } : {}) };
+    const near = (f) => !!R.face && (f.name === R.face || f.name.replace(/小兔$/, '') === R.face.replace(/小兔$/, ''));
+    const by = o.face?.one || o.face?.pick?.find(near) || null; // 让它自己挑的，认它报回来的名字；没报、报错了就不标
+    const x = { id: M.uid(), who: [...o.who], f0: list[0]?.i ?? 0, f: end, at: Date.now(), sig: sigOf(end, all), ...(by ? { face: by.id, fn: by.name } : {}), title: open2(R.title), by: R.by, lead: open2(R.lead), tags: R.tags, lines: R.lines.map((l) => ({ w: l.w, t: open2(l.t) })), ...(o.hear ? { hear: true } : {}), ...(half ? { cut: true } : {}) };
     const got = { x, name: R.name && R.name !== he && o.who.includes(he) && !s.real[he] ? [he, R.name] : null, asked: o.way === 'draw' ? o.qs.map((q) => q.id) : [] };
     if (chatId() === id) store(got);
     else { // 她已经去了别的存档：先放着，回来的时候再放进去
@@ -29308,6 +29355,8 @@ const Talk = safeModule('采访', () => {
       return false;
     }
     const id = chatId();
+    if (!('face' in o)) o = { ...o, face: pickFace(auto) }; // 再试一次的时候还是这一只
+    if (!auto && byOf() === 'rand') { desk().byRand = ''; keep(); } // 抽到的这只用掉了，下回再抽
     Object.assign(run, { chat: id, busy: true, who: o.who, last: o, err: null });
     ui.raw = false;
     tell();
@@ -29435,6 +29484,8 @@ const Talk = safeModule('采访', () => {
       set: (dir) => nav.go('采访的设置', setPage, null, back, dir),
       pool: (dir) => nav.go('题库', poolPage, null, () => P1.set(-1), dir),
       one: (id) => nav.go(id ? '改这一题' : '加一题', (b) => onePage(b, id), null, () => P1.pool(-1)),
+      faces: (dir) => nav.go('采访人格', facesPage, null, () => P1.set(-1), dir),
+      face: (id) => nav.go(id ? '改这一只' : '加一只', (b) => facePage(b, id), null, () => P1.faces(-1)),
       read: (from2) => nav.go('读他的人设', readPage, null, from2 === 'set' ? () => P1.set(-1) : back),
     };
     const tab = () => { const s = get(); return s.tabs.includes(ui.tab) ? ui.tab : s.list.length ? (s.list.at(-1).who.length > 1 ? ALL : s.list.at(-1).who[0]) : s.who[0]; };
@@ -29474,7 +29525,7 @@ const Talk = safeModule('采访', () => {
     const host = () => el('i', { className: 'xfw-tkhost', ariaHidden: 'true' }); // 举着话筒的小兔，手画的
     const quoted = (t) => `“${String(t).replace(/^[“"「『]+|[”"」』]+$/g, '')}”`;
     function issue(x, l) {
-      const at2 = el('small', {}, [`第 ${x.no} 期 · `, ro ? `第 ${x.f} 楼` : tap(el('span', { textContent: `第 ${x.f} 楼`, onclick: () => { Feel.tick(); nav.floor(x.f); } }), `去第 ${x.f} 楼`), x.hear ? ' · 你在旁边' : '']);
+      const at2 = el('small', {}, [`第 ${x.no} 期 · `, ro ? `第 ${x.f} 楼` : tap(el('span', { textContent: `第 ${x.f} 楼`, onclick: () => { Feel.tick(); nav.floor(x.f); } }), `去第 ${x.f} 楼`), x.hear ? ' · 你在旁边' : '', x.fn ? ` · ${x.fn}` : '']);
       return kid(
         el('div', { className: 'tkis' }, kid(at2, l.length > 1 ? link('往期 ›', () => P1.past()) : null)),
         el('div', { className: 'tkhd' }, [el('h3', { textContent: quoted(x.title || '……') }), host()]), x.lead ? el('p', { className: 'tkld', textContent: x.lead }) : null, talk(x),
@@ -29566,6 +29617,25 @@ const Talk = safeModule('采访', () => {
     };
     const addWho = (v) => { const l = S().who; if (!l.includes(v)) change((a) => { a.who = [...l, v].slice(0, 8); }); };
     const plusWho = (again, then = () => {}) => (ui.addWho ? nameBox((v) => { addWho(v); then(v); again(); }, again) : tap(el('span', { className: 'xfs-pill', textContent: '＋', onclick: () => { Feel.tick(); ui.addWho = true; again(); } }), '再加一个人'));
+    // 谁来问：原来的 / 小兔自己挑 / 随机抽 / 我来指定。抽到的、指定的那只摆在下面
+    const faceSub = (x) => [x.aim, x.ref ? `参考：${x.ref}` : ''].filter(Boolean).join(' · ');
+    function byRow(again) {
+      const d = desk();
+      const on = facesOn();
+      const by = byOf();
+      if (by === 'rand' && !faceOf(d.byRand)?.on) { d.byRand = rollFace()?.id || ''; keep(); }
+      if (by === 'pick' && !faceOf(d.byId)?.on) { d.byId = on[0]?.id || ''; keep(); }
+      const set = (v) => { d.by = v; keep(); again(); };
+      const cur = faceOf(d.byRand);
+      return kid(
+        segs(BYS, by, set),
+        !on.length && by !== 'off' ? el('p', { className: 'tip', textContent: '几只小兔都关着，这一期照原来的问。去采访的设置里开一只' })
+          : by === 'auto' ? el('p', { className: 'tip', textContent: '它看着正文和人设自己挑一只，稿子上会标是哪只' })
+            : by === 'rand' && cur ? el('div', { className: 'xfw-arcard tkface' }, [el('p', {}, [cur.name, el('small', { textContent: faceSub(cur) })]), on.length > 1 ? link('再抽一只', () => { d.byRand = rollFace(d.byRand)?.id || ''; keep(); again(); }) : null].filter(Boolean))
+              : by === 'pick' ? el('div', { className: 'xfw-arcard radios' }, on.map((x) => tap(el('div', { className: d.byId === x.id ? 'on' : '', onclick: () => { Feel.tick(); d.byId = x.id; keep(); again(); } }, [el('i'), el('p', {}, [x.name, el('small', { textContent: faceSub(x) })])]), x.name)))
+                : null,
+      );
+    }
     // 读什么：正文最近几楼自己填，记忆插件点一下带上、再点不带
     function readRow(again) {
       const r = desk().read;
@@ -29622,6 +29692,7 @@ const Talk = safeModule('采访', () => {
         box.replaceChildren(...kid(
           head('采访谁'), el('div', { className: 'xfw-dypills' }, [...s.who.map((n) => { const p = tap(el('span', { className: 'xfs-pill' + (who.includes(n) ? ' on' : ''), textContent: word(n), onclick: () => { Feel.tick(); pickWho(n); again(); } }), word(n)); p.setAttribute('aria-pressed', String(who.includes(n))); return p; }), plusWho(again, (v) => pickWho(v))]),
           el('p', { className: 'tip', textContent: many ? `${'零一两三四五六七八'[who.length]}个人一起，是群访：抢话、拆台、互相补一句，都有` : '点一个是单访，点两个以上就是群访' }),
+          head('谁来问'), byRow(again),
           head('问什么'), segs([['self', '小兔来拟'], ['draw', '题库里抽'], ['mine', '我来出题']], d.way, (v) => { d.way = v; keep(); again(); }),
           d.way === 'self' ? (() => { const t = el('input', { className: 'text_pole tkhint', value: d.hint || '', placeholder: '想让它多往哪边问，不写也行' }); t.addEventListener('input', () => { d.hint = t.value.slice(0, 200); keep(); }); return t; })()
             : d.way === 'draw' ? [el('div', { className: 'xfw-arcard tkqs' }, qs.map((q) => el('div', {}, [el('p', {}, [you(q.t), el('small', { textContent: q.g })]), tap(el('span', { onclick: () => { Feel.tick(); qs = M.swap(pool(), qs, q.id, asked()); draw(); } }, [ico('redo')]), '换一题')]))), el('div', { className: 'ends' }, [el('span', { textContent: '哪题不想问，点右边换一题' }), link('全换一批', () => { const now = qs.map((q) => q.id); qs = M.draw(pool(), M.HOWMANY[d.len], [...asked(), ...now], who.length > 1); draw(); })])]
@@ -29727,6 +29798,7 @@ const Talk = safeModule('采访', () => {
           head('读什么'), readRow(again), // 自己出刊的那几期也照这里的读
           row('读他的人设', readsN() == null ? '卡里的设定，加上世界书' : readsN() ? `卡里的设定，加上世界书 ${readsN()} 条` : '只有卡里的设定', () => P1.read('set')),
           row('题库', `${live} 题，能加、能改、能关掉`, () => P1.pool()),
+          row('采访人格', `开着 ${facesOn().length} 只小兔，自己出刊时：${BYS_AUTO.find(([k]) => k === byAutoOf())[1]}`, () => P1.faces()),
           head('采访谁'), el('div', { className: 'xfw-dypills' }, [...s.who.map((n) => tap(el('span', { className: 'xfs-pill on', textContent: s.who.length > 1 ? `${word(n)} ×` : word(n), onclick: () => off(n) }), s.who.length > 1 ? `不采访${word(n)}了` : word(n))), plusWho(again)]),
           el('p', { className: 'tip', textContent: '采访里说的话不告诉写正文的 AI，只是看着玩' }),
         ));
@@ -29760,6 +29832,53 @@ const Talk = safeModule('采访', () => {
         f.replaceChildren(el('div', { className: 'xfw-opbtns' }, [big('＋ 加一题', () => P1.one(''))]));
       };
       draw();
+    }
+    // ----- 采访人格：哪几只开着、自己出刊时派谁、改问法、自己加一只 -----
+    function facesPage(b) {
+      const box = el('div', { className: 'xfw-ar xfw-tk' });
+      const f = el('div', { className: 'xfw-arfoot' });
+      b.replaceChildren(box, f);
+      const draw = () => {
+        const d = desk();
+        const line = (x) => el('div', { className: 'qr' + (x.on ? '' : ' off') }, [tap(el('p', { onclick: () => { Feel.tick(); P1.face(x.id); } }, kid(x.name, el('small', { textContent: [faceSub(x), x.edited ? '改过' : x.own ? '自己加的' : ''].filter(Boolean).join(' · ') }))), `点开${x.name}`), sw(x.on, (v, c) => { putFaces((o) => { o.off = [...(o.off || []).filter((k) => k !== x.id), ...(v ? [] : [x.id])]; }); c.closest('.qr').classList.toggle('off', !v); }, x.name)]);
+        box.replaceChildren(...kid(
+          head('自己出刊的时候'), segs(BYS_AUTO, byAutoOf(), (v) => { d.byAuto = v; keep(); draw(); }),
+          el('p', { className: 'tip', textContent: '每隔几轮小兔自己去采访的那几期，照这个派。你自己点「开一期」的时候，在那页上选' }),
+          el('h5', { textContent: '小兔们' }), el('div', { className: 'rows' }, faces().map(line)),
+          el('p', { className: 'tip', textContent: '不管哪只，他都可以不答、反问、岔开，也可以把小兔问住。小兔只是学问法，不冒充谁' }),
+        ));
+        f.replaceChildren(el('div', { className: 'xfw-opbtns' }, [big('＋ 加一只', () => P1.face(''))]));
+      };
+      draw();
+    }
+    function facePage(b, id) {
+      const box = el('div', { className: 'xfw-ar xfw-tk' });
+      b.replaceChildren(box);
+      const old = M.FACES.find((x) => x.id === id);
+      const x = id ? { ...faceOf(id) } : { id: 'my' + M.uid(), name: '', aim: '', how: '', own: true };
+      const save = () => putFaces((o) => {
+        if (old) { if (x.how.trim() && x.how !== old.how) o.text = { ...obj(o.text), [id]: x.how.slice(0, 1200) }; else { o.text = { ...obj(o.text) }; delete o.text[id]; } return; }
+        const l = (Array.isArray(o.own) ? o.own : []).filter((y) => y.id !== x.id);
+        o.own = x.name.trim() && x.how.trim() ? [...l, { id: x.id, name: x.name.trim().slice(0, 12), aim: x.aim.trim().slice(0, 16), how: x.how.slice(0, 1200) }].slice(0, 20) : l; // 名字和问法都写了才算
+      });
+      const draw = () => {
+        const undo = old ? link('用回原来的', () => { x.how = old.how; save(); draw(); }) : el('span');
+        const show = () => { if (old) undo.style.visibility = x.how !== old.how ? '' : 'hidden'; };
+        show();
+        const t = area(x.how, '它怎么问：先问什么、追到哪儿、什么时候停', 5, (v) => { x.how = v; save(); fit(); show(); });
+        const fit = () => { t.style.height = ''; t.style.height = t.scrollHeight + 4 + 'px'; };
+        setTimeout(fit, 0);
+        box.replaceChildren(...kid(
+          old ? [el('p', { className: 'tip', textContent: [old.name, old.aim, old.ref ? `参考：${old.ref}` : ''].filter(Boolean).join(' · ') })] : [head('叫什么'), area(x.name, '比如：较真小兔', 1, (v) => { x.name = v.replace(/\n/g, ''); save(); }), head('一句话说它想问到什么'), area(x.aim, '可以空着', 1, (v) => { x.aim = v.replace(/\n/g, ''); save(); })],
+          head('问法'), t, el('p', { className: 'tip', textContent: '这段是说给 AI 听的，用「你」来写' }),
+          el('div', { className: 'ends' }, kid(
+            undo,
+            id && !old ? link('删掉这一只', async () => { if (!(await askConfirm(`删掉「${escHtml(x.name)}」？`, ['自己加的，删了就没了。从前它问的那几期还在。']))) return; putFaces((o) => { o.own = (o.own || []).filter((y) => y.id !== id); o.off = (o.off || []).filter((k) => k !== id); }); P1.faces(-1); }) : null,
+          )),
+        ));
+      };
+      draw();
+      if (!id) setTimeout(() => box.querySelector('textarea')?.focus({ preventScroll: true }), 380);
     }
     function onePage(b, id) {
       const box = el('div', { className: 'xfw-ar xfw-tk' });
@@ -32811,7 +32930,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfw-ar .busy { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 11px 15px; border-radius: 19px; background: var(--xfs-soft); } #xfs-sheet .xfw-ar .busy > div { flex: 1; min-width: 0; } #xfs-sheet .xfw-ar .busy b { font-weight: 600; } #xfs-sheet .xfw-ar .busy p { font-size: 12.5px; opacity: .6; } #xfs-sheet .xfw-arspin { flex: none; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--xfs-t12); border-top-color: var(--xfs-text); animation: xfw-arspin .9s linear infinite; } @keyframes xfw-arspin { to { rotate: 360deg; } }
 #xfs-sheet .xfw-ar .none { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 18px; text-align: center; } #xfs-sheet .xfw-ar .none .xfw-bun { width: 46px; height: 46px; margin-bottom: 8px; } #xfs-sheet .xfw-ar .none > b { font-size: 16.5px; font-weight: 600; } #xfs-sheet .xfw-ar .none > p { margin-top: 5px; font-size: 13.5px; opacity: .62; } #xfs-sheet .xfw-ar .xfw-operr { margin: 10px 0 0; } #xfs-sheet .xfw-ar .xfw-operr > u { margin-left: 11px; }
 #xfs-sheet .xfw-ar .step { display: flex; align-items: center; gap: 9px; padding: 13px 2px 1px; } #xfs-sheet .xfw-ar .step > span { flex: 1; } #xfs-sheet .xfw-ar .step > i { flex: none; width: 37px; height: 37px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 17px; background: var(--xfs-t05); cursor: pointer; } #xfs-sheet .xfw-ar .step > input.text_pole { flex: none; width: 58px; height: 37px; padding: 0; text-align: center; border-radius: 14px; font-weight: 600; } #xfs-sheet .xfw-ar input[type="number"] { -moz-appearance: textfield; appearance: textfield; } #xfs-sheet .xfw-ar input[type="number"]::-webkit-inner-spin-button { display: none; }
-#xfs-sheet .xfw-arcard.radios { margin: 10px 0 0; } #xfs-sheet .xfw-arcard.radios > div { display: flex; align-items: flex-start; gap: 12px; padding: 9px 0; cursor: pointer; } #xfs-sheet .xfw-arcard.radios > div + div { border-top: 1px solid var(--xfs-line); } #xfs-sheet .xfw-arcard.radios > div > i { flex: none; box-sizing: border-box; width: 21px; height: 21px; margin-top: 2px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 24%, transparent); } #xfs-sheet .xfw-arcard.radios > .on > i { border: 6.5px solid var(--xfs-accent); } #xfs-sheet .xfw-arcard.radios p { font-size: 14.5px; line-height: 1.5; } #xfs-sheet .xfw-arcard.radios small { display: block; font-size: 12.5px; opacity: .55; }
+#xfs-sheet .xfw-arcard.tkface { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; padding: 10px 15px; } #xfs-sheet .xfw-arcard.tkface > p { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.5; } #xfs-sheet .xfw-arcard.tkface small { display: block; font-size: 12.5px; opacity: .55; } #xfs-sheet .xfw-arcard.tkface > u { flex: none; text-decoration: none; font-size: 13px; font-weight: 600; cursor: pointer; } #xfs-sheet .xfw-arcard.radios { margin: 10px 0 0; } #xfs-sheet .xfw-arcard.radios > div { display: flex; align-items: flex-start; gap: 12px; padding: 9px 0; cursor: pointer; } #xfs-sheet .xfw-arcard.radios > div + div { border-top: 1px solid var(--xfs-line); } #xfs-sheet .xfw-arcard.radios > div > i { flex: none; box-sizing: border-box; width: 21px; height: 21px; margin-top: 2px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 24%, transparent); } #xfs-sheet .xfw-arcard.radios > .on > i { border: 6.5px solid var(--xfs-accent); } #xfs-sheet .xfw-arcard.radios p { font-size: 14.5px; line-height: 1.5; } #xfs-sheet .xfw-arcard.radios small { display: block; font-size: 12.5px; opacity: .55; }
 #xfs-sheet .xfw-ar .conn { padding: 10px 0 0; } #xfs-sheet .xfw-arrow { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfw-arrow > p { flex: 1; } :is(#xfs-sheet .xfw-arrow, #xfs-sheet .xfw-arsw) small { display: block; font-size: 12.5px; line-height: 1.5; opacity: .55; } #xfs-sheet .xfw-arrow > .xfw-ico { flex: none; width: 17px; height: 17px; opacity: .4; } #xfs-sheet .xfw-ar > :not(.xfw-arrow) + .xfw-arrow { margin-top: 13px; border-top: 1px solid var(--xfs-line); } #xfs-sheet .xfw-arsw { display: flex; align-items: center; gap: 14px; margin: 15px 0 0; padding: 11px 2px; border-top: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfw-arsw > span { flex: 1; }
 #xfs-sheet .xfw-ar .xfw-dypills { align-items: center; padding: 0; } #xfs-sheet .xfw-ar .xfs-pill.on { background: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfw-ar .xfw-dypills > input.text_pole { width: 172px; height: 38px; }
 #xfs-sheet .xfw-ar .xfw-dypills.whos { gap: 4px 20px; padding: 0 4px; } #xfs-sheet .xfw-ar .whos > .xfs-pill { position: relative; padding: 5px 0 7px; background: none; color: inherit; font-size: 16.5px; line-height: 1.4; opacity: .42; } #xfs-sheet .xfw-ar .whos > .xfs-pill.on { font-weight: 600; opacity: 1; } #xfs-sheet .xfw-ar .whos > .xfs-pill.on::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 16px; height: 2.5px; margin-left: -8px; border-radius: 2px; background: var(--xfs-accent); } #xfs-sheet .xfw-ar .whos + .in > .none { padding-top: 18px; }
