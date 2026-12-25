@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.38.1': '开场白「小兔来接」之前，可以先写一句要求：全文页底下多了一个框，想让它从哪儿接、哪儿别动，写在里面再点「小兔来接」。空着也能接，跟以前一样；写了的，接好的页上会说一声，之后「再改改」「照现在的重新接」都还照着这句来。还是花 1 次。副 API 那页，按「存着的连接」里的哪儿，不会再整个框一起变淡了。采访的设置里也放了一份「读什么」（跟「开一期」那页是同一份，自己出刊的那几期照它读）。',
   '3.38.0': '副 API 能存好几个了：填地址和密钥的地方，上面多了一排「存着的连接」，点一下就换，「＋ 新增一个」再存一个，还能改名、删掉。以前各处填过的都自动收进来了，副 API、小兔的、聊剧情的、采访的这四处共用这一本；密钥照旧只存在你这台设备的酒馆设置里。采访的「读什么」里，千千结旁边多了一粒「人物」：连它记的人物档案和状态（千人、双丝网）一起读，不多花 API，点亮的时候会告诉你读到了谁。',
   '3.37.1': '他写字的时候，输入栏右边的小飞机换成停止键，写完再换回来，不再两个挤在一起。',
   '3.37.0': '预设「搬家」比出来的，现在都能点开看了：哪几条两边写得不一样、哪几条只有你有、哪些开关不同，一类一行，点进去是全文，差在哪几个字标着颜色，左右翻着看，在底下选用谁的。同名又写得差不多的（只差标点、只差几个字），不再照搬成两条，先用新版那条，想换回你的点一下就行。给的旧版跟你那份对不上，小兔会直说，不会把作者改的算成是你改的；作者把思考的标签换了，收尾那条会自己跟上开头。「缝预设」里碰到同名的，也能点「比一比差在哪儿」。预设页的数值底下多了一条 token：预设占多少、一共多少、上限多少，点开看聊天记录、世界书、角色卡各占几成，每一组、每一条后面也写着，跟酒馆原来那一页是同一个数。「跟小兔说」改成把整本书从头到尾读完再挑，只花 1 次，不会光看标题就漏掉；书太厚装不下的，再换成「先看目录」。',
@@ -707,6 +708,9 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .xfw-boxrow { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; cursor: pointer;
   background: var(--xfw-soft, transparent); border: 1px solid var(--SmartThemeBorderColor, #555); }
 .wbm-root .xfw-boxrow:active { opacity: 0.7; }
+/* 装表单的框（副 API 那种）不是整块能点的：按里面哪儿都不该整块变淡、也不该是小手 */
+.wbm-root .xfw-compbox:not([style*="cursor: pointer"]) { cursor: default; }
+.wbm-root .xfw-compbox:not([style*="cursor: pointer"]):active { opacity: 1; }
 .wbm-root .xfw-go { font-size: 0.8em; opacity: 0.55; flex-shrink: 0; white-space: nowrap; }
 .wbm-root .xfw-role { font-size: 0.7em; padding: 0 6px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
   border: 1px solid var(--SmartThemeQuoteColor, #d6282f); color: var(--SmartThemeQuoteColor, #d6282f); }
@@ -28475,7 +28479,8 @@ const Opens = safeModule('开场白', () => {
     }
     return { text: text.join(''), runs, n: [...d.edits, ...d.adds].filter((e) => !e.off).length };
   }
-  async function join(i, hint = '') {
+  // hint：接好以后她说哪儿还不对；want：开接之前她先写的要求，不传就沿用上回那份
+  async function join(i, hint = '', want) {
     const x = list().find((q) => q.i === i);
     if (!x || run.busy) return;
     if (!Judge.configuredFor('open')) return void toast('warning', Judge.missFor('open'));
@@ -28491,12 +28496,14 @@ const Opens = safeModule('开场白', () => {
       const hide = (t) => kit().veil(t).s;
       const num = cs.map((s, k) => (s.n ? `${s.bar && !cs.slice(0, k).reverse().find((q) => q.n)?.bar ? '（下面几行是状态栏，跟着正文改）\n' : ''}[${s.n}] ${hide(soft(s.t)).trim()}` : s.web ? '（这里有一块网页，不用管）' : '')).filter(Boolean).join('\n');
       const old = hint ? draft() : null;
+      const wish = String(want ?? (draft()?.i === i ? draft().want : '') ?? '').trim().slice(0, 600);
       const was = old ? [...old.edits.map((e) => `<改 段="${e.n}">\n${hide(e.to)}\n</改>${e.off ? '（她把这处改回原来的了）' : ''}`), ...old.adds.map((a) => `<加 在="${a.n}">\n${hide(a.to)}\n</加>${a.off ? '（她不要这处）' : ''}`)].join('\n') || '（一处都没改）' : '';
       const day = Days.today?.();
       const who = Plot.me();
       const base = [
         card1, `【她演的人】\n名字：${who.name}${who.text ? `\n${kit().tame(who.text)}` : ''}`, await Plot.story(), day?.x ? `【故事里的今天】\n${DayMath.full(day.x, true)}` : '',
         `【要接进来的开场白，前面方括号里是段落号】\n${num}`,
+        wish ? `【她对这次怎么接的要求】\n${wish}\n照她说的接。她没提到的地方，还是照上面的规矩来。` : '',
         old ? `【你上回是这么改的】\n${was}\n\n【她觉得还不对的地方】\n${hint}\n照她说的来。上回改得对的也要再写一遍，最后以你这次回的为准。` : '',
       ].filter(Boolean).join('\n\n');
       const { text, finish } = await Judge.chat([
@@ -28506,7 +28513,7 @@ const Opens = safeModule('开场白', () => {
       raw = text.trim();
       const p = parse(text, cs);
       if (!p.edits.length && !p.adds.length && !p.none) throw new Error(/filter|safety|prohibit|block/i.test(finish) ? '副 API 那边的内容审核没让小兔接' : /length|max/i.test(finish) ? '回到一半断了，这个 AI 一次写不了这么长' : raw ? '小兔没照格式回，再试一次多半就好' : '小兔回了个空的');
-      putDraft({ av, i, raw: x.raw, floor, edits: p.edits, adds: p.adds }, id);
+      putDraft({ av, i, raw: x.raw, floor, edits: p.edits, adds: p.adds, ...(wish ? { want: wish } : {}) }, id);
     } catch (e) {
       run.err = { msg: errText(e), raw: raw.slice(0, 600) };
     }
@@ -28652,7 +28659,7 @@ const Opens = safeModule('开场白', () => {
     const box = el('div', { className: 'xfw-op one' });
     const foot = el('div', { className: 'xfw-opfoot' });
     body.replaceChildren(box, foot);
-    const st = { old: false, own: false, marks: true, ask: '', going: false, read: false, raw: false };
+    const st = { old: false, own: false, marks: true, ask: '', going: false, read: false, raw: false, want: '' };
     const main = (t, fn, k) => tap(el('div', { className: 'xfw-opbtn' + (k ? ' k' : '') + (run.busy || st.going ? ' off' : ''), onclick: () => { if (!run.busy && !st.going) { Feel.tick(); fn(); } } }, kid(k === 'bun' ? bunIcon() : null, t)), t);
     // 一串一串的字排成段落；ins 的标出来
     function paras(runs) {
@@ -28691,6 +28698,11 @@ const Opens = safeModule('开场白', () => {
     };
     const also = (cs) => (cs.some((s) => s.web) ? el('p', { textContent: '还带着一块网页，放进去就看得到' }) : cs.some((s) => s.bar) ? el('p', { textContent: '状态栏也会一起放进去' }) : null);
     const oops = (t) => (run.err && mine(i) ? el('div', { className: 'xfw-operr' }, kid(el('span', { textContent: `${t}：${run.err.msg}` }), run.err.raw ? link(st.raw ? '收起来' : '看看它回了什么', () => { st.raw = !st.raw; paint(); }) : null, st.raw && run.err.raw ? el('p', { textContent: run.err.raw }) : null)) : null);
+    const wantBox = el('textarea', { className: 'text_pole xfw-opwant', rows: 1, placeholder: '想让它怎么接？先写在这儿（可以空着）', spellcheck: false });
+    wantBox.setAttribute('aria-label', '对小兔怎么接的要求，可以空着');
+    const fitWant = () => { wantBox.style.height = 'auto'; wantBox.style.height = `${Math.min(wantBox.scrollHeight, 112)}px`; };
+    wantBox.addEventListener('input', () => { st.want = wantBox.value; fitWant(); });
+    wantBox.value = st.want = (draft()?.i === i && draft().want) || ''; // 上回写过要求的，回来看原文时还在
     function original() {
       const text = look(x.raw);
       const web = text.replace(/\s/g, '').length < 30 && x.raw.length > 300;
@@ -28704,9 +28716,10 @@ const Opens = safeModule('开场白', () => {
       foot.replaceChildren(...kid(
         busy ? el('p', { className: 'xfw-opwait' }, [bunIcon(), el('span', { textContent: '小兔在接，几十秒就好。可以先去别处，接好了叫你' })]) : null,
         run.busy && !busy ? el('p', { textContent: '小兔正在接另一条，等它好了再来' }) : null,
-        busy || web ? null : [st.read ? Plot.readBox(paint) : null, el('div', { className: 'xfw-rdrow' }, Plot.readRow(st, paint))],
-        el('div', { className: 'xfw-opbtns' }, kid(main('原样放进来', () => place(x.raw)), web ? null : main(busy ? '在接…' : '小兔来接', () => join(i), 'bun'))),
+        busy || web ? null : [wantBox, st.read ? Plot.readBox(paint) : null, el('div', { className: 'xfw-rdrow' }, Plot.readRow(st, paint))],
+        el('div', { className: 'xfw-opbtns' }, kid(main('原样放进来', () => place(x.raw)), web ? null : main(busy ? '在接…' : '小兔来接', () => join(i, '', st.want), 'bun'))),
       ));
+      if (wantBox.isConnected) fitWant();
     }
     function joined(d) {
       const m = made(d);
@@ -28726,6 +28739,7 @@ const Opens = safeModule('开场白', () => {
       box.replaceChildren(...kid(
         el('label', { className: 'xfw-ophead' }, [bunIcon(), el('b', { textContent: m.n ? `接好了，动了 ${m.n} 处` : '接好了，一个字没动' }), sw]),
         late > 0 ? el('p', { className: 'top' }, [`接的时候是第 ${d.floor} 楼，后来又聊了 ${late} 楼`, busy ? null : link('照现在的重新接', () => join(i))].filter(Boolean)) : null,
+        d.want ? el('p', { className: 'top', textContent: `照你说的接的：「${d.want.length > 46 ? d.want.slice(0, 45) + '…' : d.want}」` }) : null,
         paras(m.runs),
         whys.length ? [el('div', { className: 'xfw-opwhy' }, whys), el('p', { textContent: '哪一处不想动，点一下那行就用回原来的' })] : null,
         worth(), oops('没改成'),
@@ -29710,6 +29724,7 @@ const Talk = safeModule('采访', () => {
           head('用哪个 AI'), segs([[false, '跟着主 API'], [true, '单独设一个']], one, (v) => use(v ? got.find(([k]) => k !== 'api4')?.[0] || 'api4' : 'main')),
           one ? el('div', { className: 'xfw-arcard radios' }, [...got.map(([k, t, sub]) => radio(k, t, String(conf(k).model || '').trim() ? `${sub} · ${String(conf(k).model).trim()}` : sub)), radio('api4', Judge.configured(conf('api4')) ? '采访自己的' : '新建一个', Judge.configured(conf('api4')) ? String(conf('api4').model).trim() : '填地址和密钥，只存在你手机里')]) : null,
           own ? el('div', { className: 'conn' }, [(conn ||= Comp.connBox('api4', () => box.isConnected)).node]) : null,
+          head('读什么'), readRow(again), // 自己出刊的那几期也照这里的读
           row('读他的人设', readsN() == null ? '卡里的设定，加上世界书' : readsN() ? `卡里的设定，加上世界书 ${readsN()} 条` : '只有卡里的设定', () => P1.read('set')),
           row('题库', `${live} 题，能加、能改、能关掉`, () => P1.pool()),
           head('采访谁'), el('div', { className: 'xfw-dypills' }, [...s.who.map((n) => tap(el('span', { className: 'xfs-pill on', textContent: s.who.length > 1 ? `${word(n)} ×` : word(n), onclick: () => off(n) }), s.who.length > 1 ? `不采访${word(n)}了` : word(n))), plusWho(again)]),
@@ -32814,7 +32829,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfw-opwhy { margin: 6px 0 4px; padding: 6px 15px; border-radius: 20px; background: var(--xfs-soft); } #xfs-sheet .xfw-opwhy > div { display: flex; gap: 14px; padding: 7px 0; font-size: 14px; line-height: 1.55; } #xfs-sheet .xfw-opwhy small { flex: none; min-width: 30px; opacity: .55; font-size: 12.5px; line-height: 22px; } #xfs-sheet .xfw-opwhy s { opacity: .45; } #xfs-sheet .xfw-opwhy em { font-style: normal; font-size: 12.5px; opacity: .55; margin-left: 9px; } #xfs-sheet .xfw-opwhy > div { cursor: pointer; } #xfs-sheet .xfw-opwhy > div.off > span { opacity: .5; } #xfs-sheet .xfw-opwhy > div.off s { text-decoration: none; opacity: 1; }
 #xfs-sheet .xfw-operr { margin: 8px 0 4px; padding: 11px 15px; border: 1px dashed color-mix(in srgb, var(--xfs-text) 26%, transparent); border-radius: 18px; font-size: 13.5px; line-height: 1.6; } #xfs-sheet .xfw-operr > p { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--xfs-line); font-size: 13px; opacity: .7; white-space: pre-wrap; overflow-wrap: anywhere; }
 #xfs-sheet .xfw-oppaste { padding: 10px 0 2px; } #xfs-sheet .xfw-oppaste textarea { border-radius: 18px; background: var(--xfs-soft); border-color: transparent; min-height: 64px; resize: none; } #xfs-sheet .xfw-oppaste > small { display: block; padding: 7px 4px 0; font-size: 12.5px; opacity: .6; }
-#xfs-sheet .xfw-opfoot { position: sticky; bottom: 0; z-index: 2; padding: 12px 0 2px; background: linear-gradient(to top, var(--xfs-bg) 86%, transparent); } #xfs-sheet .xfw-opfoot > p { margin: 0 2px 10px; font-size: 12.5px; opacity: .65; text-align: center; } #xfs-sheet .xfw-opfoot > p.xfw-opwait { display: flex; align-items: center; justify-content: center; gap: 8px; } #xfs-sheet .xfw-opfoot > .xfw-rdrow { margin-bottom: 11px; } #xfs-sheet .xfw-opfoot > .xfw-plbox { margin-bottom: 10px; } #xfs-sheet .xfs-hd > .xfs-tip { margin-left: auto; flex: none; font-size: 12.5px; font-weight: 400; opacity: .55; }
+#xfs-sheet .xfw-opfoot { position: sticky; bottom: 0; z-index: 2; padding: 12px 0 2px; background: linear-gradient(to top, var(--xfs-bg) 86%, transparent); } #xfs-sheet .xfw-opfoot > p { margin: 0 2px 10px; font-size: 12.5px; opacity: .65; text-align: center; } #xfs-sheet .xfw-opfoot > p.xfw-opwait { display: flex; align-items: center; justify-content: center; gap: 8px; } #xfs-sheet .xfw-opfoot > .xfw-rdrow { margin-bottom: 11px; } #xfs-sheet .xfw-opfoot > textarea.xfw-opwant.text_pole { display: block; width: 100%; margin: 0 0 10px; padding: 10px 14px; min-height: 44px; height: 44px; max-height: 112px; border-radius: 18px; border-color: transparent; background: var(--xfs-soft); font-size: 16px; line-height: 1.5; resize: none; box-sizing: border-box; } #xfs-sheet .xfw-opfoot > .xfw-plbox { margin-bottom: 10px; } #xfs-sheet .xfs-hd > .xfs-tip { margin-left: auto; flex: none; font-size: 12.5px; font-weight: 400; opacity: .55; }
 #xfs-sheet .xfw-opbtns { display: flex; gap: 9px; } #xfs-sheet .xfw-opbtn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; height: 46px; border-radius: 23px; background: var(--xfs-t05); font-size: 14.5px; font-weight: 600; cursor: pointer; transition: opacity .2s; } #xfs-sheet .xfw-opbtn.k { background: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfw-opbtn.off { opacity: .45; }
 #xfs-sheet .xfw-dy { display: flex; flex-direction: column; font-size: 14.5px; line-height: 1.6; } #xfs-sheet .xfw-dy :is(b, h4, h5) { font-weight: 600; } #xfs-sheet .xfw-dy u { text-decoration: none; cursor: pointer; } #xfs-sheet .xfw-dy p { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.65; opacity: .55; }
 #xfs-sheet .xfw-dytop { padding: 2px 2px 10px; } #xfs-sheet .xfw-dytop > small { display: block; font-size: 12.5px; opacity: .58; } #xfs-sheet .xfw-dytop > b { display: block; font: 600 31px/1.35 var(--xfs-ui); letter-spacing: .02em; } #xfs-sheet .xfw-dytop > small > u { margin-left: 10px; font-weight: 600; } #xfs-sheet .xfw-dytop > p { opacity: .75; } #xfs-sheet .xfw-dytop > p > u { font-weight: 600; margin-left: 4px; }
