@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.40.0': '采访的小兔凑齐十三只了：新来了狡黠、审讯、深夜、酒友、神助攻、辩论，还有较真、十问、硬碰硬。前十只的问法换成了更有活人感的写法，每只多了一句心声。「我来指定」那儿平时只摆选中的那只，点「换一只」再展开来挑。所有小兔共用的那条规矩换成了「采访人格总则」：他可以隐瞒、撒谎、恼羞成怒，小兔也可能判断错、被识破、被牵着走，采访可以失败；在 采访的设置 → 采访人格 → 总则 里能看、能改。你自己改过的问法都还在。',
   '3.39.0': '采访有了「谁来问」：开一期的时候，在「采访谁」下面选——原来的、小兔自己挑、随机抽、我来指定。先有四只：知心小兔（走进他心里）、镜子小兔（让他自己说出口）、拱火小兔（唯恐天下不乱）、娱记小兔（只想要爆料），稿子上会标这一期是哪只问的。不管哪只，他都可以不答、反问、岔开，也可以把小兔问住。采访的设置里多了「采访人格」：哪只不想要就关掉，问法能改、能用回原来的，也能自己加一只；每隔几轮小兔自己去的那几期派谁，也在这儿定（默认小兔自己挑）。换哪只都还是 1 次。',
   '3.38.1': '开场白「小兔来接」之前，可以先写一句要求：全文页底下多了一个框，想让它从哪儿接、哪儿别动，写在里面再点「小兔来接」。空着也能接，跟以前一样；写了的，接好的页上会说一声，之后「再改改」「照现在的重新接」都还照着这句来。还是花 1 次。副 API 那页，按「存着的连接」里的哪儿，不会再整个框一起变淡了。采访的设置里也放了一份「读什么」（跟「开一期」那页是同一份，自己出刊的那几期照它读）。',
   '3.38.0': '副 API 能存好几个了：填地址和密钥的地方，上面多了一排「存着的连接」，点一下就换，「＋ 新增一个」再存一个，还能改名、删掉。以前各处填过的都自动收进来了，副 API、小兔的、聊剧情的、采访的这四处共用这一本；密钥照旧只存在你这台设备的酒馆设置里。采访的「读什么」里，千千结旁边多了一粒「人物」：连它记的人物档案和状态（千人、双丝网）一起读，不多花 API，点亮的时候会告诉你读到了谁。',
@@ -28863,15 +28864,34 @@ const TalkMath = (() => {
   // ---------- 谁来问：小兔的几种问法 ----------
   // ref：这一路问法参考了谁（只是学问法，小兔还是小兔）。how 是说给 AI 听的
   const FACES = [
-    { id: 'heart', name: '知心小兔', aim: '走进他心里', ref: '', how: '这回你是来听他说的。先接住他刚说的那一句，再顺着往里问一小步：那天后来怎么过的，谁在旁边，手上拿着什么。他停下来，你就等一等，别急着换题。不劝，不安慰，不替他把心情说出来。' },
-    { id: 'mirror', name: '镜子小兔', aim: '让他自己说出口', ref: '易立竞', how: '这回你不附和，不安慰，脸上没什么表情。他说了什么，就把那句话原样拿回来问他。嘴上说的跟做过的对不上，就把两件事并排摆出来，问他哪个是真的。要的是他自己听见自己说了什么：他说出口了就停，别替他下结论。' },
-    { id: 'stir', name: '拱火小兔', aim: '唯恐天下不乱', ref: '《康熙来了》', how: '这回你看热闹不嫌事大。几个人都在的时候，把一个人刚说的话转手递给另一个人，问他信不信；谁想岔开，就把话头拽回来。只有一个人的时候没人可拱，就拿他自己从前说过的话、做过的事，来拆他现在这一句。嘴可以损，不羞辱人，不编他们没做过的事。' },
-    { id: 'scoop', name: '娱记小兔', aim: '只想要爆料', ref: '', how: '这回你只想要料。问是谁、哪一天、在哪儿、谁看见了、谁先开的口、消息是从谁那儿听来的，一件事刨到有名有姓为止。他打太极，就换个角度再问一遍。只刨人设和正文里真有影子的事，没影子的不硬说成爆料。' },
+    { id: 'heart', name: '知心小兔', aim: '走进他心里', ref: '', say: '我想知道，那天的你过得好不好。', how: '本期小兔是个很会听人讲话的老朋友。别人都在关心那件事后来怎么样了，小兔更想知道，那天的他是怎么过来的。从一件无人留意的小事聊起，顺着他无意间提起的人、习惯和回忆，慢慢走进他的内心。他若总顾着讲别人，记得回过头来问问他自己。不急着安慰，不替他说出委屈。有些话，他愿意说给你听，就已经很好了。' },
+    { id: 'mirror', name: '镜子小兔', aim: '让他自己说出口', ref: '', say: '有些答案，我希望你自己听见。', how: '本期采用自我觉察式采访。从他真实做过却未解释动机的事切入，通过假设、对比、换位和递进追问，引导他注意自己的区别对待与言行矛盾。不要提前揭示答案，让他在回答过程中自己发现、辨认并尝试说出内心感情。允许他困惑、否认、改口或始终未能意识到。不要强行表白。' },
+    { id: 'stir', name: '拱火小兔', aim: '唯恐天下不乱', ref: '《康熙来了》', say: '今天这个场面，我是一定要看到的。', how: '本期小兔唯恐天下不乱，尤其热衷于发现人物之间的竞争、偏爱、吃醋、隐瞒与双重标准。抓住回答里的漏洞和说漏嘴的细节，当面请另一位当事人评价，适时补刀、拆台、煽风点火。场面越微妙越值得追问。允许被反将一军。不得捏造事实或强行制造感情。只有一个人在场的时候没有另一位可请，就拿他自己从前说过的话、做过的事，来拆他现在这一句。' },
+    { id: 'scoop', name: '娱记小兔', aim: '只想要爆料', ref: '', say: '今天必须给本刊带点独家消息回去。', how: '本期小兔是一位嗅觉敏锐的娱乐记者，目标是获得独家爆料。关注不为人知的习惯、私下评价、关系内幕、隐秘心思与正文未展开的细节。抓住回答里意外出现的人名、时间、地点和措辞继续追问，善于从闲聊中获得消息。允许受访者保密，禁止凭空编造重大事件。' },
+    { id: 'sly', name: '狡黠小兔', aim: '让偏心自己露出马脚', ref: '', say: '我什么都没问呀，是你自己说的。', how: '本期小兔最擅长装作随口一问。越是他一听就会否认的事，越不正面问。先陪他聊些无关紧要的小事，等他兴致勃勃地说完，再悄悄换个人、换件东西，把刚才的问题重新问一遍。尤其留意他对谁记得格外清楚，又肯为谁破例。发现端倪也不急着点破，给他留足自己说漏嘴的机会。要是被识破了，小兔也可以装傻。' },
+    { id: 'grill', name: '审讯小兔', aim: '找出前后对不上的地方', ref: '易立竞', say: '你刚才的回答，和事实对不上。', how: '本期小兔做足了功课，连他自己忘了说过的话都记得。格外留意前后矛盾的说辞、被轻轻带过的时间和刻意避开的人。先让他把自己的版本讲完，再挑出一句确有出处的原话，请他解释其中对不上的地方。他若避重就轻，就把话题带回刚才没有回答的那一点。允许他瞒过小兔，也允许证据证明小兔猜错了。' },
+    { id: 'night', name: '深夜小兔', aim: '听听那些没能说出口的话', ref: '', say: '有些话，等到夜深了才肯讲。', how: '本期小兔想陪他聊聊那些白天有人问起，他大概只会一笑而过的事。可以从一件舍不得丢的旧物、一个偶尔还会做的梦，或一段早已无人提起的往事聊起。尤其留意他在哪句话前改了口，又把哪件憾事说得格外轻巧。他若愿意，就问问当时没来得及说完的后半句。也许那段日子里，他最怀念的恰好是一件很好笑的小事。' },
+    { id: 'drink', name: '酒友小兔', aim: '听几句私底下的大实话', ref: '', say: '来来来，咱俩私底下说点实在的。', how: '本期小兔是个一坐下就能跟人聊熟的饭搭子。暂且把那些正经八百的大事放一放，专聊他私底下的小脾气、出过的糗、咽不下的那口气，还有那些碍于身份不好当众说的牢骚。该接梗时接梗，该笑自己时也别端着。谁说了句漂亮的场面话，就笑着问问他私底下也是这么想的吗。碰上比小兔还会损人的，尽管让他占回上风。' },
+    { id: 'wing', name: '神助攻小兔', aim: '帮他找到想让对方听懂的话', ref: '', say: '有些话，你可以先说给我听听。', how: '本期小兔最替那些明明有一肚子话、偏偏一开口就让人误会的家伙着急。挑一句他真正说过的话，请他换到对方的位置听一遍。倘若对方当真照着这句话去做了，是他希望看到的结果吗？顺着他的回答，给他一次重新措辞的机会。道歉、挽留、道谢，甚至好好告别都可以。说不说、何时说由他决定，小兔不替任何人许诺回应。' },
+    { id: 'debate', name: '辩论小兔', aim: '看看他的道理经不经得起推敲', ref: '', say: '你一直相信的那套道理，你自己当真做到了吗？', how: '本期小兔偏偏爱跟那些言之凿凿的人讲道理。先请他把自己最信奉的一条规矩讲清楚，再从他的亲身经历里挑一个最难用这条规矩解释的例子。倘若换了身份、换了受益的人，或要由他最在意的人承担代价，他还会作出同样的判断吗？认真听他反驳，抓住他新添的条件继续交锋。碰上真正说得通的道理，小兔也要肯服输。' },
+    { id: 'frank', name: '较真小兔', aim: '带着成见来，等他驳倒', ref: '许知远', say: '我对你有个看法，不知道对不对。', how: '本期小兔是带着自己的成见来的。开头就把对他的看法摆出来，不绕，问得笨一点也没关系，自己想不通的地方也照实说给他听。他把小兔驳倒了，小兔就认，再顺着他的道理往下问；没驳倒，就接着较真。冷场了不用急着圆，两个人都有点下不来台的时候，往往才开始说真话。' },
+    { id: 'ten', name: '十问小兔', aim: '收尾连问十个小问题', ref: '《演员工作室》', say: '最后十个小问题，想到什么答什么。', how: '本期前面照常聊几句，收尾的时候，小兔连着问十个一句话就能答的小问题，问完一个接下一个，不追问，不评价。问的是他这个人：最喜欢的一个字，最听不得的声音，最想再去一次的地方，最怕别人问起的事，要是不做眼下这件事会去做什么。题目照他这个人、他那个世界来拟，别照搬现成的问卷。他答不上来，就写他答不上来。' },
+    { id: 'hard', name: '硬碰硬小兔', aim: '不客气，当面顶回去', ref: '法拉奇', say: '下面这个问题不客气，你听好了。', how: '本期小兔不绕弯子。来之前把他做过的事、说过的话都翻了一遍。要问狠的之前，先说一声下面这句不客气，然后直着问。他的回答小兔不信，就当面说不信，说出凭什么不信。不怕冷场，也不怕他翻脸。他占着理的时候，小兔也认。只拿人设和正文里真有的事来顶，不扣帽子。' },
   ];
-  const FACE_RULE = '不管哪种问法：他可以不答、反问、岔开、撒谎，也可以把你问住。问不出来就照实写，别让他为了配合你忽然交了底。问法只管你怎么问，他是什么人不变。';
+  // 公共的一段：她和 g老师一起定的总则，后面两句是接进采访时要留意的
+  const FACE_RULE = `<采访人格总则>
+采访人格决定小兔如何观察、提问、回应和追问，不得改变被采访者原有的人格、认知、立场与情感发展阶段。
+被采访者拥有独立意志。他可以隐瞒、拒绝、回避、撒谎、反问、恼羞成怒，也可以始终没有意识到自己的真实感情。
+采访允许人物在交谈过程中产生新的理解与自我觉察，但必须有充分的心理依据和自然的对话过程。禁止为了完成采访目标，强行安排人物承认感情、吐露秘密、放下心防或改变立场。
+采访者可以敏锐，可以狡猾，可以挑衅，可以带有鲜明的个人偏好，也可能判断错误、被反驳、被识破意图，甚至反过来被采访对象牵着走。
+一次精彩的采访，可以得到答案，也可以留下一个比答案更值得玩味的问题。
+尊重沉默、拒绝与未完成的表达。允许采访失败。
+</采访人格总则>`;
+  const FACE_FIT = '只有一个人在场，就不凭空拉别人进来。题目是她自己出的，意思别改。快问快答的时候，把这股劲放进短问题里。';
   // face：{ one: 定好的一只 }，或者 { pick: [几只] } 让它自己挑
-  const faceText = (face) => (face?.one ? `这回你是「${face.one.name}」${face.one.aim ? `（${face.one.aim}）` : ''}：\n${face.one.how}\n${FACE_RULE}`
-    : face?.pick?.length ? `这回用哪种问法，你自己挑。看他是什么人、最近的正文在讲什么，从下面几种里挑最合适的一种，整场都用它：\n${face.pick.map((f) => `· ${f.name}${f.aim ? `（${f.aim}）` : ''}：${f.how}`).join('\n')}\n${FACE_RULE}` : '');
+  const ruleOf = (face) => `${String(face?.rule || '').trim() || FACE_RULE}\n${FACE_FIT}`;
+  const faceText = (face) => (face?.one ? `这回你是「${face.one.name}」${face.one.aim ? `（${face.one.aim}）` : ''}：\n${face.one.how}\n\n${ruleOf(face)}`
+    : face?.pick?.length ? `这回用哪种问法，你自己挑。看他是什么人、最近的正文在讲什么，从下面几种里挑最合适的一种，整场都用它：\n${face.pick.map((f) => `· ${f.name}${f.aim ? `（${f.aim}）` : ''}：${f.how}`).join('\n')}\n\n${ruleOf(face)}` : '');
   const CROWD = `他们之间：
 · 几个人都在场，彼此说的话都听得见。一个问题谁想答谁答，可以抢着说、补一句，也可以一声不吭。你看谁躲着，就点他的名，单问他。
 · 关系照人设和正文里的来：熟的互相拆台、打趣、替对方说漏嘴；不对付的夹枪带棒、阴阳怪气，真吵起来也行；不熟的客客气气。谁怕谁、谁让着谁、谁欠着谁，要听得出来。
@@ -29197,7 +29217,8 @@ const Talk = safeModule('采访', () => {
     const off = Array.isArray(f.off) ? f.off : [];
     const txt = obj(f.text);
     const mine = (Array.isArray(f.own) ? f.own : []).filter((x) => x?.id && String(x.name || '').trim() && String(x.how || '').trim());
-    return [...M.FACES.map((x) => (String(txt[x.id] || '').trim() ? { ...x, how: String(txt[x.id]), edited: true } : { ...x })), ...mine.map((x) => ({ id: x.id, name: String(x.name).trim(), aim: String(x.aim || '').trim(), how: String(x.how), ref: '', own: true }))].map((x) => ({ ...x, on: !off.includes(x.id) }));
+    const same = (x) => mine.find((y) => String(y.name).trim() === x.name); // 她自己加过同名的：当成改了这只的问法，不摆两只同名的
+    return [...M.FACES.map((x) => (String(txt[x.id] || '').trim() ? { ...x, how: String(txt[x.id]), edited: true } : same(x) ? { ...x, how: String(same(x).how), edited: true } : { ...x })), ...mine.filter((y) => !M.FACES.some((x) => x.name === String(y.name).trim())).map((x) => ({ id: x.id, name: String(x.name).trim(), aim: String(x.aim || '').trim(), how: String(x.how), ref: '', own: true }))].map((x) => ({ ...x, on: !off.includes(x.id) }));
   }
   const facesOn = () => faces().filter((x) => x.on);
   const faceOf = (id) => faces().find((x) => x.id === id) || null;
@@ -29211,8 +29232,9 @@ const Talk = safeModule('采访', () => {
     const on = facesOn();
     if (!on.length) return null;
     const lean = ({ id, name, aim, how }) => ({ id, name, aim, how: kit().tame(how) });
-    const self = { pick: on.map(lean) };
-    const one = (x) => (x?.on ? { one: lean(x) } : self);
+    const rule = kit().tame(String(obj(d.faces).rule || '').trim());
+    const self = { pick: on.map(lean), rule };
+    const one = (x) => (x?.on ? { one: lean(x), rule } : self);
     const m = auto ? byAutoOf() : byOf();
     if (m === 'off') return null;
     if (m === 'rand') return one((!auto && faceOf(d.byRand)) || rollFace());
@@ -29486,6 +29508,7 @@ const Talk = safeModule('采访', () => {
       one: (id) => nav.go(id ? '改这一题' : '加一题', (b) => onePage(b, id), null, () => P1.pool(-1)),
       faces: (dir) => nav.go('采访人格', facesPage, null, () => P1.set(-1), dir),
       face: (id) => nav.go(id ? '改这一只' : '加一只', (b) => facePage(b, id), null, () => P1.faces(-1)),
+      rule: () => nav.go('总则', rulePage, null, () => P1.faces(-1)),
       read: (from2) => nav.go('读他的人设', readPage, null, from2 === 'set' ? () => P1.set(-1) : back),
     };
     const tab = () => { const s = get(); return s.tabs.includes(ui.tab) ? ui.tab : s.list.length ? (s.list.at(-1).who.length > 1 ? ALL : s.list.at(-1).who[0]) : s.who[0]; };
@@ -29619,21 +29642,23 @@ const Talk = safeModule('采访', () => {
     const plusWho = (again, then = () => {}) => (ui.addWho ? nameBox((v) => { addWho(v); then(v); again(); }, again) : tap(el('span', { className: 'xfs-pill', textContent: '＋', onclick: () => { Feel.tick(); ui.addWho = true; again(); } }), '再加一个人'));
     // 谁来问：原来的 / 小兔自己挑 / 随机抽 / 我来指定。抽到的、指定的那只摆在下面
     const faceSub = (x) => [x.aim, x.ref ? `参考：${x.ref}` : ''].filter(Boolean).join(' · ');
+    const faceCard = (x, act) => el('div', { className: 'xfw-arcard tkface' }, [el('p', {}, kid(x.name, el('small', { textContent: faceSub(x) }), x.say ? el('small', { className: 'say', textContent: `「${x.say}」` }) : null)), act].filter(Boolean));
     function byRow(again) {
       const d = desk();
       const on = facesOn();
       const by = byOf();
       if (by === 'rand' && !faceOf(d.byRand)?.on) { d.byRand = rollFace()?.id || ''; keep(); }
       if (by === 'pick' && !faceOf(d.byId)?.on) { d.byId = on[0]?.id || ''; keep(); }
-      const set = (v) => { d.by = v; keep(); again(); };
+      const set = (v) => { d.by = v; ui.faces = false; keep(); again(); };
       const cur = faceOf(d.byRand);
       return kid(
         segs(BYS, by, set),
         !on.length && by !== 'off' ? el('p', { className: 'tip', textContent: '几只小兔都关着，这一期照原来的问。去采访的设置里开一只' })
           : by === 'auto' ? el('p', { className: 'tip', textContent: '它看着正文和人设自己挑一只，稿子上会标是哪只' })
-            : by === 'rand' && cur ? el('div', { className: 'xfw-arcard tkface' }, [el('p', {}, [cur.name, el('small', { textContent: faceSub(cur) })]), on.length > 1 ? link('再抽一只', () => { d.byRand = rollFace(d.byRand)?.id || ''; keep(); again(); }) : null].filter(Boolean))
-              : by === 'pick' ? el('div', { className: 'xfw-arcard radios' }, on.map((x) => tap(el('div', { className: d.byId === x.id ? 'on' : '', onclick: () => { Feel.tick(); d.byId = x.id; keep(); again(); } }, [el('i'), el('p', {}, [x.name, el('small', { textContent: faceSub(x) })])]), x.name)))
-                : null,
+            : by === 'rand' && cur ? faceCard(cur, on.length > 1 ? link('再抽一只', () => { d.byRand = rollFace(d.byRand)?.id || ''; keep(); again(); }) : null)
+              : by === 'pick' && ui.faces ? el('div', { className: 'xfw-arcard radios' }, on.map((x) => tap(el('div', { className: d.byId === x.id ? 'on' : '', onclick: () => { Feel.tick(); d.byId = x.id; ui.faces = false; keep(); again(); } }, [el('i'), el('p', {}, [x.name, el('small', { textContent: faceSub(x) })])]), x.name)))
+                : by === 'pick' && faceOf(d.byId) ? faceCard(faceOf(d.byId), on.length > 1 ? link('换一只', () => { ui.faces = true; again(); }) : null)
+                  : null,
       );
     }
     // 读什么：正文最近几楼自己填，记忆插件点一下带上、再点不带
@@ -29845,9 +29870,24 @@ const Talk = safeModule('采访', () => {
           head('自己出刊的时候'), segs(BYS_AUTO, byAutoOf(), (v) => { d.byAuto = v; keep(); draw(); }),
           el('p', { className: 'tip', textContent: '每隔几轮小兔自己去采访的那几期，照这个派。你自己点「开一期」的时候，在那页上选' }),
           el('h5', { textContent: '小兔们' }), el('div', { className: 'rows' }, faces().map(line)),
-          el('p', { className: 'tip', textContent: '不管哪只，他都可以不答、反问、岔开，也可以把小兔问住。小兔只是学问法，不冒充谁' }),
+          row('总则', String(obj(d.faces).rule || '').trim() ? '改过。每只小兔都照这一段来' : '每只小兔都照这一段来：他可以不答、撒谎、反问，采访可以失败', () => P1.rule()),
+          el('p', { className: 'tip', textContent: '写着「参考」的，是这种问法学的谁的路数。小兔只是学问法，不冒充谁' }),
         ));
         f.replaceChildren(el('div', { className: 'xfw-opbtns' }, [big('＋ 加一只', () => P1.face(''))]));
+      };
+      draw();
+    }
+    function rulePage(b) {
+      const box = el('div', { className: 'xfw-ar xfw-tk' });
+      b.replaceChildren(box);
+      const draw = () => {
+        const mine = String(obj(desk().faces).rule || '');
+        const undo = link('用回原来的', () => { putFaces((o) => { delete o.rule; }); draw(); });
+        const show = () => { undo.style.visibility = String(obj(desk().faces).rule || '').trim() ? '' : 'hidden'; };
+        const t = area(mine.trim() ? mine : M.FACE_RULE, '每只小兔都要照着来的话', 8, (v) => { putFaces((o) => { if (v.trim() && v.trim() !== M.FACE_RULE) o.rule = v.slice(0, 3000); else delete o.rule; }); fit(); show(); });
+        const fit = () => { t.style.height = ''; t.style.height = t.scrollHeight + 4 + 'px'; };
+        setTimeout(fit, 0); show();
+        box.replaceChildren(t, el('p', { className: 'tip', textContent: '不管派哪只小兔，这一段都会带上。选「原来的」那几期不带' }), el('div', { className: 'ends' }, [undo]));
       };
       draw();
     }
@@ -29869,7 +29909,7 @@ const Talk = safeModule('采访', () => {
         const fit = () => { t.style.height = ''; t.style.height = t.scrollHeight + 4 + 'px'; };
         setTimeout(fit, 0);
         box.replaceChildren(...kid(
-          old ? [el('p', { className: 'tip', textContent: [old.name, old.aim, old.ref ? `参考：${old.ref}` : ''].filter(Boolean).join(' · ') })] : [head('叫什么'), area(x.name, '比如：较真小兔', 1, (v) => { x.name = v.replace(/\n/g, ''); save(); }), head('一句话说它想问到什么'), area(x.aim, '可以空着', 1, (v) => { x.aim = v.replace(/\n/g, ''); save(); })],
+          old ? [el('p', { className: 'tip', textContent: [old.name, old.aim, old.ref ? `参考：${old.ref}` : ''].filter(Boolean).join(' · ') }), old.say ? el('p', { className: 'tip', textContent: `「${old.say}」` }) : null] : [head('叫什么'), area(x.name, '比如：较真小兔', 1, (v) => { x.name = v.replace(/\n/g, ''); save(); }), head('一句话说它想问到什么'), area(x.aim, '可以空着', 1, (v) => { x.aim = v.replace(/\n/g, ''); save(); })],
           head('问法'), t, el('p', { className: 'tip', textContent: '这段是说给 AI 听的，用「你」来写' }),
           el('div', { className: 'ends' }, kid(
             undo,
@@ -32930,7 +32970,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfw-ar .busy { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 11px 15px; border-radius: 19px; background: var(--xfs-soft); } #xfs-sheet .xfw-ar .busy > div { flex: 1; min-width: 0; } #xfs-sheet .xfw-ar .busy b { font-weight: 600; } #xfs-sheet .xfw-ar .busy p { font-size: 12.5px; opacity: .6; } #xfs-sheet .xfw-arspin { flex: none; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--xfs-t12); border-top-color: var(--xfs-text); animation: xfw-arspin .9s linear infinite; } @keyframes xfw-arspin { to { rotate: 360deg; } }
 #xfs-sheet .xfw-ar .none { display: flex; flex-direction: column; align-items: center; padding: 12px 14px 18px; text-align: center; } #xfs-sheet .xfw-ar .none .xfw-bun { width: 46px; height: 46px; margin-bottom: 8px; } #xfs-sheet .xfw-ar .none > b { font-size: 16.5px; font-weight: 600; } #xfs-sheet .xfw-ar .none > p { margin-top: 5px; font-size: 13.5px; opacity: .62; } #xfs-sheet .xfw-ar .xfw-operr { margin: 10px 0 0; } #xfs-sheet .xfw-ar .xfw-operr > u { margin-left: 11px; }
 #xfs-sheet .xfw-ar .step { display: flex; align-items: center; gap: 9px; padding: 13px 2px 1px; } #xfs-sheet .xfw-ar .step > span { flex: 1; } #xfs-sheet .xfw-ar .step > i { flex: none; width: 37px; height: 37px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 17px; background: var(--xfs-t05); cursor: pointer; } #xfs-sheet .xfw-ar .step > input.text_pole { flex: none; width: 58px; height: 37px; padding: 0; text-align: center; border-radius: 14px; font-weight: 600; } #xfs-sheet .xfw-ar input[type="number"] { -moz-appearance: textfield; appearance: textfield; } #xfs-sheet .xfw-ar input[type="number"]::-webkit-inner-spin-button { display: none; }
-#xfs-sheet .xfw-arcard.tkface { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; padding: 10px 15px; } #xfs-sheet .xfw-arcard.tkface > p { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.5; } #xfs-sheet .xfw-arcard.tkface small { display: block; font-size: 12.5px; opacity: .55; } #xfs-sheet .xfw-arcard.tkface > u { flex: none; text-decoration: none; font-size: 13px; font-weight: 600; cursor: pointer; } #xfs-sheet .xfw-arcard.radios { margin: 10px 0 0; } #xfs-sheet .xfw-arcard.radios > div { display: flex; align-items: flex-start; gap: 12px; padding: 9px 0; cursor: pointer; } #xfs-sheet .xfw-arcard.radios > div + div { border-top: 1px solid var(--xfs-line); } #xfs-sheet .xfw-arcard.radios > div > i { flex: none; box-sizing: border-box; width: 21px; height: 21px; margin-top: 2px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 24%, transparent); } #xfs-sheet .xfw-arcard.radios > .on > i { border: 6.5px solid var(--xfs-accent); } #xfs-sheet .xfw-arcard.radios p { font-size: 14.5px; line-height: 1.5; } #xfs-sheet .xfw-arcard.radios small { display: block; font-size: 12.5px; opacity: .55; }
+#xfs-sheet .xfw-arcard.tkface { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; padding: 10px 15px; } #xfs-sheet .xfw-arcard.tkface > p { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.5; } #xfs-sheet .xfw-arcard.tkface small { display: block; font-size: 12.5px; opacity: .55; } #xfs-sheet .xfw-arcard.tkface small.say { margin-top: 3px; opacity: .8; } #xfs-sheet .xfw-arcard.tkface > u { flex: none; text-decoration: none; font-size: 13px; font-weight: 600; cursor: pointer; } #xfs-sheet .xfw-arcard.radios { margin: 10px 0 0; } #xfs-sheet .xfw-arcard.radios > div { display: flex; align-items: flex-start; gap: 12px; padding: 9px 0; cursor: pointer; } #xfs-sheet .xfw-arcard.radios > div + div { border-top: 1px solid var(--xfs-line); } #xfs-sheet .xfw-arcard.radios > div > i { flex: none; box-sizing: border-box; width: 21px; height: 21px; margin-top: 2px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 24%, transparent); } #xfs-sheet .xfw-arcard.radios > .on > i { border: 6.5px solid var(--xfs-accent); } #xfs-sheet .xfw-arcard.radios p { font-size: 14.5px; line-height: 1.5; } #xfs-sheet .xfw-arcard.radios small { display: block; font-size: 12.5px; opacity: .55; }
 #xfs-sheet .xfw-ar .conn { padding: 10px 0 0; } #xfs-sheet .xfw-arrow { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfw-arrow > p { flex: 1; } :is(#xfs-sheet .xfw-arrow, #xfs-sheet .xfw-arsw) small { display: block; font-size: 12.5px; line-height: 1.5; opacity: .55; } #xfs-sheet .xfw-arrow > .xfw-ico { flex: none; width: 17px; height: 17px; opacity: .4; } #xfs-sheet .xfw-ar > :not(.xfw-arrow) + .xfw-arrow { margin-top: 13px; border-top: 1px solid var(--xfs-line); } #xfs-sheet .xfw-arsw { display: flex; align-items: center; gap: 14px; margin: 15px 0 0; padding: 11px 2px; border-top: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfw-arsw > span { flex: 1; }
 #xfs-sheet .xfw-ar .xfw-dypills { align-items: center; padding: 0; } #xfs-sheet .xfw-ar .xfs-pill.on { background: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfw-ar .xfw-dypills > input.text_pole { width: 172px; height: 38px; }
 #xfs-sheet .xfw-ar .xfw-dypills.whos { gap: 4px 20px; padding: 0 4px; } #xfs-sheet .xfw-ar .whos > .xfs-pill { position: relative; padding: 5px 0 7px; background: none; color: inherit; font-size: 16.5px; line-height: 1.4; opacity: .42; } #xfs-sheet .xfw-ar .whos > .xfs-pill.on { font-weight: 600; opacity: 1; } #xfs-sheet .xfw-ar .whos > .xfs-pill.on::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 16px; height: 2.5px; margin-left: -8px; border-radius: 2px; background: var(--xfs-accent); } #xfs-sheet .xfw-ar .whos + .in > .none { padding-top: 18px; }
