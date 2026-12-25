@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.35.0': '预设页的「＋」里多了「缝预设」：从世界书、别的预设、正则里挑条目，或者直接挑一个文件，搬到你想要的那份里。小兔先查一遍，光搬过去 AI 看不到的、一次只能开一条的、思考里还有一句提醒的，都写成大白话问你；缝好以后每条放在哪儿、改了哪几个字都标着，再把要发给 AI 的整段话拼出来试跑一遍。不知道挑哪条就换成「跟小兔说」，说一句「帮我找个冷一点的文风」，两百多条的书它也翻得过来，还能先各写一小段比一比。缝好的另存一份，原来的不动。作者出新版了，点「⋮」里的「搬家」：你缝过的、改过的、开着关着的都带过去，两边都改了的摆给你挑。「日子」里填了生日，会多一栏小蛋糕，谁知道、到了那天要不要小兔暗中提醒都能选；小兔还会自己从人设和世界书里把生日翻出来，不花 API。',
   '3.34.0': '「弧光」换成了「采访」：小兔举着话筒去请他坐下来聊一场，写成一篇采访稿，一期一期存着，拿他说过的一句话当标题。点一个人是单访，点两个以上就是群访：一个问题谁想答谁答，抢话、拆台、阴阳怪气都有，小兔也会点名。问什么，能让小兔来拟、从题库里抽，也能自己出题；正文读最近几楼自己填，千千结、柏宝书点一下就带上；还能选你在不在旁边听。看着看着想插一句，底下直接问，群访的时候能点名问谁。排法有两种，像杂志、像聊天，在齿轮里换。每隔几轮自己出一期，不想要就关掉。采访里说的话不告诉写正文的 AI，只是看着玩。弧光不再注入了，从前采访过的几段都搬进了往期；大纲的「朝他心里去」，改成读他最近一期采访。',
   '3.33.0': '大纲加了戏。小兔先定好悬着什么、赌上什么，再把五个坎放在该在的地方：找上门、变卦、回不了头、最糟的一下、见分晓。拍和拍之间不是「所以」就是「可是」，每一拍都写着他原以为会怎样、结果怎样，整份画成一条起伏线，点哪儿就去哪一拍。墙上挂着的枪一定要响：哪样东西在哪一拍挂上、哪一拍响都列着，没响的点一下就放到后面，也能自己挂一把。写完小兔自己数一遍毛病，不花 API，哪一拍不好就点「重写」；想让它真的从头读一遍，再花一次。节奏那三个画成了线；看过弧光的，还能开「朝他心里去」，照他认的理、真正缺的给他出题。原来的选项都在，指定的梗会演成实打实的一拍。弧光的设置里多了「读他的人设」：好多作者把人设写在世界书里，开着的条目默认都读，哪条不想读单独关，不再跟灵感那边共用勾选。以后导入预设，小兔会悄悄留一份原件，等作者出了新版好搬家。',
   '3.32.0': '小兔面板里来了「弧光」：他这一路怎么变的。小兔拿作者写的人设跟正文里现在的他对一遍，先一题一题问 AI，再去采访他，收成几条变化，每条都写着是第几楼的哪句话看出来的。你打了勾的才告诉写正文的 AI，作者写的人设一个字不动。头一回要你自己点，往后每隔几轮它自己看，过时的划掉，新的添上。「一路走来」最新的在最上面，从前哪一份都能用回来。以前的楼层能补记，先写好要花几次。隔几轮、问哪些题、采访稿怎么来、用哪个 AI，都在右上角的齿轮里。「存档」里每一条、长按聊天顶栏的头像，也能进来。',
@@ -1970,6 +1971,8 @@ const ICO = {
   mic: 'M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3ZM5.750 11.250a6.250 6.250 0 0 0 12.500 0M12 17.500v3M8.750 20.500h6.500',
   lock: 'M7 10.500V8a5 5 0 0 1 10 0v2.500M6.500 10.500h11a1.500 1.500 0 0 1 1.500 1.500v7a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19v-7a1.500 1.500 0 0 1 1.500-1.500Z',
   mark: 'M7.300 4.500h9.400a.9.9 0 0 1 .9.9V20L12 15.900 6.400 20V5.400a.9.9 0 0 1 .9-.9Z',
+  needle: 'M13.500 10.500 4 20M13.500 10.500c-.9-.9 0-3 1.700-4.700S19 3.200 19.900 4.100s0 3-1.700 4.700-3.800 2.600-4.700 1.700ZM17 7.500c3.300 1.700 4.500 5 2.300 6.800-1.900 1.500-4.500.6-5.500 2.500-.8 1.600.4 3.200 2.700 3.200',
+  cake: 'M12 2.800c.9 1 1.250 1.550 1.250 2.050a1.250 1.250 0 0 1-2.500 0c0-.5.35-1.050 1.250-2.050ZM12 6.300v3.200M6.200 9.500h11.600a2.200 2.200 0 0 1 2.200 2.200v7.100a1.700 1.700 0 0 1-1.700 1.700H5.700A1.700 1.700 0 0 1 4 18.800v-7.100a2.200 2.200 0 0 1 2.200-2.200ZM4 13.300c1.330 0 1.330 1.900 2.670 1.900s1.330-1.900 2.660-1.900 1.340 1.900 2.670 1.900 1.330-1.900 2.670-1.900 1.330 1.900 2.660 1.900S18.670 13.300 20 13.300',
   puzzle: 'M9.300 6.300V5.900a2.200 2.200 0 1 1 4.400 0v.4h3.500a1 1 0 0 1 1 1v3.300h.4a2.200 2.200 0 1 1 0 4.400h-.4v3.700a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V15h.6a2.200 2.200 0 1 0 0-4.400H5V7.300a1 1 0 0 1 1-1Z',
 };
 function ico(name, fill = false) {
@@ -9448,9 +9451,10 @@ const Cards = safeModule('角色卡', () => {
     },
   };
   const kit = {
-    store: loadStore, context: museContext, dirs: museDirs, sel: museSel, rec: museRec, ask: (sys, user) => museAsk(null, sys, user), modIn, maskNote, tame, veil, setTame,
+    store: loadStore, context: museContext, dirs: museDirs, sel: museSel, rec: museRec, ask: (sys, user) => museAsk(null, sys, user), modIn, maskNote, tame, veil, setTame, shy: isNsfwEntry,
     readCardBooks, bindCardBooks, presetPage: showPresetPage, errBox: (store, err, repaint) => museErrBox(store, repaint, err),
     forget: () => { wbCache.clear(); muse.books = null; }, // 世界书改过了，下次重新读
+    entries: museEntries, // 按名字读一本世界书的条目，样子跟下面 books 里的一样
     books: loadMuseBooks, // 这张卡绑着的世界书和里面的条目：[{ name, entries: [{ id, title, keys, content, on, constant, nsfw, len }] }]
     go: (tab, av, back) => { gacha.sub = 'muse'; gacha.back = back || null; muse.tab = tab; if (av) { muse.av = av; muse.from = av === currentCardAvatar() ? 'cur' : 'pick'; } },
   };
@@ -12261,7 +12265,7 @@ const Books = safeModule('世界书', () => {
         const deep = type === 'at_depth';
         const title = d.title || `（无标题 #${d.uid}）`;
         return {
-          key: String(d.uid), name: title, text: d.content, byWord: d.type === 'selective' && d.keys.length > 0,
+          key: String(d.uid), name: title, text: d.content, byWord: d.type === 'selective' && d.keys.length > 0, word: d.type === 'selective' ? d.keys : [], on: d.enabled,
           pr: { name: title, content: d.content, role: deep && ['user', 'assistant'].includes(who) ? who : 'system', injection_position: deep ? 1 : 0, injection_depth: deep ? Number(d.depth) || 0 : 4 },
         };
       }) }));
@@ -17826,8 +17830,8 @@ const Judge = (() => {
   const api = () => Ach.cfg().api || {};
   const configured = (a = api()) => !!(String(a.url || '').trim() && String(a.key || '').trim() && String(a.model || '').trim());
   // 小兔的副 API：单独设了、而且这个功能勾上了，就用它；不然用成就判定那个
-  const SMART_FEATS = [['pick', '挑张卡'], ['muse', '给灵感、写大纲'], ['talk', '聊剧情'], ['open', '接开场白'], ['letter', '写来信'], ['sort', '小兔分类'], ['sum', '写简介']];
-  const SMART_DEF = { pick: true, muse: true, open: true, letter: true, sort: false, sum: false };
+  const SMART_FEATS = [['pick', '挑张卡'], ['muse', '给灵感、写大纲'], ['talk', '聊剧情'], ['open', '接开场白'], ['sew', '缝预设'], ['letter', '写来信'], ['sort', '小兔分类'], ['sum', '写简介']];
+  const SMART_DEF = { pick: true, muse: true, open: true, sew: true, letter: true, sort: false, sum: false };
   const smartUse = () => { const u = (Ach.cfg().api2 || {}).use || {}; return { ...SMART_DEF, talk: u.muse ?? true, ...u }; }; // 聊剧情没单独拨过，就跟着给灵感
   const talkOwn = () => (Ach.cfg().api3 || {}).same === false; // 聊剧情自己有一套
   const useSmart = (f) => !(f === 'talk' && talkOwn()) && (Ach.cfg().api2 || {}).same === false && !!smartUse()[f];
@@ -19655,7 +19659,7 @@ const Comp = (() => {
         paintSmart();
       }, { cls: 'xfw-apismart', fill: true, pad: '5px 0' }));
       if (!own) {
-        smartWrap.append(hint('问小兔、小兔分类、写简介都用上面那个连接。想给问小兔换个更聪明的模型，点「单独设一个」。跟小兔聊剧情也能单独配：长按小兔，点右上角的 ⚙。'));
+        smartWrap.append(hint('问小兔、接开场白、缝预设、写简介这些都用上面那个连接。想换个更聪明的模型，点「单独设一个」。跟小兔聊剧情也能单独配：长按小兔，点右上角的 ⚙。'));
         return;
       }
       smartWrap.append(
@@ -19665,7 +19669,7 @@ const Comp = (() => {
             smart.save({ use: { ...use, [k]: !use[k] } });
             paintSmart();
           }, { fontSize: '0.85em', padding: '4px 11px' }))),
-          hint('给灵感、接开场白最吃脑子，挑卡也会好一些；分类和写简介一次要过很多张卡，聪明模型会慢、也更贵。顶尖模型有的审核更严，换了以后先试一次。聊剧情还能单独配：长按小兔，点右上角的 ⚙。'),
+          hint('给灵感、接开场白、缝预设最吃脑子，挑卡也会好一些；分类和写简介一次要过很多张卡，聪明模型会慢、也更贵。顶尖模型有的审核更严，换了以后先试一次。聊剧情还能单独配：长按小兔，点右上角的 ⚙。'),
         ]),
         smart.node,
       );
@@ -26549,7 +26553,7 @@ const DayMath = (() => {
   }
   // 岁数。写了生日的，生日那天长；没写的，年号那种过年长一岁，公历照记下那天的周年
   function age(p, now) {
-    if (!p?.at || !same(p.at, now)) return null;
+    if (p?.age == null || !p.at || !same(p.at, now)) return null;
     const from = p.at;
     if (now.k === 'n') return p.age + Math.floor((now.d - from.d) / 365);
     const b = p.birth || (now.k === 'g' ? { m: from.m, d: from.d || 1 } : { m: 1, d: 1 });
@@ -26624,7 +26628,7 @@ const DayMath = (() => {
     const g = apart(now, due);
     return g == null ? '' : g < 100 || now.k === 'n' ? `${g} 天` : long(span(now, due));
   };
-  return { num, look, read, find, follow, apart, span, add, spanOf, age, stage, next, chain, same, han, cnt, year, mday, full, season, week, ago, long, left };
+  return { num, look, read, find, follow, apart, span, add, spanOf, age, stage, next, chain, same, han, cnt, year, mday, full, season, week, ago, long, left, MON, FEAST };
 })();
 
 // 记的东西跟着聊天走（存在这个聊天自己的资料里），换存档、开分支各是各的。今天是哪天从正文里读，全在手机里算，不调 API；
@@ -26796,7 +26800,8 @@ const Days = safeModule('日子', () => {
   const still = (t, due) => { const s = M.left(t.x, due); return `${t.x.d ? '' : '大约'}还有${/^\d/.test(s) ? ' ' : ''}${s}`; };
 
   // ---------- 记着的日子 ----------
-  // { id, t: 叫什么, about: 是什么日子, at: 哪天 | from: 从哪天算起 + (span: 过多久 | to: 到哪天), yearly: 每年都过, know: { 名字: 0 知道 1 有点察觉 2 不知道 }, act: 那天要不要演到, made: 哪天记下的, told: 提醒到哪一段 }
+  // { id, t: 叫什么, about: 是什么日子, at: 哪天 | from: 从哪天算起 + (span: 过多久 | to: 到哪天), yearly: 每年都过, know: { 名字: 0 知道 1 有点察觉 2 不知道 }, act: 那天小兔要不要暗中提醒 AI, made: 哪天记下的, told: 提醒到哪一段 }
+  // 几岁了那边：{ id, name, age, at: 哪天是这个岁数, birth: { m, d }, know, act, told }。只有生日、不知道几岁的，没有 age
   const dueOf = (it, t) => (!it.from ? lift(it.at, t) : it.to ? lift(it.to, t) : M.add(lift(it.from, t), it.span || {}));
   function look(it, t) {
     const due = dueOf(it, t);
@@ -26810,11 +26815,11 @@ const Days = safeModule('日子', () => {
     return st ? { it, due, ...st } : { it, due, left: null, k: '' };
   }
   // 写了生日的，生日也算一个每年都过的日子
-  const births = (t) => (t.x.k === 'n' ? [] : data().who.filter((p) => p.birth).map((p) => ({ id: p.id, t: `${p.name}的生日`, at: { k: t.x.k, era: t.x.era, y: t.x.y, m: p.birth.m, d: p.birth.d, fine: 'd' }, yearly: true, born: p, told: p.told })));
-  const grown = (v, t) => M.age({ age: v.it.born.age, at: lift(v.it.born.at, t), birth: v.it.born.birth }, v.due); // 过了这个生日是几岁
+  const births = (t) => (t.x.k === 'n' ? [] : data().who.filter((p) => p.birth).map((p) => ({ id: p.id, t: `${p.name}的生日`, at: { k: t.x.k, era: t.x.era, y: t.x.y, m: p.birth.m, d: p.birth.d, fine: 'd' }, yearly: true, born: p, know: p.know, act: p.act, told: p.told })));
+  const grown = (v, t) => M.age(v.it.born.age == null ? null : { age: v.it.born.age, at: lift(v.it.born.at, t), birth: v.it.born.birth }, v.due); // 过了这个生日是几岁
   function lists(t) {
     const all = [...data().list, ...births(t)].map((it) => look(it, t)).filter(Boolean);
-    const soon = all.filter((v) => (v.k === 'yearly' || v.k === 'day' ? v.left != null && v.left <= 45 : v.left > 0)).sort((a, b) => a.left - b.left);
+    const soon = all.filter((v) => (v.it.born ? v.left != null : v.k === 'yearly' || v.k === 'day' ? v.left != null && v.left <= 45 : v.left > 0)).sort((a, b) => a.left - b.left);
     const kept = all.filter((v) => !soon.includes(v) && !v.it.born).sort((a, b) => (M.apart(a.old || a.due, t.x) ?? 1e9) - (M.apart(b.old || b.due, t.x) ?? 1e9));
     return { soon, kept };
   }
@@ -26849,6 +26854,28 @@ const Days = safeModule('日子', () => {
     if (k === 'day') return `就是今天，今天要有个着落。怎么着落看{{user}}怎么选，别替{{user}}定。`;
     return '';
   }
+  // 每年都过的日子（生日也算）。十天以内才说；三楼里露一回，免得天天挂在嘴上
+  function each(v, t, turn) {
+    const { it, left } = v;
+    if (left > 10) return '';
+    const n = `「${it.t}」`;
+    const me = String(ctx().name1 || '');
+    const own = it.born?.name; // 过生日的那个人
+    const age = it.born ? grown(v, t) : null;
+    if (it.act === false) return left ? '' : `今天是${n}${age != null ? `，满 ${age} 岁` : ''}。先不用写到，{{user}}会自己安排。`;
+    const ps = people().filter((x) => x !== own);
+    const at = (k) => ps.filter((x) => x !== me && (it.know?.[x] || 0) === k).join('、');
+    const [on1, some, dark] = [at(0), at(1), at(2)];
+    const out = [left ? `${n}还有 ${left} 天${age != null ? `，那天满 ${age} 岁` : ''}。` : `今天是${n}${age != null ? `，满 ${age} 岁` : ''}${!it.born && v.nth > 0 ? `，整${M.cnt(v.nth)}年了` : ''}。`, told(it)];
+    if (left) out.push(turn % 3 === 0 && (on1 || some) ? '这一段可以露一点：谁在悄悄备着，谁随口问起。别报还剩几天。' : '这一段先不提。');
+    else if (!Object.values(it.know || {}).some(Boolean)) out.push('谁记得、谁没想起来，照各人的性子来。');
+    else if (on1) out.push(`${on1}知道，记没记起来、怎么过，照自己的性子来。`);
+    if (some) out.push(`${some}只隐约知道是这几天：可以打听，可以试探，别一口说中。`);
+    if (dark) out.push(`${dark}不知道，别让${dark}提起，也别凑巧备好了什么。`);
+    if (own !== me && it.know?.[me] === 2) out.push(`${me}还不知道：可以露一点，别直接说出来。`);
+    if (own && it.know?.[own] === 2) out.push(`${own}自己忘了这回事，别让${own}先说起。`);
+    return out.join('');
+  }
   let sent = null; // 上回告诉 AI 的时候，今天是哪天
   let sentText = '';
   function words(o = {}) {
@@ -26866,9 +26893,8 @@ const Days = safeModule('日子', () => {
     for (const v of soon) {
       const n = `「${v.it.t}」`;
       if (v.it.yearly) {
-        if (v.left > 10) continue;
-        if (v.it.born) out.push(v.left ? `${n}还有 ${v.left} 天。` : `今天是${n}，满 ${grown(v, t)} 岁。谁记得、谁没想起来，照各人的性子来。`);
-        else out.push((v.left ? `${n}还有 ${v.left} 天。` : `今天是${n}${v.nth > 0 ? `，整${M.cnt(v.nth)}年了` : ''}。谁记得、谁没想起来，照各人的性子来。`) + told(v.it));
+        const say = each(v, t, turn);
+        if (say) out.push(say);
         continue;
       }
       const from = v.it.from ? `从${M.full(lift(v.it.from, t), true)}算起，${v.left ? '已经' : '到今天整'}${M.long(M.span(lift(v.it.from, t), x))}${v.left ? '了，' : '。'}` : '';
@@ -26992,23 +27018,71 @@ const Days = safeModule('日子', () => {
     const v = g ? M.num(g[1]) : null;
     return v > 0 && v < 5000 ? v : null;
   }
-  function bornIn(text) {
-    const g = /(?:生日|生辰|诞辰|\bbirthday)\s*["'”’】\])）」』*]*\s*[是为在]?\s*[:：=]?\s*([^\n，,。；;]{2,24})/i.exec(String(text || ''));
-    const x = g && good(M.look(g[1]));
-    return x?.m && x.d ? { m: x.m, d: x.d } : null;
+  // ---------- 小兔翻生日：角色卡、她的人设、生效的世界书，全在手机里翻，不调 API ----------
+  const lib = { key: '', got: null, ages: {}, books: 0, at: 0 };
+  // 只换名字，别的宏不碰：条目里的 {{setvar}} 一算就真写进去了
+  const named = (s) => { const n = who(); return String(s || '').replace(/\{\{user\}\}|<user>/gi, n.me || '你').replace(/\{\{char\}\}|<(?:char|bot)>/gi, n.it || '他'); };
+  const libKey = () => `${hereAv()}|${ctx().getCurrentChatId?.() || ''}|${who().me}`;
+  async function hunt(k, again) {
+    const key = libKey();
+    if (!again && lib.key === key && lib.k === k && Date.now() - lib.at < 60000) return lib; // 刚翻过
+    const n = who();
+    const out = [];
+    const add = (src, title, text, w = '', on = true) => { const s = named(text); if (s.trim()) out.push({ src, title: named(title), text: s, who: w, on }); };
+    Cards.kit.forget(); // 世界书可能刚改过
+    const list = await Cards.kit.books(hereAv()); // 顺手把卡也读全了
+    const c = ctx();
+    const ch = (c.characters || [])[c.characterId];
+    for (const f of ['description', 'personality', 'scenario']) add('角色卡', '', ch?.data?.[f] || ch?.[f], n.it);
+    add('角色卡', '', ch?.data?.extensions?.depth_prompt?.prompt, n.it);
+    add('你的人设', '', c.powerUserSettings?.persona_description, n.me);
+    const had = new Set(list.map((b) => b.name));
+    for (const b of await activeBooks().catch(() => [])) {
+      if (had.has(b.name)) continue;
+      had.add(b.name);
+      try {
+        list.push({ name: b.name, entries: await Cards.kit.entries(b.name) });
+      } catch (e) { /* 这本读不到就跳过 */ }
+    }
+    for (const b of list) for (const e of b.entries) add(`世界书「${b.name}」`, e.title, e.content, '', e.on);
+    const got = BornMath.scan(out, { who: n, known: people(), k });
+    // 他和她几岁，也从世界书里看一眼：好多作者把人设写在世界书里
+    const ages = {};
+    for (const nm of [n.it, n.me].filter(Boolean)) for (const x of out) if (!ages[nm] && (x.who === nm || BornMath.nameOf(x.title) === nm)) ages[nm] = ageIn(x.text);
+    if (key !== libKey()) return null;
+    return Object.assign(lib, { key, k, got, ages, books: list.length, at: Date.now() });
   }
+  const alike = (a, b) => a === b || (Math.min(a.length, b.length) > 1 && (a.endsWith(b) || b.endsWith(a)));
+  // 翻到了、还没记下的。main：故事里这两个人；rest：别的人
+  function found() {
+    const none = { main: new Map(), rest: [], half: [] };
+    if (lib.key !== libKey() || !lib.got) return none;
+    const n = who();
+    const d = data();
+    const free = (x) => !(d.no || []).includes('b:' + x.name) && !d.who.some((p) => p.birth && alike(p.name, x.name));
+    const l = lib.got.hits.filter(free);
+    const out = { ...none, half: lib.got.half.filter(free) };
+    for (const x of l) if ((x.name === n.it || x.name === n.me) && !out.main.has(x.name)) out.main.set(x.name, x);
+    out.rest = l.filter((x) => out.main.get(x.name) !== x);
+    out.all = l;
+    return out;
+  }
+  const bornOf = (x) => ({ m: x.m, d: x.d });
+  const bornSay = (x, t) => M.mday({ k: t.x.k, m: x.m, d: x.d });
+  const ageOf = (name) => (lib.key === libKey() && lib.ages[name]) || null;
   function ageHints(t) {
     const c = ctx();
     const n = who();
     const ch = (c.characters || [])[c.characterId];
     const has = new Set(data().who.map((p) => p.name));
+    const f = found();
     return [[n.it, ch?.data?.description || ch?.description], [n.me, c.powerUserSettings?.persona_description]]
       .filter(([name]) => name && !has.has(name) && !(data().no || []).includes('a:' + name))
       .map(([name, text]) => {
-        const s = c.substituteParams?.(String(text || '')) ?? text;
-        const birth = t.x.k === 'n' ? null : bornIn(s);
-        return { name, age: ageIn(s), at: bare(t.first), ...(birth ? { birth } : null) };
-      }).filter((x) => x.age);
+        const age = ageIn(named(text)) || ageOf(name) || f.main.get(name)?.age || null;
+        const b = t.x.k === 'n' ? null : f.main.get(name);
+        return { name, at: bare(t.first), ...(age ? { age } : null), ...(b ? { birth: bornOf(b) } : null) };
+      }).filter((x) => x.age || x.birth);
   }
   // 柏宝书的「计划」里写了哪天要做的，能直接拿过来
   function planHints(t) {
@@ -27031,8 +27105,8 @@ const Days = safeModule('日子', () => {
     const row = { ...it, told: k?.k && k.k !== 'yearly' ? k.k : 'far' };
     edit({ list: l.some((x) => x.id === it.id) ? l.map((x) => (x.id === it.id ? row : x)) : [...l, row], ...(data().on == null && !desk().tell ? { on: true } : null) });
   };
-  const line = (t, sub, right, fn, { lit, below, plain } = {}) => tap(el('div', { className: 'xfw-dyrow' + (plain ? ' plain' : ''), onclick: fn }, kid(
-    el('div', { className: 'xfw-dyl' }, kid(el('b', { textContent: t }), sub ? el('small', { textContent: sub }) : null)),
+  const line = (t, sub, right, fn, { lit, below, plain, icon } = {}) => tap(el('div', { className: 'xfw-dyrow' + (plain ? ' plain' : ''), onclick: fn }, kid(
+    el('div', { className: 'xfw-dyl' }, kid(el('b', {}, kid(icon ? ico(icon) : null, t)), sub ? el('small', { textContent: sub }) : null)),
     right instanceof P.Node ? right : el('em', { className: lit ? 'lit' : '', textContent: right }), below,
   )), t);
   const pill = (t, fn) => tap(el('span', { className: 'xfs-pill', textContent: t, onclick: (ev) => { ev.stopPropagation(); Feel.tick(); fn(); } }), t);
@@ -27041,7 +27115,7 @@ const Days = safeModule('日子', () => {
   function short() {
     const t = today();
     if (!t) return data().ask ? '等下一楼' : '记一记';
-    const v = lists(t).soon.find((q) => !q.it.yearly) || null;
+    const v = lists(t).soon.find((q) => !q.it.yearly || q.left <= 10) || null;
     return [M.mday(t.x), v ? (v.left ? still(t, v.due) : `今天${v.it.t}`) : ''].filter(Boolean).join(' · ');
   }
   // 顶栏那行小字
@@ -27051,7 +27125,7 @@ const Days = safeModule('日子', () => {
   function page(body, nav) {
     const box = el('div', { className: 'xfw-dy' });
     body.replaceChildren(box);
-    const st = { fix: false, look: false, val: '' };
+    const st = { fix: false, look: false, val: '', cakes: false };
     const again = () => Feel.grow(box, paint);
     const lastI = () => Math.max(0, (ctx().chat || []).length - 1);
     // 今天
@@ -27094,7 +27168,7 @@ const Days = safeModule('日子', () => {
       ));
     }
     const know = (it) => {
-      const p = people();
+      const p = people().filter((n) => n !== it.born?.name);
       const dark = p.filter((n) => it.know?.[n] === 2);
       const some = p.filter((n) => it.know?.[n] === 1);
       return [dark.length ? `${dark.join('、')}不知道` : '', some.length ? `${some.join('、')}有点察觉` : ''].filter(Boolean).join(' · ');
@@ -27105,10 +27179,22 @@ const Days = safeModule('日子', () => {
       const { it } = v;
       const a = it.from ? lift(it.from, t) : null;
       const all = a && M.apart(a, v.due);
-      return line(it.t, know(it) || (a ? '' : it.born ? `${M.mday(v.due)}，那天满 ${grown(v, t)} 岁` : it.yearly ? `${M.mday(v.due)}，每年都记着` : brief(v.due, t)), v.left ? still(t, v.due) : '就是今天', () => (it.born ? editWho(it.born) : editDay(it)), {
-        lit: i && ['near', 'eve', 'day'].includes(v.k),
+      const age = it.born ? grown(v, t) : null;
+      const sub = it.born ? [`${M.mday(v.due)}${age != null ? `，那天满 ${age} 岁` : ''}`, know(it)].filter(Boolean).join('\n') : it.yearly ? [`${M.mday(v.due)}，每年都记着`, know(it)].filter(Boolean).join('\n') : know(it) || (a ? '' : brief(v.due, t));
+      return line(it.t, sub, v.left ? still(t, v.due) : '就是今天', () => (it.born ? editWho(it.born) : editDay(it)), {
+        icon: it.born ? 'cake' : '',
+        lit: (i && ['near', 'eve', 'day'].includes(v.k)) || (it.born && !v.left),
         below: a && all > 0 ? el('div', { className: 'xfw-dybar' }, [el('i', {}, [el('i', { style: { width: `${Math.min(100, Math.max(0, 100 - v.left / all * 100)).toFixed(1)}%` } })]), el('small', { textContent: brief(a, t) }), el('small', { textContent: brief(v.due, t) })]) : null,
       });
+    }
+    // 小兔翻到了几个生日；没翻到就是「找找生日」。上面已经摆出来问的那两个人不算在里头
+    function cakeLink(hints) {
+      const f = found();
+      const n = new Set((f.all || []).filter((x) => !hints.some((h) => h.birth && h.name === x.name)).map((x) => x.name)).size;
+      const u = link('', () => nav.go('找生日', (b) => bornPage(b, nav)));
+      u.replaceChildren(ico('cake'), n ? `翻到 ${n} 个生日 ›` : '找找生日 ›');
+      u.classList.toggle('lit', n > 0);
+      return u;
     }
     function paint() {
       const t = today();
@@ -27119,17 +27205,23 @@ const Days = safeModule('日子', () => {
         const old = ages(t);
         const hints = ageHints(t);
         const no = (k) => edit({ no: [...(data().no || []), k] });
+        // 生日多的时候，只摆最近的三个和一个半月里的
+        const cakes = soon.filter((v) => v.it.born);
+        const late = cakes.slice(3).filter((v) => v.left > 45);
+        const tuck = st.cakes || late.length < 2 ? [] : late;
+        const show = soon.filter((v) => !tuck.includes(v));
         if (soon.length || plans.length) {
-          parts.push(sec('要到的', soon.map((v) => dayRow(v, t, v === soon.find((q) => !q.it.yearly))), plans.map((h) => line(h.t, `柏宝书记着的 · ${brief(h.at, t)}`, el('span', { className: 'xfw-dyask' }, [pill('记下', () => put({ id: rid(), t: h.t, at: h.at, made: bare(t.x), know: {} })), link('不用', () => no('p:' + h.t))]), null, { plain: true }))));
+          parts.push(sec('要到的', show.map((v) => dayRow(v, t, v === soon.find((q) => !q.it.yearly))), tuck.length ? el('div', { className: 'xfw-dyadd' }, [link(`还有 ${tuck.length} 个人的生日 ›`, () => { st.cakes = true; again(); })]) : null, plans.map((h) => line(h.t, `柏宝书记着的 · ${brief(h.at, t)}`, el('span', { className: 'xfw-dyask' }, [pill('记下', () => put({ id: rid(), t: h.t, at: h.at, made: bare(t.x), know: {} })), link('不用', () => no('p:' + h.t))]), null, { plain: true }))));
         }
         if (kept.length) parts.push(sec('记着的', kept.map((v) => line(v.it.t, `${brief(v.old || v.due, t)}${v.it.yearly ? '，每年都记着' : ''}`, v.k === '' ? '历法对不上' : M.ago(v.old || v.due, t.x) || '', () => editDay(v.it)))));
         parts.push(sec('几岁了',
-          old.map(({ p, n }) => line(p.name, [p.birth ? `${M.mday({ k: t.x.k, ...p.birth })}生日` : '', n != null && n !== p.age ? `${M.same(lift(p.at, t), t.first) && M.apart(lift(p.at, t), t.first) === 0 ? (t.head < 3 ? '刚开始' : early(t)) : brief(lift(p.at, t), t)} ${p.age} 岁` : ''].filter(Boolean).join(' · '), n == null ? '历法对不上' : `${n} 岁`, () => editWho(p))),
+          old.filter(({ p }) => p.age != null).map(({ p, n }) => line(p.name, [n != null && n !== p.age ? `${M.same(lift(p.at, t), t.first) && M.apart(lift(p.at, t), t.first) === 0 ? (t.head < 3 ? '刚开始' : early(t)) : brief(lift(p.at, t), t)} ${p.age} 岁` : ''].filter(Boolean).join(' · '), n == null ? '历法对不上' : `${n} 岁`, () => editWho(p))),
           hints.map((h) => {
-            const n = M.age({ age: h.age, at: lift(h.at, t), birth: h.birth }, t.x);
-            return line(h.name, `设定里写着 ${h.age} 岁${n !== h.age ? `，${t.head < 3 ? '' : `从${early(t)}算，`}今天该 ${n} 了` : ''}`, el('span', { className: 'xfw-dyask' }, [pill('记下', () => edit({ who: [...data().who, { id: rid(), ...h }], ...(data().on == null && !desk().tell ? { on: true } : null) })), link('不用', () => no('a:' + h.name))]), null, { plain: true });
+            const n = h.age ? M.age({ age: h.age, at: lift(h.at, t), birth: h.birth }, t.x) : null;
+            const wrote = [h.age ? `${h.age} 岁` : '', h.birth ? `${bornSay(h.birth, t)}生日` : ''].filter(Boolean).join('，');
+            return line(h.name, `设定里写着 ${wrote}${n != null && n !== h.age ? `，${t.head < 3 ? '' : `从${early(t)}算，`}今天该 ${n} 了` : ''}`.replace(/着 (?=[\u4e00-\u9fff])/, '着'), el('span', { className: 'xfw-dyask' }, [pill('记下', () => edit({ who: [...data().who, { id: rid(), ...h }], ...(data().on == null && !desk().tell ? { on: true } : null) })), link('不用', () => no('a:' + h.name))]), null, { plain: true });
           }),
-          el('div', { className: 'xfw-dyadd' }, [link('＋ 加一个人', () => editWho(null))])));
+          el('div', { className: 'xfw-dyadd two' }, kid(link('＋ 加一个人', () => editWho(null)), t.x.k === 'n' ? null : cakeLink(hints)))));
         parts.push(tap(el('div', { className: 'xfs-main', textContent: '＋ 记一个日子', onclick: () => editDay(null) }), '记一个日子'));
       }
       if (t || data().ask) {
@@ -27148,6 +27240,19 @@ const Days = safeModule('日子', () => {
       if (!st.fix || !box.contains(doc.activeElement)) again(); // 正在打字，别把输入框重画掉
     });
     paint();
+    // 面板升上来以后再去翻，翻到了就添上
+    setTimeout(async () => {
+      const t = box.isConnected && today();
+      if (!t || t.x.k === 'n') return;
+      const look2 = () => JSON.stringify([found().all, ageHints(t)]);
+      const was = look2();
+      try {
+        await hunt(t.x.k);
+      } catch (e) {
+        console.warn('[工作台] 没翻成生日', e);
+      }
+      if (box.isConnected && !(st.fix && box.contains(doc.activeElement)) && look2() !== was) again();
+    }, 420);
   }
   // 真的会发出去的样子；往事对照要等发的时候才知道有哪些，这里先拿记忆插件里的旧日期算给她看
   function peek() {
@@ -27176,9 +27281,25 @@ const Days = safeModule('日子', () => {
     paint();
     return box;
   }
-  function foot(ok, save, drop) {
-    const b = tap(el('div', { className: 'xfs-main' + (ok() ? '' : ' off'), textContent: '记好', onclick: () => { if (ok()) save(); else toast('info', '还差一点，名字和日期都写上'); } }), '记好');
+  function foot(ok, save, drop, miss = '还差一点，名字和日期都写上') {
+    const b = tap(el('div', { className: 'xfs-main' + (ok() ? '' : ' off'), textContent: '记好', onclick: () => { if (ok()) save(); else toast('info', miss); } }), '记好');
     return { node: el('div', { className: 'xfw-dyfoot' }, kid(b, drop ? link('删掉', drop) : null)), fit: () => b.classList.toggle('off', !ok()) };
+  }
+  function knows(w, own, note, was) {
+    const rows = people().filter((n) => n !== own && n !== was).slice(0, 5).map((n) => [n, [[0, '知道'], [1, '有点察觉'], [2, '不知道']]]);
+    if (own) rows.unshift([own, [[0, '记得'], [2, '自己忘了']]]);
+    const s = el('div');
+    const paint = () => s.replaceChildren(sec('到了那天', segs([[true, '小兔暗中提醒'], [false, '先别写，我自己来']], w.act, (v) => { w.act = v; paint(); })));
+    paint();
+    return [
+      sec('谁知道', rows.map(([n, items]) => {
+        const r = el('div', { className: 'xfw-dywho' });
+        const paint2 = () => r.replaceChildren(el('span', { textContent: n }), segs(items, w.know[n] || 0, (v) => { w.know[n] = v; paint2(); }));
+        paint2();
+        return r;
+      }), el('p', { textContent: note })),
+      s,
+    ];
   }
   function dayForm(body, nav, it) {
     const t = today();
@@ -27206,25 +27327,13 @@ const Days = safeModule('日子', () => {
       const all = v?.it.to ? `从头到尾${M.long(M.span(lift(w.from, t), v.due))}，` : '';
       say.textContent = !x ? (w.mode !== 'from' ? '' : w.how === 'span' ? '写个「三年」「一百天」「两年零三个月」都行' : w.to ? '得在算起的那天后面' : '写成「二十二年腊月初七」这样，没写年份就往后找最近的') : !span ? `是 ${M.full(v?.due || w.at)}` : v.it.yearly ? `下一回 ${M.full(v.due)}，${v.left ? still(t, v.due) : '就是今天'}` : v.left > 0 ? `${all}到 ${M.full(v.due)}，${still(t, v.due)}` : v.left === 0 ? '就是今天' : `${M.full(v.due)}，${M.ago(v.due, t.x)}，会放进「记着的」`;
       end.fit();
-      const need = !!span && !v.it.yearly && v.left >= 0;
+      const need = !!span && v.left >= 0;
       if (need === shown) return;
       const first = shown === null;
       shown = need;
-      const draw = () => secretBox.replaceChildren(...(need ? knows() : []));
+      const draw = () => secretBox.replaceChildren(...(need ? knows(w, '', '不知道的人只会觉得你不太对劲，AI 不会替你说破。') : []));
       if (first) draw();
       else Feel.grow(secretBox, draw);
-    };
-    const knows = () => {
-      const ps = people().slice(0, 5);
-      return [
-        sec('谁知道', ps.map((n) => {
-          const r = el('div', { className: 'xfw-dywho' });
-          const paint = () => r.replaceChildren(el('span', { textContent: n }), segs([[0, '知道'], [1, '有点察觉'], [2, '不知道']], w.know[n] || 0, (v) => { w.know[n] = v; paint(); }));
-          paint();
-          return r;
-        }), el('p', { textContent: '不知道的人只会觉得你不太对劲，AI 不会替你说破。' })),
-        (() => { const s = el('div'); const paint = () => s.replaceChildren(sec('到了那天', segs([[true, '那天要演到'], [false, '先别写，我自己来']], w.act, (v) => { w.act = v; paint(); }))); paint(); return s; })(),
-      ];
     };
     const name = el('input', { className: 'text_pole', value: w.t, placeholder: '比如：满三年，得走', maxLength: 40 });
     name.addEventListener('input', () => { w.t = name.value; end.fit(); });
@@ -27268,34 +27377,133 @@ const Days = safeModule('日子', () => {
   function whoForm(body, nav, p, seed) {
     const t = today();
     if (!t) return nav.home();
-    const w = { id: p?.id || rid(), name: p?.name || seed?.name || '', age: p?.age ?? seed?.age ?? '', at: p?.at || bare(t.first), birth: p?.birth || null };
+    const w = { id: p?.id || rid(), name: p?.name || seed?.name || '', age: p?.age ?? seed?.age ?? '', at: p?.at || bare(t.first), birth: p?.birth || seed?.birth || null, know: { ...p?.know }, act: p?.act !== false };
     const box = el('div', { className: 'xfw-dy form' });
     const say = el('small', { className: 'xfw-dysay' });
-    const ok = () => !!w.name.trim() && Number(w.age) >= 0 && String(w.age) !== '' && !!w.at;
+    const aged = () => String(w.age) !== '' && Number(w.age) >= 0;
+    const ok = () => !!w.name.trim() && !!w.at && (aged() || (String(w.age) === '' && !!w.birth));
     const end = foot(ok, () => {
-      const row = { id: w.id, name: w.name.trim(), age: Number(w.age), at: w.at, ...(w.birth ? { birth: w.birth } : null), ...(p?.told ? { told: p.told } : null) };
+      const nm = w.name.trim();
+      const kn = Object.fromEntries(Object.entries(w.know).filter(([, v]) => v));
+      const row = { id: w.id, name: nm, ...(aged() ? { age: Number(w.age) } : null), at: w.at, ...(w.birth ? { birth: w.birth, ...(Object.keys(kn).length ? { know: kn } : null), ...(w.act ? null : { act: false }) } : null), ...(p?.told ? { told: p.told } : null) };
       const l = data().who;
       edit({ who: l.some((x) => x.id === row.id) ? l.map((x) => (x.id === row.id ? row : x)) : [...l, row], ...(data().on == null && !desk().tell ? { on: true } : null) });
       nav.home();
     }, p ? async () => {
-      if (!(await askConfirm(`不记「${escHtml(p.name)}」的岁数了？`, ['只删这一行，正文和人设不受影响。']))) return;
+      if (!(await askConfirm(`不记「${escHtml(p.name)}」了？`, ['只删这一行，正文和人设不受影响。']))) return;
       edit({ who: data().who.filter((x) => x.id !== p.id) });
       nav.home();
-    } : null);
+    } : null, '还差一点，写上名字，再写几岁或者生日');
+    const secretBox = el('div', { className: 'xfw-dyknow' });
+    let shown = null;
     const fit = () => {
-      const n = ok() ? M.age({ age: Number(w.age), at: lift(w.at, t), birth: w.birth }, t.x) : null;
-      say.textContent = n == null ? '' : `故事里的今天，${w.name.trim()} ${n} 岁`;
+      const b = w.birth && t.x.k !== 'n' ? M.next({ m: w.birth.m, d: w.birth.d }, t.x) : null;
+      const n = w.name.trim() && aged() ? M.age({ age: Number(w.age), at: lift(w.at, t), birth: w.birth }, t.x) : null;
+      const left = b ? M.apart(t.x, b) : null;
+      say.textContent = [n == null ? '' : `故事里的今天，${w.name.trim()} ${n} 岁`, left == null ? '' : left ? `${n == null ? '' : '离'}生日${still(t, b)}` : '今天就是生日'].filter(Boolean).join('，');
       end.fit();
+      const need = b ? w.name.trim() || '他' : '';
+      if (need === shown) return;
+      const first = shown === null;
+      const flip = !shown !== !need;
+      shown = need;
+      const draw = () => secretBox.replaceChildren(...(need ? knows(w, w.name.trim() || '他', '不知道的人不会提起，也不会凑巧备好了什么。', p?.name) : []));
+      if (first || !flip) draw(); // 只是改了名字，不用再滑一回
+      else Feel.grow(secretBox, draw);
     };
     const name = el('input', { className: 'text_pole', value: w.name, placeholder: '名字' });
     name.addEventListener('input', () => { w.name = name.value; fit(); });
-    const age = el('input', { className: 'text_pole', value: String(w.age), placeholder: '27', inputMode: 'numeric' });
-    age.addEventListener('input', () => { const v = M.num(age.value.replace(/岁/g, '')); w.age = v == null ? '' : v; fit(); });
+    const age = el('input', { className: 'text_pole', value: String(w.age), placeholder: t.x.k === 'n' ? '27' : '27，不知道就空着', inputMode: 'numeric' });
+    age.addEventListener('input', () => { const v = M.num(age.value.replace(/岁/g, '')); w.age = v == null ? '' : v; w.hand = true; fit(); });
     const birth = el('input', { className: 'text_pole', value: w.birth ? M.mday({ k: t.x.k, ...w.birth }) : '', placeholder: '五月十二，不知道就空着' });
-    birth.addEventListener('input', () => { const x = good(M.look(birth.value)); w.birth = x && x.m && x.d ? { m: x.m, d: x.d } : null; fit(); });
-    box.append(sec('谁', name), sec('几岁', age), sec('哪天是这个岁数', fromPick(t, w.at, (x) => { w.at = x; fit(); })), t.x.k === 'n' ? '' : sec('生日', birth, el('p', { textContent: t.x.k === 'c' ? '写了就生日那天长一岁，没写就过年长一岁。' : '写了就生日那天长一岁，没写就满一年长一岁。' })), say, end.node);
+    const from = el('p', { className: 'from' });
+    const tip = t.x.k === 'c' ? '写了就生日那天长一岁，没写就过年长一岁。' : '写了就生日那天长一岁，没写就满一年长一岁。';
+    from.textContent = seed?.half ? `小兔只看到半句：${seed.half}` : tip;
+    birth.addEventListener('input', () => { const x = good(M.look(birth.value)); w.birth = x && x.m && x.d ? { m: x.m, d: x.d } : null; from.textContent = tip; fit(); });
+    // 写上名字，小兔就去翻过的人设、世界书里找他的生日，空着的话替她填上
+    const fill = () => {
+      const nm = w.name.trim();
+      if (!nm || w.birth || birth.value.trim() || t.x.k === 'n' || lib.key !== libKey() || !lib.got) return;
+      const x = lib.got.hits.find((q) => alike(q.name, nm));
+      if (!x) {
+        const h = lib.got.half.find((q) => alike(q.name, nm));
+        if (!seed?.half) from.textContent = h ? `小兔只看到半句：${h.src}「${h.say}」` : `小兔翻过了，没看到写着${nm}生日的。${tip}`;
+        return;
+      }
+      w.birth = bornOf(x);
+      birth.value = bornSay(x, t);
+      from.textContent = `小兔从${x.src}翻到的：「${x.say}」。不对就改。`;
+      if (String(w.age) === '' && x.age && !w.hand) { w.age = x.age; age.value = String(x.age); }
+      fit();
+    };
+    name.addEventListener('change', fill);
+    box.append(sec('谁', name), sec('几岁', age), sec('哪天是这个岁数', fromPick(t, w.at, (x) => { w.at = x; fit(); })), t.x.k === 'n' ? '' : sec('生日', birth, from), say, secretBox, end.node);
     body.replaceChildren(box);
     fit();
+    if (!seed?.half) fill();
+  }
+
+  // 小兔翻到的生日，一行一个，勾上的记下。出场过的排前头
+  function bornPage(body, nav) {
+    const t = today();
+    if (!t || t.x.k === 'n') return nav.home();
+    const box = el('div', { className: 'xfw-dy' });
+    body.replaceChildren(box);
+    const on1 = new Map(); // 名字 → 勾的是哪一条
+    let state = 'busy';
+    let list = [];
+    const met = () => { const s = (ctx().chat || []).slice(-400).map((m) => m?.mes || '').join('\n'); const n = who(); return (x) => x === n.it || x === n.me || s.includes(x); };
+    const load = async () => {
+      try {
+        await hunt(t.x.k, true);
+        const here = met();
+        const f = found();
+        list = (f.all || []).map((x) => ({ x, here: here(x.name) }));
+        for (const q of list) if (q.x.sure && q.here && !on1.has(q.x.name)) on1.set(q.x.name, q.x);
+        state = 'ok';
+      } catch (e) {
+        state = errText(e);
+      }
+      if (box.isConnected) Feel.grow(box, paint);
+    };
+    const row = ({ x }) => {
+      const lit = on1.get(x.name) === x;
+      const r = tap(el('div', { className: 'xfw-dyrow born' + (lit ? ' on' : ''), onclick: () => { Feel.tick(); if (lit) on1.delete(x.name); else on1.set(x.name, x); paint(); } }, [
+        el('i', { className: 'xfw-dyt' }, lit ? [ico('check')] : []),
+        el('div', { className: 'xfw-dyl' }, [el('b', { textContent: x.name }), el('small', { textContent: `${x.src}${x.on ? '' : '，关着的条目'}：「${x.say}」` })]),
+        el('em', { textContent: bornSay(x, t) }),
+      ]), `${x.name}，${bornSay(x, t)}`);
+      r.setAttribute('aria-pressed', String(lit));
+      return r;
+    };
+    function keep() {
+      const l = [...data().who];
+      for (const x of on1.values()) {
+        const i = l.findIndex((p) => alike(p.name, x.name));
+        if (i >= 0) l[i] = { ...l[i], birth: bornOf(x) };
+        else l.push({ id: rid(), name: x.name, ...(x.age ? { age: x.age } : null), at: bare(t.first), birth: bornOf(x) });
+      }
+      edit({ who: l, ...(data().on == null && !desk().tell ? { on: true } : null) });
+      toast('success', `记下了 ${on1.size} 个生日`);
+      nav.home();
+    }
+    function paint() {
+      if (state === 'busy') return void box.replaceChildren(bunSay('小兔在翻人设和世界书……', { padding: '4px 0 12px' }));
+      if (state !== 'ok') return void box.replaceChildren(bunSay(`没翻成：${state}`, { padding: '4px 0 12px' }));
+      const where = lib.books ? `人设和 ${lib.books} 本世界书` : '角色卡和你的人设';
+      const half = found().half;
+      const [a, b] = [list.filter((q) => q.here), list.filter((q) => !q.here)];
+      box.replaceChildren(...kid(
+        bunSay(list.length ? `翻了${where}，写着生日的有这些` : `翻了${where}，没看到写着哪天生日的`, { padding: '4px 0 2px' }),
+        a.length ? sec(b.length ? '出场过的' : '', a.map(row)) : null,
+        b.length ? sec(a.length ? '还没出场的' : '', b.map(row)) : null,
+        half.length ? sec('只写了一半的', half.map((x) => line(x.name, `${x.src}：「${x.say}」`, el('span', { className: 'xfw-dyask' }, [pill('补上', () => nav.go(x.name, (bd) => whoForm(bd, nav, null, { name: x.name, ...(x.age ? { age: x.age } : null), half: `${x.src}「${x.say}」` })))]), null, { plain: true }))) : null,
+        list.length ? (() => { const m = tap(el('div', { className: 'xfs-main' + (on1.size ? '' : ' off'), textContent: on1.size ? `记下这 ${on1.size} 个` : '勾上要记的', onclick: () => { if (on1.size) keep(); } }), '记下'); return m; })() : el('div', { className: 'xfw-dypills' }, [pill('我自己写', () => nav.go('几岁了', (bd) => whoForm(bd, nav, null)))]),
+        el('p', { textContent: `全在你手机里翻的，没调 API。${list.length ? '记下以后点开能改。' : ''}` }),
+      ));
+    }
+    paint();
+    setTimeout(load, 60);
   }
 
   function init() {
@@ -27326,8 +27534,360 @@ const Days = safeModule('日子', () => {
     }
     apply();
   }
-  return { init, on, hear, page, short, bar, today, words, peek, lists, data, here: hereAv, remind };
+  return { init, on, hear, page, short, bar, today, words, peek, lists, data, here: hereAv, remind, hunt, found };
 });
+
+// ==========================================================
+//  翻生日：从人设、世界书的字里，把「生日、生辰、出生」旁边的日期找出来
+// ==========================================================
+// 全在手机里比对字，不调 API。找到的带上是谁的、哪天、从哪句话看来的；只写了一半的（只有月份、只有节气）另外标出来；没有就是没有，不猜
+const BornMath = (() => {
+  const { num, MON, FEAST } = DayMath;
+  const CN = '〇零一二两三四五六七八九十廿卅';
+  const n = `[\\d${CN}]`;
+  // 旁边写着日期才算数
+  const KEY = /出生(?:年月日|日期|年月|时间|日|于)?|生日|生辰|诞辰|寿辰|诞生[日于]?|降生于?|降世|生于|破壳日|生年月日|誕生日|誕辰|壽辰|出生於|生於|生人|\bbirth\s?da(?:y|te)\b|\bdate\s+of\s+birth\b|\bd\.?o\.?b\b|\bborn\b/gi;
+  const NOT = /^(?:蛋糕|礼物|禮物|派对|派對|宴|会(?!是)|會|歌|快乐|快樂|帽|愿望|願望|祝福|惊喜|贺|賀|聚会|面(?!前)|地|率|证|證|八字|点|勿|参|家|体重|時体重)/;
+  const ENG = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const EN = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
+  // 节日：[几月, 几号, 是不是跟着农历走]
+  const FEST = { ...Object.fromEntries(Object.entries(FEAST).map(([k, v]) => [k, [...v, k !== '元旦']])), 大年三十: [12, 30, true], 年三十: [12, 30, true], 正旦: [1, 1, true], 大年初一: [1, 1, true], 年初一: [1, 1, true], 端阳: [5, 5, true], 乞巧: [7, 7, true], 龙抬头: [2, 2, true], 圣诞: [12, 25, false], 平安夜: [12, 24, false], 情人节: [2, 14, false], 愚人节: [4, 1, false], 劳动节: [5, 1, false], 儿童节: [6, 1, false], 国庆: [10, 1, false], 万圣: [10, 31, false], 妇女节: [3, 8, false], 跨年夜: [12, 31, false] };
+  const TERM = '立春|雨水|惊蛰|春分|清明|谷雨|立夏|小满|芒种|夏至|小暑|大暑|立秋|处暑|白露|秋分|寒露|霜降|立冬|小雪|大雪|冬至|小寒|大寒';
+  const by = (o) => Object.keys(o).sort((a, b) => b.length - a.length).join('|');
+  const RE = {
+    ymd: /(\d{3,5})\s*[/\-.．年]\s*(\d{1,2})\s*[/\-.．月]\s*(\d{1,2})(?!\d)\s*[日号]?/g,
+    md: new RegExp(`(闰)?(?:(\\d{1,2}|[${CN}]{1,3})\\s*月|(${by(MON)}))\\s*(?:初\\s*([一二三四五六七八九十])|(\\d{1,2}|[十廿卅]${n}?|[二三]十${n}?)(?!\\s*[个年岁月])\\s*[日号]?|([一二三四五六七八九])(?:\\s*[日号]|(?=$|[\\s，。、；,.;)）」]|那[天日]))|(朔|望|晦))?`, 'g'),
+    en: new RegExp(`\\b(?:${EN}\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)|(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${EN}(?![a-z])|${EN}(?![a-z]))`, 'gi'),
+    fest: new RegExp(`(${by(FEST)})`, 'g'),
+    term: new RegExp(`(${TERM})`, 'g'),
+  };
+  const fine = (m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31;
+  // 一段话里的日期，带位置：{ i, e, m, d（没写几号是 0）, moon: 农历, term: 节气 }。near：紧跟在「生日：」后头，「4/28」「4.28」「19980428」也认
+  function dates(s, near) {
+    const out = [];
+    const add = (g, m, d, x) => { if (m >= 1 && m <= 12 && d >= 0 && d <= 31 && !out.some((o) => g.index < o.e && g.index + g[0].length > o.i)) out.push({ i: g.index, e: g.index + g[0].trimEnd().length, m, d, ...x }); };
+    for (const g of s.matchAll(RE.ymd)) if (fine(+g[2], +g[3])) add(g, +g[2], +g[3]);
+    for (const g of s.matchAll(RE.md)) {
+      const m = g[2] ? num(g[2]) : MON[g[3]];
+      const d = g[4] ? num(g[4]) : g[5] ? num(g[5]) : g[6] ? num(g[6]) : g[7] ? { 朔: 1, 望: 15, 晦: 30 }[g[7]] : 0;
+      const rest = s.slice(g.index + g[0].length);
+      if (!d && (/^\s*(?:之?[后前余]|以|有余|大)/.test(rest) || (g[2] && /[\d〇零一二两三四五六七八九十百]/.test(s[g.index - 1] || '')))) continue; // 「三月后」
+      add(g, m, d, { moon: /初|廿|卅|[正腊冬]月|[朔望晦]/.test(g[0]) || (!!g[3] && !/^\d/.test(g[0])) || /(?:农|農|阴|陰|旧|舊)[历曆]\s*[:：]?\s*$/.test(s.slice(0, g.index)) });
+    }
+    for (const g of s.matchAll(RE.en)) {
+      const w = g[1] || g[4] || g[5];
+      const d = Number(g[2] || g[3] || 0);
+      if (!d && (/^may$/i.test(w) || !/\b(?:in|on|:|=)\s*["'“]?$/i.test(s.slice(0, g.index)))) continue;
+      add(g, ENG[w.slice(0, 3).toLowerCase()], d, { moon: false });
+    }
+    for (const g of s.matchAll(RE.fest)) add(g, FEST[g[1]][0], FEST[g[1]][1], { moon: FEST[g[1]][2] });
+    for (const g of s.matchAll(RE.term)) add(g, 1, 0, { term: g[1] });
+    if (near) {
+      const lead = /^[\s"'“”‘’「『【[(（:：=＝|｜*是为在于]*/.exec(s)[0].length;
+      const t = s.slice(lead);
+      let g = /^(\d{1,2})\s*[/.\-．]\s*(\d{1,2})(?![\d/.\-])/.exec(t);
+      if (g) {
+        g.index += lead;
+        const [a, b] = [+g[1], +g[2]];
+        if (fine(a, b)) add(g, a, b);
+        else if (fine(b, a)) add(g, b, a); // 28/4
+      }
+      g = /^(?:1[89]|2\d)\d{2}(\d{2})(\d{2})(?!\d)/.exec(t);
+      if (g && fine(+g[1], +g[2])) { g.index += lead; add(g, +g[1], +g[2]); }
+    }
+    return out.sort((a, b) => a.i - b.i);
+  }
+
+  // ---------- 名字 ----------
+  const DUST = /[\p{Extended_Pictographic}\uFE0F\u200d★☆●○◆◇■□▲△▼▽※♥♡♦♣♠✦✧❀✿❁❋◈◉➤►▶]/gu;
+  const DULL = /^(?:基[本础]|个人|详[细情]|身份|角色|人物|人设|姓名|名[字称]|本名|全名|外[貌表观形]|样貌|容貌|身[高材份世]|体[重型]|性[格别情]|背景|经历|身世|生平|来历|关系|能力|技能|喜[好欢恶]|好恶|爱好|癖好|讨厌|习惯|过[往去]|往事|日常|[着衣穿]着|着装|打扮|饮食|居[所住]|住[所处址]|财产|亲[属友]|社[交会]|人际|交际|情感|感情|恋爱|亲密|秘密|[弱优缺劣]点|[优劣]势|雷点|禁忌|武[器功]|法[术宝器]|修为|境界|灵根|门派|所属|阵营|称[呼号]|别[名称号]|昵称|小名|行为|举止|动作|神态|声音|嗓音|气[质味]|特[征点长]|标志|口头禅|台词|思维|心理|三观|价值观|目标|愿望|动机|理想|梦想|恐惧|创伤|健康|病史|学历|教育|学业|工作|事业|收入|经济|地位|头衔|官职|封号|故乡|出身|地址|剧情|故事|事件|线索|结局|提示|注意|要求|格式|输出|模板|参考|附录|更新|版本|作者|来源|声明|设定|信息|资料|档案|简介|介绍|概[述况要]|总[览则]|备注|其[他它]|补充|说明|世界|规则|时间|地点|日期|年[龄纪]|岁数|生[日辰于]|出生|诞|寿|星座|血型|职业|种族|国籍|籍贯|家[庭人世]|成员|名单|列表|清单|主要|次要|主角|配角|[男女]主|男性?$|女性?$|开场|场景|状态|变量|阶段|关键|标签|类型|示例|例子|对话|语[气言录]|口癖|备[用份]|info|profile|basic|detail|about|appearance|personality|background|char|persona|npc|name|status|data|stat|rule|content|desc|age|birth|gender|sex|height|weight|race|species|occupation|likes?$|dislikes?$|world|initvar|mvu|true$|false$|user$|始|终|新增|默认|常驻|第?[一二三四五六七八九十\d]+[号章版条卷部]*$|v?\d+(?:\.\d+)*$)/i;
+  const TAIL = /(?:的)?(?:个人|基[本础]|详细|人物|角色)?(?:人设|设定|档案|信息|资料|简介|介绍|小传|生平|角色卡|卡片|背景|性格|外貌|相关)$/;
+  const KIN = '母亲|父亲|妈妈|爸爸|娘亲|爹爹|阿娘|阿爹|哥哥|姐姐|弟弟|妹妹|兄长|长兄|长姐|爷爷|奶奶|外婆|外公|祖母|祖父|师父|师傅|师尊|师兄|师姐|师弟|师妹|妻子|丈夫|夫君|夫人|儿子|女儿|未婚妻|未婚夫|前妻|前夫|女友|男友|双胞胎妹妹|双胞胎姐姐|双胞胎弟弟|双胞胎哥哥';
+  // 「【角色】🌿常叔人设（账房）」→「常叔」
+  function nameOf(title) {
+    let s = String(title || '').replace(DUST, ' ').replace(/["'“”‘’「」『』《》*#`~]+/g, ' ').trim();
+    const whole = /^[【[(（<]([^】\])）>]{1,24})[】\])）>]$/.exec(s);
+    if (whole) s = whole[1];
+    s = s.replace(/[【[(（<]([^】\])）>]*)[】\])）>]/g, (g, q) => (DULL.test(q.trim()) || s.length > g.length + 1 ? ' ' : ` ${q} `));
+    for (const w of s.split(/[\u4e00-\u9fff]/.test(s) ? /[\s\-—–_:：|｜/\\,，、+@＠=]+/ : /\s*[—–_:：|｜/\\,，、+@＠=]+\s*|\s+-\s+/)) {
+      const t = w.replace(TAIL, '').replace(/^\d+[.、]?/, '').trim();
+      if (t && !DULL.test(t) && !KEYS.test(t) && /[\p{L}]/u.test(t) && t.length <= (/[\u4e00-\u9fff]/.test(t) ? 10 : 24)) return t;
+    }
+    return '';
+  }
+  const KEYS = new RegExp(KEY.source, 'i');
+  const FIELD = /(?:姓\s*名|名\s*字|名\s*称|全\s*名|本\s*名|大\s*名|真\s*名|\b(?:full\s*)?name|\bcharacter)\s*["'”’】\])）」』*]*\s*[:：=(（]+\s*["'“‘「『【*(（]*([^\n,，。;；"'“”‘’」』】()（）|/\\*<>\[\]{}]{1,24})/gi;
+  // 一条里头，写着「往下说的是谁」的那些地方：姓名那一格、标题、<标签>、一行开头的「常叔：」。从前往后排
+  function anchors(text, names) {
+    const out = [];
+    const put = (at, name, w, kind = '') => { const t = nameOf(name); if (t) out.push({ at, name: t, w, kind }); };
+    for (const g of text.matchAll(FIELD)) put(g.index, g[1], 3);
+    let at = 0;
+    const lines = text.split('\n').map((s) => { const o = { at, s, pad: /^[\s]*/.exec(s)[0].length }; at += s.length + 1; return o; });
+    lines.forEach((l, i) => {
+      const s = l.s;
+      let g = /^\s*(?:#{1,6}\s*(.{1,30})|【([^】]{1,24})】\s*|\[([^\]]{1,24})\]\s*|<([^\s/!?%][^>]{0,30})>\s*|\*\*([^*]{1,24})\*\*\s*[:：]?\s*|[-=—*~]{2,}\s*([^\-=—*~]{1,24}?)\s*[-=—*~]{2,}\s*)$/.exec(s);
+      if (g) return put(l.at, g.slice(1).find(Boolean), 2, /^#*./.exec(s.trim())[0]);
+      g = /^\s*(?:[-*•·+>]\s*|\d+[.、)）]\s*)*["'“【[*]*([^\s:：,，。|"'”】\]*(（]{1,20})["'”】\]*]*\s*(?:[（(][^）)\n]{0,30}[）)])?\s*[:：]\s*(.*)$/.exec(s);
+      if (g) {
+        // 「常叔：58 岁，九月初三生」这种一行一个人的，或者往里缩进、下面才是细节的
+        const own = lines[i + 1] && !g[2].trim() && lines[i + 1].pad > l.pad;
+        if (own || (g[2].trim() && (names.has(nameOf(g[1])) || KEYS.test(g[2]) || /[\d一二三四五六七八九十]\s*岁|[日号初一二三四五六七八九十时]\s*生(?=$|[\s，。、；,.;)）])/.test(g[2])))) put(l.at, g[1], own ? 2 : 4);
+        return;
+      }
+      g = /^\s*(?:[-*•·+>]\s*|\d+[.、)）]\s*)*([\u4e00-\u9fff·]{2,8})\s*[（(，,]/.exec(s);
+      if (g && (names.has(g[1]) || /[（(]$/.test(g[0]))) put(l.at, g[1], 4);
+    });
+    // 往里缩进的那种：细节归离它最近、缩得比它少的那一行。一层层往外，是人名的，或者那一块里写着岁数、性别的
+    const tree = (pos) => {
+      let deep = 0;
+      for (let j = pos - 1, end = Math.max(0, pos - 3000); j >= end; j--) {
+        if (text[j] === '}') deep++;
+        else if (text[j] === '{' && deep-- === 0) {
+          const g = /["'“]?([^"'“”:：=,，{}\[\]\n]{1,24})["'”]?\s*[:：=]\s*$/.exec(text.slice(Math.max(0, j - 40), j));
+          const t = g && nameOf(g[1]);
+          if (t) {
+            let e = j + 1;
+            for (let k = 1; e < text.length && k && e - j < 6000; e++) k += text[e] === '{' ? 1 : text[e] === '}' ? -1 : 0;
+            return { name: t, at: j, end: e };
+          }
+          deep = 0;
+        }
+      }
+      let i = lines.findIndex((l) => pos >= l.at && pos <= l.at + l.s.length);
+      if (i < 0) return null;
+      let pad = lines[i].pad;
+      for (i--; i >= 0 && pad > 0; i--) {
+        const l = lines[i];
+        if (!l.s.trim() || l.pad >= pad) continue;
+        pad = l.pad;
+        const g = /^\s*(?:-\s*)?["'“]?([^:：{"'”]{1,24})["'”]?\s*[:：]\s*[{[]?\s*$/.exec(l.s);
+        const t = g && nameOf(g[1]);
+        if (!t) continue;
+        let j = i + 1;
+        while (j < lines.length && (!lines[j].s.trim() || lines[j].pad > pad)) j++;
+        const end = lines[j]?.at ?? text.length;
+        if (names.has(t) || PROOF.test(text.slice(l.at + l.s.length, end))) return { name: t, at: l.at, end };
+      }
+      return null;
+    };
+    return { list: out.sort((a, b) => a.at - b.at), tree, lines };
+  }
+
+  // 是谁的生日。sure：看得出是人的名字，不是拿条目标题猜的
+  function ownerOf(doc, A, at, key, names, who) {
+    const from = Math.max(...['。', '！', '？', '\n', '；', ';'].map((c) => doc.text.lastIndexOf(c, at - 1))) + 1;
+    const head = doc.text.slice(from, at);
+    const l = A.lines.find((x) => at >= x.at && at <= x.at + x.s.length);
+    const inLine = A.list.filter((x) => x.at === l?.at && x.w === 4).at(-1);
+    const above = () => {
+      if (inLine) return { name: inLine.name, sure: true };
+      const t = A.tree(at);
+      const field = A.list.filter((x) => x.at <= at && x.w === 3).at(-1);
+      if (t && !(field && field.at > t.at)) return { name: t.name, sure: true, box: [t.at, t.end] };
+      // 离得最近的姓名、标题。标题得是认识的人，或者那一块像在介绍一个人
+      const near = A.list.filter((x, i, l1) => x.at <= at && (x.w === 3 || (x.w === 2 && (names.has(x.name) || PROOF.test(doc.text.slice(x.at + x.name.length, l1.find((y) => y.at > x.at && y.w !== 4 && y.name !== x.name)?.at ?? doc.text.length)))))).at(-1);
+      if (near) {
+        const mate = near.w === 2 ? A.list.filter((x) => x.w === 2 && x.kind && x.kind === near.kind && x.at > near.at && x.at <= at).at(-1) : null;
+        return { name: (mate || near).name, sure: true };
+      }
+      const next = A.list.find((x) => x.w === 3 && x.at > at && x.at - at < 160); // 姓名写在生日后头的
+      if (next) return { name: next.name, sure: true };
+      if (doc.who) return { name: doc.who, sure: true };
+      const nm = nameOf(doc.title);
+      if (nm && names.has(nm)) return { name: nm, sure: true };
+      const top = nm ? null : A.list.filter((x) => x.w === 2 && x.at <= at).at(-1);
+      if (top) return { name: top.name, sure: false };
+      const said = doc.text.slice(Math.max(0, at - 160), at); // 「常叔是账房先生。他的生日是……」
+      const last = [...names].map((x) => ({ x, i: said.lastIndexOf(x) })).filter((x) => x.i >= 0).sort((a, b) => b.i - a.i)[0];
+      if (last) return { name: last.x, sure: true };
+      return nm ? { name: nm, sure: PROOF.test(doc.text) } : null;
+    };
+    // 「常叔的生日」「她母亲的生日」「你的生日」
+    const of = /([\u4e00-\u9fffA-Za-z·\s]{1,20}?)(?:的|之|'s|’s)\s*$/.exec(head.replace(/(?:每年|今年|去年|明年|那天|这天|也|就|正|恰好|刚好|是|，|,)+$/g, (x) => x)) || null;
+    if (of) {
+      const s = of[1].trim();
+      const hit = [...names].filter((x) => s.endsWith(x)).sort((a, b) => b.length - a.length)[0];
+      if (hit) return { name: hit, sure: true };
+      const kin = new RegExp(`(${KIN})$`).exec(s);
+      if (kin) { const o = above(); return o ? { name: `${o.name}的${kin[1]}`, sure: true } : null; }
+      if (/[你您妳]$/.test(s)) return who.me ? { name: who.me, sure: true } : null;
+      const s2 = s.split(/[是为，,、\s日号]/).at(-1);
+      if (/^[\u4e00-\u9fff·]{2,5}$/.test(s2) && !/[他她它我其们己人个这那]|自己/.test(s2)) return { name: s2, sure: false };
+    }
+    // 「沈照微，字明远，腊月初八生于江州」
+    const start = head.replace(/^[\s\-*•·+>#"'“「【]*/, '');
+    const first = [...names].filter((x) => start.startsWith(x)).sort((a, b) => b.length - a.length)[0];
+    if (first) return { name: first, sure: true };
+    const kin = new RegExp(`(?:^|[，,、\\s他她其])(${KIN})[^，,]{0,6}$`).exec(head);
+    if (kin && !/生日|生辰|诞辰|birth/i.test(key)) { const o = above(); return o ? { name: `${o.name}的${kin[1]}`, sure: true } : null; }
+    return above();
+  }
+  const PROOF = /姓名|年龄|年纪|性别|外[貌表]|性格|身高|身份|职业|\bage\b|\bgender\b|\d\s*岁|[一二三四五六七八九十]岁/i; // 像在介绍一个人
+  // 同一个人那一块里写着的岁数
+  function ageNear(doc, A, at, name, box) {
+    const l = A.lines.find((x) => at >= x.at && at <= x.at + x.s.length);
+    const good = (v) => (v > 0 && v < 5000 ? v : null);
+    if (l && l.s.length < 160) {
+      for (const g of l.s.matchAll(/(\d{1,4}|[一二两三四五六七八九十百廿卅]{1,5})\s*(?:周|虚)?岁(?![的那时生])/g)) if (!/[大小差长过到近未满比早晚]/.test(l.s[g.index - 1] || '') && good(num(g[1]))) return good(num(g[1]));
+    }
+    const ks = A.list.filter((x) => x.w !== 4 && x.name !== name);
+    const mine = A.list.filter((x) => x.w !== 4 && x.name === name && x.at <= at).at(-1);
+    const a = box ? box[0] : mine ? mine.at : Math.max(0, ...ks.filter((x) => x.at < at).map((x) => x.at));
+    const b = box ? box[1] : Math.min(doc.text.length, ...ks.filter((x) => x.at > at).map((x) => x.at));
+    const g = /(?:年龄|年齡|年纪|岁数|\bage)\s*["'”’】\])）」』*]*\s*[:：=(（]?\s*["'“‘]?\s*(\d{1,4}|[〇零一二两三四五六七八九十百廿卅]{1,5})/i.exec(doc.text.slice(Math.max(a, at - 1500), Math.min(b, at + 1500)));
+    return g ? good(num(g[1])) : null;
+  }
+  // 从哪句话看来的：那一行太长就只截前后几个字
+  function quote(text, a, b) {
+    const s0 = text.lastIndexOf('\n', a - 1) + 1;
+    const e0 = text.indexOf('\n', b);
+    let s = Math.max(s0, a - 16);
+    let e = Math.min(e0 < 0 ? text.length : e0, b + 14);
+    if (s - s0 < 4) s = s0;
+    if ((e0 < 0 ? text.length : e0) - e < 4) e = e0 < 0 ? text.length : e0;
+    const t = text.slice(s, e).replace(/\s+/g, ' ').replace(/^[\s\-*•·+>#|]+|[\s|]+$/g, '').trim();
+    return `${s > s0 ? '…' : ''}${t}${e < (e0 < 0 ? text.length : e0) ? '…' : ''}`;
+  }
+
+  const SWAP = { 臘: '腊', 閏: '闰', 號: '号', 歲: '岁', 個: '个', 龍: '龙', 擡: '抬', 頭: '头', 誕: '诞', 壽: '寿', 陽: '阳', 節: '节', 於: '于', 齡: '龄', 紀: '纪', 農: '农', 陰: '阴', 舊: '旧', 曆: '历' };
+  const plain = (t) => String(t || '').replace(/[臘閏號歲個龍擡頭誕壽陽節於齡紀農陰舊曆]/g, (c) => SWAP[c]).replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+
+  // docs：[{ src: 从哪儿, title: 条目名, text, who: 没写名字就算他的, on: 条目开着没 }]；who：{ me, it }；known：已经知道的名字
+  // → { hits: [{ name, sure, m, d, moon, age, say, src, title, on }], half: [{ name, sure, say, word, … }] }
+  function scan(docs, { who = {}, known = [], k = 'c' } = {}) {
+    const names = new Set([who.me, who.it, ...known].filter(Boolean));
+    for (const x of docs) {
+      for (const g of plain(x.text).matchAll(FIELD)) { const t = nameOf(g[1]); if (t) names.add(t); }
+      const t = nameOf(x.title);
+      if (t && PROOF.test(x.text)) names.add(t);
+    }
+    const raw = [];
+    docs.forEach((doc0, q) => {
+      const text = plain(doc0.text);
+      const doc = { ...doc0, text };
+      let A = null;
+      const got = new Set();
+      const push = (d, key, at, a, b, rank, owner) => {
+        A ||= anchors(text, names);
+        const o = owner || ownerOf(doc, A, at, key, names, who);
+        if (!o?.name || got.has(`${o.name}|${d.m}|${d.d}|${d.term || ''}`)) return;
+        got.add(`${o.name}|${d.m}|${d.d}|${d.term || ''}`);
+        const age = ageNear(doc, A, at, o.name, o.box);
+        const half = !d.d || (k === 'g' && d.moon);
+        raw.push({ name: o.name, sure: !!o.sure, m: d.m, d: d.d, ...(d.moon ? { moon: true } : null), ...(half ? { half: d.term || (d.d ? '农历' : '只有月份') } : null), ...(age ? { age } : null), say: quote(doc0.text, a, b), src: doc.src, title: doc.title || '', on: doc.on !== false, rank: rank + (doc.on === false ? 10 : 0) + (doc.who ? 0 : 1), q: q * 1e7 + at });
+      };
+      // 一张生日表：标题里写着「生日」，下面一行一个「常叔：九月初三」；或者表格里有一列叫生日
+      const rows = text.split('\n');
+      const titled = KEYS.test(doc.title || '');
+      let at0 = 0;
+      let table = null;
+      let list = titled;
+      for (const s of rows) {
+        const at = at0;
+        at0 += s.length + 1;
+        const cells = s.includes('|') ? s.split('|').map((c) => c.trim()).filter((c, i, l) => c || (i && i < l.length - 1)) : null;
+        if (table && cells?.length > 1) {
+          if (/^[\s|:\-]+$/.test(s)) continue;
+          const d = dates(cells[table.b] || '', true)[0];
+          const nm = nameOf(cells[table.n] || '');
+          if (d && nm) push(d, '生日', at + s.indexOf(cells[table.b]), at, at + s.length, 1, { name: nm, sure: true });
+          continue;
+        }
+        table = null;
+        if (cells?.length > 1 && KEYS.test(s)) {
+          const b = cells.findIndex((c) => KEYS.test(c));
+          if (!dates(cells[b], true).length && !dates(cells[b + 1] || '', true).length) { table = { b, n: Math.max(0, cells.findIndex((c) => /姓名|名字|名称|角色|人物|name/i.test(c))) }; continue; }
+        }
+        if (KEYS.test(s) && !/[:：]\s*\S/.test(s) && !dates(s, true).length && s.replace(/[\s#*【】[\]<>:：\-=]/g, '').length < 14) { list = true; continue; }
+        if (!list || !s.trim()) continue;
+        const only = dates(s, true)[0];
+        if (only && only.i < 3 && !titled) { push(only, '生日', at, at, at + s.length, 1); list = false; continue; }
+        const g = /^\s*(?:[-*•·+>]\s*|\d+[.、)）]\s*)*["'“【[*]*([^\s:：|,，"'”】\]*(（]{1,20})["'”】\]*]*\s*(?:[:：|｜,，\-—\s]|的?(?:生日|生辰))+(.*)$/.exec(s);
+        const v = g && s.length - g[2].length;
+        const d = g && dates(g[2], true)[0];
+        if (d && d.i < 8 && !KEYS.test(g[1]) && nameOf(g[1])) push(d, '生日', at + v + d.i, at, at + s.length, 1, { name: nameOf(g[1]), sure: true });
+        else if (!titled && !d) list = false;
+      }
+      // 正文里：「生日」后头跟着的，或者前头紧挨着的
+      for (const g of text.matchAll(KEY)) {
+        const key = g[0];
+        const i = g.index;
+        const e = i + key.length;
+        if (NOT.test(text.slice(e, e + 6))) continue;
+        if (/^生[于於]$/.test(key) && /[发產产衍滋野寄新萌]/.test(text[i - 1] || '')) continue; // 「发生于三月初三」
+        if (key === '生人' && !/[\d日号初一二三四五六七八九十时旦夜晚]/.test(text[i - 1] || '')) continue; // 「陌生人」
+        let best = null;
+        // 后头：同一句里；隔着逗号的，日期得紧跟在逗号后面
+        const tail = text.slice(e, e + 64);
+        const cut = tail.search(/[。；;！？!?\n]/);
+        const rest = cut < 0 ? tail : tail.slice(0, cut);
+        const after = dates(rest, true);
+        const hit = after.find((d) => d.d) || after.find((d) => !d.term) || after[0];
+        if (hit) {
+          const gap = rest.slice(0, hit.i);
+          const bare = gap.replace(/[\s"'“”‘’「」『』【】[\](){}（）:：=＝|｜*<>]/g, '');
+          const label = !bare.replace(/^(?:是|为|在|于|即|乃|日期?|期|年月日?|on|is|was|the|in)+/gi, '').replace(/[^，,]{0,8}[\d〇零一二两三四五六七八九十百元]{1,5}[年岁]/g, '').replace(/(?:公|农|農|阴|陰|旧|舊|阳|陽)[历曆]|每年|某年|当年|那年|的|，|,/g, '').length;
+          const comma = gap.lastIndexOf('，') >= 0 || gap.lastIndexOf(',') >= 0;
+          if (label) best = { d: hit, rank: 1, a: i, b: e + hit.e };
+          else if (bare.length <= 12 && !comma) best = { d: hit, rank: 3, a: i, b: e + hit.e };
+          else if (comma && gap.length <= 18 && (/[，,]\s*(?:也?就?是|正是|即|[那当][天日](?:正?是)?)\s*$/.test(gap) || /^\s*[在是于]?(?:一个)?[春夏秋冬][天日季]?里?\s*[，,]\s*$/.test(gap))) best = { d: hit, rank: 4, a: i, b: e + hit.e };
+        }
+        // 拆成月、日两格写的
+        if (!best?.d.d) {
+          const m = /^[\s"'”:：=({[]*(?:month|月份?)\W{1,8}(\d{1,2})\W{1,16}(?:day|date|日期?|号)\W{1,8}(\d{1,2})/i.exec(tail);
+          if (m && fine(+m[1], +m[2])) best = { d: { m: +m[1], d: +m[2] }, rank: 1, a: i, b: i + key.length };
+        }
+        // 前头：「四月廿八生日」「腊月初八是他的生辰」「三月初三那天出生」
+        if (!best || best.rank > 1 || !best.d.d) {
+          const pre = text.slice(Math.max(0, i - 34), i).replace(/^[\s\S]*[。；;！？!?\n]/, '');
+          const all = dates(pre, false).filter((d) => !d.term || /^(?:那[天日]|当[天日]|这[天日]|日|夜|时节|前后|时分)?$/.test(pre.slice(d.e)));
+          const d = all.at(-1);
+          const gap = d ? pre.slice(d.e) : '';
+          const born = /^(?:出生|诞生|降生|降世|生于?|born)$/i.test(key); // 「三月初三，沈照微出生」
+          const sub = d && born ? /^[日号]?节?[\s，,]*([\u4e00-\u9fff·]{2,6})\s*$/.exec(gap) : null;
+          const mine = sub && !/[他她它我你您其们己]|^(?:那[天日夜晚]|当[天日夜晚]|这[天日]|夜里|半夜|清晨|凌晨|[子丑寅卯辰巳午未申酉戌亥]时)/.test(sub[1]) ? { name: sub[1], sure: names.has(sub[1]) } : null;
+          if (d && gap.length <= 14 && (mine || /^[日号]?节?[\s，,、]*(?:[（(][^）)]{0,8}[）)])?(?:夜|[那当][天日夜晚年]|这[天日]|夜里|夜晚|半夜|清晨|凌晨|黄昏|傍晚|[子丑寅卯辰巳午未申酉戌亥]时(?:[一二三四初正][刻]?)?)?[\s，,]*(?:也|正|就|恰好|恰|刚好|又|便|即|才)*(?:是|为|乃|过|，)?\s*(?:[^\s，,。]{0,9}(?:的|之))?\s*[（(]?$/.test(gap)) && (d.d || !best)) {
+            const near = !gap.trim();
+            if (!best || !best.d.d || near || best.rank > 3) best = { d, rank: near ? 2 : 3, a: i - pre.length + d.i, b: e, own: mine };
+          }
+        }
+        if (!best) continue;
+        if (best.d.term && (names.has(best.d.term) || best.rank > 3)) continue; // 「小满」是人名
+        push(best.d, key, i, best.a, best.b, best.rank, best.own);
+      }
+      // 「九月初三生。」
+      if (/[日号初一二三四五六七八九十时]\s*生(?=$|[\s，。、；,.;)）」\]])/.test(text)) {
+        for (const g of text.matchAll(/[日号初一二三四五六七八九十时]\s*生(?=$|[\s，。、；,.;)）」\]])/gm)) {
+          const i = g.index + g[0].length - 1;
+          const pre = text.slice(Math.max(0, i - 24), i).replace(/^[\s\S]*[。；;！？!?\n]/, '');
+          const d = dates(pre, false).filter((x) => x.d).at(-1);
+          if (d && /^\s*(?:[子丑寅卯辰巳午未申酉戌亥]时)?\s*$/.test(pre.slice(d.e))) push(d, '生', i - pre.length + d.i, i - pre.length + d.i, i + 1, 2);
+        }
+      }
+    });
+    // 同一个人的并在一起：说法一样的只留最像样的那一条，不一样的都留着给她挑
+    const one = (l) => {
+      const out = [];
+      for (const x of l.sort((a, b) => a.rank - b.rank || a.q - b.q)) {
+        const twin = out.find((y) => (y.name === x.name || (y.m === x.m && y.d === x.d && (y.name.endsWith(x.name) || x.name.endsWith(y.name)) && Math.min(x.name.length, y.name.length) > 1)) && y.m === x.m && y.d === x.d && (y.half || '') === (x.half || ''));
+        if (!twin) out.push(x);
+        else {
+          if (x.age && !twin.age) twin.age = x.age;
+          if (x.name.length > twin.name.length && x.sure) twin.name = x.name;
+          twin.sure ||= x.sure;
+        }
+      }
+      const first = new Map();
+      for (const x of out) first.set(x.name, Math.min(first.get(x.name) ?? Infinity, x.q));
+      return out.sort((a, b) => first.get(a.name) - first.get(b.name) || a.rank - b.rank || a.q - b.q).map(({ rank, q, ...x }) => x);
+    };
+    const hits = one(raw.filter((x) => !x.half));
+    const has = new Set(hits.map((x) => x.name));
+    return { hits, half: one(raw.filter((x) => x.half && !has.has(x.name))) };
+  }
+  return { scan, dates, nameOf };
+})();
 
 // ==========================================================
 //  开场白：在同一个存档里，把作者写的每条开场白接着玩下去
@@ -29072,6 +29632,1581 @@ const Origin = safeModule('预设原件', () => {
 });
 
 // ==========================================================
+//  缝预设（算的部分）：拆宏、照顺序拼一遍、谁靠着谁、缝进去、搬家、对得上对不上
+// ==========================================================
+// 预设的条目常常不是一条管一条：有的先存进一个「变量」，等别的条目来念；有的规则在思考清单里还有一句，专门提醒 AI 回头看它；
+// 有的要 AI 多写一块东西，得配上正则才画得出来。光把字搬过去，AI 可能一个字都看不到。这里全在手机里算，不花 API
+const SewMath = (() => {
+  const str = (v) => String(v ?? '');
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  const uniq = (l) => [...new Set(l)];
+  const esc = (s) => str(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  // ---------- 宏 ----------
+  // 变量宏：写、加、读、加一、减一。值里不能带「}」，这是酒馆的老规矩，带了就从第一个「}」断开
+  const VAR = /\{\{(set|add|inc|dec|get)(global)?var::([^:}]+)(?:::([^}]*))?\}\}/gi;
+  const NOTE = /\{\{\/\/[\s\S]*?\}\}/g;
+  // 拼一条：把里面的宏换掉。st：{ local, global } 变量放哪儿；names：{ user, char, … }。酒馆是一种一种换的，不是从左往右，所以先后要照着来
+  const ORDER = ['set', 'add', 'inc', 'dec', 'get'];
+  function fill(text, st, names = {}) {
+    let s = str(text);
+    if (!s) return '';
+    const user = names.user ?? '你', char = names.char ?? '他', group = names.group ?? char;
+    const old = { user, bot: char, char, charifnotgroup: group, group };
+    s = s.replace(/<(user|bot|char|charifnotgroup|group)>/gi, (_, k) => old[k.toLowerCase()]);
+    if (!s.includes('{{')) return s;
+    s = s.replace(/\{\{roll[ :]([^}]+)\}\}/gi, (_, f) => { const m = /^\s*(\d*)d?(\d+)/i.exec(f); return m ? String(Math.max(1, Math.ceil((+m[1] || 1) * (+m[2] + 1) / 2))) : ''; });
+    for (const g of ['', 'global']) {
+      const box = g ? st.global : st.local;
+      for (const op of ORDER) {
+        const two = op === 'set' || op === 'add';
+        s = s.replace(new RegExp(`\\{\\{${op}${g}var::${two ? `([^:]+)::([^}]${op === 'set' ? '*' : '+'})` : '([^}]+)'}\\}\\}`, 'gi'), (_, name, v) => {
+          const n = name.trim();
+          if (op === 'set') box[n] = v;
+          else if (op === 'get') return str(box[n]);
+          else { plus(box, n, two ? v : op === 'inc' ? 1 : -1); if (!two) return str(box[n]); }
+          return '';
+        });
+      }
+    }
+    s = s.replace(/\{\{newline\}\}/gi, '\n').replace(/(?:\r?\n)*\{\{trim\}\}(?:\r?\n)*/gi, '').replace(/\{\{noop\}\}/gi, '');
+    const known = { input: '', ...names, user, char, group };
+    s = s.replace(/\{\{(\w+)\}\}/g, (all, k) => { const f = Object.keys(known).find((x) => x.toLowerCase() === k.toLowerCase()); return f ? str(known[f]) : all; });
+    s = s.replace(/\{\{reverse:(.+?)\}\}/gi, (_, t) => [...t].reverse().join('')).replace(NOTE, '');
+    s = s.replace(/\{\{random\s?::?([^}]+)\}\}/gi, (_, l) => one(l)).replace(/\{\{pick\s?::?([^}]+)\}\}/gi, (_, l) => one(l));
+    return s.replace(LIVE, (_, k) => `［${LIVES[k.toLowerCase()] || k}］`);
+  }
+  const plus = (box, n, v) => {
+    const now = box[n] || 0;
+    try { const a = JSON.parse(now); if (Array.isArray(a)) { a.push(v); box[n] = JSON.stringify(a); return; } } catch (e) { /* 不是名单，就当数或者字来加 */ }
+    box[n] = isNaN(Number(v)) || isNaN(Number(now)) ? str(now || '') + v : Number(now) + Number(v);
+  };
+  const one = (l) => (l.includes('::') ? l.split('::') : l.replace(/\\,/g, '\u0001').split(',').map((x) => x.trim().replaceAll('\u0001', ',')))[0] ?? '';
+  // 聊天的时候才有的：拼的时候写个样子占着
+  const LIVES = { lastmessage: '最后一句', lastusermessage: '她最后说的', lastcharmessage: '他最后说的', lastmessageid: '楼层', time: '时间', date: '日期', weekday: '星期', isotime: '时间', isodate: '日期', idle_duration: '隔了多久', model: '模型', maxprompt: '上限', original: '原来的' };
+  const LIVE = new RegExp(`\\{\\{(${Object.keys(LIVES).join('|')})\\}\\}`, 'gi');
+
+  // ---------- 把一份预设读成一张名单 ----------
+  // 返回 { rows, by, groups }：rows 照先后，每条 { id, name, on, pow（分组有没有断电）, mark（占位）, own（作者写的，不是酒馆自带）, role, deep（插在聊天第几层，不插的是 null）, text, g, gn }
+  function read(P, who = 100001) {
+    const by = new Map((P.prompts || []).filter((p) => p?.identifier).map((p) => [p.identifier, p]));
+    const line = lineOf(P, who);
+    const box = P.extensions?.baibaiToolkit?.presetPromptGroups;
+    const groups = (Array.isArray(box?.groups) ? box.groups : []).filter((x) => x?.id).map((x) => ({ id: str(x.id), name: str(x.name || '没起名字的一组'), on: x.enabled !== false }));
+    const seat = new Map(groups.map((x) => [x.id, x]));
+    const seen = new Set();
+    const rows = [];
+    for (const e of line) {
+      const p = by.get(e?.identifier);
+      if (!p || seen.has(p.identifier)) continue;
+      seen.add(p.identifier);
+      const g = seat.get(str(box?.prompts?.[p.identifier]?.groupId || ''));
+      rows.push(rowOf(p, e.enabled !== false, g));
+    }
+    return { rows, by, groups, spare: [...by.values()].filter((p) => !seen.has(p.identifier) && !p.marker && p.system_prompt !== true).map((p) => rowOf(p, false)) };
+  }
+  const rowOf = (p, on, g) => ({ id: p.identifier, name: str(p.name || p.identifier), on, pow: g ? g.on : true, mark: !!p.marker, own: !p.marker && p.system_prompt !== true, role: str(p.role || 'system'), deep: Number(p.injection_position) === 1 ? Number(p.injection_depth ?? 4) : null, text: str(p.content), g: g?.id || '', gn: g?.name || '' });
+  function lineOf(P, who = 100001) {
+    const l = (P.prompt_order || []).filter((x) => Array.isArray(x?.order));
+    return (l.find((x) => str(x.character_id) === str(who)) || [...l].sort((a, b) => b.order.length - a.order.length)[0])?.order || [];
+  }
+  const live = (r) => r.on && r.pow; // 真的会发出去的
+
+  // ---------- 拼一遍 ----------
+  // mac(text, st)：怎么换宏，TT 里能借它自己的来算，不给就用上面那个。返回 { list: [{ id, name, deep, text }], whole, st }
+  function run(doc, { mac, names } = {}) {
+    const st = { local: {}, global: {} };
+    const put = mac || ((t) => fill(t, st, names));
+    const list = doc.rows.filter(live).map((r) => ({ id: r.id, name: r.name, deep: r.deep, mark: r.mark, text: r.mark ? `［${r.name}］` : put(r.text, st) }));
+    const flat = list.filter((x) => x.deep == null);
+    const deep = list.filter((x) => x.deep != null).sort((a, b) => b.deep - a.deep);
+    const k = flat.findIndex((x) => x.id === 'chatHistory');
+    flat.splice(k < 0 ? flat.length : k + 1, 0, ...deep);
+    return { list: flat, whole: flat.map((x) => x.text).filter((t) => t.trim()).join('\n'), st };
+  }
+
+  // ---------- 一条里头都有什么 ----------
+  // 一层套一层的 {{…}}，从外往里拆。返回最外面那几个：{ at, end, raw, op, g, k, v, inner }，inner 是它里头套着的
+  function macros(text) {
+    const t = str(text);
+    const out = [];
+    for (let i = t.indexOf('{{'); i >= 0; i = t.indexOf('{{', i)) {
+      let d = 0;
+      let j = i;
+      for (; j < t.length; j++) {
+        if (t.startsWith('{{', j)) { d++; j++; } else if (t.startsWith('}}', j)) { d--; j++; if (!d) break; }
+      }
+      if (d) { i += 2; continue; } // 没合上的，不算
+      const raw = t.slice(i, j + 1);
+      const body = raw.slice(2, -2);
+      const m = /^(set|add|inc|dec|get)(global)?var::([^:}]+)(?:::([\s\S]*))?$/i.exec(body);
+      out.push({ at: i, end: j + 1, raw, note: body.startsWith('//'), ...(m ? { op: m[1].toLowerCase(), g: !!m[2], k: (m[2] ? '全局·' : '') + m[3].trim(), v: m[4] ?? '' } : { op: '', body }) });
+      i = j + 1;
+    }
+    return out;
+  }
+  // sets：往变量里存的（op：set 换掉 / add 接上）；gets：念的，in 是它被套在哪个变量的内容里；bare：存进变量的、写给人看的注释都去掉以后，AI 直接看得到的
+  function cut(text) {
+    const t = str(text);
+    const sets = [], gets = [];
+    let bare = '';
+    let at = 0;
+    const walk = (l, inn) => {
+      for (const m of l) {
+        if (m.op === 'set' || m.op === 'add') { if (!inn) sets.push(m); walk(macros(m.v), m.k); } else if (m.op) gets.push({ ...m, in: inn });
+        else if (!m.note && m.body.includes('{{')) walk(macros(m.body), inn);
+      }
+    };
+    const top = macros(t);
+    walk(top, '');
+    for (const m of top) {
+      bare += t.slice(at, m.at) + (m.op === 'set' || m.op === 'add' || m.note || /^trim$/i.test(m.body || '') ? '' : m.raw);
+      at = m.end;
+    }
+    bare = (bare + t.slice(at)).replace(/\n{3,}/g, '\n\n').trim();
+    return { sets, gets, bare, ejs: /<%[\s\S]*?%>/.test(t), helper: /\{\{(get|format)_\w+_variable::/i.test(t) };
+  }
+  const lets = new Map(); // 同一段字反复要数，算过的记着
+  const letters = (t) => { const s = str(t); if (s.length < 24) return s.replace(/[^\p{L}\p{N}]/gu, ''); let v = lets.get(s); if (v == null) { if (lets.size > 1500) lets.clear(); lets.set(s, v = s.replace(/[^\p{L}\p{N}]/gu, '')); } return v; };
+  const bits = (t) => str(t).split(/[。！？!?；;\n]+/).map(letters).filter((x) => x.length >= 4);
+  // text 里的话，whole 里有几成
+  function shown(whole, text) {
+    const b = typeof whole === 'string' ? letters(whole) : whole;
+    const l = bits(text);
+    if (!l.length) { const x = letters(text); return x ? (b.includes(x) ? 1 : 0) : 1; }
+    return l.filter((x) => b.includes(x)).length / l.length;
+  }
+
+  // ---------- 名字、分段、是哪一类 ----------
+  // 名字去掉表情、符号、作者（@某某）、括号里和竖线后头的说明，剩下好认的那几个字
+  const plain = (n) => (str(n).split(/[|｜]/).find((x) => /\p{L}/u.test(x)) || str(n)).replace(/@[^\s@|｜]+/g, '').replace(/[（(【\[][^）)】\]]*[）)】\]]/g, '').replace(/[^\p{L}\p{N}：:]+/gu, ' ').trim();
+  const KINDS = [
+    ['思考', /思考|思维|\bcot\b|COT|之思|推理|\bthink/i], ['文风', /文风|风格|文笔|笔触|仿写/], ['人称', /人称|\bPOV\b|第[一二三]视角|双视角/i], ['字数', /字数|篇幅|长度/], ['状态栏', /状态栏|状态/],
+    ['小剧场', /剧场|彩蛋/], ['选项', /选项|选择器|分支/], ['摘要', /摘要|总结|记忆|角色表/], ['抢话', /抢话|转述|复述/], ['瑟瑟', /nsfw|瑟瑟|涩|性爱|性欲|r18/i],
+    ['角色', /角色|人物|人设|塑造|npc|群像|user/i], ['剧情', /剧情|推进|节奏|伏笔|主线|情节|世界/], ['写作', /写作|比喻|八股|对白|描写|禁词|防|补丁/], ['格式', /格式|输出|语言|正文|标题|序言/],
+  ];
+  const kindOf = (...l) => { for (const [k, re] of KINDS) if (l.some((n) => n && re.test(n))) return k; return ''; };
+  const HEAD = /^[^\p{L}\p{N}]*(?:[—━═─=-]{2,}|[↓↑⬇⬆]|—[↓↑])/u;
+  // 一段一段：柏宝箱分过组的照分组，没分过的看中间那些「——文风区——」
+  function parts(doc) {
+    if (doc.parts) return doc.parts;
+    const out = [];
+    let now = null;
+    doc.rows.forEach((r, i) => {
+      if (doc.groups.length) {
+        if (!now || now.g !== r.g) out.push(now = { g: r.g, name: r.gn, rows: [] });
+      } else if (r.own && HEAD.test(r.name) && plain(r.name)) out.push(now = { g: '', name: plain(r.name), rows: [], head: i });
+      else if (!now) out.push(now = { g: '', name: '', rows: [] });
+      now.rows.push(i);
+    });
+    doc.parts = out;
+    return out;
+  }
+  const partOf = (doc, i) => { if (!doc.partAt) { doc.partAt = []; for (const p of parts(doc)) for (const k of p.rows) doc.partAt[k] ||= p; } return doc.partAt[i] || { g: '', name: '', rows: [] }; };
+  // 这一条在哪几段里头：「——⬇️文风区⬇️——」到「——⬆️文风区⬆️——」中间再分小段的，两层都算。从里到外
+  function zones(doc, i) {
+    if (!doc.zones) {
+      const at = new Map();
+      parts(doc).forEach((p) => { if (p.head != null) at.set(p.name.replace(/(?:尾|开头|开始|结束)$/, ''), [...(at.get(p.name.replace(/(?:尾|开头|开始|结束)$/, '')) || []), p.head]); });
+      doc.zones = [...at].filter(([, l]) => l.length > 1).map(([name, l]) => ({ name, a: l[0], b: l.at(-1) })).sort((x, y) => x.b - x.a - y.b + y.a);
+    }
+    return uniq([partOf(doc, i).name, ...doc.zones.filter((z) => z.a < i && i < z.b).map((z) => z.name)]).filter(Boolean);
+  }
+  const near = (doc, i) => { const z = (zones(doc, i), doc.zones.find((x) => x.a < i && i < x.b)); const p = partOf(doc, i).rows; return z ? doc.rows.map((r, k) => k).filter((k) => (k > z.a && k < z.b)) : p; };
+  // 几条里只许开一条的：名字里写着「几选一」，或者文风、人称、思考那一段本来就只开着一条
+  const PICK1 = /[2-9二三四五六七八九多]\s*选\s*[1一]|选一|单选|只开一|多选一/;
+  const rivals = (doc, i) => ((doc.rival ||= [])[i] ||= rivalsOf(doc, i));
+  function rivalsOf(doc, i) {
+    const r = doc.rows[i];
+    const p = partOf(doc, i);
+    const mine = PICK1.exec(r.name);
+    const lead = (/^[^\p{L}\p{N}\s]/u.exec(r.name) || [''])[0]; // 开头的表情一样，多半是一伙的
+    const l = (doc.groups.length ? p.rows : near(doc, i)).filter((k) => k !== i && doc.rows[k].own && !HEAD.test(doc.rows[k].name) && letters(doc.rows[k].text));
+    if (mine) return l.filter((k) => PICK1.exec(doc.rows[k].name)?.[0] === mine[0] && doc.rows[k].name.startsWith(lead));
+    if (PICK1.test(p.name) || p.rows.some((k) => HEAD.test(doc.rows[k].name) && PICK1.test(doc.rows[k].name))) return l; // 这一段的标题就写着「只开一个」
+    const named = ['文风', '人称'].includes(kindOf(p.name)); // 这一段整个就叫文风，不用再靠表情认
+    const k0 = kindOf(r.name) || kindOf(...zones(doc, i));
+    if (!['文风', '人称'].includes(k0) || (!lead && !named)) return [];
+    const same = l.filter((k) => (named || doc.rows[k].name.startsWith(lead)) && letters(doc.rows[k].text).length > 16);
+    return same.length >= 2 && same.filter((k) => live(doc.rows[k])).length <= 1 ? same : [];
+  }
+
+  // ---------- 思考清单 ----------
+  // 从「思考开始」到「思考结束」那几条。有的整份清单写在一条里，别的条目把自己那一步存进变量，等它来念
+  const THINK = /<\/?think(?:ing)?>|思考(?:开始|结束)|start the .{0,6}cot|chain of thought/i;
+  function thinking(doc) {
+    if (doc.think) return doc.think;
+    const words = (r) => { const c = cut(r.text); return letters(c.bare + c.sets.map((x) => x.v).join('')).length; };
+    const hit = doc.rows.map((r, i) => (live(r) && !r.mark && (THINK.test(r.text) || (kindOf(r.name) === '思考' && words(r))) ? i : -1)).filter((i) => i >= 0);
+    const pack = [];
+    for (const i of hit) { // 挨得近的算一片
+      const l = pack.at(-1);
+      if (l && doc.rows.slice(l.at(-1) + 1, i).filter((r) => live(r) && words(r) && !/var::缝·/.test(r.text)).length <= 2) l.push(i);
+      else pack.push([i]);
+    }
+    const score = (l) => { const t = l.map((i) => doc.rows[i].text).join('\n'); return (/<think(?:ing)?>/i.test(t) && /<\/think(?:ing)?>/i.test(t) ? 1e6 : 0) + l.filter((i) => kindOf(doc.rows[i].name) === '思考').length * 1e4 + t.length; };
+    return (doc.think = pack.sort((a, b) => score(b) - score(a))[0] || []);
+  }
+  // 谁往哪个变量里存、谁来念
+  function wires(doc) {
+    if (doc.wires) return doc.wires;
+    const w = { put: new Map(), read: new Map() };
+    doc.rows.forEach((r, i) => {
+      if (r.mark) return;
+      const c = cut(r.text);
+      for (const x of c.sets) w.put.set(x.k, [...(w.put.get(x.k) || []), { i, v: x.v, op: x.op }]);
+      for (const x of c.gets) w.read.set(x.k, [...(w.read.get(x.k) || []), { i, inn: x.in }]);
+    });
+    return (doc.wires = w);
+  }
+  // 这个变量念出来以后，是落在思考清单里吗。中间可能再倒一手：清单先整份存进 cot，再由最后一条念 cot
+  function intoThink(doc, k, deep = 0) {
+    const t = new Set(thinking(doc));
+    return (wires(doc).read.get(k) || []).some(({ i, inn }) => t.has(i) || (inn && deep < 3 && intoThink(doc, inn, deep + 1)));
+  }
+
+  // ---------- 正则：哪几条是给它配的 ----------
+  const COMMON = /^(?:content|thinking|think|details|summary|div|span|style|class|user|user_input|html|body|table|script|src|href|img|font|color|br|text|json|yaml|the|and)$/i;
+  // 正则里写死的那几截字：:::newspaper、<meow_FM>、【选项】
+  function marksIn(find) {
+    const m = /^\/([\s\S]*)\/[a-z]*$/i.exec(str(find).trim());
+    const src = m ? m[1] : str(find);
+    const out = [];
+    let run1 = '';
+    const end = () => { if (run1.length >= 2) out.push(run1); run1 = ''; };
+    for (let i = 0; i < src.length; i++) {
+      const c = src[i];
+      if (c === '\\') { const n = src[++i]; if (/[a-zA-Z0-9]/.test(n || '')) end(); else run1 += n || ''; } // \s \d 这种断开，\/ \[ 这种就是它本身
+      else if (c === '[') { end(); let k = i + 1; if (src[k] === '^') k++; if (src[k] === ']') k++; while (k < src.length && src[k] !== ']') k += src[k] === '\\' ? 2 : 1; i = k; }
+      else if ('(){}.*+?|^$'.includes(c)) { if ('*?{'.includes(c) && run1) run1 = run1.slice(0, -1); end(); if (c === '{') { const k = src.indexOf('}', i); if (k > 0 && /^\{\d*,?\d*$/.test(src.slice(i, k))) i = k; } }
+      else run1 += c;
+    }
+    end();
+    return uniq(out).filter((x) => { const w = x.replace(/[^\p{L}\p{N}_-]/gu, ''); return w.length >= (/[\u4e00-\u9fff]/.test(w) ? 2 : 3) && !COMMON.test(w); });
+  }
+  const rxOf = (find) => { try { const m = /^\/([\s\S]*)\/([a-z]*)$/i.exec(str(find).trim()); return m ? new RegExp(m[1], m[2].replace(/[^gimsuy]/g, '')) : new RegExp(str(find)); } catch (e) { return null; } };
+  // 这几条正则里，哪些认的就是 text 里教 AI 写的那块东西。返回 [{ r, k: 认出来的字, try: 拿它自己教的写法试一下，正则认不认得 }]
+  function dressOf(text, list) {
+    const t = str(text);
+    const out = [];
+    for (const r of list || []) {
+      const hit = marksIn(r.findRegex).filter((k) => t.includes(k) || t.includes(k.replace(/\\/g, ''))).sort((a, b) => b.length - a.length);
+      if (!hit.length) continue;
+      const own = hit.filter((k) => /[<>:：【】[\]{}|#`~=*]/.test(k)); // 光是「时间」「一点」这种平常字撞上的不算，得带着尖括号、冒号这样的边
+      if (!own.length) continue;
+      const rx = rxOf(r.findRegex);
+      out.push({ r, k: own[0], ok: !!rx && rx.test(t) });
+    }
+    return out;
+  }
+
+  // ---------- 思考里提醒 AI 回头看它的那几句 ----------
+  // 一条规则在别处会被怎么叫：它自己的标签、小标题、条目名字
+  function handles(name, text) {
+    const b = cut(text).bare;
+    const l = [];
+    for (const m of b.matchAll(/<([A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff ]{1,20})>/g)) l.push(m[1].trim());
+    for (const m of b.matchAll(/^\s*(?:#{1,6}\s*|【|\[)([^\n】\]:：]{2,16})/gm)) l.push(plain(m[1]));
+    const n = plain(name);
+    if (letters(n).length >= 3) l.push(n);
+    return uniq(l).filter((x) => letters(x).length >= 2 && !COMMON.test(x));
+  }
+  function recallOf(doc, id) {
+    const i = doc.rows.findIndex((r) => r.id === id);
+    if (i < 0) return [];
+    const r = doc.rows[i];
+    const out = [];
+    for (const x of cut(r.text).sets) if (letters(x.v) && intoThink(doc, x.k)) out.push({ i, k: x.k, t: x.v.trim(), own: true }); // 它自己带着的那一步
+    const h = handles(r.name, r.text);
+    if (h.length) for (const j of thinking(doc)) {
+      if (j === i) continue;
+      const c = cut(doc.rows[j].text);
+      for (const line of [c.bare, ...c.sets.map((x) => x.v)].join('\n').split('\n')) {
+        const w = line.trim();
+        if (w.length < 4 || w.length > 400) continue;
+        if (h.some((n) => w.includes(`<${n}>`) || w.includes(`\`${n}\``) || w.includes(`「${n}」`) || w.includes(`《${n}》`) || (letters(n).length >= 4 && w.includes(n)))) out.push({ i: j, t: w });
+      }
+    }
+    return out;
+  }
+
+  // ---------- 先查一遍：这几条搬过去，会不会出岔子 ----------
+  // picks：[{ key, id?, name, text, word: [关键词], sec, from: { doc, rx } }]，doc 是从哪份预设来的（世界书、收藏没有）；to：{ doc, rx }
+  // 返回每条一份：{ key, asks: [{ k, t, d, opts: [[值, 写法]], pick }] }。asks 空着的，直接搬就能用
+  function probe(picks, to) {
+    const T = to.doc;
+    const twin = new Map(T.rows.filter((r) => r.own).map((r) => [plain(r.name), r]));
+    const cuts = picks.map((p) => cut(p.text));
+    const putIn = new Set(cuts.flatMap((c) => c.sets.filter((x) => letters(x.v)).map((x) => x.k))); // 一起搬的那几条里，自己就有人存、有人念的
+    const readIn = new Set(cuts.flatMap((c) => c.gets.map((x) => x.k)));
+    return picks.map((p, n0) => {
+      const S = p.from?.doc;
+      const asks = [];
+      const c = cuts[n0];
+      const i = S && p.id ? S.rows.findIndex((r) => r.id === p.id) : -1;
+      const tw = wires(T);
+      const same = twin.get(plain(p.name));
+      if (same && plain(p.name)) {
+        if (letters(same.text) === letters(p.text)) asks.push({ k: 'twin', t: '那边已经有一条一样的', opts: [['skip', '不搬了'], ['both', '两条都留']], pick: 'skip', id: same.id });
+        else asks.push({ k: 'twin', t: `那边有一条同名的，写的不一样`, opts: [['over', '换成这条'], ['both', '两条都留']], pick: 'over', id: same.id });
+      }
+      // 字存在变量里：得有人念，AI 才看得到
+      const mute = c.sets.filter((x) => letters(x.v) && !(S && i >= 0 && intoThink(S, x.k)) && !(tw.read.get(x.k) || []).some(({ i: j }) => live(T.rows[j])) && !readIn.has(x.k));
+      const small = letters(c.bare).length >= 40 && letters(mute.map((x) => x.v).join('')).length < 60; // 正经话都看得到，只有一小句是给别处记名字用的：不值得问
+      if (mute.length && !small) {
+        const readers = S ? uniq(mute.flatMap((x) => (wires(S).read.get(x.k) || []).map(({ i: j }) => j))).filter((j) => live(S.rows[j]) && cut(S.rows[j].text).gets.length <= 4).sort((a, b) => S.rows[a].text.length - S.rows[b].text.length).slice(0, 1).map((j) => S.rows[j].id) : [];
+        asks.push({ k: 'mute', t: letters(c.bare) ? '有一部分字，光搬这一条 AI 看不到' : '光搬这一条，AI 看不到里面写了什么', d: '得有另一条把它显示出来，那边没有那一条', opts: [['open', '改成 AI 直接看得到'], ...(readers.length ? [['bring', '把那一条也搬来']] : [])], pick: 'open', ids: readers, ks: mute.map((x) => x.k) });
+      }
+      // 两条往同一个变量里存：后面的会把前面的冲掉
+      const fight = c.sets.filter((x) => x.op === 'set' && (tw.read.get(x.k) || []).length).flatMap((x) => (tw.put.get(x.k) || []).filter(({ i: j, v }) => live(T.rows[j]) && letters(v)).map(({ i: j }) => j));
+      // 它要念别处存的字：没搬来就是空的
+      const want = c.gets.filter((x) => x.op === 'get' && !c.sets.some((y) => y.k === x.k) && !putIn.has(x.k) && !(tw.put.get(x.k) || []).some(({ i: j, v }) => live(T.rows[j]) && letters(v)));
+      const w = uniq(want.map((x) => x.k));
+      const givers = S ? uniq(w.flatMap((k) => (wires(S).put.get(k) || []).filter(({ i: j, v }) => live(S.rows[j]) && letters(v)).map(({ i: j }) => S.rows[j].id))) : [];
+      if (w.length && (givers.length || !S)) asks.push({ k: 'want', t: `它要显示${w.length > 1 ? `另外 ${w.length} 处` : '另外一处'}写的字，没搬来就是空的`, opts: [...(givers.length ? [['bring', givers.length > 1 ? `把那 ${givers.length} 条也搬来` : '把那一条也搬来']] : []), ['fill', S ? '把现在的字直接写进去' : '空着就空着']], pick: givers.length ? 'bring' : 'fill', ids: givers, ks: w });
+      const back = S && p.id ? recallOf(S, p.id) : [];
+      const step = S && i >= 0 && ((thinking(S).includes(i) && !THINK.test(S.rows[i].text)) || (!letters(c.bare) && back.some((x) => x.own))); // 它自己就是思考清单里的一步
+      if (step) asks.push({ k: 'step', t: '它本来是思考清单里的一步', d: '搬过去得接进那边的思考清单，光放着 AI 不会照着想', opts: [['in', '接进思考清单'], ['no', '就放在外面']], pick: 'in', back: back.filter((x) => x.own) });
+      else if (back.length) asks.push({ k: 'recall', t: '思考里还有一句，专门提醒 AI 回头看这一条', d: back[0].t, opts: [['with', '提醒也一起搬'], ['no', '只搬这条']], pick: 'with', back });
+      // 一次只开一条的那几种：那边现在开着谁
+      const kind = kindOf(p.name) || kindOf(p.sec, ...(S && i >= 0 ? zones(S, i) : [])) || (S ? '' : kindOf(p.src?.name)); // 名字看不出来的，看它在哪一段；世界书看书名
+      const pool = S && i >= 0 ? rivals(S, i).length > 0 : ['文风', '人称'].includes(kind);
+      if (pool && kind) {
+        const j = T.rows.findIndex((r, n) => live(r) && r.own && (kindOf(r.name) || kindOf(...zones(T, n))) === kind && rivals(T, n).length > 0 && letters(r.text));
+        if (j >= 0) asks.push({ k: 'one', t: `${kind}一次只开一种，现在开着的是「${plain(T.rows[j].name) || T.rows[j].name}」`, opts: [['swap', `换成「${plain(p.name) || p.name}」`], ['off', '放进去先关着']], pick: 'swap', ids: [T.rows[j].id] });
+      }
+      // 她一口气挑了好几条「几选一」的：原来开着的那条开，别的先关着
+      // 往同一个变量里存的也算：都开着，后面的会冲掉前面的
+      const same2 = picks.filter((x, m) => x !== p && x.from?.doc === S && cuts[m].sets.some((q) => q.op === 'set' && letters(q.v) && c.sets.some((y) => y.op === 'set' && y.k === q.k && letters(y.v))));
+      const mates1 = S && i >= 0 ? uniq([...rivals(S, i).map((k) => picks.find((x) => x.id === S.rows[k].id && x.from?.doc === S)).filter(Boolean), ...same2]) : [];
+      if (mates1.length) {
+        const all = [p, ...mates1].sort((a, b) => picks.indexOf(a) - picks.indexOf(b));
+        const first = all.find((x) => live(S.rows.find((r) => r.id === x.id))) || all[0];
+        const pair = all.map((x) => x.key).join('|');
+        const had = asks.find((a) => a.k === 'one');
+        if (first === p && had) had.pair = pair;
+        else {
+          if (had) asks.splice(asks.indexOf(had), 1);
+          asks.push({ k: 'one', pair, t: `你还挑了${mates1.slice(0, 2).map((x) => `「${plain(x.name) || x.name}」`).join('')}${mates1.length > 2 ? ` 等 ${mates1.length} 条` : ''}，一次只开一条`, opts: [['swap', '开这条'], ['off', '先关着']], pick: first === p ? 'swap' : 'off', ids: had ? had.ids : [] });
+        }
+      }
+      if (fight.length && !asks.some((a) => a.k === 'one')) asks.push({ k: 'one', t: `它和「${plain(T.rows[fight[0]].name)}」只能开一条，两条都开，后面的会冲掉前面的`, opts: [['swap', '换成这条'], ['off', '放进去先关着']], pick: 'swap', ids: uniq(fight).map((j) => T.rows[j].id) });
+      // 会让 AI 多写一块东西的：配套的正则
+      const rx = dressOf(p.text, p.from?.rx).filter((x) => !(to.rx || []).some((y) => y.findRegex === x.r.findRegex && y.replaceString === x.r.replaceString));
+      if (rx.length) { const on = rx.filter((x) => !x.r.disabled); const l = on.length ? on : rx.slice(0, 1); asks.push({ k: 'dress', t: '它会让 AI 多写一块东西，还有配套的排版（正则）', d: '不带上，看到的就是一堆符号', opts: [['with', l.length > 1 ? `排版一起搬，${l.length} 条` : '排版一起搬'], ['no', '不用']], pick: 'with', rx: l.map((x) => x.r) }); }
+      if (p.word?.length) asks.push({ k: 'word', t: `提到「${p.word.slice(0, 3).join('、')}」才出现的，搬进预设就一直开着了`, opts: [['always', '那就一直开着'], ['skip', '留在世界书']], pick: 'always' });
+      if (c.ejs) asks.push({ k: 'ejs', t: '里头有要靠「提示词模板」插件才认的写法', d: '没装那个插件，AI 看到的就是代码', opts: [], pick: '' });
+      return { key: p.key, asks, kind };
+    });
+  }
+
+  // ---------- 缝 ----------
+  // 存变量的那层皮拆掉，里头的字直接露出来
+  function open1(text, ks) {
+    const t = str(text);
+    const hit = macros(t).filter((m) => (m.op === 'set' || m.op === 'add') && (!ks || ks.includes(m.k)));
+    let out = '';
+    let at = 0;
+    for (const m of hit) { out += t.slice(at, m.at) + m.v; at = m.end; }
+    return (out + t.slice(at)).replace(/\n{3,}/g, '\n\n').trim();
+  }
+  // 要念别处的那几格，换成现在真的写着的字
+  function fill1(text, ks, st) {
+    const t = str(text);
+    let out = '';
+    let at = 0;
+    for (const m of macros(t).filter((x) => x.op === 'get' && ks.includes(x.k))) { out += t.slice(at, m.at) + str((m.g ? st.global : st.local)[m.k.replace(/^全局·/, '')]); at = m.end; }
+    return (out + t.slice(at)).replace(/\n{3,}/g, '\n\n').trim();
+  }
+  // 要塞进变量里的字：值里不能有「}」，{{user}} 换成 <user> 这种老写法；还有别的 {{…}} 就塞不进去，返回空的
+  const tuck = (t) => { const s = str(t).replace(/\{\{\s*user\s*\}\}/gi, '<user>').replace(/\{\{\s*char\s*\}\}/gi, '<char>'); return /[{}]/.test(s) ? '' : s; };
+  // 那边的思考清单怎么接一步：slots 是一条条念变量拼起来的，lines 是直接写着的
+  function cotSpot(doc) {
+    const l = thinking(doc);
+    if (!l.length) return null;
+    const slots = l.map((i) => { const c = cut(doc.rows[i].text); return { i, gets: c.gets.filter((x) => x.op === 'get' && x.k !== '全局·cot') }; }).sort((a, b) => b.gets.length - a.gets.length)[0];
+    if (slots.gets.length >= 4) {
+      const wipe = doc.rows.map((r, i) => ({ i, n: live(r) ? cut(r.text).sets.filter((x) => !letters(x.v)).length : 0 })).filter((x) => x.n >= 4 && x.i < slots.i).sort((a, b) => b.n - a.n)[0];
+      return { kind: 'slots', i: slots.i, wipe: wipe ? wipe.i : -1 };
+    }
+    // 直接写着的：接在最后一步后头。收尾的标签、「思考结束」那条不算
+    const own = l.filter((i) => letters(doc.rows[i].text).length > 12 && !/<\/think(?:ing)?>|思考结束/i.test(doc.rows[i].text));
+    return own.length ? { kind: 'lines', i: own.at(-1) } : { kind: 'lines', i: l[0] };
+  }
+  const newId = () => 'xfs-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  // P：那边那份预设（原样不动，返回新的一份）
+  // jobs：[{ n 第几条, name, text, role, deep, order, on, spot: { id 那边哪条, side: -1 前面 / 1 后面 } 或 { by 跟着自己搬的第几条, side } 或 { edge: -1 最前 / 1 最后 }, group 归哪一组（那边没有就新开）, over 换掉哪条, off: [要关掉的], back: [接进思考的几句], anchor 接在清单哪一句后头, rx: [正则] }]
+  // 返回 { P, made: [{ n, id, name, at 第几行, cot: [接在了哪几条里], none 没单独放一条 }], notes }
+  function sew(P0, jobs, who = 100001) {
+    const P = copy(P0);
+    const line = lineOf(P, who);
+    let box = P.extensions?.baibaiToolkit?.presetPromptGroups;
+    const at = (id) => line.findIndex((e) => e.identifier === id);
+    const by1 = (id) => P.prompts.find((p) => p.identifier === id);
+    const gof = (id) => str(box?.prompts?.[id]?.groupId || '');
+    const span = (g) => { const l = line.map((e, i) => (gof(e.identifier) === g ? i : -1)).filter((i) => i >= 0); return l.length ? [l[0], l.at(-1)] : null; };
+    const made = [];
+    const notes = [];
+    const last = new Map(); // 同一处连着放好几条的：照先后排
+    const nth = new Map(); // 第几条 → 新的编号
+    const wait = jobs.map((j, i) => ({ ...j, n: j.n ?? i + 1 }));
+    // 跟着别的条走的，等那条放好了再放
+    const todo = [];
+    const done = new Set();
+    for (let guard = 0; wait.length && guard < 999; guard++) {
+      const k = wait.findIndex((j) => !(j.spot?.by && j.spot.by !== j.n && wait.some((x) => x.n === j.spot.by)));
+      const [j] = wait.splice(k < 0 ? 0 : k, 1);
+      todo.push(j);
+      done.add(j.n);
+    }
+    const bag = (name) => { // 归哪一组：有就用，没有就新开
+      let g = box?.groups?.find((x) => str(x.name) === name) || box?.groups?.find((x) => plain(x.name) === plain(name));
+      if (g) return str(g.id);
+      if (!box) { P.extensions = P.extensions || {}; const kit = (P.extensions.baibaiToolkit = P.extensions.baibaiToolkit || {}); box = kit.presetPromptGroups = { version: 1, groups: [], prompts: {} }; }
+      box.groups = box.groups || []; box.prompts = box.prompts || {};
+      g = { id: newId(), name, order: Math.max(-1, ...box.groups.map((x) => Number(x.order) || 0)) + 1, enabled: true };
+      box.groups.push(g);
+      return g.id;
+    };
+    for (const j of todo) {
+      const id = newId();
+      nth.set(j.n, id);
+      const pr = { identifier: id, name: j.name, role: j.role || 'system', content: str(j.text), system_prompt: false, marker: false, injection_position: j.deep == null ? 0 : 1, injection_depth: j.deep ?? 4, injection_order: j.order ?? 100, forbid_overrides: false };
+      let k;
+      let g = '';
+      const w = j.spot || {};
+      const ref = w.by ? nth.get(w.by) : w.id;
+      if (j.over && at(j.over) >= 0) { // 换掉那边同名的：放在它原来的位置，它自己先关着、挪到后面
+        k = at(j.over);
+        line[k].enabled = false;
+        g = gof(j.over);
+      } else if (ref && at(ref) >= 0) {
+        const key = `${ref}|${w.side < 0 ? -1 : 1}`;
+        const prev = w.side < 0 ? null : last.get(key);
+        k = prev && at(prev) >= 0 ? at(prev) + 1 : at(ref) + (w.side < 0 ? 0 : 1);
+        last.set(key, id);
+        g = gof(ref);
+      } else { k = w.edge < 0 ? 0 : line.length; if (w.edge < 0) { const p = last.get('edge'); if (p) k = at(p) + 1; last.set('edge', id); } }
+      if (j.group) { // 归进一组：组里头连成一片，新开的组不插在别人家中间
+        const g2 = bag(j.group);
+        const mine = span(g2);
+        if (mine) { if (k < mine[0] || k > mine[1] + 1 || (g !== g2 && w.edge !== -1)) k = w.edge < 0 ? mine[0] : mine[1] + 1; } else if (g && g !== g2) { const s1 = span(g); k = w.side < 0 && k <= s1[0] ? s1[0] : s1[1] + 1; }
+        g = g2;
+      }
+      if (g) { box.prompts[id] = { groupId: g }; }
+      P.prompts.push(pr);
+      line.splice(k, 0, { identifier: id, enabled: j.on !== false });
+      for (const x of j.off || []) if (at(x) >= 0) line[at(x)].enabled = false;
+      const one1 = { n: j.n, id, name: j.name, cot: [] };
+      for (const t of j.back || []) one1.cot.push(hook(P, who, pr, t, j.anchor, notes));
+      if (!pr.content.trim()) { P.prompts.splice(P.prompts.indexOf(pr), 1); line.splice(at(id), 1); if (box?.prompts) delete box.prompts[id]; one1.none = true; } // 整条都接进思考清单里了，不留个空的
+      made.push(one1);
+      if (j.rx?.length) {
+        P.extensions = P.extensions || {};
+        const list = (P.extensions.regex_scripts = Array.isArray(P.extensions.regex_scripts) ? P.extensions.regex_scripts : []);
+        for (const r of j.rx) if (!list.some((y) => y.findRegex === r.findRegex && y.replaceString === r.replaceString)) list.push({ ...copy(r), id: newId(), disabled: false });
+      }
+    }
+    // 一起搬来的几条里，有的存字、有的把字显示出来：显示的那条得排在后头，不然是空的
+    const info = made.filter((m) => !m.none).map((m) => ({ m, c: cut(by1(m.id).content) }));
+    for (const x of info) {
+      const ks = new Set(x.c.gets.filter((g) => g.op === 'get').map((g) => g.k));
+      if (!ks.size) continue;
+      const back = Math.max(-1, ...info.filter((y) => y !== x && y.c.sets.some((q) => ks.has(q.k) && letters(q.v))).map((y) => at(y.m.id)));
+      const me = at(x.m.id);
+      if (back <= me) continue;
+      const g = gof(line[back].identifier);
+      line.splice(back, 0, line.splice(me, 1)[0]);
+      if (box?.prompts) { if (g) box.prompts[x.m.id] = { groupId: g }; else delete box.prompts[x.m.id]; }
+    }
+    return { P, made: made.map((m) => ({ ...m, at: at(m.id) })).sort((a, b) => a.n - b.n), notes: uniq(notes) };
+  }
+  const WIPE = '缝：先清空';
+  // 把一句提醒接进思考清单。返回接在哪一条里
+  function hook(P, who, pr, text, anchor, notes) {
+    const doc = read(P, who);
+    const cot = cotSpot(doc);
+    const by = (id) => P.prompts.find((p) => p.identifier === id);
+    const t = str(text).trim();
+    if (!cot) { notes.push('那边没有思考清单，提醒没地方接'); return null; }
+    const hit = anchor ? thinking(doc).find((i) => doc.rows[i].text.includes(anchor)) : undefined;
+    const tpl = by(doc.rows[hit ?? cot.i].id);
+    const slots = cot.kind === 'slots';
+    const v = slots ? tuck(t) : ''; // 那边的清单要是一条条念变量拼起来的，就跟着它的规矩来；直接写着字的，提醒也直接写进去，打开就看得到
+    const nm = `缝·${plain(pr.name) || '新的'}`;
+    let name = nm;
+    for (let i = 2; P.prompts.some((p) => str(p.content).includes(`var::${name}::`)); i++) name = `${nm}${i}`;
+    const put = v ? `{{getvar::${name}}}` : `\n${t}`;
+    const gets = slots ? cut(tpl.content).gets.filter((x) => x.op === 'get') : [];
+    const after = anchor && tpl.content.includes(anchor) ? anchor : slots ? gets.filter((x) => /cot|思考|视角|座谈|平衡|人设|检查|检定/i.test(x.k)).at(-1)?.raw || gets.at(-1)?.raw || '' : '';
+    if (after) tpl.content = tpl.content.replace(after, () => after + put);
+    else { const m = /\s*(?:<\/[^>]+>\s*)*$/.exec(tpl.content); tpl.content = tpl.content.slice(0, m.index) + put + m[0]; } // 接在最后一行字后头，收尾的标签前头
+    if (!v) return tpl.identifier; // 字直接写在清单里了
+    pr.content = `${pr.content.trim()}\n{{setvar::${name}::\n${v}}}`.trim();
+    const line = lineOf(P, who);
+    const at = (id) => line.findIndex((e) => e.identifier === id);
+    let wipe = cot.kind === 'slots' && cot.wipe >= 0 ? by(doc.rows[cot.wipe].id) : P.prompts.find((p) => p.name === WIPE && at(p.identifier) >= 0); // 先清空：不然关了以后，思考里还留着上回的字
+    if (wipe) wipe.content = `${wipe.content}\n{{setvar::${name}:: }}`;
+    else {
+      wipe = { identifier: newId(), name: WIPE, role: 'system', content: `{{setvar::${name}:: }}`, system_prompt: false, marker: false, injection_position: 0, injection_depth: 4, injection_order: 100, forbid_overrides: false };
+      P.prompts.push(wipe);
+      line.unshift({ identifier: wipe.identifier, enabled: true });
+    }
+    // 先后得对：先清空，再轮到这一条往里存，最后才是清单来念。放得比清单还靠后的，挪到整段思考前头
+    const me = at(pr.identifier);
+    const first = doc.rows[thinking(doc)[0]].id;
+    const to = me > at(tpl.identifier) ? Math.min(at(first), at(tpl.identifier)) : at(tpl.identifier);
+    const from = at(wipe.identifier);
+    if (me > to || me < from) {
+      const box = P.extensions?.baibaiToolkit?.presetPromptGroups;
+      const g = box?.prompts?.[me > to ? line[to].identifier : wipe.identifier]?.groupId;
+      if (me > to) line.splice(to, 0, line.splice(me, 1)[0]);
+      else line.splice(from, 0, line.splice(me, 1)[0]);
+      if (box?.prompts) { if (g) box.prompts[pr.identifier] = { groupId: g }; else delete box.prompts[pr.identifier]; }
+    }
+    return tpl.identifier;
+  }
+
+  // ---------- 试跑：拼出来看一遍 ----------
+  // made：刚缝进去的；back：每条接进思考的话。返回 [{ ok, t, d, id }]
+  function trial(doc, items, opt = {}) {
+    const r = run(doc, opt);
+    const whole = letters(r.whole);
+    const st = r.st;
+    const mac = opt.mac || ((t) => fill(t, copy(st), opt.names));
+    const T = thinking(doc);
+    const cot = letters(r.list.filter((x) => T.some((i) => doc.rows[i].id === x.id)).map((x) => x.text).join('\n'));
+    const out = { see: [], blind: [], back: [], lost: [], raw: [], calls: [] };
+    for (const x of items) {
+      const row = doc.rows.find((q) => q.id === x.id);
+      if (!row) continue;
+      if (!live(row)) { out.see.push({ ...x, off: true }); continue; }
+      const c = cut(row.text);
+      const words = mac([c.bare, ...c.sets.filter((s) => !s.k.startsWith('缝·')).map((s) => s.v)].join('\n'));
+      (shown(whole, words) >= 0.6 ? out.see : out.blind).push(x);
+      for (const t of x.back || []) (shown(cot, mac(t)) >= 0.6 ? out.back : out.lost).push({ ...x, t });
+    }
+    out.raw = uniq((r.whole.match(/\{\{[^{}\n]{1,60}\}\}|\{\{[^\n]{0,30}$|^[^\n{]{0,30}\}\}/gm) || []).filter((x) => !/\{\{(?:get|format)_\w+_variable/.test(x))).slice(0, 60);
+    // 思考里点了名的，前面真有这一条吗
+    const rest = r.list.filter((x) => !T.some((i) => doc.rows[i].id === x.id)).map((x) => x.text).join('\n');
+    const text = r.list.filter((x) => T.some((i) => doc.rows[i].id === x.id)).map((x) => x.text).join('\n');
+    out.calls = uniq([...text.matchAll(/`([^`\n]{2,20})`|<([A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]{1,30})>/g)].map((m) => (m[1] || m[2]).trim())).filter((n) => !COMMON.test(n)).map((n) => ({ n, ok: rest.includes(`<${n}`) || letters(rest).includes(letters(n)) }));
+    return out;
+  }
+
+  // ---------- 合起来：她改了几句，作者也改了几句 ----------
+  // 两串东西里头对得上的那些：[[i, j]…]，先后不乱
+  function same(a, b) {
+    const out = [];
+    let s = 0;
+    while (s < a.length && s < b.length && a[s] === b[s]) { out.push([s, s]); s++; }
+    let e = 0;
+    while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
+    const n = a.length - s - e;
+    const m = b.length - s - e;
+    if (n && m && n * m <= 9e6) {
+      const W = m + 1;
+      const L = new Uint16Array((n + 1) * W);
+      for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i * W + j] = a[s + i] === b[s + j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+      for (let i = 0, j = 0; i < n && j < m;) {
+        if (a[s + i] === b[s + j]) out.push([s + i++, s + j++]);
+        else if (L[(i + 1) * W + j] >= L[i * W + j + 1]) i++;
+        else j++;
+      }
+    }
+    for (let i = e; i > 0; i--) out.push([a.length - i, b.length - i]);
+    return out;
+  }
+  // 切到半句：逗号、句号、换行都算一刀。拼回去一个字不少
+  const bitsOf = (t) => str(t).replace(/\r/g, '').match(/[^，,、。！？!?；;：:…\n]*(?:[，,、。！？!?；;：:…]+[”’」』）)"']*|\n+)|[^，,、。！？!?；;：:…\n]+/g) || [];
+  const core = (t) => t.replace(/[，,、。！？!?；;：:…”’」』）)"'\s]+$/, '') || t;
+  // o：原来的；a：她改的；b：作者新版的。返回 { runs: [['=' 都有 / 'mine' 她添的 / 'new' 新版添的, 字] 或 ['clash', { o, mine, neu }]], clash: 撞上几处 }
+  function blend(o, a, b) {
+    const [O, A, B] = [o, a, b].map(bitsOf);
+    const [ko, ka, kb] = [O, A, B].map((l) => l.map(core));
+    const ma = new Map(same(ko, ka));
+    const mb = new Map(same(ko, kb));
+    const runs = [];
+    const put = (t, x) => { if (!x) return; if (runs.at(-1)?.[0] === t && t !== 'clash') runs.at(-1)[1] += x; else runs.push([t, x]); };
+    let i = 0, j = 0, k = 0;
+    const block = (io, ja, kb1) => {
+      const x = O.slice(i, io).join(''), y = A.slice(j, ja).join(''), z = B.slice(k, kb1).join('');
+      if (y === z) put('=', z);
+      else if (y === x) put('new', z);
+      else if (z === x) put('mine', y);
+      else if (!x.trim()) { put('mine', y); if (letters(z) !== letters(y)) put('new', z); } // 都在同一处添了话：两句都留
+      else runs.push(['clash', { o: x, mine: y, neu: z }]);
+    };
+    for (let n = 0; n < O.length; n++) {
+      if (!ma.has(n) || !mb.has(n) || ma.get(n) < j || mb.get(n) < k) continue;
+      block(n, ma.get(n), mb.get(n));
+      const x = O[n], y = A[ma.get(n)], z = B[mb.get(n)];
+      put('=', y === x ? z : y); // 字一样、标点不一样的：谁动了听谁的
+      i = n + 1; j = ma.get(n) + 1; k = mb.get(n) + 1;
+    }
+    block(O.length, A.length, B.length);
+    return { runs, clash: runs.filter((r) => r[0] === 'clash').length };
+  }
+  // 撞上的那几处用谁的：picks 第几处 → 'neu'，不说就用她的
+  const joined = (runs, picks = {}) => { let n = -1; return runs.map(([t, x]) => (t !== 'clash' ? x : picks[++n] === 'neu' ? x.neu : x.mine)).join(''); };
+  const even = (t) => (str(t).match(/\{\{/g) || []).length === (str(t).match(/\}\}/g) || []).length;
+
+  // ---------- 搬家：作者旧版、她缝过的、作者新版 ----------
+  const grams = (t) => { const s = letters(t).slice(0, 3000); const m = new Map(); for (let i = 0; i + 1 < s.length; i++) { const k = s.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1); } return { m, n: Math.max(0, s.length - 1) }; };
+  function alike(a, b) {
+    if (!a.n || !b.n) return 0;
+    if (a.n > b.n) [a, b] = [b, a];
+    let hit = 0;
+    for (const [k, n] of a.m) hit += Math.min(n, b.m.get(k) || 0);
+    return (2 * hit) / (a.n + b.n);
+  }
+  const HOW = ['role', 'injection_position', 'injection_depth', 'injection_order', 'forbid_overrides'];
+  const DEF = { role: 'system', injection_position: 0, injection_depth: 4, injection_order: 100, forbid_overrides: false };
+  const how = (p, k) => p[k] ?? DEF[k];
+  // 一份预设摊开：每条的原样、在不在名单里、开没开、归哪组
+  function sheet(P, who) {
+    const line = lineOf(P, who);
+    const box = P.extensions?.baibaiToolkit?.presetPromptGroups;
+    const seat = new Map(line.map((e, i) => [e.identifier, { i, on: e.enabled !== false }]));
+    const gs = new Map((box?.groups || []).filter((x) => x?.id).map((x) => [str(x.id), x]));
+    const all = new Map();
+    for (const p of P.prompts || []) if (p?.identifier && !all.has(p.identifier)) all.set(p.identifier, { id: p.identifier, p, name: str(p.name), text: str(p.content), mark: !!p.marker, i: seat.get(p.identifier)?.i ?? -1, on: seat.has(p.identifier) ? seat.get(p.identifier).on : null, g: gs.has(str(box?.prompts?.[p.identifier]?.groupId || '')) ? str(box.prompts[p.identifier].groupId) : '' });
+    return { all, line: line.map((e) => e.identifier).filter((id) => all.has(id)), gs };
+  }
+  // 两份里谁跟谁是同一条：先认编号，再认名字，再认字
+  function mates(A, B) {
+    const out = new Map();
+    const free = new Set(B.all.keys());
+    const pair = (a, b) => { out.set(a, b); free.delete(b); };
+    for (const id of A.all.keys()) if (free.has(id)) pair(id, id);
+    const by = (key) => {
+      const rest = [...A.all.values()].filter((x) => !out.has(x.id) && !x.mark);
+      const seen = new Map();
+      for (const id of free) { const k = key(B.all.get(id)); if (k) seen.set(k, seen.has(k) ? null : id); }
+      const mine = new Map();
+      for (const x of rest) { const k = key(x); if (k) mine.set(k, mine.has(k) ? null : x.id); }
+      for (const [k, a] of mine) if (a && seen.get(k)) pair(a, seen.get(k)); // 两边都只有一条叫这个的，才算
+    };
+    by((x) => x.name.trim());
+    by((x) => (letters(x.text).length >= 20 ? letters(x.text) : ''));
+    const ga = [...A.all.values()].filter((x) => !out.has(x.id) && !x.mark && letters(x.text).length >= 40).map((x) => [x.id, grams(x.text)]);
+    const gb = [...free].map((id) => B.all.get(id)).filter((x) => !x.mark && letters(x.text).length >= 40).map((x) => [x.id, grams(x.text)]);
+    if (ga.length * gb.length <= 4e4) for (const [a, x] of ga) { let best = ['', 0.82]; for (const [b, y] of gb) if (free.has(b)) { const v = alike(x, y); if (v > best[1]) best = [b, v]; } if (best[0]) pair(a, best[0]); }
+    return out;
+  }
+  const flip = (m) => new Map([...m].map(([a, b]) => [b, a]));
+  // 挪过的：两份都有的那些里头，先后变了的。挑最少的几条算「挪过」
+  function moved(a, b) {
+    const at = new Map(b.map((x, i) => [x, i]));
+    const l = a.filter((x) => at.has(x)).map((x) => at.get(x));
+    const tail = [], prev = [], end = []; // 最长的一串先后没变的
+    l.forEach((v, i) => { let lo = 0, hi = tail.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (tail[mid] < v) lo = mid + 1; else hi = mid; } prev[i] = lo ? end[lo - 1] : -1; tail[lo] = v; end[lo] = i; });
+    const keep = new Set();
+    for (let i = end.at(-1) ?? -1; i >= 0; i = prev[i]) keep.add(l[i]);
+    return new Set(l.filter((v) => !keep.has(v)).map((v) => b[v]));
+  }
+  // O 可以没有（作者旧版找不到了）：那就分不清是谁改的，不一样的都摆出来问
+  function three(O, M, N, who = 100001) {
+    const m = sheet(M, who), n = sheet(N, who), o = O ? sheet(O, who) : null;
+    const om = o ? mates(o, m) : new Map(), on = o ? mates(o, n) : new Map();
+    const mo = flip(om), no = flip(on);
+    const mn = new Map();
+    for (const [a, b] of om) if (on.has(a)) mn.set(b, on.get(a));
+    { const A = { all: new Map([...m.all].filter(([k]) => !mn.has(k) && !mo.has(k))) }, used = new Set(mn.values()), B = { all: new Map([...n.all].filter(([k]) => !used.has(k) && !no.has(k))) }; for (const [a, b] of mates(A, B)) mn.set(a, b); }
+    const nm = flip(mn);
+    const R = { add: [], edit: [], flip: [], both: [], gone: [], cut: [], fresh: [], turn: 0, move: [], group: [], num: [], rx: { add: [], edit: [], flip: [], both: [], gone: [] }, mn, old: !!o, was: new Set(o ? [...o.gs.values()].map((g) => str(g.name)) : []) };
+    const gname = (s, id) => str(s.gs.get(s.all.get(id)?.g)?.name || '');
+    const order = m.line.concat([...m.all.keys()].filter((id) => !m.line.includes(id)));
+    const shift = o ? moved(m.line.filter((id) => mo.has(id)).map((id) => mo.get(id)), o.line) : new Set();
+    for (const id of order) {
+      const x = m.all.get(id);
+      const to = mn.get(id);
+      const from = mo.get(id);
+      const y = to && n.all.get(to);
+      const z = from && o.all.get(from);
+      if (!to) {
+        if (x.mark || (!x.p.content && x.p.system_prompt)) continue;
+        if (!z) { if (x.i >= 0 || o) R.add.push({ id, name: x.name, text: x.text, on: x.on, spare: x.i < 0, g: x.g, gn: gname(m, id) }); } // 只有她这份里有
+        else { const did = [x.text !== z.text ? 'text' : '', x.on !== z.on ? (x.on ? 'on' : 'off') : '', HOW.some((k) => how(x.p, k) !== how(z.p, k)) ? 'how' : ''].filter(Boolean); if (x.i >= 0) (did.some((d) => d !== 'off') ? R.gone : R.cut).push({ id, name: x.name, text: x.text, old: z.text, did, on: x.on, g: x.g, gn: gname(m, id) }); }
+        continue;
+      }
+      const hers = {}, his = {};
+      if (z) {
+        if (x.text !== z.text) hers.text = 1;
+        if (y.text !== z.text) his.text = 1;
+        for (const k of HOW) { if (how(x.p, k) !== how(z.p, k)) hers[k] = 1; if (how(y.p, k) !== how(z.p, k)) his[k] = 1; }
+        if (x.name !== z.name) hers.name = 1;
+        if (y.name !== z.name) his.name = 1;
+        if (Object.keys(his).length) R.turn++;
+      }
+      if (x.text !== y.text) {
+        if (!z) R.both.push({ id: to, mid: id, name: y.name, old: null, mine: x.text, neu: y.text, mix: null });
+        else if (hers.text && his.text) { const mix = blend(z.text, x.text, y.text); R.both.push({ id: to, mid: id, name: y.name, old: z.text, mine: x.text, neu: y.text, mix: even(joined(mix.runs)) || !even(x.text) || !even(y.text) ? mix : null }); }
+        else if (hers.text) R.edit.push({ id: to, mid: id, name: y.name, what: ['text'], old: z.text, mine: x.text });
+      }
+      const set = HOW.filter((k) => hers[k] && !his[k]);
+      if (hers.name && !his.name) set.push('name');
+      if (set.length) { const e = R.edit.find((q) => q.id === to); if (e) e.what.push(...set); else R.edit.push({ id: to, mid: id, name: y.name, what: set, old: z.text, mine: x.text }); }
+      if (z ? x.on !== z.on && x.on !== y.on : x.on !== y.on) R.flip.push({ id: to, mid: id, name: y.name, on: x.on === true, out: x.on === null });
+      if (z && x.i >= 0 && y.i >= 0 && shift.has(from)) R.move.push({ id: to, mid: id, name: y.name });
+      if (z && gname(m, id) !== gname(o, from) && gname(m, id) !== gname(n, to)) R.group.push({ id: to, mid: id, g: x.g, gn: gname(m, id) });
+    }
+    for (const id of n.line) if (!nm.has(id) && !no.has(id) && !n.all.get(id).mark) R.fresh.push({ id, name: n.all.get(id).name, on: n.all.get(id).on });
+    // 她把作者的条目删干净了的：新版里先关着
+    if (o) for (const [a, b] of on) if (!om.has(a) && !o.all.get(a).mark && n.all.get(b).on) R.flip.push({ id: b, mid: '', name: n.all.get(b).name, on: false, out: true });
+    // 她自己开关过的分组
+    R.power = [];
+    for (const [id, g] of m.gs) { const t = [...n.gs.values()].find((q) => str(q.id) === id) || [...n.gs.values()].find((q) => str(q.name) === str(g.name)); const was = o && ([...o.gs.values()].find((q) => str(q.id) === id) || [...o.gs.values()].find((q) => str(q.name) === str(g.name))); if (t && (was ? (g.enabled !== false) !== (was.enabled !== false) : true) && (g.enabled !== false) !== (t.enabled !== false)) R.power.push({ id: str(t.id), name: str(t.name), on: g.enabled !== false }); }
+    // 数值和那几句格式
+    for (const k of Object.keys(M)) if (!/^(?:prompts|prompt_order|extensions)$/.test(k) && ['number', 'boolean', 'string'].includes(typeof M[k]) && (typeof M[k] !== 'string' || SAY.includes(k)) && k in N && M[k] !== N[k] && O && k in O && O[k] !== M[k]) R.num.push({ k, old: O[k], mine: M[k], neu: N[k] });
+    // 正则
+    const rl = (X) => (Array.isArray(X?.extensions?.regex_scripts) ? X.extensions.regex_scripts : []);
+    const face = (r) => JSON.stringify([r.findRegex, r.replaceString, r.trimStrings || [], r.placement || [], !!r.markdownOnly, !!r.promptOnly, !!r.runOnEdit, r.substituteRegex ?? 0, r.minDepth ?? null, r.maxDepth ?? null]);
+    const find = (l, r) => l.find((q) => q.id && q.id === r.id) || (l.filter((q) => q.scriptName === r.scriptName).length === 1 ? l.find((q) => q.scriptName === r.scriptName) : null) || l.find((q) => q.findRegex === r.findRegex && q.replaceString === r.replaceString);
+    const [ro, rm, rn] = [rl(O), rl(M), rl(N)];
+    for (const r of rm) {
+      const y = find(rn, r), z = O && find(ro, r);
+      if (!y) { if (!z) R.rx.add.push({ r }); else if (face(r) !== face(z) || (r.disabled !== true && z.disabled === true)) R.rx.gone.push({ r }); continue; }
+      if (face(r) !== face(y)) { if (!z) R.rx.both.push({ r, y }); else if (face(r) !== face(z)) (face(y) === face(z) ? R.rx.edit : R.rx.both).push({ r, y }); }
+      if ((r.disabled === true) !== (y.disabled === true) && (!z || (r.disabled === true) !== (z.disabled === true))) R.rx.flip.push({ r, y, on: r.disabled !== true });
+    }
+    return R;
+  }
+  const SAY = ['impersonation_prompt', 'new_chat_prompt', 'new_group_chat_prompt', 'new_example_chat_prompt', 'continue_nudge_prompt', 'group_nudge_prompt', 'wi_format', 'scenario_format', 'personality_format', 'assistant_prefill', 'assistant_impersonation', 'continue_postfix', 'send_if_empty', 'reasoning_effort', 'verbosity'];
+  // 照着比出来的，把她的搬进新版。picks：{ both: { id: 'mine' | 'neu' | 'mix' | 自己改的字 }, clash: { id: { 第几处: 'neu' } }, gone: { id: true 留着 }, add: { id: false 不搬 }, home: { 组名: 'end' | 'new' }, rxBoth: { 名字: 'neu' }, rxGone: { 名字: true } }
+  // 返回 { P, made: [新里头动过的编号], lost: [找不到原来那组的] }
+  function settle(M, N, R, picks = {}, who = 100001) {
+    const P = copy(N);
+    const line = lineOf(P, who);
+    const m = sheet(M, who);
+    const by = new Map(P.prompts.map((p) => [p.identifier, p]));
+    const mp = new Map(M.prompts.map((p) => [p.identifier, p]));
+    const at = (id) => line.findIndex((e) => e.identifier === id);
+    const made = new Set();
+    for (const e of R.edit) { const p = by.get(e.id), q = mp.get(e.mid); for (const k of e.what) { if (k === 'text') p.content = q.content; else p[k] = q[k]; } made.add(e.id); }
+    for (const e of R.both) {
+      const w = picks.both?.[e.id] ?? (e.mix ? 'mix' : 'mine');
+      if (w === 'neu') continue;
+      by.get(e.id).content = w === 'mine' ? e.mine : w === 'mix' && e.mix ? joined(e.mix.runs, picks.clash?.[e.id]) : w === 'mix' ? e.mine : w;
+      made.add(e.id);
+    }
+    for (const e of R.flip) { const i = at(e.id); if (i >= 0) line[i].enabled = e.on; else if (e.on && by.has(e.id)) line.push({ identifier: e.id, enabled: true }); }
+    // 分组：她自己分的组、改过归属的
+    const stay = R.gone.concat(R.cut).filter((x) => picks.gone?.[x.id]); // 作者删了、她要留着的
+    const need = R.add.concat(stay).filter((x) => x.gn).length || R.group.length || R.power.length;
+    const kit = need ? ((P.extensions = P.extensions || {}).baibaiToolkit = P.extensions.baibaiToolkit || {}) : null;
+    const box = kit ? (kit.presetPromptGroups = kit.presetPromptGroups || { version: 1, groups: [], prompts: {} }) : null;
+    if (box) { box.groups = Array.isArray(box.groups) ? box.groups : []; box.prompts = box.prompts || {}; }
+    const lost = [];
+    const seat = (gid, name, author) => { // 她那份里的组 → 新版里的组
+      if (!gid && !name) return '';
+      const g = box.groups.find((x) => str(x.id) === gid) || box.groups.find((x) => str(x.name) === name);
+      if (g) return str(g.id);
+      if (author && picks.home?.[name] !== 'new') { lost.push(name); return ''; } // 作者从前有、新版没有了的组
+      const old = m.gs.get(gid);
+      box.groups.push({ ...(old ? copy(old) : { enabled: true }), id: gid, name, order: Math.max(-1, ...box.groups.map((x) => Number(x.order) || 0)) + 1 });
+      return gid;
+    };
+    for (const e of R.group) { const g = seat(e.g, e.gn, false); if (g) box.prompts[e.id] = { groupId: g }; else delete box.prompts[e.id]; made.add(e.id); }
+    for (const e of R.power) { const g = box.groups.find((x) => str(x.id) === e.id); if (g) g.enabled = e.on; }
+    // 她挪过的：跟着她那份里的前一条走
+    const mn = new Map(R.mn);
+    const before = (mid) => { const l = m.line; for (let i = l.indexOf(mid) - 1; i >= 0; i--) { const t = mn.get(l[i]); if (t && at(t) >= 0) return t; } return ''; };
+    const gof = (id) => str(box?.prompts?.[id]?.groupId || P.extensions?.baibaiToolkit?.presetPromptGroups?.prompts?.[id]?.groupId || '');
+    for (const e of R.move) { const i = at(e.id); if (i < 0) continue; const [it] = line.splice(i, 1); const b = before(e.mid); line.splice(b ? at(b) + 1 : 0, 0, it); made.add(e.id); }
+    // 她缝进去的：放在原来挨着的那条后头；有组的不许掉到组外头
+    const extra = [...R.add.filter((x) => picks.add?.[x.id] !== false), ...stay].sort((a, b) => (m.all.get(a.id).i < 0) - (m.all.get(b.id).i < 0) || m.all.get(a.id).i - m.all.get(b.id).i);
+    for (const x of extra) {
+      const q = copy(mp.get(x.id));
+      if (by.has(q.identifier)) q.identifier = newId();
+      P.prompts.push(q);
+      by.set(q.identifier, q);
+      mn.set(x.id, q.identifier);
+      made.add(q.identifier);
+      if (m.all.get(x.id).i < 0) continue; // 本来就没放进名单的，还是收着
+      const g = x.gn && box ? seat(x.g, x.gn, !R.old || R.was.has(x.gn)) : '';
+      const b = before(x.id);
+      let k = b ? at(b) + 1 : 0;
+      if (g) {
+        const l = line.map((e, i) => (gof(e.identifier) === g ? i : -1)).filter((i) => i >= 0);
+        if (l.length && (!b || gof(b) !== g)) k = l[0]; // 她那份里它是这组打头的
+        box.prompts[q.identifier] = { groupId: g };
+      } else if (b && gof(b)) { const gb = gof(b); while (k < line.length && gof(line[k].identifier) === gb) k++; } // 没有组的，别塞进人家组中间
+      line.splice(k, 0, { identifier: q.identifier, enabled: x.on === true });
+    }
+    // 数值、正则
+    for (const x of R.num) P[x.k] = x.mine;
+    if (R.rx.add.length || R.rx.edit.length || R.rx.flip.length || R.rx.both.length || R.rx.gone.length) {
+      P.extensions = P.extensions || {};
+      const l = (P.extensions.regex_scripts = Array.isArray(P.extensions.regex_scripts) ? P.extensions.regex_scripts : []);
+      const mine = Array.isArray(M.extensions?.regex_scripts) ? M.extensions.regex_scripts : [];
+      const idx = (y) => l.findIndex((q) => (y.id ? q.id === y.id : q.scriptName === y.scriptName && q.findRegex === y.findRegex));
+      const swap = (r, y) => { const i = idx(y); if (i >= 0) l[i] = { ...copy(r), id: l[i].id, disabled: l[i].disabled }; };
+      for (const x of R.rx.edit) swap(x.r, x.y);
+      for (const x of R.rx.both) if (picks.rxBoth?.[x.r.scriptName] !== 'neu') swap(x.r, x.y);
+      for (const x of R.rx.flip) { const i = idx(x.y); if (i >= 0) l[i].disabled = !x.on; }
+      for (const x of [...R.rx.add, ...R.rx.gone.filter((q) => picks.rxGone?.[q.r.scriptName])]) {
+        const i0 = mine.indexOf(x.r);
+        let k = l.length;
+        for (let i = i0 - 1; i >= 0; i--) { const j = l.findIndex((q) => (mine[i].id && q.id === mine[i].id) || q.scriptName === mine[i].scriptName); if (j >= 0) { k = j + 1; break; } }
+        l.splice(k, 0, copy(x.r));
+      }
+    }
+    return { P, made: [...made], lost: uniq(lost) };
+  }
+
+  // ---------- 念给小兔听 ----------
+  const line1 = (t, n = 60) => { const x = str(t).replace(/\{\{\/\/[\s\S]*?\}\}/g, '').replace(/\{\{(?:set|add)(?:global)?var::[^:}]+::/gi, '').replace(/<\/?[^<>\n]{1,40}>|\{\{trim\}\}|\}\}|[#*`>\-—=]{2,}|(?:^|\n)\s*#\s/g, ' ').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
+  const mid = (t, a = 1700, b = 500) => (t.length > a + b + 60 ? `${t.slice(0, a)}\n……（中间还有 ${t.length - a - b} 个字，没变化，不用管）……\n${t.slice(-b)}` : t);
+  // 那边从上到下都有什么。hush(r) 说不给看的，只写个占位
+  function outline(doc, hush = () => false) {
+    const one1 = new Map();
+    doc.rows.forEach((r, i) => { if (r.own && !HEAD.test(r.name) && rivals(doc, i).length) one1.set(i, true); });
+    let g = null;
+    const out = [];
+    doc.rows.forEach((r, i) => {
+      const n = partOf(doc, i).name;
+      if (n !== g) { g = n; if (n) out.push(`〔${n}〕`); }
+      if (HEAD.test(r.name) && !letters(r.text)) return;
+      const nm = r.mark || !r.own ? `${MARKS[r.id] || r.name}（酒馆自带的）` : hush(r) ? '（这条不给你看）' : plain(r.name) || r.name;
+      out.push(`#${i + 1} ${live(r) ? '●' : '○'} ${nm}${one1.has(i) ? '（这几条里只开一条）' : ''}${r.deep != null ? `（插在倒数第 ${r.deep} 句）` : ''}`);
+    });
+    return out.join('\n');
+  }
+  const MARKS = { chatHistory: '聊天记录', worldInfoBefore: '世界书（人设前）', worldInfoAfter: '世界书（人设后）', charDescription: '他的人设', charPersonality: '他的性格', scenario: '情景', personaDescription: '她的人设', dialogueExamples: '对话示例', main: '主提示词', nsfw: '辅助提示词', jailbreak: '最后一条提示词', enhanceDefinitions: '补充设定' };
+  // 那边的条目平时怎么写：挑几条开着的，只看头两行和最后一行
+  function habit(doc, kinds = [], hush = () => false) {
+    const l = doc.rows.map((r, i) => ({ r, i })).filter(({ r }) => live(r) && r.own && !hush(r) && !HEAD.test(r.name) && letters(cut(r.text).bare).length >= 30 && !thinking(doc).includes(doc.rows.indexOf(r)));
+    const same1 = l.filter(({ r, i }) => kinds.includes(kindOf(r.name) || kindOf(...zones(doc, i))));
+    return uniq([...same1.slice(0, 2), ...l.slice(0, 1), l[l.length >> 1], l.at(-1)].filter(Boolean)).slice(0, 4).map(({ r, i }) => { const x = cut(r.text).bare.split('\n').map((q) => q.trim()).filter(Boolean); return `#${i + 1} ${plain(r.name)}：\n${x.slice(0, 2).map((q) => q.slice(0, 90)).join('\n')}${x.length > 3 ? '\n……' : ''}${x.length > 2 ? '\n' + x.at(-1).slice(-60) : ''}`; }).join('\n\n');
+  }
+  // 思考清单一步一步：[{ n, t, i 在第几行, anchor 接的时候认哪几个字 }]
+  function steps(doc) {
+    const spot = cotSpot(doc);
+    if (!spot) return [];
+    const out = [];
+    if (spot.kind === 'slots') {
+      const { st } = run(doc);
+      for (const i of [spot.i]) for (const m of macros(doc.rows[i].text)) {
+        if (m.op !== 'get') { for (const x of cut(m.raw).gets) push1(x, i); continue; }
+        push1(m, i);
+      }
+      function push1(m, i) { const v = str((m.g ? st.global : st.local)[m.k.replace(/^全局·/, '')]).trim(); if (letters(v)) out.push({ n: out.length + 1, t: line1(v.split('\n').find((x) => letters(x)) || v, 70), i, anchor: m.raw }); }
+      return out;
+    }
+    for (const i of thinking(doc)) for (const x of doc.rows[i].text.split('\n')) if (letters(x).length >= 4 && !/^\s*<\/?[^<>]+>\s*$/.test(x) && !/\{\{(?:set|add)(?:global)?var/i.test(x)) out.push({ n: out.length + 1, t: line1(x, 70), i, anchor: x.trim() });
+    return out.slice(0, 90);
+  }
+  // 一步的开头照那边的来：那边写「[读人设] ……」，就写成「[不转述] ……」；原来的「### Step 2.」「3、」这种编号去掉
+  function stepLike(doc, t, name) {
+    let x = str(t).trim().replace(/^(?:#{1,6}\s*)?(?:(?:step|phase|步骤|第)\s*[\d一二三四五六七八九十]+\s*[步条]?\s*[.、:：）)]?\s*|[\d一二三四五六七八九十]+\s*[.、）)]\s*|[-*·•]\s+)/i, '');
+    const l = steps(doc).map((s) => { const r = doc.rows[s.i].text.split('\n').find((q) => q.trim() === s.anchor) || s.anchor; return r.trim(); });
+    if (/^[\[【]/.test(x) || !l.length) return x;
+    const most = (re) => l.filter((q) => re.test(q)).length * 2 >= l.length;
+    if (most(/^[\[【]/)) x = `${l.find((q) => /^[\[【]/.test(q))[0] === '【' ? `【${plain(name)}】` : `[${plain(name)}]`} ${x}`;
+    else if (most(/^[-*·•]\s/)) x = `${/^[-*·•]/.exec(l.find((q) => /^[-*·•]\s/.test(q)))[0]} ${x}`;
+    return x;
+  }
+  const JOB = `你是「小兔」，住在她的酒馆工作台里，帮她把写作规则从一处缝到另一处。
+
+【你手里的是什么】
+预设是写给「写正文的 AI」看的说明书，由一条条条目拼成，从上往下念一遍，再连着聊天记录一起发出去。文风、人称、字数、不许抢话，都是其中一条。世界书也是一条条的，只是另一本册子。
+要搬什么是她挑的。规则说的是什么意思，她说了算：你不改意思，不添新规矩，也不评好坏。
+
+【你只管这几件事】
+1. 放在哪儿。同一类的挨在一起：文风挨着文风，人称挨着人称，管格式的跟管格式的一起。定身份、讲背景的靠前；怕 AI 忘、每回都要守的靠后，越靠近末尾它记得越牢。
+2. 外面那层包装跟那边对上。那边拿标签包着就用标签，那边拿「## 小标题」开头就用小标题。里头的字一个不动。
+3. 从前那份预设里的称呼换过来。比如从前管写正文的 AI 叫「果农」，那边叫「诗人」，就换成「诗人」。只换称呼，别的词不碰。
+4. 思考清单接上。有的规则在思考清单里还有一句，专门提醒 AI 写之前回头看它。她说要一起搬的，照那边清单的口气改写成一句，接在合适的那一步后头；提醒里叫的名字，要跟规则条目里写的一模一样，不然 AI 找不到。`;
+  const FORM = `【怎么回】
+每条一段，照这个样子写。用不上的那一行就不写：
+【1】
+放：#12 后面
+拆：是
+头：## 不转述
+尾：
+换：果农 => 诗人
+提醒：[不转述] 回头看「不转述」，确认没有把她的话再讲一遍。
+接：步9
+撞：#33 也是管这个的
+因为：跟别的写作规则挨着，靠后一点它不容易忘
+
+· 放：「#几 后面」或「#几 前面」，# 是那边条目的编号；想跟着自己搬的另一条走，写「【2】后面」。
+· 拆：它自己外面带着一层标签（第一行只有 <某某>，最后一行只有 </某某>），跟那边写法对不上，才写「是」。
+· 头、尾：要在外面加的那一两行。已经对得上、那边本来就不加，就不写。
+· 换：旧的 => 新的，一行一个，只换称呼。
+· 提醒、接：她说要一起搬的才写。「接」写接在第几步后头。
+· 撞：那边开着的条目里，已经有一条管的是同一件事，写它的编号和一句为什么。没有就不写，别硬找。
+· 因为：跟她说的一句话，三十个字以内，说人话。`;
+  // 要搬的那几条。picks：[{ n, name, sec, text, back: [提醒], lock 配着排版 }]
+  const bundle = (picks) => picks.map((p) => [`【${p.n}】${plain(p.name) || p.name}${p.sec ? `（原来在「${p.sec}」里）` : ''}`, p.step ? '它本来就是思考清单里的一步，搬过去也要接进思考清单：正文留空，写「提醒」和「接」。' : '', p.back?.length ? `它在思考清单里还有一句，要一起搬：${p.back[0].trim().replace(/\s*\n\s*/g, ' ').slice(0, 400)}` : '', p.lock ? '它教 AI 写的那块东西配着排版（正则），里头的标签和符号一个都不能动：不要拆，也不要换。' : '', p.one ? `那边${p.one.kind}一次只开一种，她已经选了${p.one.swap ? `换掉 #${p.one.at}，放在它旁边` : `先关着，放在 #${p.one.at} 旁边`}。` : '', `<<<\n${mid(p.text)}\n>>>`].filter(Boolean).join('\n')).join('\n\n');
+  function place(doc, picks, { name = '那份预设', hush, bound = '' } = {}) {
+    const l = steps(doc);
+    return {
+      system: `${JOB}\n\n${FORM}\n\n除了这几段，别的什么都不要写。${bound ? `\n\n${bound}` : ''}`,
+      user: [`【那边：${name}】从上往下。● 开着，○ 关着：\n${outline(doc, hush)}`, `【那边的条目平时长这样】\n${habit(doc, picks.map((p) => p.kind).filter(Boolean), hush)}`, picks.some((p) => p.back?.length || p.step) ? (l.length ? `【那边的思考清单】\n${l.map((x) => `步${x.n} ${x.t}`).join('\n')}` : '【那边的思考清单】没有。提醒就不用写了。') : '', `【要搬过去的】\n${bundle(picks)}`].filter(Boolean).join('\n\n'),
+    };
+  }
+
+  // ---------- 听小兔说 ----------
+  const KEYS = { 放: 'at', 组: 'group', 头: 'head', 尾: 'tail', 拆: 'strip', 换: 'swap', 提醒: 'remind', 接: 'hook', 撞: 'clash', 关: 'off', 因为: 'why', 写: 'text', 触发: 'word', 去掉: 'drop' };
+  const bare1 = (raw) => str(raw).replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/^[\s\S]*?<\/think(?:ing)?>/i, '').replace(/\r/g, '');
+  const num = (t) => { const m = /(\d+)/.exec(str(t)); return m ? Number(m[1]) : 0; };
+  // 放哪儿：{ to: 那边第几条 } / { by: 跟着自己搬的第几条 } / { part: 哪一段 }，side：-1 前面、1 后面
+  function where(v) {
+    const t = str(v).trim();
+    const side = /前/.test(t.replace(/「[^」]*」/g, '')) ? -1 : 1;
+    let m = /[#＃]\s*(\d+)/.exec(t);
+    if (m) return { to: Number(m[1]), side };
+    m = /【\s*(\d+)\s*】/.exec(t);
+    if (m) return { by: Number(m[1]), side };
+    m = /[「〔『]([^」〕』]+)[」〕』]/.exec(t);
+    if (m) return { part: m[1].trim(), side, end: true };
+    return /最前|开头/.test(t) ? { edge: -1 } : /最后|末尾|结尾/.test(t) ? { edge: 1 } : null;
+  }
+  function hear(raw) {
+    const out = new Map();
+    const t = bare1(raw).replace(/^\s*```\w*\s*$/gm, '');
+    const cutAt = [...t.matchAll(/^[ \t>*#-]*【\s*(\d+)\s*】.*$/gm)];
+    cutAt.forEach((m, i) => {
+      const body = t.slice(m.index + m[0].length, cutAt[i + 1]?.index ?? t.length);
+      const f = {};
+      let k = '';
+      for (const line of body.split('\n')) {
+        const h = /^[ \t>*·•-]*\**(放|组|头|尾|拆|换|提醒|接|撞|关|因为|写|触发|去掉)\**\s*[：:]\**[ \t]?(.*)$/.exec(line);
+        if (h) { k = KEYS[h[1]]; f[k] = (f[k] ? f[k] + '\n' : '') + h[2]; } else if (k && ['head', 'tail', 'remind', 'text', 'swap'].includes(k) && !/^\s*<\/?(?:缝|挑|说|改)[^>]*>\s*$/.test(line)) f[k] += '\n' + line;
+      }
+      const none = (v) => !letters(v) && !/[<#【\[]/.test(str(v)) || /^\s*[（(]?(?:无|没有|空|不写|不用)[）)]?[。.]?\s*$/.test(str(v));
+      const a = { n: Number(m[1]) };
+      if (f.at) a.at = where(f.at);
+      if (f.group && !none(f.group)) a.group = f.group.replace(/[「」『』〔〕“”"']/g, '').replace(/（.*?）|\(.*?\)/g, '').replace(/^新开(?:一组)?/, '').trim();
+      a.strip = /^\s*(?:是|对|要|拆|yes|true)/i.test(f.strip || '');
+      for (const q of ['head', 'tail', 'remind', 'text']) if (f[q] && !none(f[q])) a[q] = f[q].replace(/^\n+|\s+$/g, '');
+      a.swap = str(f.swap).split(/\n|；|;/).map((x) => x.split(/\s*(?:=>|＝>|→|➜|⇒|->)\s*/)).filter((x) => x.length === 2 && x[0].trim() && x[0].trim() !== x[1].trim()).map(([x, y]) => [x.trim().replace(/^[「“"]|[」”"]$/g, ''), y.trim().replace(/^[「“"]|[」”"]$/g, '')]).filter(([x]) => x.length <= 20 && letters(x));
+      if (f.hook && !none(f.hook)) a.hook = num(f.hook);
+      if (f.clash && !none(f.clash) && num(f.clash)) a.clash = { at: num(f.clash), why: f.clash.replace(/^\s*[#＃]?\s*\d+\s*[，,、：:]?\s*/, '').trim() };
+      if (f.off && !none(f.off)) a.off = [...f.off.matchAll(/(\d+)/g)].map((x) => Number(x[1]));
+      if (f.why) a.why = f.why.trim();
+      if (f.word && !none(f.word)) a.word = f.word.split(/[、,，\s]+/).filter(Boolean);
+      if (f.drop != null) a.drop = true;
+      out.set(a.n, a);
+    });
+    return out;
+  }
+
+  // ---------- 落到字上 ----------
+  // 只在宏外头换字：{{…}} 里的名字动不得
+  function swapOut(text, l) {
+    if (!l?.length) return str(text);
+    let out = '';
+    let at = 0;
+    const t = str(text);
+    const go = (x) => l.reduce((y, [a, b]) => y.split(a).join(b), x);
+    for (const m of macros(t)) { out += go(t.slice(at, m.at)) + (m.op === 'set' || m.op === 'add' ? m.raw.replace(m.v, () => go(m.v)) : m.raw); at = m.end; }
+    return out + go(t.slice(at));
+  }
+  // 最外面那层标签拆掉：<某某>…</某某>
+  function unwrap(text) {
+    const m = /^\s*<([^\s<>/][^<>\n]*)>[ \t]*\n([\s\S]*?)\n?[ \t]*<\/([^<>\n]+)>\s*$/.exec(str(text));
+    return m && m[1].trim().split(/\s/)[0] === m[3].trim() && !m[2].includes(`</${m[3]}>`) ? m[2].replace(/^\n+|\s+$/g, '') : str(text);
+  }
+  // 不找小兔，照着老规矩放：先看顶替谁，再看那边同一类的在哪儿，再看同名的那一段
+  function spot(doc, p, one1) {
+    if (one1 != null && one1 >= 0) return { to: one1 + 1, side: 1 };
+    const ok = (i) => doc.rows[i].own && !HEAD.test(doc.rows[i].name);
+    const tail = (l) => (l.length ? { to: l.at(-1) + 1, side: 1 } : null);
+    const T = thinking(doc);
+    if (p.kind) { const l = doc.rows.map((r, i) => i).filter((i) => ok(i) && !T.includes(i) && kindOf(doc.rows[i].name) === p.kind); const z = l.length ? l : doc.rows.map((r, i) => i).filter((i) => ok(i) && !T.includes(i) && kindOf(...zones(doc, i)) === p.kind); if (z.length) return tail(z.filter((i) => partOf(doc, i) === partOf(doc, z[0]))); }
+    if (p.sec) { const q = parts(doc).find((x) => x.name && (x.name === p.sec || plain(x.name) === plain(p.sec))); const l = q ? q.rows.filter(ok) : []; if (l.length) return tail(l); }
+    const h = doc.rows.findIndex((r) => r.id === 'chatHistory');
+    const l = doc.rows.map((r, i) => i).filter((i) => ok(i) && live(doc.rows[i]) && doc.rows[i].deep == null && !T.includes(i) && (!T.length || i < T[0]) && letters(doc.rows[i].text)); // 最后那条规矩的后面、思考的前头
+    return tail(l.filter((i) => h < 0 || i > h)) || tail(l) || tail(doc.rows.map((r, i) => i).filter((i) => ok(i) && !T.includes(i))) || { edge: 1 };
+  }
+
+  // 那边中途变了样：小兔说的「#几」「步几」换成现在的号码，找不着的就不算
+  function renumber(said, was, now) {
+    const at = new Map(now.rows.map((r, i) => [r.id, i + 1]));
+    const go = (n) => at.get(was.rows[n - 1]?.id) || 0;
+    const L0 = steps(was), L1 = steps(now);
+    return new Map([...(said || [])].map(([n, z]) => {
+      const y = { ...z };
+      if (z.at?.to) { const k = go(z.at.to); if (k) y.at = { ...z.at, to: k }; else delete y.at; }
+      if (z.clash) { const k = go(z.clash.at); if (k) y.clash = { ...z.clash, at: k }; else delete y.clash; }
+      if (z.off) y.off = z.off.map(go).filter(Boolean);
+      if (z.hook) { const a = L0.find((x) => x.n === z.hook)?.anchor; y.hook = L1.find((x) => x.anchor === a)?.n || 0; }
+      return [n, y];
+    }));
+  }
+  // 她怎么选的、小兔怎么说的，合起来落成要缝的活。ans：{ key: { twin: 'over', … } }；said：小兔说的 Map(第几条 → …)，没找小兔就是空的
+  // 返回 [{ key, n, name, skip } 或 { …要缝的活, was 原来的字, did: [动了什么], why, clash }]
+  function fit(picks, probed, to, { ans = {}, said = null } = {}) {
+    const T = to.doc;
+    const L = steps(T);
+    const at = (id) => T.rows.findIndex((r) => r.id === id);
+    const good = (n) => n >= 1 && n <= T.rows.length;
+    return picks.map((p, i) => {
+      const n = p.n ?? i + 1;
+      const q = Object.fromEntries(probed[i].asks.map((a) => [a.k, { ...a, pick: ans[p.key]?.[a.k] ?? a.pick }]));
+      const z = said?.get(n) || {};
+      if (q.twin?.pick === 'skip' || q.word?.pick === 'skip' || z.drop) return { key: p.key, n, name: p.name, skip: true };
+      const S = p.from?.doc;
+      const lock = !!q.dress; // 配着排版的：里头的标签动不得
+      const step = q.step?.pick === 'in';
+      const back0 = step ? q.step.back : q.recall?.pick === 'with' ? q.recall.back : [];
+      const own = back0.filter((x) => x.own);
+      const did = [];
+      let text = str(p.text);
+      if (q.want?.pick === 'fill' && S) { text = fill1(text, q.want.ks, run(S).st); did.push('fill'); }
+      if (own.length || (q.recall?.pick === 'no' && q.recall.back.some((x) => x.own))) { // 它自己带着的那句提醒拿出来，另外接
+        const ks = (own.length ? own : q.recall.back.filter((x) => x.own)).map((x) => x.k);
+        text = macros(text).filter((m) => (m.op === 'set' || m.op === 'add') && ks.includes(m.k)).reduceRight((t, m) => t.slice(0, m.at) + t.slice(m.end), text).trim();
+      }
+      if (q.mute?.pick === 'open') { text = open1(text, q.mute.ks); did.push('open'); }
+      const plainText = text;
+      if (z.text) text = z.text;
+      else {
+        if (z.strip && !lock) text = unwrap(text);
+        if (!lock) text = swapOut(text, z.swap);
+        const has = (h) => letters(text.split('\n').find((x) => letters(x)) || '') === letters(h); // 头一行本来就是这个，别叠两层
+        let [hd, tl] = [z.head || '', z.tail || ''];
+        const open2 = /^\s*<([^\s<>\/]+)[^<>]*>\s*$/.exec(hd), shut = /^\s*<\/([^\s<>]+)>\s*$/.exec(tl); // 标签要成对：只写了一头的补上另一头
+        if (open2 && !tl) tl = `</${open2[1]}>`;
+        else if (shut && !hd) hd = `<${shut[1]}>`;
+        if (lock && /[<>]/.test(hd + tl)) hd = tl = '';
+        if (hd && !has(hd)) text = `${hd}\n${text}`;
+        if (tl && !text.trimEnd().endsWith(tl.trim())) text = `${text}\n${tl}`;
+      }
+      if (letters(text) !== letters(plainText) || text.trim() !== plainText.trim()) did.push('shape');
+      let back = [];
+      if (step) { back = [z.remind || own[0]?.t || cut(plainText).bare]; if (!own.length) text = ''; } else if (back0.length) back = [z.remind || stepLike(T, back0[0].t, p.name)];
+      if (!back.length && z.remind && letters(z.remind)) back = [z.remind];
+      if (back.length && !step && said) { // 提醒里得叫得出它的名字，不然 AI 不知道回头看哪一条
+        const names = uniq([...handles(p.name, text), plain(p.name)]).filter((x) => letters(x).length >= 2);
+        if (!names.some((x) => back[0].includes(x)) || !names.some((x) => letters(text).includes(letters(x)) && back[0].includes(x))) { const nm = plain(p.name); if (!letters(text.split('\n')[0] || '').includes(letters(nm))) text = `## ${nm}\n${text}`; if (!back[0].includes(nm)) back = [`[${nm}] 回头看「${nm}」：${back[0].replace(/^\s*[\[【][^\]】]*[\]】]\s*/, '')}`]; }
+      }
+      const one1 = q.one?.ids.length ? at(q.one.ids[0]) : -1;
+      let w = z.at || null;
+      if (w?.to && !good(w.to)) w = null;
+      if (w?.part) { const x = parts(T).find((y) => y.name && (y.name === w.part || plain(y.name) === plain(w.part))); const l = x ? x.rows.filter((k) => !HEAD.test(T.rows[k].name)) : []; w = l.length ? { to: (w.side < 0 ? l[0] : l.at(-1)) + 1, side: w.side } : null; }
+      if (w?.to && !step && thinking(T).slice(1).includes(w.to - 1)) w = { to: thinking(T)[0] + 1, side: -1 }; // 不是思考的，别塞进思考中间
+      if (!w) w = step ? { to: (thinking(T)[0] ?? T.rows.length - 1) + 1, side: -1 } : spot(T, { ...p, kind: probed[i].kind }, one1);
+      const hook1 = z.hook ? L.find((x) => x.n === z.hook) : null;
+      const over = q.twin?.pick === 'over' ? q.twin.id : '';
+      const off = [...(q.one?.pick === 'swap' ? q.one.ids : []), ...(z.off || []).filter(good).map((x) => T.rows[x - 1].id)].filter((x) => x !== over);
+      const clash = z.clash && good(z.clash.at) && T.rows[z.clash.at - 1].own && live(T.rows[z.clash.at - 1]) && !off.includes(T.rows[z.clash.at - 1].id) && T.rows[z.clash.at - 1].id !== over ? { id: T.rows[z.clash.at - 1].id, name: plain(T.rows[z.clash.at - 1].name) || T.rows[z.clash.at - 1].name, why: z.clash.why } : null;
+      if (clash && ans[p.key]?.clash === 'off') off.push(clash.id); // 小兔也会看走眼，默认两条都开着，关不关她说了算
+      return { key: p.key, n, name: p.name, role: p.role || 'system', deep: p.deep ?? null, order: p.order, text, was: str(p.text), on: q.one?.pick !== 'off', spot: w.to ? { id: T.rows[w.to - 1].id, side: w.side } : w.by ? { by: w.by, side: w.side } : { edge: w.edge }, group: z.group || p.group || '', over, off: uniq(off), back, anchor: hook1?.anchor || '', step: hook1?.n || 0, rx: q.dress?.pick === 'with' ? q.dress.rx : [], did, why: z.why || '', clash };
+    });
+  }
+
+  // ---------- 跟小兔说着缝 ----------
+  const FULL = 36000; // 全加起来不到这么多字的，一次全给它看，省得先翻目录
+  const DEEP = 40000; // 细读一回最多给多少字
+  const MANY = 24; // 细读一回最多几条
+  const TALK = `【现在是一边聊一边缝】
+她会跟你说想搬什么。有时候说得很准（把写打斗的都搬过去），有时候只有个感觉（找个配这张卡的文风）。你来找，你来挑，你来缝。
+· 她要你「找一个」「推荐」的：挑两三个最合适的让她选，写 <挑 单>。她要的是「都搬」「这一类」「这几条」：写 <挑 多>，该有的一条别漏，不相干的一条别塞。
+· 挑的理由要落在这张卡、这段故事上：好在哪儿，哪种场面可能不合适。别说放在谁身上都对的套话。
+· 已经缝过去的，她还会接着说「放到最前面」「换第二个」「这条不要了」。照她说的改，只写要改的那几条。
+· 她只是问问，就好好回她的话，不用每回都搬东西。
+· 没有合适的就直说没有，别硬凑。`;
+  const TALKFORM = `【怎么回】照这个样子，用不上的那段就不写：
+<说>跟她说的话。两三句，像朋友聊天，不列条目</说>
+<挑 单>
+17｜为什么挑它，四十个字以内
+45｜……
+</挑>
+<缝>
+【17】
+放：#12 后面
+组：打斗
+拆：是
+头：## 旧账本
+尾：
+换：果农 => 诗人
+提醒：[旧账本] 回头看「旧账本」，这一段写的是东西，还是心里话。
+接：步9
+撞：#33 也是管这个的
+去掉：是
+</缝>
+
+· 前面的数字是目录里的编号，挑和缝用的是同一个。
+· 挑了几条，<缝> 里就写几条，每条说说怎么缝；哪一行用不上就不写。
+· 放：「#几 后面」「#几 前面」，# 是那边条目的编号；要跟着自己搬的另一条走，写「【45】后面」。
+· 组：她要放成一组的才写，写组名。那边没有这组，就会新开一组。
+· 拆：它自己外面带着一层标签，跟那边写法对不上，才写「是」。头、尾：要在外面加的那一两行。换：只换称呼，旧的 => 新的。
+· 提醒、接：思考清单里要有一句提醒它的才写，接在第几步后头。
+· 撞：那边开着的条目里已经有一条管同一件事的，写编号和一句为什么。没有就不写。
+· 去掉：她说不要了的那条。`;
+  // 往世界书里搬：不用找位置，也不用改写法
+  const BOOKJOB = `你是「小兔」，住在她的酒馆工作台里，帮她把条目从一处搬到一本世界书里。
+世界书是一条条的设定，有的一直开着，有的提到某个词才出现。要搬什么是她说了算：你不改字，不添新的，也不评好坏。`;
+  const BOOKFORM = `【怎么回】照这个样子，用不上的那段就不写：
+<说>跟她说的话。两三句，像朋友聊天，不列条目</说>
+<挑 多>
+17｜为什么挑它，四十个字以内
+45｜……
+</挑>
+<缝>
+【17】
+触发：受伤、流血
+</缝>
+
+· 前面的数字是目录里的编号。
+· 触发：她要「提到什么才出现」的才写，写几个会在正文里说到的词；没提就不写，照它原来的。`;
+  const READFORM = (n) => `现在你手上只有目录，每条只看得到名字和开头几个字。光看这些拿不准的，先要几条来细读，这时候只回这一行，别的都不写：
+<细读>3 17 45</细读>
+一回最多 ${n} 条。细读完我会把全文给你，你再挑。光看名字就能定的，直接挑。`;
+  // items：[{ n, name, src, word, text }] 目录；hush 的不给看。返回 { text, full }
+  function toc(items) {
+    const all = items.reduce((k, x) => k + x.text.length + 20, 0);
+    const full = all <= FULL;
+    const out = [];
+    let src = '';
+    for (const x of items) {
+      if (x.src !== src) { src = x.src; out.push(`${out.length ? '\n' : ''}《${src}》`); }
+      const nm = plain(x.name) || x.name || '没起名字';
+      if (full) out.push(`【${x.n}】${nm}${x.word?.length ? `（提到「${x.word.slice(0, 3).join('、')}」才出现）` : ''}\n<<<\n${x.text}\n>>>`);
+      else out.push(`${x.n} ${nm}｜${line1(x.text, items.length > 160 ? 36 : 60)}`);
+    }
+    return { text: out.join('\n'), full };
+  }
+  // say：[{ me: true, t }, { t }…] 聊到现在的话；who：这张卡；now：最近的正文；done：[{ n, name, at }] 已经缝过去的；more：[条目] 她要细读的
+  // book：搬到世界书里去的时候，那本书里现在有哪几条
+  function chat({ items, doc, book = null, name, hush, who = '', now = '', say = [], done = [], more = null, bound = '' }) {
+    const t = toc(items);
+    const l = book ? [] : steps(doc);
+    const form = book ? BOOKFORM : TALKFORM;
+    const sys = [book ? BOOKJOB : JOB, TALK, more || t.full ? form : `${READFORM(MANY)}\n\n${form}`, bound].filter(Boolean).join('\n\n');
+    const mat = [who ? `【这张卡】\n${who}` : '', now ? `【最近的正文，看看现在是什么味道】\n${now}` : '', ...(book ? [`【那边：世界书《${name}》】现在有这些：\n${book.slice(0, 300).join('、') || '空的'}`] : [`【那边：${name}】从上往下。● 开着，○ 关着：\n${outline(doc, hush)}`, `【那边的条目平时长这样】\n${habit(doc, [], hush)}`]), l.length ? `【那边的思考清单】\n${l.map((x) => `步${x.n} ${x.t}`).join('\n')}` : '', `【从这儿搬】${t.full ? '全文都在' : '只有目录'}，一共 ${items.length} 条：\n${t.text}`].filter(Boolean).join('\n\n');
+    const now2 = done.length ? `（现在已经缝过去的：${done.map((x) => `【${x.n}】${plain(x.name)}${x.at ? `，在${x.at}` : ''}`).join('；')}）\n` : ''; // 改到哪儿了，跟着她这句话一起说
+    const out = [{ role: 'system', content: sys }];
+    const talk = [];
+    for (const x of say.slice(-14)) { const l2 = talk.at(-1); if (l2 && !!l2.me === !!x.me) l2.t += `\n${x.t}`; else if (x.t) talk.push({ me: x.me, t: x.t }); } // 一人一句轮着来，有的接口认死理
+    while (talk.length && !talk[0].me) talk.shift();
+    talk.forEach((x, i) => { const t2 = (i === talk.length - 1 && x.me ? now2 : '') + x.t; out.push({ role: x.me ? 'user' : 'assistant', content: i ? t2 : `${mat}\n\n——\n${t2}` }); });
+    if (!talk.length) out.push({ role: 'user', content: mat });
+    if (more) {
+      let room = DEEP;
+      const l2 = [];
+      for (const x of more.slice(0, MANY)) { const y = x.text.slice(0, Math.max(0, room)); if (!y) break; room -= y.length; l2.push(`【${x.n}】${plain(x.name) || x.name}\n<<<\n${y}\n>>>`); }
+      out.push({ role: 'assistant', content: `<细读>${more.map((x) => x.n).join(' ')}</细读>` }, { role: 'user', content: `这几条的全文：\n\n${l2.join('\n\n')}\n\n看完了就照格式回，别再要细读了。` });
+    }
+    return out;
+  }
+  const tag = (t, k) => { const m = new RegExp(`<${k}[^<>]*>([\\s\\S]*?)(?:</${k}[^<>]*>|(?=\\n\\s*<(?:说|挑|缝|细读|场面|写)[ >])|$)`).exec(t); return m ? m[1] : null; };
+  function hearTalk(raw) {
+    const t = bare1(raw).replace(/^\s*```\w*\s*$/gm, '').trim();
+    const read1 = tag(t, '细读');
+    const pick = tag(t, '挑');
+    const sew1 = tag(t, '缝');
+    const said = tag(t, '说');
+    const picks = [];
+    for (const line of str(pick).split('\n')) { const m = /^\s*[【\[(（#·*-]*\s*(\d+)\s*[】\])）]*\s*[｜|:：.、\s]\s*(.*)$/.exec(line); if (m && !picks.some((x) => x.n === Number(m[1]))) picks.push({ n: Number(m[1]), why: m[2].trim() }); }
+    const rest = t.replace(/<(说|挑|缝|细读)[^<>]*>[\s\S]*?<\/\1[^<>]*>/g, '').replace(/<\/?(?:说|挑|缝|细读)[^<>]*>/g, '').trim();
+    const only = read1 != null && !picks.length && sew1 == null;
+    return { say: (said ?? (pick == null && sew1 == null && read1 == null ? rest : '')).trim(), read: read1 != null ? uniq((read1.match(/\d+/g) || []).map(Number)) : [], only, one: /<挑\s*单/.test(t), picks, sew: sew1 != null ? hear(sew1) : new Map() };
+  }
+
+  // ---------- 试写比一比 ----------
+  function trySay({ who = '', now = '', styles = [], cur = '', bound = '' }) {
+    return {
+      system: `她在挑文风。你把同一个小场面，照下面每一种写法各写一小段，让她摆在一起比。
+· 场面从这个故事里取一个很平常的：递一样东西、说一句话、吃一顿饭。每一段写的都是同一件事、同样的人、说同样的话，不一样的只有写法。
+· 每段八十到一百五十个字。照那种写法自己的规矩来：句子长短、用词、视角、节奏、写不写心里话，要让人一眼看得出差别。
+· 编号 0 是她现在用的写法。${bound ? `\n· ${bound}` : ''}
+
+只输出这个，别的都不写：
+<场面>一句话，说的是什么场面</场面>
+<写 0>……</写>
+<写 17>……</写>`,
+      user: [who ? `【这张卡】\n${who}` : '', now ? `【最近的正文】\n${now}` : '', `【写法 0】现在用的\n${cur ? mid(cur, 2600, 600) : '（没有专门的文风条目，照最近的正文那个味道写）'}`, ...styles.map((x) => `【写法 ${x.n}】${plain(x.name) || x.name}\n${mid(x.text, 2600, 600)}`)].filter(Boolean).join('\n\n'),
+    };
+  }
+  function hearTry(raw) {
+    const t = bare1(raw);
+    const out = new Map();
+    for (const m of t.matchAll(/<写\s*(\d+)[^<>]*>([\s\S]*?)(?=<\/写>|<写\s*\d|$)/g)) if (m[2].trim()) out.set(Number(m[1]), m[2].trim());
+    return { scene: (tag(t, '场面') || '').trim(), by: out };
+  }
+
+  return { fill, read, run, macros, cut, shown, letters, plain, kindOf, parts, zones, partOf, rivals, thinking, wires, intoThink, marksIn, dressOf, handles, recallOf, probe, open1, fill1, tuck, cotSpot, sew, trial, lineOf, live, blend, joined, even, three, settle, sheet, outline, habit, steps, bundle, place, hear, where, swapOut, unwrap, spot, line1, JOB, FORM, HEAD, bare: bare1, fit, renumber, toc, chat, hearTalk, trySay, hearTry, MANY };
+})();
+
+// ==========================================================
+//  缝预设：从哪儿搬、搬到哪儿，查一遍、缝起来、试跑、存成新的一份
+// ==========================================================
+// 算的在 SewMath，页面在小兔布局里（sew.js）。原来那份从头到尾不动，缝好的另存一份
+const Sew = safeModule('缝预设', () => {
+  const M = SewMath;
+  const KEY = 'sew_desk_xf'; // { way: 上次用的哪一格, tab: 挑来源停在哪一栏, root: { 预设名: 它是从作者哪一份来的 } }
+  const kit = () => Cards.kit;
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  const str = (x) => String(x ?? '');
+  const mgr = () => { try { return ctx().getPresetManager?.('openai') || null; } catch (e) { return null; } };
+  const oai = () => ctx().chatCompletionSettings || {};
+  const who = async () => (await stModule('scripts/openai.js').catch(() => null))?.promptManager?.activeCharacter?.id ?? 100001;
+  function desk() {
+    const es = ctx().extensionSettings || {};
+    if (!es[KEY] || typeof es[KEY] !== 'object') es[KEY] = {};
+    const d = es[KEY];
+    if (!d.root || typeof d.root !== 'object') d.root = {};
+    return d;
+  }
+  const keep = () => ctx().saveSettingsDebounced?.();
+
+  // ---------- 从哪儿来 ----------
+  // 一处：{ kind: 'preset' | 'book' | 'rx' | 'keep' | 'file', name, id }。同一处用 kind|name 认
+  const tag = (s) => `${s.kind}|${s.id || s.name}`;
+  const KIND = { preset: '预设', book: '世界书', rx: '正则', keep: '收藏', file: '文件' };
+  // 正在用的那份：条目、先后、开关照眼下的来（她可能刚拨过、还没存），别的照存着的那份，免得把现在连着哪家也一起抄进去
+  async function fileOf(name) {
+    const old = mgr()?.getCompletionPresetByName?.(name);
+    if (name !== Presets.nowName()) {
+      if (!Array.isArray(old?.prompts)) throw new Error(`「${name}」读不出来`);
+      return copy(old);
+    }
+    const o = oai();
+    if (!Array.isArray(o.prompts)) throw new Error('读不到现在这份预设');
+    const f = { ...copy(old || {}), prompts: copy(o.prompts), prompt_order: copy(o.prompt_order || []), extensions: copy(o.extensions || old?.extensions || {}) };
+    const now = (await stModule('scripts/openai.js').catch(() => null))?.getChatCompletionPreset?.();
+    for (const [k, v] of Object.entries(now || {})) if (k in f && (typeof v === 'number' || typeof v === 'boolean')) f[k] = v; // 数值也照眼下的
+    return f;
+  }
+  const isPreset = (j) => Array.isArray(j?.prompts) && j.prompts.some((p) => p?.identifier);
+  const isBook = (j) => !!j?.entries && typeof j.entries === 'object';
+  const rxList = (j) => (Array.isArray(j) ? j : j?.findRegex != null ? [j] : []).filter((r) => r && typeof r.findRegex === 'string');
+  // 挑了个文件：看里头是什么。返回一处来源，字就带在身上
+  function fromFile(name, text) {
+    let j = null;
+    try { j = JSON.parse(text); } catch (e) { throw new Error('这个文件不是 JSON，读不了'); }
+    const nm = str(name).replace(/\.json$/i, '').trim() || '挑进来的文件';
+    if (isPreset(j)) return { kind: 'file', of: 'preset', name: nm, data: j };
+    if (isBook(j)) return { kind: 'file', of: 'book', name: nm, data: j };
+    if (isBook(j?.data?.character_book)) return { kind: 'file', of: 'book', name: nm, data: j.data.character_book };
+    if (rxList(j).length) return { kind: 'file', of: 'rx', name: nm, data: rxList(j) };
+    throw new Error('里头没有认得出来的条目：预设、世界书、正则都行');
+  }
+  // 世界书文件里的一条 → 跟酒馆里读出来的一样
+  const bookRow = (e, i) => {
+    const deep = Number(e.position) === 4 || e.extensions?.position === 4;
+    const on = e.disable != null ? !e.disable : e.enabled !== false;
+    const word = [].concat(e.key || e.keys || []).map(str).map((x) => x.trim()).filter(Boolean);
+    const always = !!e.constant;
+    const name = str(e.comment || e.name).trim() || `没起名字的第 ${i + 1} 条`;
+    return { key: str(e.uid ?? e.id ?? i), name, text: str(e.content), on, word: always ? [] : word, role: deep ? ['system', 'user', 'assistant'][Number(e.role ?? e.extensions?.role) || 0] || 'system' : 'system', deep: deep ? Number(e.depth ?? e.extensions?.depth) || 0 : null, order: Number(e.order ?? e.insertion_order) || 100, raw: e };
+  };
+  const rxRow = (r, i) => ({ key: `rx:${r.id || i}`, name: str(r.scriptName) || `没起名字的正则 ${i + 1}`, text: `${r.findRegex}\n→ ${str(r.replaceString).slice(0, 400) || '（换成空的）'}`, on: r.disabled !== true, rx: r });
+  const presetSecs = (file, id) => {
+    const doc = M.read(file, id);
+    const one = (r) => ({ key: r.id, id: r.id, name: r.name, text: r.text, on: M.live(r), role: r.role, deep: r.deep });
+    const secs = M.parts(doc).map((p) => ({ name: p.name, items: p.rows.map((i) => doc.rows[i]).filter((r) => !r.mark && !M.HEAD.test(r.name) && M.letters(r.text)).map(one) })).filter((s) => s.items.length);
+    const spare = doc.spare.filter((r) => M.letters(r.text)).map(one);
+    if (spare.length) secs.push({ name: '没放进名单的', items: spare });
+    const rx = (file.extensions?.regex_scripts || []).filter((r) => r?.findRegex != null).map(rxRow);
+    if (rx.length) secs.push({ name: '正则', rx: true, items: rx });
+    return { doc, secs };
+  };
+  const cache = new Map();
+  // 一处来源读进来：{ src, name, kind, sub, doc, rx, secs: [{ name, items: [{ key, name, text, on, word, role, deep, sec, hot, rx }] }], n }
+  async function open(src) {
+    const k = tag(src);
+    const old = cache.get(k);
+    if (old && src.kind === 'file') return old;
+    let out = null;
+    const of = src.kind === 'file' ? src.of : src.kind;
+    if (of === 'preset') {
+      const file = src.data || await fileOf(src.name);
+      const { doc, secs } = presetSecs(file, await who());
+      out = { doc, rx: file.extensions?.regex_scripts || [], secs, file };
+    } else if (of === 'book') {
+      const secs = src.data ? [{ name: '', items: Object.values(src.data.entries).map(bookRow) }] : (await Books.shelf.inside(src.name)).map((s) => ({ name: s.name, items: s.items.map((x) => ({ key: x.key, name: x.name, text: x.text, on: x.on !== false, word: x.word || (x.byWord ? ['关键词'] : []), role: x.pr.role, deep: x.pr.injection_position === 1 ? x.pr.injection_depth : null })) }));
+      out = { doc: null, rx: [], secs };
+    } else if (of === 'rx') out = { doc: null, rx: [], secs: [{ name: '', rx: true, items: (src.data || rxOf(src.id)).map(rxRow) }] };
+    else if (of === 'keep') out = { doc: null, rx: [], secs: [{ name: '', items: Presets.keeps.list().map((x) => ({ key: x.key, name: x.name, text: x.text, on: true, role: x.pr.role || 'system', deep: Number(x.pr.injection_position) === 1 ? Number(x.pr.injection_depth ?? 4) : null })) }] };
+    for (const s of out.secs) {
+      s.items = s.items.filter((x) => x.text.trim());
+      for (const x of s.items) { x.sec = s.name; x.src = src; x.uid = `${k}|${x.key}`; x.hot = !x.rx && kit().shy({ title: x.name, content: x.text }); }
+    }
+    out = { ...out, src, name: src.name, kind: src.kind, n: out.secs.reduce((n, s) => n + s.items.length, 0) };
+    cache.set(k, out);
+    return out;
+  }
+  const rxOf = (id) => {
+    if (id === 'global') return Array.isArray(ctx().extensionSettings?.regex) ? ctx().extensionSettings.regex : [];
+    const c = (ctx().characters || [])[ctx().characterId];
+    return Array.isArray(c?.data?.extensions?.regex_scripts) ? c.data.extensions.regex_scripts : [];
+  };
+  // 挑来源的那几栏。kind 是哪一栏，返回 [{ src, name, sub }]
+  async function choices(kind) {
+    if (kind === 'preset') { const now = Presets.nowName(); return [now, ...Presets.allNames().filter((n) => n !== now)].filter(Boolean).map((n) => ({ src: { kind, name: n }, name: n, sub: n === now ? '现在用的' : '' })); }
+    if (kind === 'book') {
+      const b = await Books.shelf.read();
+      const how = new Map([...b.globals.map((n) => [n, '全局']), ...b.mine.map((x) => [x.name, x.how])]);
+      return [...how.keys(), ...b.names.filter((n) => !how.has(n))].map((n) => ({ src: { kind, name: n }, name: n, sub: how.get(n) || '' }));
+    }
+    if (kind === 'rx') return [['global', '全局的正则'], ['card', '这张卡的正则']].map(([id, name]) => ({ src: { kind, id, name }, name, n: rxOf(id).length })).filter((x) => x.n).map((x) => ({ ...x, sub: `${x.n} 条` }));
+    if (kind === 'keep') { const n = Presets.keeps.list().length; return n ? [{ src: { kind, name: '我收藏的' }, name: '我收藏的', sub: `${n} 条` }] : []; }
+    return [];
+  }
+
+  // ---------- 搬到哪儿 ----------
+  // 预设：{ kind: 'preset', name, file, doc, rx }；世界书：{ kind: 'book', name, rows }
+  async function target(src) {
+    const of = src.kind === 'file' ? src.of : src.kind;
+    if (of === 'preset') { const file = src.data ? copy(src.data) : await fileOf(src.name); return { kind: 'preset', src, name: src.name, file, who: await who(), doc: M.read(file, await who()), rx: file.extensions?.regex_scripts || [] }; }
+    if (of === 'book' && !src.data) { const s = await Books.shelf.inside(src.name); return { kind: 'book', src, name: src.name, rows: s.flatMap((x) => x.items) }; }
+    throw new Error('搬不到这里头去');
+  }
+
+  // ---------- 查、缝、试跑 ----------
+  // 挑好的几条，照来源的先后编上号。正则单放一边：它不用找位置
+  async function gather(items) {
+    const out = [];
+    const rx = [];
+    for (const x of items) {
+      if (x.rx) { rx.push(x); continue; }
+      const s = await open(x.src);
+      out.push({ n: out.length + 1, key: x.uid, id: s.doc ? x.id : undefined, name: x.name, text: x.text, word: x.word || [], sec: x.sec, role: x.role, deep: x.deep, hot: x.hot, was: x.on, from: { doc: s.doc, rx: s.rx }, src: x.src, item: x });
+    }
+    return { picks: out, rx };
+  }
+  // 「把那一条也搬来」选上了的：找出来一起搬。返回还要添的条目
+  async function also(picks, probed, ans) {
+    const have = new Set(picks.map((p) => p.key));
+    const more = [];
+    for (let i = 0; i < picks.length; i++) for (const a of probed[i].asks) {
+      if ((ans[picks[i].key]?.[a.k] ?? a.pick) !== 'bring') continue;
+      const s = await open(picks[i].src);
+      for (const id of a.ids || []) { const x = s.secs.flatMap((q) => q.items).find((q) => q.id === id); if (x && !have.has(x.uid)) { have.add(x.uid); more.push(x); } }
+    }
+    return more;
+  }
+  const bookOn = (name) => Books.shelf.read().then((b) => b.globals.includes(name) || b.mine.some((x) => x.name === name)).catch(() => false);
+  // 交给小兔：放哪、包装、称呼、提醒、撞没撞。露骨的那几条不给它看，照老规矩放
+  function brief(picks, probed, to, ans) {
+    const ask = [];
+    picks.forEach((p, i) => {
+      const q = Object.fromEntries(probed[i].asks.map((a) => [a.k, { ...a, pick: ans[p.key]?.[a.k] ?? a.pick }]));
+      if (p.hot || q.twin?.pick === 'skip' || q.word?.pick === 'skip') return;
+      const c = M.cut(p.text);
+      let text = q.mute?.pick === 'open' ? M.open1(p.text, q.mute.ks) : p.text;
+      const back = q.step?.pick === 'in' ? [q.step.back?.[0]?.t || c.bare] : q.recall?.pick === 'with' ? [q.recall.back[0].t] : [];
+      for (const b of back) text = text.replace(b, ''); // 提醒另外念，不重复
+      ask.push({ n: p.n, name: p.name, sec: p.sec, text: kit().tame(text), back, step: q.step?.pick === 'in', lock: !!q.dress, kind: probed[i].kind, one: q.one ? { kind: probed[i].kind || '这种', at: to.doc.rows.findIndex((r) => r.id === q.one.ids[0]) + 1, swap: q.one.pick === 'swap' } : null });
+    });
+    return ask;
+  }
+  const hush = (r) => kit().shy({ title: r.name, content: r.text });
+  const errOf = (text, finish) => (/filter|safety|prohibit|block/i.test(finish) ? '副 API 那边的内容审核没让小兔缝' : /length|max/i.test(finish) ? '写到一半断了，这个 AI 一次写不了这么长' : text.trim() ? '小兔没照格式回，再试一次' : '副 API 回了一段空的');
+  async function askPlace(picks, probed, to, ans) {
+    if (!Judge.configuredFor('sew')) throw new Error(Judge.missFor('sew'));
+    const l = brief(picks, probed, to, ans);
+    if (!l.length) return new Map();
+    const m = M.place(to.doc, l, { name: to.name, hush, bound: Plot.BOUND });
+    const { text, finish } = await Judge.chat([{ role: 'system', content: m.system }, { role: 'user', content: m.user }], Judge.apiFor('sew'), 300000, { temperature: 0.4 });
+    const got = M.hear(text);
+    if (![...got.keys()].some((n) => l.some((x) => x.n === n))) throw Object.assign(new Error(errOf(text, finish)), { raw: text.trim().slice(0, 1200) });
+    for (const n of [...got.keys()]) if (!l.some((x) => x.n === n)) got.delete(n);
+    return got;
+  }
+  // 照选好的缝一遍（都在手机里算）。返回 { jobs, out: { P, made, notes }, doc, test }
+  async function make(picks, probed, to, { ans = {}, said = null, rx = [], fix = {} } = {}) {
+    const jobs = M.fit(picks, probed, to, { ans, said }).map((j) => ({ ...j, ...(fix[j.key] || {}) }));
+    const out = M.sew(to.file, jobs.filter((j) => !j.skip), to.who);
+    if (rx.length) {
+      const e = (out.P.extensions = out.P.extensions || {});
+      const l = (e.regex_scripts = Array.isArray(e.regex_scripts) ? e.regex_scripts : []);
+      for (const x of rx) if (!l.some((y) => y.findRegex === x.rx.findRegex && y.replaceString === x.rx.replaceString)) l.push({ ...copy(x.rx), id: uuid() });
+    }
+    const doc = M.read(out.P, to.who);
+    const by = new Map(out.made.map((m) => [m.n, m]));
+    const items = jobs.filter((j) => !j.skip).map((j) => ({ ...by.get(j.n), key: j.key, back: j.back })).filter((x) => x.id);
+    return { jobs, out, doc, made: by, test: await tryRun(doc, items, to.doc) };
+  }
+  const uuid = () => (P.crypto?.randomUUID ? P.crypto.randomUUID() : `xfs-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+  // 拼的时候借酒馆自己那套宏，算出来跟真的发出去一个样；变量从空的开始，不碰聊天里存着的
+  async function engine() {
+    try {
+      const m = ctx().macros?.captureContext ? ctx().macros : (await stModule('scripts/macros/macro-system.js').catch(() => null))?.macros;
+      if (!m?.captureContext || !m.evaluateWithContext) return null;
+      const c = m.captureContext();
+      c.variables = { local: {}, global: {} };
+      m.evaluateWithContext('{{setvar::xfw::1}}{{getvar::xfw}}', c);
+      c.variables = { local: {}, global: {} };
+      return { mac: (t) => m.evaluateWithContext(t, c), st: () => c.variables };
+    } catch (e) {
+      return null;
+    }
+  }
+  async function tryRun(doc, items, before) {
+    const names = { user: str(ctx().name1 || '你'), char: str(ctx().name2 || '他') };
+    const go = async (d, l) => {
+      const eng = await engine();
+      try {
+        return M.trial(d, l, { mac: eng?.mac, names });
+      } catch (e) { // 借来的那套算不动，用自己的
+        console.warn('[工作台] 试跑借不到酒馆的宏', e);
+        return M.trial(d, l, { names });
+      }
+    };
+    const t = await go(doc, items);
+    return before && soiled(t) ? less(t, await go(before, [])) : t;
+  }
+  // 漏出来的符号、思考里点了名却找不到的：那边从前就有的，不算这回带来的
+  const soiled = (t) => t.raw.length > 0 || t.calls.some((c) => !c.ok);
+  function less(t, o) {
+    const raw = new Set(o.raw);
+    const miss = new Set(o.calls.filter((c) => !c.ok).map((c) => c.n));
+    return { ...t, raw: t.raw.filter((x) => !raw.has(x)), calls: t.calls.filter((c) => c.ok || !miss.has(c.n)) };
+  }
+
+  // ---------- 存 ----------
+  function freshName(base) {
+    const all = new Set(Presets.allNames());
+    if (!all.has(base)) return base;
+    for (let i = 2; ; i++) if (!all.has(`${base} ${i}`)) return `${base} ${i}`;
+  }
+  const nameFor = (to) => { const base = to.name.replace(/\s*·\s*缝\s*\d*$/, ''); const all = new Set(Presets.allNames()); for (let i = 1; ; i++) if (!all.has(`${base} · 缝 ${i}`)) return `${base} · 缝 ${i}`; };
+  // 另存一份，换上它。from：是照哪一份做出来的，记着，下回作者出新版好找原件；over：她说了直接写回原来那份
+  async function save(name, file, { from = '', root = null, over = false } = {}) {
+    const n = str(name).replace(/[\\/:*?"<>|]/g, ' ').trim();
+    if (!n) throw new Error('起个名字');
+    const m = mgr();
+    if (typeof m?.savePreset !== 'function') throw new Error('这个版本的酒馆存不了预设');
+    const all = Presets.allNames();
+    if (all.includes(n) && !over) throw new Error('已经有一份叫这个的了，换个名字');
+    await m.savePreset(n, copy(file));
+    const d = desk();
+    const r = root || d.root[from] || (from && from !== n ? { name: from } : null);
+    if (r) d.root[n] = r;
+    for (const k of Object.keys(d.root)) if (k !== n && !Presets.allNames().includes(k)) delete d.root[k];
+    keep();
+    return n;
+  }
+  // 往世界书里添：只加新的，原来的一条不动。返回新加的那几条的编号，好撤
+  async function intoBook(book, picks, ans = {}, words = new Map()) {
+    const l = picks.filter((p) => ans[p.key]?.book !== 'skip').map((p) => {
+      const w = words.get(p.n) || p.word;
+      const deep = p.deep != null;
+      return { name: p.name, content: M.open1(p.text), enabled: true, strategy: { type: w?.length ? 'selective' : 'constant', keys: w || [] }, position: deep ? { type: 'at_depth', role: p.role || 'system', depth: p.deep, order: 100 } : { type: 'after_character_definition', order: 100 } };
+    });
+    let ids = [];
+    if (hasTH('createWorldbookEntries')) {
+      const r = await TH.createWorldbookEntries(book, l);
+      ids = (r?.new_entries || r || []).map((e) => e?.uid).filter((x) => x != null);
+    } else throw new Error('需要酒馆助手新一点的版本，才能往世界书里添');
+    kit().forget();
+    cache.delete(`book|${book}`);
+    return ids;
+  }
+  // 搬过去的这几条，在原来那本书里还开着、那本书也正在用：两边都有，AI 会读到两遍。返回 [{ book, uids, names }]
+  async function doubles(picks) {
+    const by = new Map();
+    for (const p of picks) if (p.src.kind === 'book' && p.was) by.set(p.src.name, [...(by.get(p.src.name) || []), p]);
+    const out = [];
+    for (const [book, l] of by) if (await bookOn(book)) out.push({ book, uids: l.map((p) => p.item.key), n: l.length });
+    return out;
+  }
+  // 把那边这几条关掉：只动开关，字还在
+  async function shutThere(l) {
+    const api = Books.api();
+    for (const x of l) await api.setEnabled(x.book, new Map(x.uids.map((u) => [Number(u), false])));
+    kit().forget();
+  }
+  async function outOfBook(book, ids) {
+    const set = new Set(ids);
+    await TH.deleteWorldbookEntries(book, (e) => set.has(e.uid));
+    kit().forget();
+    cache.delete(`book|${book}`);
+  }
+
+  // ---------- 搬家：作者出了新版 ----------
+  // 作者的旧版放在哪儿：导入的时候悄悄留的原件里找，先认名字，再认它是从哪一份来的
+  async function rootOf(name) {
+    const l = await Origin.list().catch(() => []);
+    const r = desk().root[name];
+    return l.find((x) => x.id === r?.id) || l.find((x) => x.name === name) || (r?.name && l.find((x) => x.name === r.name)) || null;
+  }
+  const origins = () => Origin.list().catch(() => []);
+  // 三份各自读出来。old 可以没有
+  async function trio({ mine, neu, old }) {
+    const f = async (s) => (!s ? null : s.kind === 'origin' ? await Origin.get(s.id) : s.data ? s.data : await fileOf(s.name));
+    const [M1, N1, O1] = [await f(mine), await f(neu), await f(old)];
+    if (!isPreset(M1) || !isPreset(N1)) throw new Error('有一份不是预设，读不出条目');
+    return { mine: M1, neu: N1, old: isPreset(O1) ? O1 : null };
+  }
+  const compare = async (t) => M.three(t.old, t.mine, t.neu, await who());
+  async function moveIn(t, R, picks) {
+    const id = await who();
+    const out = M.settle(t.mine, t.neu, R, picks, id);
+    const doc = M.read(out.P, id);
+    const was = M.read(t.mine, id);
+    // 只查她的：缝进去的、改过的。从前就看不到的不算这回的错
+    const on = new Set(out.made);
+    const items = doc.rows.filter((r) => on.has(r.id) && M.live(r) && M.letters(r.text)).map((r) => ({ id: r.id, name: r.name, back: [] }));
+    const now = await tryRun(doc, items, M.read(t.neu, id));
+    const old = await tryRun(was, was.rows.filter((r) => M.live(r) && M.letters(r.text)).map((r) => ({ id: r.id, name: r.name, back: [] })));
+    const blind0 = new Set(old.blind.map((x) => x.name));
+    return { ...out, doc, test: { ...less(now, old), blind: now.blind.filter((x) => !blind0.has(x.name)) } };
+  }
+
+  // ---------- 跟小兔说着缝 ----------
+  // 一回：她说一句 → 小兔看目录（书厚的先要几条细读，多花一次）→ 挑出来、说怎么缝
+  async function talk({ items, to, say, done = [], about }) {
+    if (!Judge.configuredFor('sew')) throw new Error(Judge.missFor('sew'));
+    const open2 = items.filter((x) => !x.hot);
+    if (!open2.length) throw new Error('这几处没有能给小兔看的条目');
+    const base = { items: open2.map((x) => ({ n: x.n, name: x.name, src: x.src.name, word: x.word || [], text: kit().tame(x.text) })), doc: to.doc, book: to.kind === 'book' ? to.rows.filter((r) => !kit().shy({ title: r.name, content: r.text })).map((r) => r.name) : null, name: to.name, hush, who: about.card, now: about.now, say, done, bound: [Plot.BOUND, kit().maskNote()].filter(Boolean).join('\n') };
+    const ask = (more) => Judge.chat(M.chat({ ...base, more }), Judge.apiFor('sew'), 480000, { temperature: 0.6, stream: true });
+    let cost = 1;
+    let { text, finish } = await ask(null);
+    let r = M.hearTalk(text);
+    let read = 0;
+    if (r.only && r.read.length) {
+      const by = new Map(base.items.map((x) => [x.n, x]));
+      const more = r.read.map((n) => by.get(n)).filter(Boolean).slice(0, M.MANY);
+      if (more.length) {
+        read = more.length;
+        cost++;
+        ({ text, finish } = await ask(more));
+        r = M.hearTalk(text);
+      }
+    }
+    const ok = new Set(open2.map((x) => x.n));
+    r.picks = r.picks.filter((x) => ok.has(x.n));
+    for (const n of [...r.sew.keys()]) if (!ok.has(n)) r.sew.delete(n);
+    if (!r.say && !r.picks.length && !r.sew.size) throw Object.assign(new Error(errOf(text, finish)), { raw: text.trim().slice(0, 1200) });
+    return { ...r, cost, read };
+  }
+  const sig = (to) => { const t = JSON.stringify(to.kind === 'preset' ? [to.file.prompts, to.file.prompt_order, to.file.extensions?.baibaiToolkit] : to.rows.map((r) => r.key)); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return `${t.length}|${h}`; }; // 那边这会儿的样子：中途她去改过，就得重新来
+  // 这张卡是谁、最近写成什么样：挑文风要对着看
+  async function about() {
+    const av = !ctx().groupId && ctx().getCurrentChatId?.() ? Cards.currentCardAvatar?.() : '';
+    if (!av) return { card: '', now: '', name: '' };
+    kit().forget();
+    const card = await kit().context(kit().store(), av, { rv: false, wb: (n, e) => e.on && !e.nsfw }).catch(() => '');
+    const l = [];
+    const chat = ctx().chat || [];
+    for (let i = chat.length - 1; i >= 0 && l.length < 2; i--) { const m = chat[i]; if (!m || m.is_user || (m.is_system && m.extra?.type)) continue; const t = Judge.bodyOf(m, true); if (t) l.unshift(kit().tame(t).slice(-700)); }
+    const nm = (t) => str(t).replace(/\{\{user\}\}|<user>/gi, () => str(ctx().name1 || '你')).replace(/\{\{char\}\}|<char>|<bot>/gi, () => str(ctx().name2 || '他')).replace(/\{\{(?:set|add|inc|dec)(?:global)?var::[^}]*\}\}/gi, '');
+    return { card: nm(card.length > 5000 ? card.slice(0, 5000) + '……' : card), now: nm(l.join('\n……\n')), name: str(ctx().name2) };
+  }
+  // 同一个场面，用挑出来的那几种各写一小段
+  async function tryOut(styles, to, info) {
+    if (!Judge.configuredFor('sew')) throw new Error(Judge.missFor('sew'));
+    const now = to.doc.rows.filter((r, i) => r.own && M.live(r) && (M.kindOf(r.name) || M.kindOf(...M.zones(to.doc, i))) === '文风' && M.letters(r.text) && !hush(r)).slice(0, 3);
+    const m = M.trySay({ who: info.card, now: info.now, cur: kit().tame(now.map((r) => M.cut(r.text).bare || M.open1(r.text)).join('\n\n')), styles: styles.map((x) => ({ n: x.n, name: x.name, text: kit().tame(x.text) })), bound: Plot.BOUND });
+    const { text, finish } = await Judge.chat([{ role: 'system', content: m.system }, { role: 'user', content: m.user }], Judge.apiFor('sew'), 300000, { temperature: 0.9 });
+    const r = M.hearTry(text);
+    if (!r.by.size) throw Object.assign(new Error(errOf(text, finish)), { raw: text.trim().slice(0, 1200) });
+    return { ...r, cur: now.map((r1) => M.plain(r1.name) || r1.name).join('、') };
+  }
+
+  return { tag, KIND, desk, keep, open, choices, fromFile, target, gather, also, askPlace, make, nameFor, freshName, save, intoBook, outOfBook, doubles, shutThere, bookOn, rootOf, origins, trio, compare, moveIn, talk, about, tryOut, sig, forget: () => cache.clear() };
+});
+
+// ==========================================================
 //  小兔布局：一个开关把酒馆的聊天界面整个换掉（设置 → 聊天布局）
 //  · 只加自己的一张样式表和几个小元件（顶栏、＋、小兔、重写），酒馆原来的东西都还在页面里，关掉就原样回来
 //  · 酒馆的美化先歇着：颜色、字体都用工作台现在这套皮肤的；不改她存着的美化和设置
@@ -29382,7 +31517,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfw-dynone { padding: 2px 2px 8px; } #xfs-sheet .xfw-dypills { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 2px; } #xfs-sheet .xfw-dypills > .xfs-pill { padding: 10px 15px; }
 #xfs-sheet .xfw-dyfix { margin: 10px -2px 0; padding: 12px 14px 14px; border-radius: 20px; background: var(--xfs-soft); } #xfs-sheet .xfw-dyfix > small { display: block; padding: 7px 4px 0; font-size: 12.5px; opacity: .6; } #xfs-sheet .xfw-dyfix > h5 { margin: 14px 2px 8px; font-size: 12.5px; font-weight: 400; opacity: .58; } #xfs-sheet .xfw-dyfix .xfs-pill { background: var(--xfs-bg); }
 #xfs-sheet .xfw-dysec { padding: 12px 0 0; } #xfs-sheet .xfw-dysec > h4 { margin: 0 2px 2px; font-size: 12.5px; font-weight: 400; opacity: .5; letter-spacing: .04em; }
-#xfs-sheet .xfw-dyrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 48px; padding: 8px 2px; box-sizing: border-box; border-bottom: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfw-dyrow.plain { cursor: default; } #xfs-sheet .xfw-dyl > b { display: block; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; } #xfs-sheet .xfw-dyl > small { display: block; font-size: 12.5px; line-height: 1.5; opacity: .55; }
+#xfs-sheet .xfw-dyrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 48px; padding: 8px 2px; box-sizing: border-box; border-bottom: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfw-dyrow.plain { cursor: default; } #xfs-sheet .xfw-dyl > b { display: block; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; } #xfs-sheet .xfw-dyl > small { display: block; font-size: 12.5px; line-height: 1.5; opacity: .55; white-space: pre-line; }
 #xfs-sheet .xfw-dyrow > em { font-style: normal; font-size: 14px; opacity: .62; white-space: nowrap; } #xfs-sheet .xfw-dyrow > em.lit { opacity: 1; background: var(--xfs-accent); color: var(--xfs-on); border-radius: 14px; padding: 2px 12px; font-size: 13.5px; } #xfs-sheet .xfw-dyask { display: flex; align-items: center; gap: 12px; font-size: 13px; } #xfs-sheet .xfw-dyask > u { opacity: .5; }
 #xfs-sheet .xfw-dybar { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; padding: 8px 0 1px; font-size: 12px; line-height: 1.5; } #xfs-sheet .xfw-dybar > i { grid-column: 1 / -1; display: block; height: 3px; border-radius: 2px; background: var(--xfs-t12); overflow: hidden; margin-bottom: 5px; } #xfs-sheet .xfw-dybar > i > i { display: block; height: 100%; border-radius: 2px; background: var(--xfs-accent); } #xfs-sheet .xfw-dybar > small { opacity: .5; }
 #xfs-sheet .xfw-dyadd { padding: 12px 2px 0; font-size: 13.5px; } #xfs-sheet .xfw-dyadd > u { opacity: .65; } #xfs-sheet .xfw-dy > .xfs-main { margin: 16px 0 4px; } #xfs-sheet .xfw-dysw { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 2px 0; cursor: pointer; font-size: 14.5px; }
@@ -29391,6 +31526,9 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfw-dy.form > .xfw-dysec { padding-top: 14px; } #xfs-sheet .xfw-dy.form .xfw-dysec > h4 { margin-bottom: 8px; font-size: 14.5px; font-weight: 600; opacity: 1; letter-spacing: 0; } #xfs-sheet .xfw-dy.form > .xfw-dysec:first-child { padding-top: 2px; } #xfs-sheet .xfw-dywhen { padding-top: 10px; } #xfs-sheet .xfw-dysay { display: block; min-height: 21px; padding: 9px 2px 0; font-size: 13px; opacity: .62; }
 #xfs-sheet .xfw-dychips { display: flex; flex-wrap: wrap; gap: 8px; } #xfs-sheet .xfw-dychip { display: flex; flex-direction: column; justify-content: center; min-height: 46px; box-sizing: border-box; padding: 5px 15px; border-radius: 18px; background: var(--xfs-soft); font-size: 14px; line-height: 1.35; cursor: pointer; transition: background-color .2s, color .2s; } #xfs-sheet .xfw-dychip > small { font-size: 11.5px; opacity: .6; color: inherit; } #xfs-sheet .xfw-dychip.on { background: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfw-dyfrom > input { margin-top: 9px !important; } #xfs-sheet .xfw-dyfrom > small { display: block; padding: 6px 4px 0; font-size: 12.5px; opacity: .6; }
 #xfs-sheet .xfw-dypast { display: flex; align-items: center; gap: 10px; padding-top: 10px; } #xfs-sheet .xfw-dypast > .xfw-capsule { flex: none; width: 108px; } #xfs-sheet .xfw-dy textarea.text_pole { min-height: 68px; max-height: 30vh; resize: none; border-radius: 20px; border-color: transparent; background: var(--xfs-soft); padding: 11px 16px; line-height: 1.6; } #xfs-sheet .xfw-dy textarea.text_pole:focus { border-color: var(--xfs-t40); outline: 0; } #xfs-sheet .xfw-dywho { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; } #xfs-sheet .xfw-dywho > span { width: 62px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-sheet .xfw-dywho > .xfw-capsule { flex: 1; min-width: 0; }
+#xfs-sheet .xfw-dyl > b > .xfw-ico { display: inline-flex; width: 18px; height: 18px; margin: 0 6px 0 0; vertical-align: -3px; opacity: .8; } #xfs-sheet .xfw-dyl svg, #xfs-sheet .xfw-dyadd svg { width: 100%; height: 100%; }
+#xfs-sheet .xfw-dyadd.two { display: flex; align-items: center; justify-content: space-between; gap: 14px; } #xfs-sheet .xfw-dyadd.two > u { display: inline-flex; align-items: center; min-height: 30px; } #xfs-sheet .xfw-dyadd.two > u > .xfw-ico { display: inline-flex; width: 17px; height: 17px; margin-right: 5px; } #xfs-sheet .xfw-dyadd.two > u.lit { opacity: 1; font-weight: 600; }
+#xfs-sheet .xfw-dyrow.born { grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 11px; padding: 10px 2px; } #xfs-sheet .xfw-dyrow.born > em { align-self: start; font-size: 15px; line-height: 1.45; opacity: .8; } #xfs-sheet .xfw-dyrow.born > .xfw-dyt { align-self: start; } #xfs-sheet .xfw-dyt { width: 21px; height: 21px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 26%, transparent); display: flex; align-items: center; justify-content: center; font-style: normal; } #xfs-sheet .xfw-dyrow.on > .xfw-dyt { background: var(--xfs-accent); border-color: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfw-dyt .xfw-ico { display: flex; width: 13px; height: 13px; } #xfs-sheet .xfw-dyt svg { width: 13px; height: 13px; stroke-width: 2.6; }
 #xfs-sheet .xfw-dyfoot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0 2px; background: linear-gradient(to top, var(--xfs-bg) 82%, transparent); } #xfs-sheet .xfw-dyfoot > .xfs-main { align-self: stretch; } #xfs-sheet .xfw-dyfoot > u { padding: 10px 20px; font-size: 13.5px; opacity: .6; }
 .xfs-invite { max-width: min(74vw, 320px); overflow: hidden; text-overflow: ellipsis; }
 
@@ -29572,6 +31710,34 @@ html[data-xfs-one] #rm_extensions_block [data-xfs-way] { display: block; width: 
 :is(#xfs-wall, .xfs-in) .xfs-ufind { padding: 12px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-uhits { max-height: 38dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; } :is(#xfs-wall, .xfs-in) .xfs-uhits::-webkit-scrollbar { display: none; } :is(#xfs-wall, .xfs-in) .xfs-uhits > div[role] { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-uhits > div[role] + div[role] { border-top: 1px solid var(--xfs-line); } :is(#xfs-wall, .xfs-in) .xfs-uhits b { flex: 1; min-width: 0; font-size: 14px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .xfs-uhits small { flex: none; font-size: 12px; opacity: .5; }
 :is(#xfs-wall, .xfs-in) .xfs-uin .xfs-umore { background: var(--xfs-bg); border-radius: 17px; padding: 0 15px; margin: 10px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-uvers .xfs-uin .xfs-umore { background: var(--xfs-soft); } :is(#xfs-wall, .xfs-in) .xfs-uin .xfs-umore .xfs-br { min-height: 50px; gap: 11px; } :is(#xfs-wall, .xfs-in) .xfs-uin .xfs-umore .text_pole { background: var(--xfs-soft) !important; } :is(#xfs-wall, .xfs-in) .xfs-uvers .xfs-uin .xfs-umore .text_pole { background: var(--xfs-bg) !important; } :is(#xfs-wall, .xfs-in) .xfs-uin > .xfs-pacts { padding: 14px 0 0; }
 :is(#xfs-wall, .xfs-in) .xfs-urename[hidden] { display: none; } :is(#xfs-wall, .xfs-in) .xfs-urename input { background: var(--xfs-bg) !important; } :is(#xfs-wall, .xfs-in) .xfs-uvers .xfs-urename input { background: var(--xfs-soft) !important; }
+/* 缝预设 */
+:is(#xfs-wall, .xfs-in) .xfs-sewp { padding-top: 4px !important; } .xfs-sewp :is(b, p, small, i, u, span) { font-style: normal; text-decoration: none; } .xfs-sewp p { margin: 0; } .xfs-sewp u, .xfs-swf u { cursor: pointer; text-decoration: none; }
+.xfs-swf { position: absolute; left: 0; right: var(--xfw-padr, 14px); bottom: 0; z-index: 5; padding: 14px 0 calc(14px + env(safe-area-inset-bottom, 0px)) 4px; background: linear-gradient(to top, var(--xfs-bg) calc(100% - 16px), transparent); display: flex; flex-direction: column; gap: 10px; } .xfs-swf:empty { display: none; } #xfw-root .xfs-swf { padding-bottom: 12px; }
+.sw-cell { display: flex; align-items: center; gap: 10px; min-height: 62px; box-sizing: border-box; padding: 9px 15px 9px 17px; border: 1px solid var(--xfs-line); border-radius: 21px; cursor: pointer; } .sw-cell + .sw-cell { margin-top: 9px; } .sw-cell > small { flex: none; width: 24px; font-size: 13px; opacity: .5; } .sw-cell.wide > small { width: 76px; } .sw-cell > div { flex: 1; min-width: 0; } .sw-cell b { display: block; font-size: 15.5px; font-weight: 600; line-height: 21px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sw-cell div > i { display: block; font-size: 12.5px; line-height: 18px; opacity: .5; } .sw-cell.none b { opacity: .5; font-weight: 400; } .sw-cell > .xfw-ico { flex: none; display: flex; width: 16px; height: 16px; opacity: .38; } .sw-cell > .xfw-ico:not(.sw-next) { color: #46a374; opacity: 1; } .sw-next { rotate: -90deg; }
+.sw-more { padding: 8px 0 9px 51px; font-size: 13px; } .sw-more u { opacity: .55; padding: 3px 0; } .xfs-sewp > .xfw-capsule { margin: 13px 0 4px; }
+.sw-tip { font-size: 13px; line-height: 1.7; color: color-mix(in srgb, var(--xfs-text) 58%, transparent); padding: 2px 3px 11px; overflow-wrap: anywhere; } .sw-tip.mid { text-align: center; padding: 46px 20px; } .sw-sec { font-size: 13px; color: color-mix(in srgb, var(--xfs-text) 55%, transparent); padding: 15px 3px 7px; } .xfs-sewp .sw-find.text_pole { margin: 9px 0 6px !important; }
+.sw-top { padding: 2px 0 6px; } .sw-src { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 3px; box-sizing: border-box; border-bottom: 1px solid var(--xfs-line); cursor: pointer; } .sw-src > div { flex: 1; min-width: 0; } .sw-src b { display: block; font-size: 15px; font-weight: 600; line-height: 21px; overflow-wrap: anywhere; } .sw-src small { display: block; font-size: 12.5px; line-height: 18px; opacity: .5; } .sw-src > .xfw-ico { flex: none; display: flex; width: 16px; height: 16px; opacity: .38; }
+.sw-drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 20px; margin: 10px 0 8px; border: 1.5px dashed color-mix(in srgb, var(--xfs-text) 20%, transparent); border-radius: 22px; text-align: center; } .sw-drop .xfw-ico { display: flex; width: 24px; height: 24px; margin-bottom: 5px; opacity: .6; } .sw-drop b { font-size: 15px; font-weight: 600; } .sw-drop small { font-size: 12.5px; opacity: .5; }
+.sw-off { flex: none; margin-left: 8px; font-size: 12px; opacity: .45; }
+.sw-btn { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px; box-sizing: border-box; border-radius: 24px; background: var(--xfs-soft); font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity .2s; } .xfs-swf > .sw-btn { flex: none; } .sw-btn.k { background: var(--xfs-accent); color: var(--xfs-on); } .sw-btn.off { opacity: .42; } .sw-btn > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sw-btn .xfs-bun { flex: none; width: 22px; height: 22px; } .sw-two { display: flex; gap: 9px; } .sw-note { display: block; text-align: center; font-size: 12.5px; line-height: 1.6; color: color-mix(in srgb, var(--xfs-text) 55%, transparent); padding: 0 10px; } .xfs-swf > .sw-note:last-child { padding-bottom: 1px; }
+.sw-bar { display: flex; align-items: center; gap: 14px; padding: 0 0 0 6px; } .sw-bar > span { flex: 1; display: flex; align-items: baseline; gap: 12px; } .sw-bar b { font-size: 15px; font-weight: 600; } .sw-bar u { font-size: 13px; opacity: .55; padding: 6px 0; } .sw-bar > .sw-btn { flex: none; padding: 0 30px; }
+.sw-one { display: flex; gap: 13px; padding: 13px 3px 14px 5px; border-bottom: 1px solid var(--xfs-line); } .sw-one:last-child { border-bottom: 0; } .sw-one > div { flex: 1; min-width: 0; } .sw-one b { display: block; font-size: 15.5px; font-weight: 600; line-height: 23px; overflow-wrap: anywhere; } .sw-one p { font-size: 13.5px; line-height: 1.68; color: color-mix(in srgb, var(--xfs-text) 66%, transparent); overflow-wrap: anywhere; } .sw-one p + b, .sw-pills + p { margin-top: 9px; } .sw-dot { flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: #d99a35; } .sw-dot.ok { background: #46a374; } .sw-h { display: flex; align-items: baseline; gap: 10px; } .sw-h b { flex: 1; min-width: 0; } .sw-h small { flex: none; font-size: 12.5px; opacity: .5; }
+.sw-quote { margin-top: 5px !important; padding: 7px 12px; border-radius: 13px; background: var(--xfs-soft); font-size: 12.5px !important; }
+.sw-pills { display: flex; flex-wrap: wrap; gap: 8px; padding: 9px 0 1px; } .sw-pill { display: inline-flex; align-items: center; min-height: 34px; padding: 0 15px; box-sizing: border-box; border-radius: 17px; background: var(--xfs-soft); font-size: 13.5px; cursor: pointer; } .sw-pill.o { background: none; box-shadow: inset 0 0 0 1px var(--xfs-line); color: color-mix(in srgb, var(--xfs-text) 62%, transparent); } .sw-pill.on { background: var(--xfs-accent); color: var(--xfs-on); box-shadow: none; }
+.sw-card { border-radius: 20px; background: var(--xfs-soft); padding: 12px 16px 13px; margin: 0 0 9px; } .sw-card > p { font-size: 13.5px; line-height: 1.68; color: color-mix(in srgb, var(--xfs-text) 66%, transparent); overflow-wrap: anywhere; } .sw-card > b { font-size: 14px; font-weight: 600; } .sw-cell + .sw-card { margin-top: 13px; } .sw-card.two .sw-text del { display: none; } .sw-ch { display: flex; align-items: baseline; gap: 10px; min-height: 26px; cursor: pointer; } .sw-ch b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 23px; overflow-wrap: anywhere; } .sw-ch small { flex: none; max-width: 56%; font-size: 12.5px; opacity: .5; text-align: right; } .sw-ch > .xfw-ico { flex: none; display: flex; align-self: center; width: 14px; height: 14px; opacity: .5; transition: rotate .3s var(--xfs-spring); } .sw-card.on > .sw-ch > .xfw-ico { rotate: 180deg; } .sw-card.flat .sw-ch { cursor: default; }
+.sw-in { border-top: 1px solid var(--xfs-line); margin-top: 10px; padding-top: 10px; } .sw-text { font-size: 14px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } .sw-in > .sw-text { max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; } .sw-text ins, .sw-a { background: color-mix(in srgb, #e8a24c 26%, transparent); border-radius: 5px; text-decoration: none; padding: 1px 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; } .sw-text del { opacity: .42; text-decoration: line-through; } .sw-b, .sw-card.b .sw-text ins { background: color-mix(in srgb, #5b9be0 24%, transparent); border-radius: 5px; padding: 1px 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; } .sw-hitx { box-shadow: inset 0 0 0 1.5px currentColor; cursor: pointer; }
+.sw-remind { margin-top: 10px; padding: 9px 13px; border-radius: 14px; background: var(--xfs-bg); } .sw-remind small { font-size: 12px; opacity: .5; } .sw-remind p { font-size: 13.5px; line-height: 1.7; overflow-wrap: anywhere; } .sw-why { font-size: 13px; line-height: 1.7; padding-top: 10px; color: color-mix(in srgb, var(--xfs-text) 62%, transparent); } .sw-acts { display: flex; gap: 20px; padding: 12px 0 1px; font-size: 13px; } .sw-act { position: relative; } .sw-act u { opacity: .62; padding: 5px 0; } .sw-act .xfs-over { position: absolute; inset: -6px -8px; width: calc(100% + 16px); height: calc(100% + 12px); margin: 0; opacity: .001; font-size: 16px; -webkit-appearance: none; appearance: none; } .sw-hit { margin-top: 9px !important; padding-top: 10px; border-top: 1px solid var(--xfs-line); }
+.sw-name { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 16px; border-radius: 18px; background: var(--xfs-soft); } .sw-name small { flex: none; font-size: 13px; opacity: .5; } :is(#xfs-wall, .xfs-in) .sw-name input.text_pole { flex: 1; min-width: 0; min-height: 0; height: 40px; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: 16px; font-weight: 600; }
+.sw-hi { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 44px 16px 20px; text-align: center; } .sw-hi .xfs-bun { width: 52px; height: 52px; margin-bottom: 3px; } .sw-hi b { font-size: 16px; font-weight: 600; } .sw-hi small { font-size: 13px; line-height: 1.7; opacity: .55; } .sw-hi > div { display: flex; flex-direction: column; align-items: center; gap: 9px; margin-top: 9px; } .sw-hi.small { padding: 14px 16px 16px; } .sw-hi.small p { font-size: 13.5px; color: color-mix(in srgb, var(--xfs-text) 62%, transparent); }
+.sw-from { display: flex; align-items: center; gap: 8px; padding: 0 3px 13px; font-size: 13px; color: color-mix(in srgb, var(--xfs-text) 58%, transparent); cursor: pointer; } .sw-from span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sw-from .xfw-ico { flex: none; display: flex; width: 13px; height: 13px; opacity: .6; }
+.xfs-sewp .sw-me { width: fit-content; max-width: 82%; margin: 2px 0 13px auto; padding: 8px 15px; border-radius: 18px 18px 6px 18px; background: var(--xfs-soft); font-size: 14.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } .sw-bun { display: flex; gap: 10px; margin: 0 0 10px; } .sw-bun .xfs-bun { flex: none; width: 26px; height: 26px; } .sw-bun p { flex: 1; min-width: 0; padding-top: 1px; font-size: 14.5px; line-height: 1.72; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.sw-pk { border: 1px solid var(--xfs-line); border-radius: 19px; padding: 10px 14px 11px; margin: 0 0 8px; } .sw-pk > div { display: flex; align-items: center; gap: 10px; min-height: 28px; cursor: pointer; } .sw-pk b, .sw-li b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; } .sw-pk u { flex: none; font-size: 12.5px; opacity: .5; padding: 5px 0 5px 8px; } .sw-pk p { padding: 1px 0 0 31px; font-size: 13.5px; line-height: 1.65; color: color-mix(in srgb, var(--xfs-text) 66%, transparent); } .sw-picks.past, .sw-box.past { opacity: .55; }
+.sw-box { border: 1px solid var(--xfs-line); border-radius: 19px; padding: 5px 15px 6px; margin: 0 0 10px; } .sw-li { display: flex; align-items: center; gap: 12px; min-height: 42px; } .sw-li > div { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; } .sw-li small { flex: none; max-width: 52%; font-size: 12.5px; line-height: 1.5; opacity: .5; text-align: right; cursor: pointer; } .sw-box > u { display: block; padding: 8px 0 9px; font-size: 13px; opacity: .55; } .sw-yes { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font-size: 14px; line-height: 1.6; } .sw-yes .xfw-ico { flex: none; display: flex; width: 15px; height: 15px; margin-top: 3px; color: #46a374; } .sw-yes .sw-dot { margin: 7px 4px 0 3px; } .sw-yes span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sw-cost { display: block; padding: 1px 4px 13px; font-size: 12.5px; opacity: .42; } .sw-wait { display: flex; align-items: center; gap: 12px; padding: 11px 15px; margin: 2px 0 10px; border-radius: 19px; background: var(--xfs-soft); } .xfs-swf .sw-wait { margin: 0; } .sw-wait .xfs-bun { flex: none; width: 30px; height: 30px; transform-origin: 50% 90%; animation: xfw-tkhost 1.1s ease-in-out infinite alternate; } .sw-wait > div { flex: 1; min-width: 0; } .sw-wait b { display: block; font-size: 14.5px; font-weight: 600; } .sw-wait small { display: block; font-size: 12.5px; line-height: 1.6; opacity: .6; } @media (prefers-reduced-motion: reduce) { .sw-wait .xfs-bun { animation: none; } }
+.sw-err { display: flex; flex-wrap: wrap; gap: 5px 16px; padding: 10px 15px; margin: 0 0 10px; border-radius: 17px; background: color-mix(in srgb, #d99a35 14%, transparent); font-size: 13px; line-height: 1.65; } .xfs-swf .sw-err { margin: 0; } .sw-err span { flex: 1 1 100%; overflow-wrap: anywhere; } .sw-err u { opacity: .7; padding: 3px 0; } .sw-err p { flex: 1 1 100%; max-height: 30dvh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; opacity: .7; -webkit-user-select: text; user-select: text; }
+.sw-ask { display: flex; align-items: flex-end; gap: 8px; padding: 5px 6px 5px 17px; border: 1px solid var(--xfs-line); border-radius: 25px; background: var(--xfs-bg); } :is(#xfs-wall, .xfs-in) .sw-ask textarea.text_pole { flex: 1; min-width: 0; min-height: 0; height: 38px; margin: 0 !important; padding: 8px 0 !important; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; resize: none; font-size: 16px; line-height: 22px; } .sw-ask > span { flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--xfs-soft); cursor: pointer; } .sw-ask > span .xfw-ico { display: flex; width: 18px; height: 18px; } .sw-ask.off { opacity: .45; }
+.sw-card.tryit { background: none; box-shadow: inset 0 0 0 1px var(--xfs-line); cursor: pointer; } .sw-card.tryit.flat { background: var(--xfs-soft); box-shadow: none; cursor: default; } .sw-card.tryit.on { box-shadow: inset 0 0 0 1.5px var(--xfs-text); } .sw-card.tryit > small { font-size: 12.5px; opacity: .55; } .sw-card.tryit > p { font-size: 14.5px; line-height: 1.8; color: inherit; white-space: pre-wrap; }
+.sw-names { padding: 5px 0 0; } .sw-names > div { display: flex; align-items: center; gap: 10px; min-height: 31px; } .sw-names > div[role] { min-height: 38px; cursor: pointer; } .sw-names span:not(.xfs-pck) { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; } .sw-names small { flex: none; max-width: 55%; font-size: 12.5px; opacity: .5; text-align: right; } .sw-names .xfw-ico { flex: none; display: flex; width: 13px; height: 13px; opacity: .4; } .sw-names > u { display: block; padding: 5px 0; font-size: 13px; opacity: .55; } .sw-names .xfs-pck .xfw-ico { opacity: 1; }
 /* 往里走的一层：盖在整页上面滑进来 */
 #xfs-wall .xfs-layer { position: absolute; inset: 0; z-index: 9; background: var(--xfs-bg); } #xfs-wall .xfs-lpane { position: absolute; inset: 52px 0 0; display: flex; flex-direction: column; box-sizing: border-box; padding: 14px 18px 0; --xfw-padr: 18px; --xfw-radius: 12px; } #xfs-wall .xfs-lpane > div[style*="overflow-y: auto"]:last-child { padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)) !important; } #xfs-wall .xfs-lpane > :last-child:not([style*="overflow-y: auto"]):not(.xfs-in) { margin-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); } #xfs-wall .xfs-lhead { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex: none; margin: 0 0 8px; }
 /* 同一页放进工作台里 */
@@ -32815,8 +34981,10 @@ const Shell = (() => {
     // ---------- 加条目：写一条新的，缝几条现成的进来，放回没放进来的 ----------
     const addMenu = (box) => box.append(...[
       pop.mi('写一条新的', writeNew, { icon: 'pen' }), pop.mi('缝入条目', () => startTake(''), { icon: 'puzzle', side: '›' }),
+      pop.mi('缝预设', () => h.go('presets', (pane, b) => sewInto(pane, b, sewn), home), { icon: 'needle', side: '›' }),
       spare.length ? pop.mi('没放进来的', () => startTake('spare'), { icon: 'box', side: `${spare.length} ›` }) : null,
     ].filter(Boolean));
+    const sewn = () => { presetSeen = { name: '', y: 0 }; refresh(); }; // 缝好、搬好，换上了新的那份
     async function writeNew() {
       try {
         const [id] = await peek.put([{ pr: { name: Presets.desk.NEWCOMER } }], '');
@@ -33191,7 +35359,8 @@ const Shell = (() => {
       const mine = picking ? [file, pop.mi('一起整理', () => batch(true))] : [
         peek?.dirty() ? pop.mi('存进预设', () => peek.keep.click()) : null, pop.mi('另存一份', press('new_oai_preset')),
         pop.mi('改名', () => Drawers.find('ai-config-button', '[data-preset-manager-rename="openai"]')?.click()), pop.mi('导出', press('export_oai_preset')),
-        pop.mi('删掉', async () => { if (await Presets.shelf.remove(now)) refresh(); }), pop.hr(), file];
+        pop.mi('删掉', async () => { if (await Presets.shelf.remove(now)) refresh(); }), pop.hr(), file,
+        pop.mi('作者出新版了，搬家', () => h.go('presets', (pane, b) => moveInto(pane, b, sewn), home), { side: '›' })];
       box.append(...[...mine, live && nativePresets() ? pop.hr() : null, live && nativePresets() ? pop.mi('酒馆原来那页', () => { h.leave(); nativePresets()?.open(); }, { side: '›' }) : null].filter(Boolean));
     }
 
@@ -33270,6 +35439,818 @@ const Shell = (() => {
       paint();
     };
     return { page, title, top, back, paint, start, stop, home };
+  }
+
+  // ---------- 缝预设：从哪儿搬，搬到哪儿 ----------
+  // 一步盖一层，点 ‹ 退一步。这次打开酒馆期间都记着，退出去再进来还在原处
+  const sewing = { from: [], to: null, way: '', on: new Map(), seen: new Set(), shut: null, q: '', say: [], ask: '', job: null, busy: '', err: null, cells: false, stamp: 0 };
+  const sewSubs = new Set();
+  const sewTell = () => { for (const f of [...sewSubs]) f(); };
+  const sewWipe = () => Object.assign(sewing, { from: [], on: new Map(), seen: new Set(), shut: null, q: '', say: [], ask: '', job: null, err: null, cells: false });
+  // 一步一层：标题栏、能滚的一整页、底下固定的一条。outs 里记着怎么退出来，存好了一口气全退
+  function sewStep(pane, back, title, S, cls = '') {
+    wbHeader(pane, title, back);
+    const h = guestBox(pane);
+    const page = el('div', { className: 'xfs-wallpage xfs-sewp' + (cls ? ' ' + cls : '') });
+    const foot = el('div', { className: 'xfs-swf' });
+    h.box.append(page, foot);
+    const fit = () => { page.style.paddingBottom = foot.childElementCount ? foot.offsetHeight + 14 + 'px' : ''; };
+    const go = (render) => {
+      const step = (p, out) => { S.outs.push(out); render(p, () => { S.outs = S.outs.filter((x) => x !== out); out(); }); };
+      if (pane.closest('.xfs-layer')) h.go('presets', step);
+      else inside(pane, 'presets', step); // 在工作台里：就在这一格里再往里走
+    };
+    return { h, page, foot, go, fit, alive: () => page.isConnected, title: (t) => h.paint(t) };
+  }
+  const swPill = (t, on, fn, cls = '') => role(el('span', { className: `sw-pill${on ? ' on' : ''}${cls ? ' ' + cls : ''}`, textContent: t, onclick: () => { Feel.tick(); fn(); } }), t);
+  const swBtn = (t, fn, { k = false, bun = false } = {}) => role(el('div', { className: 'sw-btn' + (k ? ' k' : ''), onclick: () => { Feel.tick(); fn(); } }, [bun ? bunny() : null, el('span', { textContent: t })].filter(Boolean)), t);
+  const swTick = (on) => el('span', { className: 'xfs-pck' + (on ? ' on' : '') }, on ? [ico('check')] : []);
+  const swDot = (ok) => el('i', { className: 'sw-dot' + (ok ? ' ok' : '') });
+  const swGo = () => { const i = ico('down'); i.classList.add('sw-next'); return i; };
+  const swWait = (t, d) => el('div', { className: 'sw-wait' }, [bunny(), el('div', {}, [el('b', { textContent: t }), d ? el('small', { textContent: d }) : null].filter(Boolean))]);
+  const swLink = (t, fn) => role(el('u', { textContent: t, onclick: () => { Feel.tick(); fn(); } }), t);
+  // 一段话里动过的地方标出来
+  const swMarks = (was, now) => { const p = el('p', { className: 'sw-text' }); for (const [t, x] of Diff.marks(was, now)) p.append(t ? el(t, { textContent: x }) : doc.createTextNode(x)); return p; };
+  const srcWord = (s) => (s.kind === 'file' ? `${{ preset: '预设', book: '世界书', rx: '正则' }[s.of]}文件` : Sew.KIND[s.kind]);
+
+  // ----- 挑：从哪儿搬 / 搬到哪儿 -----
+  // many：能挑好几处；done(挑好的)
+  function sewPick(pane, back, S, { title, side = '', many, tabs, on = [], fits = null, done, note = '' }) {
+    const P1 = sewStep(pane, back, title, S);
+    const chosen = new Map(on.map((s) => [Sew.tag(s), s]));
+    const files = on.filter((s) => s.kind === 'file');
+    let tab = tabs.some(([k]) => k === Sew.desk().tab) ? Sew.desk().tab : tabs[0][0];
+    if (files.length && !on.some((s) => s.kind !== 'file')) tab = 'file';
+    let q = '';
+    const lists = new Map();
+    const find = el('input', { type: 'search', className: 'text_pole sw-find', placeholder: '找一个', enterKeyHint: 'search' });
+    find.addEventListener('input', () => { q = find.value.trim().toLowerCase(); draw(); });
+    find.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') find.blur(); });
+    const top = el('div', { className: 'sw-top' });
+    const list = el('div', { className: 'sw-list' });
+    P1.page.append(...[side ? el('p', { className: 'sw-tip', textContent: side }) : null, top, list].filter(Boolean));
+    const flip = (s) => {
+      Feel.tick();
+      const k = Sew.tag(s);
+      if (!many) { back(); return done([s]); }
+      if (chosen.has(k)) chosen.delete(k);
+      else chosen.set(k, s);
+      draw();
+    };
+    const row = (x) => role(el('div', { className: 'sw-src', onclick: () => flip(x.src) }, [el('div', {}, [el('b', { textContent: x.name }), x.sub ? el('small', { textContent: x.sub }) : null].filter(Boolean)), many ? swTick(chosen.has(Sew.tag(x.src))) : swGo()]), x.name);
+    const take = async (fs) => {
+      for (const f of [].concat(fs)) {
+        try {
+          const s = Sew.fromFile(f.name, await f.text());
+          if (fits && !fits(s)) throw new Error('这儿只收预设');
+          s.id = `${s.name}-${Date.now().toString(36)}${files.length}`;
+          files.push(s);
+          if (!many) return flip(s);
+          chosen.set(Sew.tag(s), s);
+        } catch (e) {
+          toast('warning', `${f.name}：${errText(e)}`);
+        }
+      }
+      draw();
+    };
+    async function draw() {
+      top.replaceChildren(capsule(tabs, tab, (k) => { tab = k; Sew.desk().tab = k; Sew.keep(); q = find.value = ''; draw(); P1.page.scrollTop = 0; }, { fill: true, size: '14px', pad: '8px 4px' }));
+      paintFoot();
+      if (tab === 'file') {
+        const drop = el('div', { className: 'sw-drop' }, [ico('box'), el('b', { textContent: files.length ? '再挑一个文件' : '点这里挑文件' }), el('small', { textContent: fits ? '作者发的预设，不用先导进酒馆' : '作者发的预设、世界书、正则，不用先导进酒馆' })]);
+        coverFile(drop, { accept: '.json,application/json', multiple: many, label: '挑文件', onFiles: take });
+        find.remove();
+        return void list.replaceChildren(drop, ...files.map((s) => row({ src: s, name: s.name, sub: srcWord(s) })));
+      }
+      const now = tab;
+      if (!lists.has(now)) {
+        list.replaceChildren(muted('……', { padding: '18px 2px' }));
+        try {
+          lists.set(now, await Sew.choices(now));
+        } catch (e) {
+          lists.set(now, []);
+          toast('error', errText(e));
+        }
+        if (!P1.alive() || tab !== now) return;
+      }
+      const all = lists.get(now).filter((x) => !fits || fits(x.src));
+      if (all.length > 12) { if (!find.isConnected) list.before(find); } else find.remove();
+      const l = all.filter((x) => !q || x.name.toLowerCase().includes(q)).sort((a, b) => !!on.find((s) => Sew.tag(s) === Sew.tag(b.src)) - !!on.find((s) => Sew.tag(s) === Sew.tag(a.src)));
+      list.replaceChildren(...(l.length ? l.map(row) : [muted(q ? '没有叫这个的' : '这儿是空的', { padding: '18px 2px' })]));
+    }
+    function paintFoot() {
+      P1.foot.replaceChildren(...(many ? [swBtn(chosen.size ? '就这些' : note || '先挑一处', () => { if (!chosen.size) return; back(); done([...chosen.values()]); }, { k: true })] : []));
+      P1.foot.firstChild?.classList.toggle('off', !chosen.size);
+      P1.fit();
+    }
+    draw();
+  }
+
+  // ----- 头一页 -----
+  // done(名字)：存好、换上了
+  function sewInto(pane, back, done) {
+    const S = sewing;
+    S.outs = [back];
+    const P1 = sewStep(pane, back, '缝预设', S, 'home');
+    const M = SewMath;
+    if (!S.way) S.way = Sew.desk().way === 'talk' ? 'talk' : 'hand';
+    if (!S.to || S.to.auto) S.to = { kind: 'preset', name: Presets.nowName(), auto: true };
+    let srcs = null; // 读进来的那几处
+    let loadAt = 0;
+    const finish = (name) => { const l = S.outs.splice(0); for (const f of l.reverse()) f(); sewWipe(); S.to = null; done?.(name); };
+    const FROM = [...(Presets.keeps.list().length ? [['keep', '收藏']] : []), ['book', '世界书'], ['preset', '预设'], ['rx', '正则'], ['file', '挑文件']];
+    const pickFrom = () => P1.go((p, b) => sewPick(p, b, S, { title: '从哪儿搬', side: '能选好几处', many: true, tabs: FROM, on: S.from, done: (l) => {
+      S.from = l;
+      const ok = new Set(l.map(Sew.tag));
+      for (const [k, x] of [...S.on]) if (!ok.has(Sew.tag(x.src))) S.on.delete(k);
+      Object.assign(S, { shut: null, q: '', cells: false });
+      load();
+    } }));
+    const pickTo = () => P1.go((p, b) => sewPick(p, b, S, { title: '搬到哪儿', many: false, tabs: [['preset', '预设'], ['book', '世界书'], ['file', '挑文件']], on: [S.to], fits: (s) => s.kind !== 'file' || s.of === 'preset', done: ([s]) => { S.to = s; S.job = null; S.cells = false; paint(); } }));
+    async function load() {
+      const at = ++loadAt;
+      if (!S.from.length) { srcs = null; return paint(); }
+      try {
+        const l = [];
+        for (const s of S.from) l.push(await Sew.open(s));
+        if (at !== loadAt) return;
+        srcs = l;
+        const n = l.reduce((k, s) => k + s.n, 0);
+        if (!S.shut) S.shut = new Set(n > 16 ? l.flatMap((s, i) => (s.secs.length > 1 ? s.secs.map((x, j) => (x.name ? `${i}|${j}` : '')) : [])).filter(Boolean) : []);
+        const fresh = new Map(l.flatMap((s) => s.secs.flatMap((x) => x.items)).map((x) => [x.uid, x]));
+        for (const k of [...S.on.keys()]) if (fresh.has(k)) S.on.set(k, fresh.get(k)); else S.on.delete(k);
+        let i = 0;
+        for (const x of fresh.values()) x.n = ++i;
+      } catch (e) {
+        if (at !== loadAt) return;
+        srcs = [];
+        toast('error', '没读出来：' + errText(e));
+      }
+      if (P1.alive()) paint();
+    }
+    const toWord = () => (S.to.kind === 'file' ? srcWord(S.to) : S.to.kind === 'book' ? '世界书' : S.to.name === Presets.nowName() ? '预设 · 现在用的' : '预设');
+    const cell = (k, b, s, fn) => role(el('div', { className: 'sw-cell' + (b ? '' : ' none'), onclick: () => { Feel.tick(); fn(); } }, [el('small', { textContent: k }), el('div', {}, [el('b', { textContent: b || '挑一处' }), el('i', { textContent: s })]), swGo()]), `${k}：${b || '还没挑'}`);
+    const cells = () => [
+      ...(S.from.length ? S.from.map((s, i) => cell(i ? '' : '从', s.name, `${srcWord(s)}${srcs?.[i] ? ` · ${srcs[i].n} 条` : ''}`, pickFrom)) : [cell('从', '', '世界书、预设、正则，或者一个文件', pickFrom)]),
+      S.from.length ? el('div', { className: 'sw-more' }, [swLink('＋ 再加一处', pickFrom)]) : el('div', { style: { height: '9px' } }),
+      cell('到', S.to.name, toWord(), pickTo),
+    ];
+    const way = () => capsule([['hand', '自己挑'], ['talk', '跟小兔说']], S.way, (k) => { S.way = k; Sew.desk().way = k; Sew.keep(); paint(); P1.page.scrollTop = 0; }, { fill: true, size: '14.5px', pad: '9px 4px' });
+
+    // ----- 自己挑 -----
+    const list = el('div', { className: 'xfw-peeklist' });
+    const find = el('input', { type: 'search', className: 'text_pole sw-find', enterKeyHint: 'search' });
+    find.addEventListener('input', () => { S.q = find.value; drawList(); });
+    find.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') find.blur(); });
+    function drawList() {
+      const w = S.q.trim().toLowerCase();
+      const flip = (l, on) => { for (const x of l) { if (on) S.on.set(x.uid, x); else S.on.delete(x.uid); } Feel.tick(); drawList(); };
+      const row = (x) => {
+        const wrap = el('div', { className: 'xfw-entry' });
+        const fill = () => {
+          const o = S.seen.has(x.uid);
+          wrap.classList.toggle('on', o);
+          wrap.querySelector('.xfw-entrytext')?.remove();
+          if (o) wrap.append(el('div', { className: 'xfw-entrytext' }, [el('p', { textContent: x.text.trim() })]));
+        };
+        const on = S.on.has(x.uid);
+        wrap.append(el('div', { className: 'xfw-entryrow' }, [
+          role(el('div', { className: 'xfw-entryname', onclick: () => flip([x], !on) }, [swTick(on), el('span', { textContent: x.name }), x.on ? null : el('small', { className: 'sw-off', textContent: '关着的' })].filter(Boolean)), x.name),
+          role(el('div', { className: 'xfw-entryset fold', onclick: () => { if (S.seen.has(x.uid)) S.seen.delete(x.uid); else S.seen.add(x.uid); Feel.grow(wrap, fill); } }, [ico('down')]), `看「${x.name}」写了什么`),
+        ]));
+        wrap.querySelector('.xfw-entryname').setAttribute('aria-pressed', String(on));
+        fill();
+        return wrap;
+      };
+      const out = [];
+      (srcs || []).forEach((s, i) => {
+        const one = [];
+        s.secs.forEach((x, j) => {
+          const vis = x.items.filter((q) => !w || q.name.toLowerCase().includes(w));
+          if (!vis.length) return;
+          if (!x.name) {
+            // 没分组的一整本：顶上一行，一下全勾上（搜着的时候就是搜到的那些）
+            if (vis.length > 5 && s.secs.length === 1) {
+              const n = vis.filter((q) => S.on.has(q.uid)).length;
+              one.push(el('div', { className: 'xfw-peekgroup sw-all', onclick: () => flip(vis, n < vis.length) }, [role(el('label', { className: 'xfw-entrytick' }, [swTick(n === vis.length)]), '整本都选上'), el('span', { textContent: w ? '搜到的都要' : '全都要' }), el('small', { textContent: n ? `${n}/${vis.length}` : String(vis.length) })]));
+            }
+            return void one.push(...vis.map(row));
+          }
+          const k = `${i}|${j}`;
+          const open = !!w || !S.shut?.has(k);
+          const n = vis.filter((q) => S.on.has(q.uid)).length;
+          const turn = () => { if (S.shut.has(k)) S.shut.delete(k); else S.shut.add(k); Feel.grow(list, drawList); };
+          one.push(el('div', { className: 'xfw-pkgrp pin' + (open ? ' on' : '') }, [
+            el('div', { className: 'xfw-peekgroup' + (open ? ' on' : '') }, [
+              role(el('label', { className: 'xfw-entrytick', onclick: () => flip(vis, n < vis.length) }, [swTick(n === vis.length)]), `「${x.name}」整组选上`),
+              el('span', { textContent: x.name, onclick: turn }), el('small', { textContent: n ? `${n}/${x.items.length}` : String(x.items.length) }), Object.assign(ico('down'), { onclick: turn }),
+            ]),
+            open ? el('div', { className: 'xfw-pkbox' }, vis.map(row)) : null,
+          ].filter(Boolean)));
+        });
+        if (one.length) out.push(...(srcs.length > 1 ? [el('p', { className: 'sw-sec', textContent: s.name })] : []), ...one);
+      });
+      list.replaceChildren(...(out.length ? out : [muted(w ? '没有这一条' : '里头没有能搬的条目', { padding: '14px 0' })]));
+      handFoot();
+    }
+    function handFoot() {
+      const n = S.on.size;
+      P1.foot.replaceChildren(...(n ? [el('div', { className: 'sw-bar' }, [el('span', {}, [el('b', { textContent: `选了 ${n} 条` }), swLink('不要了', () => { S.on.clear(); drawList(); })]), swBtn(S.to.kind === 'book' ? '加进去' : '缝过去', () => start([...S.on.values()]), { k: true })])] : []));
+      P1.fit();
+    }
+    // 挑好了：查一遍。有要问的先问，没有就直接看缝好的样子
+    async function start(items, said = null) {
+      if (S.busy) return;
+      try {
+        const to = await Sew.target(S.to);
+        if (to.kind === 'book') return P1.go((p, b) => sewBook(p, b, S, { items, finish }));
+        const got = await Sew.gather(items.sort((a, b) => a.n - b.n));
+        const dup = await Sew.doubles(got.picks);
+        S.job = { to, ...got, probe: M.probe(got.picks, to), ans: {}, said, fix: {}, dup, off: dup.length > 0, made: null };
+        const asks = S.job.probe.some((x) => x.asks.length) || dup.length;
+        if (!asks) { await sewMake(S); return P1.go((p, b) => sewSeen(p, b, S, finish)); }
+        P1.go((p, b) => sewCheck(p, b, S, finish));
+      } catch (e) {
+        toast('error', '没查成：' + errText(e));
+      }
+    }
+
+    // ----- 跟小兔说 -----
+    const box = () => {
+      const t = el('textarea', { className: 'text_pole', rows: 1, value: S.ask, placeholder: S.say.length ? '还要改哪儿，接着说' : '比如：帮我找个冷一点的文风' });
+      const size = () => { t.style.height = ''; t.style.height = Math.min(132, t.scrollHeight) + 'px'; };
+      t.addEventListener('input', () => { S.ask = t.value; size(); });
+      setTimeout(size, 0);
+      return el('div', { className: 'sw-ask' + (S.busy ? ' off' : '') }, [t, role(el('span', { onclick: () => { const q = S.ask.trim(); if (!q || S.busy) return; S.ask = ''; t.blur(); Feel.tick(); ask(q); } }, [ico('up')]), '说')]);
+    };
+    const flat = () => (srcs || []).flatMap((s) => s.secs.flatMap((x) => x.items)).filter((x) => !x.rx);
+    // 那边中途改过：缝好还没存的，照新的样子重缝一遍
+    async function fresh() {
+      const to = await Sew.target(S.to);
+      const j = S.job;
+      if (!j || Sew.sig(j.to) === Sew.sig(to)) return j?.to || to;
+      if (to.kind !== 'preset' || !j.picks.length) { S.job = null; return to; }
+      Object.assign(j, { said: j.said && M.renumber(j.said, j.to.doc, to.doc), to, probe: M.probe(j.picks, to) });
+      await sewMake(S);
+      return to;
+    }
+    const know = async () => { const id = String(ctx().getCurrentChatId?.() || ''); if (!S.info || S.infoOf !== id) { S.info = await Sew.about(); S.infoOf = id; } return S.info; };
+    async function ask(q) {
+      if (!srcs?.length) return toast('info', '先挑好从哪儿搬');
+      S.say.push({ me: true, t: q });
+      S.err = null;
+      S.busy = 'talk';
+      const run = { stamp: ++S.stamp };
+      paint();
+      try {
+        const to = await fresh();
+        await know();
+        const items = flat();
+        const done1 = S.job?.made ? S.job.made.jobs.filter((j) => !j.skip).map((j) => ({ n: j.n, name: j.name, at: sewAt(S.job, j) })) : [];
+        const r = await Sew.talk({ items, to, say: S.say.map((x) => ({ me: x.me, t: x.me ? x.t : [x.t, x.picks?.length ? `（挑了：${x.picks.map((p) => `${p.n} ${p.name}`).join('、')}）` : ''].filter(Boolean).join('\n') })), done: done1, about: S.info });
+        if (S.stamp !== run.stamp) return;
+        const by = new Map(items.map((x) => [x.n, x]));
+        const have = new Set(S.job?.picks.map((p) => p.n) || []);
+        const old = [...r.sew.values()].filter((z) => have.has(z.n)); // 说的是已经缝过去的那几条：照她说的改
+        const news = r.picks.filter((p) => !have.has(p.n));
+        if (!(r.one && news.length > 1)) news.sort((x, y) => x.n - y.n); // 搬一批的，照原来那本里的先后
+        if (old.length && S.job) {
+          S.job.said = new Map(S.job.said || []);
+          for (const z of old) S.job.said.set(z.n, { ...(S.job.said.get(z.n) || {}), ...Object.fromEntries(Object.entries(z).filter(([k, v]) => v != null && v !== false && !(Array.isArray(v) && !v.length))) });
+          await sewMake(S);
+        }
+        const dup = to.kind === 'book' ? [] : await Sew.doubles((await Sew.gather(news.map((p) => by.get(p.n)))).picks);
+        S.say.push({ t: r.say || (news.length ? (r.one ? '挑了这几个：' : `找到 ${news.length} 条，勾掉不想要的`) : old.length ? '改好了。' : ''), cost: r.cost, read: r.read, one: r.one && news.length > 1, sew: r.sew, told: old.length > 0, dup, off: dup.length > 0, book: to.kind === 'book', picks: news.map((p, i) => ({ n: p.n, why: p.why, name: M.plain(by.get(p.n).name) || by.get(p.n).name, word: by.get(p.n).word, on: !(r.one && news.length > 1) || !i })) });
+      } catch (e) {
+        if (S.stamp !== run.stamp) return;
+        S.err = { t: errText(e), raw: e?.raw || '' };
+      }
+      S.busy = '';
+      sewTell();
+    }
+    // 把这回挑出来、还勾着的缝过去
+    async function sewIt(x) {
+      if (S.busy) return;
+      const by = new Map(flat().map((q) => [q.n, q]));
+      const want = x.picks.filter((p) => p.on).map((p) => by.get(p.n)).filter(Boolean);
+      if (!want.length) return toast('info', '一条都没勾');
+      if (x.book) return P1.go((p, b) => sewBook(p, b, S, { items: want, words: new Map([...x.sew].filter(([, z]) => z.word?.length).map(([n, z]) => [n, z.word])), finish }));
+      try {
+        const to = await fresh();
+        const old = S.job?.picks || [];
+        const got = await Sew.gather([...old.map((p) => p.item), ...want]);
+        got.picks.forEach((p) => { p.n = p.item.n; });
+        const said = new Map([...(S.job?.said || []), ...[...x.sew].filter(([n]) => want.some((q) => q.n === n))]);
+        S.job = { to, picks: got.picks, rx: S.job?.rx || [], probe: M.probe(got.picks, to), ans: { ...(S.job?.ans || {}), ...(x.ans || {}) }, said, fix: S.job?.fix || {}, dup: await Sew.doubles(got.picks), off: x.off !== false, made: null, talk: true };
+        await sewMake(S);
+        x.done = true;
+        S.say.push({ t: '缝好了，拼出来查过一遍：', told: true });
+        paint();
+        bottom();
+      } catch (e) {
+        toast('error', '没缝成：' + errText(e));
+      }
+    }
+    const bottom = () => setTimeout(() => P1.alive() && P1.page.scrollTo({ top: P1.page.scrollHeight, behavior: 'smooth' }), 60);
+    function talkView() {
+      const from = el('div', { className: 'sw-from', onclick: () => { Feel.tick(); S.cells = !S.cells; paint(); } }, [el('span', { textContent: S.from.length > 1 ? `${S.from[0].name} 等 ${S.from.length} 处` : S.from[0]?.name || '' }), swGo(), el('span', { textContent: S.to.name })]);
+      if (!S.say.length) {
+        return [...cells(), way(), el('div', { className: 'sw-hi' }, [bunny(), el('b', { textContent: '想搬什么，跟我说就行' }), S.from.length ? el('div', {}, ['挑个配这张卡的文风', '讲打斗的都搬过去', '这几条放成一组'].map((t) => swPill(t, false, () => { S.ask = t; paint(); P1.foot.querySelector('textarea')?.focus(); }))) : el('small', { textContent: '先在上面挑好从哪儿搬' })].filter(Boolean))];
+      }
+      const last = S.say.at(-1);
+      const out = [from, ...(S.cells ? [...cells(), el('div', { style: { height: '10px' } })] : [])];
+      S.say.forEach((x) => {
+        if (x.me) return void out.push(el('p', { className: 'sw-me', textContent: x.t }));
+        const live2 = x === last || (!x.done && x.picks?.length && !S.say.slice(S.say.indexOf(x) + 1).some((y) => y.picks?.length || y.told));
+        if (x.t) out.push(el('div', { className: 'sw-bun' }, [bunny(), el('p', { textContent: x.t })]));
+        if (x.picks?.length) out.push(sewPicks(x, live2 && !x.done, S, { paint, see: (n) => P1.go((p, b) => sewText(p, b, S, flat().find((q) => q.n === n))) }));
+        if (x.told && S.job?.made && x === [...S.say].reverse().find((y) => y.told)) out.push(el('div', { className: 'sw-box' }, [...sewTold(S.job).map((r) => el('div', { className: 'sw-yes' + (r.ok ? '' : ' no') }, [r.ok ? ico('check') : swDot(false), el('span', { textContent: r.t })])), swLink('一条条看，改了哪儿都标着 ›', () => P1.go((p, b) => sewSeen(p, b, S, finish)))]));
+        if (x.cost) out.push(el('small', { className: 'sw-cost', textContent: `花了 ${x.cost} 次${x.read ? `，细读了 ${x.read} 条` : ''}` }));
+      });
+      if (S.busy === 'talk') out.push(swWait('小兔在翻', flat().length > 40 ? '书厚的先看目录，再挑几条细读。先去忙别的也行' : '一条条看过去，先去忙别的也行'));
+      if (S.err) out.push(el('div', { className: 'sw-err' }, [el('span', { textContent: `没成：${S.err.t}` }), swLink('再试一次', () => { const q = S.say.pop(); S.err = null; ask(q.t); }), S.err.raw ? swLink(S.err.open ? '收起来' : '看它回了什么', () => { S.err.open = !S.err.open; paint(); }) : null, S.err.open ? el('p', { textContent: S.err.raw }) : null].filter(Boolean)));
+      return out;
+    }
+    function talkFoot() {
+      const x = [...S.say].reverse().find((y) => y.picks?.length && !y.done && !S.say.slice(S.say.indexOf(y) + 1).some((z) => z.told));
+      const on = x?.picks.filter((p) => p.on) || [];
+      const acts = [];
+      if (x && !S.busy) {
+        if (x.one && !x.book) acts.push(swBtn('试写比一比', () => P1.go((p, b) => sewTry(p, b, S, x, { items: flat(), pick: (n) => { for (const q of x.picks) q.on = q.n === n; }, sew: () => sewIt(x) }))));
+        acts.push(swBtn(x.one ? `${x.book ? '加' : '缝'}「${on[0]?.name || ''}」` : `${x.book ? '加进去' : '缝过去'} ${on.length} 条`, () => sewIt(x), { k: true }));
+      } else if (S.job?.made && !S.busy && S.say.some((y) => y.told)) acts.push(swBtn('试跑一遍，存起来', () => P1.go((p, b) => sewTrial(p, b, S, finish)), { k: true }));
+      P1.foot.replaceChildren(...[acts.length ? el('div', { className: 'sw-two' }, acts) : null, S.from.length ? box() : null].filter(Boolean));
+      P1.fit();
+    }
+    function paint() {
+      if (!P1.alive()) return sewSubs.delete(heard);
+      if (S.way === 'talk') {
+        P1.title(S.say.length ? '跟小兔说' : '缝预设');
+        P1.page.replaceChildren(...talkView());
+        return talkFoot();
+      }
+      P1.title('缝预设');
+      const n = (srcs || []).reduce((k, s) => k + s.n, 0);
+      find.value = S.q;
+      find.placeholder = `在 ${n} 条里找`;
+      P1.page.replaceChildren(...[...cells(), way(), S.from.length ? (srcs ? (n > 12 ? find : null) : muted('……', { padding: '14px 2px' })) : el('p', { className: 'sw-tip mid', textContent: '挑好从哪儿搬，条目就摆在这儿' }), srcs && S.from.length ? el('div', { className: 'xfs-bbox xfs-pent xfs-take' }, [list]) : null].filter(Boolean));
+      if (srcs && S.from.length) drawList();
+      else { P1.foot.replaceChildren(); P1.fit(); }
+    }
+    const heard = () => { if (!P1.alive()) return sewSubs.delete(heard); paint(); if (S.way === 'talk') bottom(); };
+    sewSubs.add(heard);
+    paint();
+    load();
+  }
+  const sewMake = async (S) => { const j = S.job; j.made = await Sew.make(j.picks, j.probe, j.to, { ans: j.ans, said: j.said, rx: j.rx, fix: j.fix }); return j.made; };
+  // 这一条放在了哪儿，说成人话
+  function sewAt(job, j) {
+    const m = job.made.made.get(j.n);
+    const d = job.made.doc;
+    if (!m || m.none || !(m.at >= 0)) return j.back?.length ? '接进了思考清单' : '';
+    const part = SewMath.partOf(d, m.at);
+    const nm = (i) => SewMath.plain(d.rows[i].name) || d.rows[i].name;
+    const mine = new Set(job.made.out.made.map((x) => x.id));
+    let k = m.at - 1;
+    while (k >= 0 && mine.has(d.rows[k].id)) k--; // 前一条也是刚缝的，就再往前认
+    const own = part.rows.filter((i) => !SewMath.HEAD.test(d.rows[i].name));
+    const first = own[0] === m.at;
+    const last = own.at(-1) === m.at;
+    const g = SewMath.plain(part.name) || part.name;
+    if (part.name) return `「${g}」${first ? '最前面' : last ? '最后' : k >= 0 && part.rows.includes(k) ? `里，「${nm(k)}」后面` : '里'}`;
+    return k >= 0 ? `「${nm(k)}」后面` : '最前面';
+  }
+  // 缝好以后跟她说的那几句：[{ ok, t }]
+  function sewTold(job) {
+    const { jobs, test, out } = job.made;
+    const l = jobs.filter((j) => !j.skip);
+    const r = [];
+    const n = l.length;
+    const groups = [...new Set(l.map((j) => j.group).filter(Boolean))];
+    for (const g of groups) { const k = l.filter((j) => j.group === g); const had = job.to.doc.groups.some((x) => x.name === g || SewMath.plain(x.name) === SewMath.plain(g)); r.push({ ok: true, t: `${had ? '放进' : '新开一组'}「${g}」，${k.length} 条` }); }
+    if (l.some((j) => j.did.includes('shape'))) r.push({ ok: true, t: `写法改成了「${job.to.name}」的样子，意思没动` });
+    const shut = [...new Set(l.flatMap((j) => j.off))].map((id) => job.to.doc.rows.find((x) => x.id === id)).filter(Boolean).map((x) => `「${SewMath.plain(x.name) || x.name}」`);
+    if (shut.length) r.push({ ok: true, t: `${shut.join('')}关掉了，换成新的` });
+    if (test.blind.length) r.push({ ok: false, t: `有 ${test.blind.length} 条 AI 看不到：${test.blind.map((x) => `「${SewMath.plain(x.name)}」`).join('、')}` });
+    if (n - test.blind.length > 0) r.push({ ok: true, t: test.blind.length ? `其余 ${n - test.blind.length} 条 AI 看得到` : n === 1 ? '搬来的这条，AI 看得到' : `搬来的 ${n} 条，AI 都看得到` });
+    if (test.back.length) r.push({ ok: true, t: `思考清单里接上了 ${test.back.length} 句提醒` });
+    if (test.lost.length) r.push({ ok: false, t: `有 ${test.lost.length} 句提醒没接上` });
+    r.push(test.raw.length ? { ok: false, t: `有没换掉的符号：${test.raw.slice(0, 2).join(' ')}` } : { ok: true, t: '没有漏出来的符号' });
+    for (const x of out.notes) r.push({ ok: false, t: x });
+    return r;
+  }
+  // 小兔挑出来的几条：单选是几张卡片，多选是一列
+  function sewPicks(x, live1, S, { paint, see }) {
+    const flip = (p) => {
+      if (!live1) return;
+      Feel.tick();
+      if (x.one) for (const q of x.picks) q.on = q === p;
+      else p.on = !p.on;
+      paint();
+    };
+    if (x.one) return el('div', { className: 'sw-picks' + (live1 ? '' : ' past') }, [...x.picks.map((p) => el('div', { className: 'sw-pk' + (p.on ? ' on' : '') }, [role(el('div', { onclick: () => flip(p) }, [swTick(p.on), el('b', { textContent: p.name }), swLink('看全文 ›', () => see(p.n))]), p.name), p.why ? el('p', { textContent: p.why, onclick: () => flip(p) }) : null].filter(Boolean))), live1 && x.dup?.length ? el('div', { className: 'sw-one' }, [swDot(false), el('div', {}, [el('p', { textContent: `「${x.dup.map((d) => d.book).join('」「')}」正开着，搬完两边会重复` }), dupPills(x, paint)])]) : null].filter(Boolean));
+    const few = x.picks.length > 7 && !x.all;
+    const l = few ? x.picks.slice(0, 5) : x.picks;
+    const word = x.picks.filter((p) => p.on && p.word?.length);
+    return el('div', {}, [
+      el('div', { className: 'sw-box' + (live1 ? '' : ' past') }, [...l.map((p) => el('div', { className: 'sw-li' }, [role(el('div', { onclick: () => flip(p) }, [swTick(p.on), el('b', { textContent: p.name })]), p.name), role(el('small', { textContent: [p.why, p.word?.length ? `提到「${p.word[0]}」才出现` : ''].filter(Boolean).join(' · '), onclick: () => see(p.n) }), `看「${p.name}」`)])), few ? swLink(`还有 ${x.picks.length - 5} 条 ›`, () => { x.all = true; paint(); }) : null].filter(Boolean)),
+      live1 && word.length && !x.book ? el('div', { className: 'sw-one' }, [swDot(false), el('div', {}, [el('p', { textContent: `有 ${word.length} 条是提到某个词才出现的，搬进预设就一直开着了` }), el('div', { className: 'sw-pills' }, [swPill('那就一直开着', true, () => {}), swPill(`这 ${word.length} 条留在世界书`, false, () => { for (const p of word) p.on = false; paint(); }, 'o')])])]) : null,
+      live1 && x.dup?.length ? el('div', { className: 'sw-one' }, [swDot(false), el('div', {}, [el('p', { textContent: `「${x.dup.map((d) => d.book).join('」「')}」正开着，搬完两边会重复` }), dupPills(x, paint)])]) : null,
+    ].filter(Boolean));
+  }
+  // 看一条的全文
+  function sewText(pane, back, S, x) {
+    const P1 = sewStep(pane, back, SewMath.plain(x?.name || '') || x?.name || '', S);
+    P1.page.append(el('p', { className: 'sw-tip', textContent: `在「${x.src.name}」${x.sec ? `的「${x.sec}」里` : '里'}${x.word?.length ? `，提到「${x.word.slice(0, 3).join('、')}」才出现` : ''}` }), el('p', { className: 'sw-text', textContent: x.text.trim() }));
+  }
+
+  // 两边都有了：存好以后把那边这几条关掉，还是先不管
+  const dupPills = (x, paint) => { const n = x.dup.reduce((k, d) => k + d.n, 0); return el('div', { className: 'sw-pills' }, [swPill(`存好就把那边这 ${n} 条关掉`, x.off, () => { x.off = true; paint(); }, 'o'), swPill('先不管', !x.off, () => { x.off = false; paint(); }, 'o')]); };
+  // ----- 先查一遍 -----
+  function sewCheck(pane, back, S, finish) {
+    const P1 = sewStep(pane, back, '先查一遍', S);
+    const job = S.job;
+    async function next(ai) {
+      if (S.busy) return;
+      const at = ++S.stamp;
+      try {
+        const more = await Sew.also(job.picks, job.probe, job.ans);
+        if (more.length) {
+          const got = await Sew.gather([...job.picks.map((p) => p.item), ...more]);
+          job.picks = got.picks;
+          job.probe = SewMath.probe(job.picks, job.to);
+        }
+        if (ai) {
+          S.busy = 'place';
+          S.err = null;
+          paint();
+          job.said = await Sew.askPlace(job.picks, job.probe, job.to, job.ans);
+          if (at !== S.stamp || S.job !== job) return;
+        } else job.said = null;
+        await sewMake(S);
+        S.busy = '';
+        if (!P1.alive()) return;
+        paint();
+        P1.go((p, b) => sewSeen(p, b, S, finish));
+      } catch (e) {
+        if (at !== S.stamp) return;
+        S.busy = '';
+        S.err = { t: errText(e), raw: e?.raw || '' };
+        if (P1.alive()) paint();
+      }
+    }
+    const one = (ok, name, asks) => el('div', { className: 'sw-one' }, [swDot(ok), el('div', {}, [el('b', { textContent: name }), ...asks])]);
+    function paint() {
+      const rows = job.picks.map((p, i) => {
+        const l = job.probe[i].asks;
+        const a = job.ans[p.key] || (job.ans[p.key] = {});
+        return one(!l.length, SewMath.plain(p.name) || p.name, l.length ? l.flatMap((q) => [el('p', { textContent: q.t + (q.d && q.k !== 'recall' ? `。${q.d}` : '') }), q.k === 'recall' && q.d ? el('p', { className: 'sw-quote', textContent: q.d.trim().replace(/\s+/g, ' ').slice(0, 96) }) : null, q.opts.length ? el('div', { className: 'sw-pills' }, q.opts.map(([k, t]) => swPill(t, (a[q.k] ?? q.pick) === k, () => { a[q.k] = k; if (q.pair && k === 'swap') for (const o of q.pair.split('|')) if (o !== p.key) job.ans[o] = { ...(job.ans[o] || {}), one: 'off' }; paint(); }, 'o'))) : null].filter(Boolean)) : [el('p', { textContent: '直接搬就能用' })]);
+      });
+      if (job.dup.length) rows.push(one(false, `「${job.dup.map((x) => x.book).join('」「')}」正开着`, [el('p', { textContent: '搬完两边都有，AI 会读到两遍' }), dupPills(job, paint)]));
+      if (job.rx.length) rows.push(one(true, `正则 ${job.rx.length} 条`, [el('p', { textContent: '原样搬过去，不用找位置' })]));
+      P1.page.replaceChildren(el('p', { className: 'sw-tip', textContent: '工作台自己查的，不花 API' }), ...rows);
+      const err = S.err ? el('div', { className: 'sw-err' }, [el('span', { textContent: `小兔没缝成：${S.err.t}` }), S.err.raw ? swLink(S.err.open ? '收起来' : '看它回了什么', () => { S.err.open = !S.err.open; paint(); }) : null, S.err.open ? el('p', { textContent: S.err.raw }) : null].filter(Boolean)) : null;
+      P1.foot.replaceChildren(...(S.busy === 'place' ? [swWait('小兔在缝', '看看那边都有什么、怎么写的，再一条条放。先去忙别的也行')] : [err, el('div', { className: 'sw-two' }, [swBtn('就这么搬', () => next(false)), swBtn('交给小兔', () => next(true), { k: true, bun: true })]), el('small', { className: 'sw-note', textContent: '交给小兔：找位置、改成那边的写法、把提醒接进思考，花 1 次 API' })].filter(Boolean)));
+      P1.fit();
+    }
+    paint();
+  }
+
+  // ----- 缝好的样子 -----
+  function sewSeen(pane, back, S, finish) {
+    const P1 = sewStep(pane, back, '缝好的样子', S);
+    const job = S.job;
+    const open = new Set();
+    const again = async () => { try { await sewMake(S); } catch (e) { toast('error', errText(e)); } if (P1.alive()) paint(); };
+    const nameOf = (id) => { const r = job.to.doc.rows.find((x) => x.id === id); return r ? SewMath.plain(r.name) || r.name : ''; };
+    // 一条动了什么，说成几句
+    const said = (j) => {
+      const out = [];
+      if (j.did.includes('open')) out.push('改成 AI 直接看得到的写法，意思没动');
+      if (j.did.includes('fill')) out.push('原来要到别处去拿的字，直接写进来了');
+      if (j.did.includes('shape')) out.push(`照「${job.to.name}」的写法改了改`);
+      if (j.back.length) out.push(j.step ? `思考清单第 ${j.step} 步后面加了一句提醒` : '思考清单里加了一句提醒');
+      if (j.over) out.push('换掉了那边同名的，那条先关着');
+      const off = j.off.filter((id) => id !== j.clash?.id).map(nameOf).filter(Boolean);
+      if (off.length) out.push(`打开它，${off.map((x) => `「${x}」`).join('')}关掉`);
+      if (!j.on) out.push('放进去先关着');
+      if (j.rx.length) out.push(`配套的排版跟着过来了，${j.rx.length} 条`);
+      if (job.said && job.picks.find((p) => p.key === j.key)?.hot) out.push('露骨的条目没给小兔看，原样搬的');
+      return out.length ? out : ['一个字没动'];
+    };
+    // 换个地方：用手机自己的选择框，名单再长也好滚
+    function spotBox(j) {
+      const sel = el('select', { className: 'xfs-over' });
+      sel.setAttribute('aria-label', '放在哪');
+      const d = job.to.doc;
+      sel.append(el('option', { value: '', textContent: '照现在的' }), el('option', { value: 'top', textContent: '最前面' }));
+      for (const p of SewMath.parts(d)) {
+        const l = p.rows.filter((i) => !SewMath.HEAD.test(d.rows[i].name));
+        const o = l.map((i) => el('option', { value: d.rows[i].id, textContent: `「${SewMath.plain(d.rows[i].name) || d.rows[i].name}」后面` }));
+        sel.append(...(p.name ? [el('optgroup', { label: p.name }, o)] : o));
+      }
+      sel.addEventListener('change', () => { if (!sel.value) return; Feel.tick(); job.fix[j.key] = { ...(job.fix[j.key] || {}), spot: sel.value === 'top' ? { edge: -1 } : { id: sel.value, side: 1 }, group: '' }; again(); });
+      return el('label', { className: 'sw-act' }, [el('u', { textContent: '换个地方' }), sel]);
+    }
+    function paint() {
+      const { jobs } = job.made;
+      const l = jobs.filter((j) => !j.skip);
+      const skip = jobs.filter((j) => j.skip);
+      const card = (j) => {
+        const wrap = el('div', { className: 'sw-card' });
+        const fill = () => {
+          const o = open.has(j.key);
+          wrap.classList.toggle('on', o);
+          wrap.querySelector('.sw-in')?.remove();
+          if (!o) return;
+          const p = job.picks.find((x) => x.key === j.key);
+          wrap.append(el('div', { className: 'sw-in' }, [
+            j.text.trim() ? swMarks(SewMath.cut(p.text).bare && !j.did.includes('open') ? p.text : SewMath.open1(p.text), j.text) : null,
+            ...j.back.map((t) => el('div', { className: 'sw-remind' }, [el('small', { textContent: '思考里的提醒' }), el('p', { textContent: t })])),
+            j.why ? el('p', { className: 'sw-why', textContent: `小兔：${j.why}` }) : null,
+            el('div', { className: 'sw-acts' }, [
+              el('span', { className: 'sw-act' }, [swLink('改内容', () => {
+                const ta = el('textarea', { value: j.text, hidden: true, style: { display: 'none' } });
+                ta.addEventListener('input', () => { job.fix[j.key] = { ...(job.fix[j.key] || {}), text: ta.value }; again(); });
+                wrap.append(ta);
+                bigEditor(ta, SewMath.plain(j.name) || j.name);
+              })]),
+              spotBox(j),
+              el('span', { className: 'sw-act' }, [swLink('不搬它了', () => { job.fix[j.key] = { ...(job.fix[j.key] || {}), skip: true }; again(); })]),
+            ]),
+          ].filter(Boolean)));
+        };
+        wrap.append(role(el('div', { className: 'sw-ch', onclick: () => { Feel.tick(); if (open.has(j.key)) open.delete(j.key); else open.add(j.key); Feel.grow(wrap, fill); } }, [el('b', { textContent: SewMath.plain(j.name) || j.name }), el('small', { textContent: sewAt(job, j) }), ico('down')]), `看「${j.name}」`), ...said(j).map((t) => el('p', { textContent: t })));
+        if (j.clash) wrap.append(el('p', { className: 'sw-hit', textContent: `那边的「${j.clash.name}」管的是同一件事${j.clash.why ? `：${j.clash.why.replace(/[。.]$/, '')}` : ''}` }), el('div', { className: 'sw-pills' }, [['both', '两条都开着'], ['off', '那条关掉']].map(([k, t]) => swPill(t, (job.ans[j.key]?.clash ?? 'both') === k, () => { job.ans[j.key] = { ...(job.ans[j.key] || {}), clash: k }; again(); }, 'o'))));
+        fill();
+        return wrap;
+      };
+      P1.page.replaceChildren(...l.map(card), ...[
+        job.rx.length ? el('div', { className: 'sw-card flat' }, [el('div', { className: 'sw-ch' }, [el('b', { textContent: `正则 ${job.rx.length} 条` })]), el('p', { textContent: job.rx.slice(0, 4).map((x) => x.name).join('、') + (job.rx.length > 4 ? '……' : '') })]) : null,
+        skip.length ? el('p', { className: 'sw-tip', textContent: `没搬的：${skip.map((j) => SewMath.plain(j.name) || j.name).join('、')}` }) : null,
+      ].filter(Boolean));
+      const none = !l.length && !job.rx.length;
+      P1.foot.replaceChildren(el('small', { className: 'sw-note', textContent: none ? '一条都没剩下' : `缝在复制出来的一份里，「${job.to.name}」原样不动` }), swBtn('试跑一遍', () => { if (!none) P1.go((p, b) => sewTrial(p, b, S, finish)); }, { k: true }));
+      P1.foot.lastChild.classList.toggle('off', none);
+      P1.fit();
+    }
+    paint();
+  }
+
+  // ----- 试跑一遍，存 -----
+  function sewTrial(pane, back, S, finish) {
+    const P1 = sewStep(pane, back, '试跑一遍', S);
+    const job = S.job;
+    let name = Sew.nameFor(job.to);
+    let busy = false;
+    const input = el('input', { type: 'text', className: 'text_pole', value: name, enterKeyHint: 'done' });
+    input.addEventListener('input', () => { name = input.value; });
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
+    async function save(over) {
+      if (busy) return;
+      if (over && !(await askConfirm(`直接写进「${escHtml(job.to.name)}」？`, ['原来那份会换成缝好的样子，换不回去。', '拿不准就另存一份，两份都在。']))) return;
+      busy = true;
+      try {
+        const n = await Sew.save(over ? job.to.name : name, job.made.out.P, { from: job.to.name, over });
+        if (job.off && job.dup.length) await Sew.shutThere(job.dup).catch((e) => toast('warning', '世界书那边没关成：' + errText(e)));
+        toast('success', over ? '写进去啦' : `存好了，换上「${n}」了`);
+        finish(n);
+      } catch (e) {
+        toast('error', '没存成：' + errText(e));
+      } finally {
+        busy = false;
+      }
+    }
+    function paint() {
+      const r = sewTold(job);
+      const calls = job.made.test.calls.filter((x) => !x.ok);
+      const row = (ok, t, d, more) => el('div', { className: 'sw-one' }, [swDot(ok), el('div', {}, [el('b', { textContent: t }), d ? el('p', { textContent: d }) : null, more].filter(Boolean))]);
+      const off = (n) => job.made.doc.rows.find((x) => !SewMath.live(x) && (SewMath.plain(x.name) === n || x.text.includes(`<${n}>`)));
+      P1.page.replaceChildren(el('div', { className: 'sw-hi small' }, [bunny(), el('p', { textContent: '把要发给 AI 的整段话拼出来看了一遍' })]), ...r.map((x) => row(x.ok, x.t)), ...(calls.length ? [row(false, `思考里点了名、可是找不到的 ${calls.length} 条`, calls.map((x) => `「${x.n}」${off(x.n) ? '在这份预设里，没打开' : ''}`).join('、'))] : []));
+      P1.foot.replaceChildren(...[el('label', { className: 'sw-name' }, [el('small', { textContent: '存成' }), input]), swBtn('存好，换上它', () => save(false), { k: true }), job.to.src.kind === 'preset' ? el('small', { className: 'sw-note' }, [swLink(`不另存，直接写进「${job.to.name}」`, () => save(true))]) : null].filter(Boolean));
+      P1.fit();
+    }
+    paint();
+  }
+
+  // ----- 试写比一比 -----
+  function sewTry(pane, back, S, x, { items, pick, sew }) {
+    const P1 = sewStep(pane, back, '试写比一比', S);
+    let on = x.picks.find((p) => p.on)?.n;
+    const by = new Map(items.map((q) => [q.n, q]));
+    async function run() {
+      S.busy = 'try';
+      x.tryErr = null;
+      paint();
+      try {
+        const to = S.job?.to || await Sew.target(S.to);
+        S.info ||= await Sew.about();
+        x.tried = await Sew.tryOut(x.picks.map((p) => ({ n: p.n, name: p.name, text: by.get(p.n)?.text || '' })), to, S.info);
+      } catch (e) {
+        x.tryErr = errText(e);
+      }
+      S.busy = '';
+      if (P1.alive()) paint();
+    }
+    function paint() {
+      const t = x.tried;
+      const card = (n, name, text) => role(el('div', { className: 'sw-card tryit' + (n === on ? ' on' : '') + (n ? '' : ' flat'), onclick: () => { if (!n) return; Feel.tick(); on = n; paint(); } }, [el('small', { textContent: name }), el('p', { textContent: text })]), name);
+      P1.page.replaceChildren(...(S.busy === 'try' ? [swWait('小兔在试写', '同一个场面，每种写法各写一小段')] : t ? [el('p', { className: 'sw-tip', textContent: `同一个场面：${t.scene || '……'}` }), ...(t.by.get(0) ? [card(0, t.cur ? `现在的 · ${t.cur}` : '现在的', t.by.get(0))] : []), ...x.picks.filter((p) => t.by.get(p.n)).map((p) => card(p.n, p.name, t.by.get(p.n)))]
+        : [el('div', { className: 'sw-hi' }, [bunny(), el('b', { textContent: '同一个场面，各写一小段' }), el('small', { textContent: `现在的，加上${x.picks.map((p) => `「${p.name}」`).join('')}，花 1 次 API` })]), x.tryErr ? el('div', { className: 'sw-err' }, [el('span', { textContent: `没写成：${x.tryErr}` })]) : null].filter(Boolean)));
+      const p = x.picks.find((q) => q.n === on);
+      P1.foot.replaceChildren(...(S.busy === 'try' ? [] : t ? [swBtn(`缝「${p?.name || ''}」`, () => { pick(on); back(); sew(); }, { k: true }), el('small', { className: 'sw-note' }, [swLink('换个场面再写一回，花 1 次', run)])] : [swBtn('写来看看', run, { k: true, bun: true })]));
+      P1.fit();
+    }
+    paint();
+  }
+
+  // ----- 往世界书里搬：只添新的 -----
+  function sewBook(pane, back, S, { items, words = new Map(), finish }) {
+    const P1 = sewStep(pane, back, '加进世界书', S);
+    let made = null;
+    let busy = false;
+    const got = Sew.gather(items).then((g) => { for (const p of g.picks) p.n = p.item.n ?? p.n; return g; });
+    let to = null;
+    const word = (p) => words.get(p.n) || p.word;
+    async function put() {
+      if (busy) return;
+      busy = true;
+      try {
+        const { picks } = await got;
+        made = { ids: await Sew.intoBook(to.name, picks, {}, words), n: picks.length };
+        S.on.clear();
+      } catch (e) {
+        toast('error', '没加成：' + errText(e));
+      }
+      busy = false;
+      if (P1.alive()) paint();
+    }
+    async function paint() {
+      const { picks, rx } = await got;
+      to ||= await Sew.target(S.to);
+      if (!P1.alive()) return;
+      const have = new Set(to.rows.map((x) => SewMath.letters(x.text)));
+      const same = picks.filter((p) => have.has(SewMath.letters(p.text)));
+      P1.page.replaceChildren(...[
+        el('p', { className: 'sw-tip', textContent: made ? `「${to.name}」里多了 ${made.n} 条` : `加到「${to.name}」最后面，原来的 ${to.rows.length} 条一条不动` }),
+        ...picks.map((p) => el('div', { className: 'sw-one' }, [swDot(!same.includes(p)), el('div', {}, [el('b', { textContent: SewMath.plain(p.name) || p.name }), el('p', { textContent: same.includes(p) ? '那边已经有一条一样的了' : word(p).length ? `提到「${word(p).slice(0, 3).join('、')}」才出现` : '一直开着' })])])),
+        rx.length ? el('p', { className: 'sw-tip', textContent: `正则 ${rx.length} 条放不进世界书，跳过了` }) : null,
+      ].filter(Boolean));
+      P1.foot.replaceChildren(...(made ? [swBtn('好了', () => finish('')), el('small', { className: 'sw-note' }, [swLink('撤回，刚加的都拿掉', async () => { try { await Sew.outOfBook(to.name, made.ids); made = null; toast('success', '拿掉啦，跟原来一样'); paint(); } catch (e) { toast('error', errText(e)); } })])] : [swBtn(`加进去 ${picks.length} 条`, put, { k: true })]));
+      P1.fit();
+    }
+    paint();
+  }
+
+  // ---------- 预设搬家：作者出了新版，把她缝过、改过的带过去 ----------
+  function moveInto(pane, back, done) {
+    const S = { outs: [back] };
+    const P1 = sewStep(pane, back, '预设搬家', S);
+    const T = { mine: { kind: 'preset', name: Presets.nowName() }, neu: null, old: null, auto: null };
+    const finish = (n) => { for (const f of S.outs.splice(0).reverse()) f(); done?.(n); };
+    const day = (t) => { const d = new Date(t); return `${d.getMonth() + 1} 月 ${d.getDate()} 日`; };
+    async function guess() { // 旧版：导入的时候小兔悄悄留的原件
+      const r = await Sew.rootOf(T.mine.name).catch(() => null);
+      T.auto = r ? { kind: 'origin', id: r.id, name: r.name, at: r.at } : null;
+      if (!T.old || T.old.auto) T.old = T.auto ? { ...T.auto, auto: true } : null;
+      if (P1.alive()) paint();
+    }
+    const pickOne = (title, on, then, keep = []) => P1.go((p, b) => sewPick(p, b, S, { title, many: false, tabs: [['preset', '预设'], ['file', '挑文件']], on: on ? [on] : [], fits: (s) => s.kind === 'preset' || s.of === 'preset', done: ([s]) => { then(s); paint(); } }));
+    const cell = (k, s, sub, fn) => role(el('div', { className: 'sw-cell wide' + (s ? '' : ' none'), onclick: () => { Feel.tick(); fn(); } }, [el('small', { textContent: k }), el('div', {}, [el('b', { textContent: s?.name || '挑一份' }), el('i', { textContent: sub })]), s ? ico('check') : swGo()]), `${k}：${s?.name || '还没挑'}`);
+    async function go() {
+      try {
+        const t = await Sew.trio(T);
+        const R = await Sew.compare(t);
+        P1.go((p, b) => moveSeen(p, b, S, { T, t, R, finish }));
+      } catch (e) {
+        toast('error', '没比成：' + errText(e));
+      }
+    }
+    function paint() {
+      const now = Presets.nowName();
+      P1.page.replaceChildren(
+        el('p', { className: 'sw-tip', textContent: '作者出了新版，把你缝过、改过的搬进去。三份都不动，搬好的另存一份。' }),
+        cell('我在用的', T.mine, T.mine.kind === 'file' ? '挑进来的文件' : T.mine.name === now ? '缝过的那份，就是现在开着的' : '缝过的那份', () => pickOne('你缝过的那份', T.mine, (s) => { T.mine = s; T.old = null; guess(); })),
+        cell('作者的新版', T.neu, T.neu ? (T.neu.kind === 'file' ? '挑进来的文件' : '酒馆里的') : '酒馆里的，或者直接挑文件', () => pickOne('作者的新版', T.neu, (s) => { T.neu = s; })),
+        cell('作者的旧版', T.old, T.old ? (T.old.kind === 'origin' ? `${day(T.old.at)}导入的时候，小兔留的原件` : T.old.kind === 'file' ? '挑进来的文件' : '酒馆里的') : '没有也能搬，会多问你几条', () => pickOne('作者的旧版', T.old, (s) => { T.old = s; })),
+        el('div', { className: 'sw-card flat' }, [el('b', { textContent: '旧版是拿来认的' }), el('p', { textContent: '哪些是你动过的，跟它一比就知道。从现在起每导入一份预设，小兔都悄悄留一份原件，不用你自己存。' })]),
+      );
+      P1.foot.replaceChildren(swBtn('比一比', () => { if (T.neu) go(); }, { k: true }), el('small', { className: 'sw-note', textContent: '在手机里比，不花 API' }));
+      P1.foot.firstChild.classList.toggle('off', !T.neu);
+      P1.fit();
+    }
+    paint();
+    guess();
+  }
+  function moveSeen(pane, back, S, { T, t, R, finish }) {
+    const P1 = sewStep(pane, back, '比出来了', S);
+    const picks = { both: {}, clash: {}, gone: {}, add: {}, home: {}, rxBoth: {}, rxGone: {} };
+    const open = new Set();
+    const nm = (x) => SewMath.plain(x) || x || '没起名字';
+    const gone = R.gone.filter((x) => x.did.includes('text') || x.on);
+    if (!R.old) for (const x of R.add) if (!x.on) picks.add[x.id] = false; // 分不清是她加的还是作者删的：开着的才搬
+    const both = [...R.both];
+    const some = (k, l, side) => { // 一列名字，多了先收着
+      const all = open.has(k);
+      return el('div', { className: 'sw-names' }, [...(all ? l : l.slice(0, 3)).map((x) => el('div', {}, [el('span', { textContent: nm(x.name) }), side ? el('small', { textContent: side(x) }) : null].filter(Boolean))), l.length > 3 ? swLink(all ? '收起来' : `还有 ${l.length - 3} 条`, () => { if (all) open.delete(k); else open.add(k); paint(); }) : null].filter(Boolean));
+    };
+    const sec = (ok, title, n, d, ...more) => el('div', { className: 'sw-one' }, [swDot(ok), el('div', {}, [el('div', { className: 'sw-h' }, [el('b', { textContent: title }), el('small', { textContent: n })]), d ? el('p', { textContent: d }) : null, ...more].filter(Boolean))]);
+    const words = (x) => { const [a, b] = [SewMath.letters(x.old), SewMath.letters(x.mine)]; return a.length <= 8 && b.length <= 8 ? `${a} → ${b}` : ''; };
+    const look = (i) => P1.go((p, b) => moveBoth(p, b, S, { list: both, i, picks, paint, next: () => look(i + 1) }));
+    function paint() {
+      const rx = R.rx;
+      const nRx = rx.add.length + rx.edit.length + rx.flip.length;
+      const flips = R.flip.length + R.power.length;
+      const rows = [
+        R.add.length && R.old ? sec(true, '你缝进去的', `${R.add.length} 条`, '新版里没有，原样搬过去', some('add', R.add, (x) => (x.gn ? `「${nm(x.gn)}」组` : ''))) : null,
+        R.add.length && !R.old ? sec(false, '只有你这份里有的', `${R.add.length} 条`, '没有旧版，分不清是你加的，还是作者这版删了。勾上的搬过去', el('div', { className: 'sw-names tick' }, R.add.map((x) => role(el('div', { onclick: () => { Feel.tick(); picks.add[x.id] = picks.add[x.id] === false; paint(); } }, [swTick(picks.add[x.id] !== false), el('span', { textContent: nm(x.name) })]), x.name)))) : null,
+        R.edit.length ? sec(true, '你改过的', `${R.edit.length} 条`, '作者这版没动，照你改的来', some('edit', R.edit, words)) : null,
+        flips ? sec(true, '你关掉、打开的', `${flips} 处`, '照你的开关') : null,
+        R.move.length || R.group.length ? sec(true, '你挪过、分过组的', `${new Set([...R.move, ...R.group].map((x) => x.id)).size} 条`, '照你摆的') : null,
+        R.num.length ? sec(true, '你调过的数值', `${R.num.length} 个`, '照你调的') : null,
+        nRx ? sec(true, '正则', `${nRx} 条`, [rx.add.length ? `你加的 ${rx.add.length} 条` : '', rx.edit.length ? `改过的 ${rx.edit.length} 条` : '', rx.flip.length ? `开关 ${rx.flip.length} 处` : ''].filter(Boolean).join('，')) : null,
+        both.length ? sec(false, R.old ? '两边都改了' : '两边写的不一样', `${both.length} 条`, R.old ? '你改过，作者这版也改了，得你来看一眼' : '没有旧版，分不清是谁改的，得你来挑', el('div', { className: 'sw-names' }, both.map((x, i) => role(el('div', { onclick: () => { Feel.tick(); look(i); } }, [el('span', { textContent: nm(x.name) }), el('small', { textContent: { mine: '用我的', neu: '用新版的', mix: '两边都要' }[picks.both[x.id] || (x.mix ? 'mix' : 'mine')] }), swGo()]), x.name)))) : null,
+        ...rx.both.map((x) => sec(false, nm(x.r.scriptName), '正则', '你改过，作者这版也改了', el('div', { className: 'sw-pills' }, [swPill('用我的', picks.rxBoth[x.r.scriptName] !== 'neu', () => { delete picks.rxBoth[x.r.scriptName]; paint(); }, 'o'), swPill('用新版的', picks.rxBoth[x.r.scriptName] === 'neu', () => { picks.rxBoth[x.r.scriptName] = 'neu'; paint(); }, 'o')]))),
+        ...gone.map((x) => sec(false, `作者删了「${nm(x.name)}」`, '', x.did.includes('text') ? '你改过它，留不留' : '你开着它，留不留', el('div', { className: 'sw-pills' }, [swPill('留着', picks.gone[x.id] !== false, () => { picks.gone[x.id] = true; paint(); }, 'o'), swPill('跟着删', picks.gone[x.id] === false, () => { picks.gone[x.id] = false; paint(); }, 'o')]))),
+        R.cut.length ? sec(true, '作者删掉的', `${R.cut.length} 条`, '你没动过，跟着删了。舍不得哪条就勾上', el('div', { className: 'sw-names tick' }, R.cut.map((x) => role(el('div', { onclick: () => { Feel.tick(); picks.gone[x.id] = !picks.gone[x.id]; paint(); } }, [swTick(!!picks.gone[x.id]), el('span', { textContent: nm(x.name) })]), x.name)))) : null,
+        R.fresh.length ? sec(true, '新版添的', `${R.fresh.length} 条`, '都留着，作者开着的照样开着', some('fresh', R.fresh)) : null,
+        R.turn ? sec(true, '作者这版改过的', `${R.turn} 条`, '你没动过的，照新版的来') : null,
+      ].filter(Boolean);
+      P1.page.replaceChildren(...(rows.length ? rows : [el('p', { className: 'sw-tip', textContent: '两份一模一样，没有要搬的' })]));
+      P1.foot.replaceChildren(swBtn('搬过去', async () => {
+        for (const x of gone) if (picks.gone[x.id] == null) picks.gone[x.id] = true;
+        try {
+          const Z = await Sew.moveIn(t, R, picks);
+          P1.go((p, b) => moveDone(p, b, S, { T, t, R, picks, Z, finish }));
+        } catch (e) {
+          toast('error', '没搬成：' + errText(e));
+        }
+      }, { k: true }));
+      P1.fit();
+    }
+    paint();
+  }
+  // 两边都改了的：一条一条看，合得起来就合
+  function moveBoth(pane, back, S, { list, i, picks, paint: above, next }) {
+    const x = list[i];
+    const P1 = sewStep(pane, () => { above(); back(); }, SewMath.plain(x.name) || x.name, S);
+    const ops = x.mix ? [['mine', '用我的'], ['neu', '用新版的'], ['mix', '两边都要']] : [['mine', '用我的'], ['neu', '用新版的']];
+    const seg = (title, was, now, cls) => el('div', {}, [el('p', { className: 'sw-sec', textContent: title }), el('div', { className: 'sw-card flat ' + cls }, [swMarks(was, now)])]);
+    const two = x.old == null; // 没有旧版：两边互相比，只标各自多出来的
+    function paint() {
+      const w = picks.both[x.id] || (x.mix ? 'mix' : 'mine');
+      const mix = x.mix ? el('p', { className: 'sw-text' }) : null;
+      let k = -1;
+      if (mix) for (const [t, y] of x.mix.runs) {
+        if (t !== 'clash') { mix.append(t === '=' ? doc.createTextNode(y) : el('span', { className: t === 'mine' ? 'sw-a' : 'sw-b', textContent: y })); continue; }
+        const n = ++k;
+        const use = picks.clash[x.id]?.[n] === 'neu' ? 'neu' : 'mine';
+        mix.append(role(el('span', { className: `sw-hitx ${use === 'neu' ? 'sw-b' : 'sw-a'}`, textContent: y[use] || '（空着）', onclick: () => { Feel.tick(); picks.clash[x.id] = { ...(picks.clash[x.id] || {}), [n]: use === 'neu' ? 'mine' : 'neu' }; paint(); } }), '换另一边的写法'));
+      }
+      P1.page.replaceChildren(...[
+        seg(two ? '你这份的' : '你改的', two ? x.neu : x.old, x.mine, two ? 'a two' : 'a'), seg(two ? '新版的' : '作者新版改的', two ? x.mine : x.old, x.neu, two ? 'b two' : 'b'),
+        mix && w === 'mix' ? el('div', {}, [el('p', { className: 'sw-sec', textContent: '合在一起是这样' }), el('div', { className: 'sw-card tryit on' }, [mix])]) : null,
+      ].filter(Boolean));
+      P1.foot.replaceChildren(capsule(ops, w, (v) => { picks.both[x.id] = v; paint(); }, { fill: true, size: '14px', pad: '9px 4px' }), el('small', { className: 'sw-note', textContent: !x.mix ? (x.old == null ? '没有旧版，合不起来，二选一' : '合起来会乱，二选一') : k >= 0 && w === 'mix' ? '框起来的那几处撞在同一句上，点一下换另一边的' : '改的不是同一句，合得起来' }),
+        swBtn(i + 1 < list.length ? '下一条' : '看好了', () => { picks.both[x.id] = w; back(); above(); if (i + 1 < list.length) next(); }, { k: true }));
+      P1.fit();
+    }
+    paint();
+  }
+  function moveDone(pane, back, S, { T, t, R, picks, Z, finish }) {
+    const P1 = sewStep(pane, back, '搬好了', S);
+    let name = Sew.freshName(`${T.neu.name} · 搬好`);
+    let busy = false;
+    const input = el('input', { type: 'text', className: 'text_pole', value: name, enterKeyHint: 'done' });
+    input.addEventListener('input', () => { name = input.value; });
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
+    const row = (ok, b, d, more) => el('div', { className: 'sw-one' }, [swDot(ok), el('div', {}, [el('b', { textContent: b }), d ? el('p', { textContent: d }) : null, more].filter(Boolean))]);
+    async function save() {
+      if (busy) return;
+      busy = true;
+      try {
+        const o = (await Sew.origins()).find((x) => x.name === T.neu.name);
+        const n = await Sew.save(name, Z.P, { root: o ? { id: o.id, name: o.name } : { name: T.neu.name } });
+        toast('success', `存好了，换上「${n}」了`);
+        finish(n);
+      } catch (e) {
+        toast('error', '没存成：' + errText(e));
+      }
+      busy = false;
+    }
+    function paint() {
+      const x = Z.test;
+      const moved = R.add.filter((q) => picks.add[q.id] !== false).length + R.edit.length + R.both.filter((q) => picks.both[q.id] !== 'neu').length;
+      P1.page.replaceChildren(...[
+        x.blind.length ? row(false, `有 ${x.blind.length} 条 AI 看不到了`, `${x.blind.map((q) => `「${SewMath.plain(q.name)}」`).join('、')}。新版里少了把它显示出来的那一条`) : row(true, moved ? `搬过来的 ${moved} 条，AI 都看得到` : '搬好了', '拼出来查过一遍'),
+        R.flip.length ? row(true, `开关照你的，${R.flip.length + R.power.length} 处`) : null,
+        R.fresh.length ? row(true, `新版添的 ${R.fresh.length} 条，都留着`, '作者开着的照样开着') : null,
+        ...Z.lost.map((g) => { const l = R.add.concat(R.gone).filter((q) => q.gn === g && picks.add[q.id] !== false && picks.gone[q.id] !== false); return row(false, `有 ${l.length} 条找不到原来那一组`, `${l.slice(0, 3).map((q) => `「${SewMath.plain(q.name)}」`).join('')}原来在「${g}」，新版没有这组了`, el('div', { className: 'sw-pills' }, [swPill('就放在外头', picks.home[g] !== 'new', () => {}, 'o'), swPill('新开一组', false, async () => { picks.home[g] = 'new'; Z = await Sew.moveIn(t, R, picks); paint(); }, 'o')])); }),
+      ].filter(Boolean));
+      P1.foot.replaceChildren(el('label', { className: 'sw-name' }, [el('small', { textContent: '存成' }), input]), swBtn('存好，换上它', save, { k: true }), el('small', { className: 'sw-note', textContent: '原来那几份都还在，不满意就换回去' }));
+      P1.fit();
+    }
+    paint();
   }
   // ---------- 按住三条杠拖着排顺序 ----------
   // 拖的时候：原来那一行先藏在原地占着手指，一张一样的浮在手指底下，空出来的格子跟着走；松手才真的挪，挪完交给 done 去存。
