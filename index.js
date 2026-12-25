@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.36.0': '存档的「导出」多了一格「小说」：小兔把这段聊天从头看一遍，只留正文，装成一本能翻的书。状态栏、选项、思维链自己去掉，跟 AI 说的话也不进书；认不准的几楼列出来问你，不悄悄丢掉。正文里写着章节名就照它分，没写的照故事里的日子，或者隔几楼一章；章名能改，能并到上一章，也能从哪一楼断开。你写的话留不留、番外和小剧场放在最后还是跟着正文、从第几楼到第几楼，都能选。画过的图放回原来那一段后面，一张图画过好几版的，在「插图」里挑放哪一版。存之前先「翻翻看」，再存成 EPUB（有封面、有目录，苹果的「图书」能打开）或者 TXT。不花 API，聊天记录一个字都不动；原样导出存档还在旁边那一格。「日子」也认得更准了：小剧场、日记、捡来的手机里写的日期，不会再当成今天。',
   '3.35.0': '预设页的「＋」里多了「缝预设」：从世界书、别的预设、正则里挑条目，或者直接挑一个文件，搬到你想要的那份里。小兔先查一遍，光搬过去 AI 看不到的、一次只能开一条的、思考里还有一句提醒的，都写成大白话问你；缝好以后每条放在哪儿、改了哪几个字都标着，再把要发给 AI 的整段话拼出来试跑一遍。不知道挑哪条就换成「跟小兔说」，说一句「帮我找个冷一点的文风」，两百多条的书它也翻得过来，还能先各写一小段比一比。缝好的另存一份，原来的不动。作者出新版了，点「⋮」里的「搬家」：你缝过的、改过的、开着关着的都带过去，两边都改了的摆给你挑。「日子」里填了生日，会多一栏小蛋糕，谁知道、到了那天要不要小兔暗中提醒都能选；小兔还会自己从人设和世界书里把生日翻出来，不花 API。',
   '3.34.0': '「弧光」换成了「采访」：小兔举着话筒去请他坐下来聊一场，写成一篇采访稿，一期一期存着，拿他说过的一句话当标题。点一个人是单访，点两个以上就是群访：一个问题谁想答谁答，抢话、拆台、阴阳怪气都有，小兔也会点名。问什么，能让小兔来拟、从题库里抽，也能自己出题；正文读最近几楼自己填，千千结、柏宝书点一下就带上；还能选你在不在旁边听。看着看着想插一句，底下直接问，群访的时候能点名问谁。排法有两种，像杂志、像聊天，在齿轮里换。每隔几轮自己出一期，不想要就关掉。采访里说的话不告诉写正文的 AI，只是看着玩。弧光不再注入了，从前采访过的几段都搬进了往期；大纲的「朝他心里去」，改成读他最近一期采访。',
   '3.33.0': '大纲加了戏。小兔先定好悬着什么、赌上什么，再把五个坎放在该在的地方：找上门、变卦、回不了头、最糟的一下、见分晓。拍和拍之间不是「所以」就是「可是」，每一拍都写着他原以为会怎样、结果怎样，整份画成一条起伏线，点哪儿就去哪一拍。墙上挂着的枪一定要响：哪样东西在哪一拍挂上、哪一拍响都列着，没响的点一下就放到后面，也能自己挂一把。写完小兔自己数一遍毛病，不花 API，哪一拍不好就点「重写」；想让它真的从头读一遍，再花一次。节奏那三个画成了线；看过弧光的，还能开「朝他心里去」，照他认的理、真正缺的给他出题。原来的选项都在，指定的梗会演成实打实的一拍。弧光的设置里多了「读他的人设」：好多作者把人设写在世界书里，开着的条目默认都读，哪条不想读单独关，不再跟灵感那边共用勾选。以后导入预设，小兔会悄悄留一份原件，等作者出了新版好搬家。',
@@ -9188,7 +9189,7 @@ const Cards = safeModule('角色卡', () => {
         act('pen', '备注', () => { saveOpen.edit = true; repaint(); }),
         act('star', rv ? '改玩后感' : '玩后感', () => { saveOpen.edit = 'review'; repaint(); }),
         talk && (cur || Talk.has?.(s.id)) ? act('mic', '采访', () => talk(s)) : null,
-        act('out', '导出', () => exportSave(s)),
+        act('out', '导出', () => (Shell.exportOf ? Shell.exportOf(s, exportSave, item) : exportSave(s))),
         cur ? null : act('trash', '删除', async () => {
           if (await deleteSave(store, s)) {
             toast('success', '存档删掉了');
@@ -26397,7 +26398,7 @@ const DayMath = (() => {
   const DAY = `(?:初([一二三四五六七八九十])|(${n}{1,3})\\s*[日号]?|(朔|望|晦))`;
   const MONTH = `(?:[春夏秋冬]\\s*(?=[闰\\d${CN}正腊]))?(闰)?(?:(${n}{1,3})\\s*月|(${Object.keys(MON).sort((a, b) => b.length - a.length).join('|')}))`;
   const RE = {
-    num: /(\d{3,5})\s*[/\-.．年]\s*[·・•]?\s*(\d{1,2})\s*[/\-.．月]\s*[·・•]?\s*(\d{1,2})(?!\d)/,
+    num: /(\d{3,5})\s*[/\-.．年·・•]\s*[·・•]?\s*(\d{1,2})\s*[/\-.．月·・•]\s*[·・•]?\s*(\d{1,2})(?!\d)/,
     cn: new RegExp(`(?:([\\u4e00-\\u9fa5]{0,5}(?!${n})[\\u4e00-\\u9fa5])\\s*[·・•]?\\s*)?(元|${n}{1,6})\\s*年(?:\\s*[·・•，,、]?\\s*(?:${MONTH}(?:\\s*[·・•]?\\s*(?:${DAY}(?![\\u4e00-\\u9fa5]*[年刻]))?)?|(${feasts})|([春夏秋冬])(?:天|日|季)?))?`),
     md: new RegExp(`${MONTH}\\s*(?:${DAY})?`),
     feast: new RegExp(`(${feasts})`),
@@ -26676,9 +26677,10 @@ const Days = safeModule('日子', () => {
   const good = (x) => (x && x.fine !== 'y' ? x : null);
   const lastOf = (v) => M.find(v).at(-1) || good(M.look(v)); // 写了起止两个时间的，要后面那个
   const tagged = (mes, re) => [...mes.matchAll(re)].map((g) => good(M.look(g[1]))).filter(Boolean).at(-1) || null;
+  const ASIDE = /<(snow|ccd|(?:rumor_)?forum|jianshouji|prologue|disco|hc|日记|群聊|论坛|里世界|片尾|[^<>\s/]*(?:剧场|番外|theat(?:er|re))[^<>\s/]*)(?=[\s>])[^>]*>[\s\S]*?<\/\1\s*>/gi; // 小剧场、日记、捡来的手机里写的日子不是今天
   // 状态栏：带「时间」「日期」字样或者小日历的那一行；没有的话，整行就是个日期的也算（正文开头常写的「某年某月，某地」）
   function barOf(mes) {
-    const t = mes.replace(THINK, '\n').replace(/<(bbs_\w+)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '\n'); // 柏宝书的标签另外看
+    const t = mes.replace(THINK, '\n').replace(ASIDE, '\n').replace(/<section>\s*<details[\s\S]*?<\/section\s*>/gi, '\n').replace(/<(bbs_\w+)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '\n'); // 柏宝书的标签另外看
     let hit = null;
     let soft = null;
     for (const g of t.matchAll(/<([^<>/\s]*(?:时间|日期|time|date)[^<>/\s]*)[^<>]*>([\s\S]{1,90}?)<\/\1\s*>/gi)) hit = lastOf(g[2]) || hit;
@@ -26787,6 +26789,18 @@ const Days = safeModule('日子', () => {
       } else odd = it;
     });
     return { ...cur, odd, first: xs[0], head: rows[0][0], eras, have, kind }; // head：最早认到的是第几楼
+  }
+  // 每一楼是哪天（导出成小说，按日子分章用），别的存档也能看：Map(第几楼 → { k: 同一天的记号, t: 写全了, short: 不写年, y: 哪一年 })
+  function floorDays(chat) {
+    const ais = [];
+    chat.forEach((m, i) => { if (isAi(m)) ais.push(i); });
+    const n = Object.fromEntries(KINDS.map((k) => [k, ais.filter((i) => cell(chat[i], k)).length]));
+    const src = KINDS.filter((k) => n[k]).sort((a, b) => n[b] - n[a] || KINDS.indexOf(a) - KINDS.indexOf(b));
+    const rows = ais.map((i) => [i, src.map((k) => cell(chat[i], k)).find((x) => x && x.fine === 'd')]).filter(([, x]) => x);
+    const kind = rows[0]?.[1].k;
+    const same = rows.filter(([, x]) => x.k === kind);
+    const xs = M.chain(same.map(([, x]) => x), {});
+    return new Map(same.map(([i], j) => [i, { k: M.full(xs[j]), t: M.full(xs[j]), short: M.mday(xs[j]), y: M.year(xs[j]) }]));
   }
   // 存着的日期没带「前面过了多少年」，算之前补上
   const lift = (x, t) => {
@@ -27534,7 +27548,7 @@ const Days = safeModule('日子', () => {
     }
     apply();
   }
-  return { init, on, hear, page, short, bar, today, words, peek, lists, data, here: hereAv, remind, hunt, found };
+  return { init, on, hear, page, short, bar, today, words, peek, lists, data, here: hereAv, remind, hunt, found, floorDays };
 });
 
 // ==========================================================
@@ -31207,6 +31221,909 @@ const Sew = safeModule('缝预设', () => {
 });
 
 // ==========================================================
+//  聊天变小说：一楼里哪些是正文、在哪儿分章、怎么装成一本书
+// ==========================================================
+// 算法单独放一块，不碰页面，也不改聊天记录。全在手机里算，不调 API
+const NovelMath = (() => {
+  const str = (v) => (v == null ? '' : String(v));
+  const uniq = (l) => [...new Set(l)];
+  const size = (t) => str(t).replace(/\s+/g, '').length;
+
+  // ---------- 标签：想的、正文、番外、不要的 ----------
+  const THINK = /^(?:think\w*|thoughts?|reasoning\w*|e?cot\w*|preprint|kernel|chain_?of_?thought|scratchpad|analysis|思考\S*|思维\S*|推理\S*)$/i;
+  const MAIN = /^(?:content|正文|story|main|main_?text|text|game_?te?xt|novel|narrative|prose|剧情|故事|小说|正剧)$/i;
+  const SIDE = /剧场|番外|彩蛋|平行世界|无责任|if\s*线|theat(?:er|re)|omake|side_?story|extra_?story|^(?:snow|ccd)$/i;
+  const DROP = /status|state\b|panel|board|info|bar$|summary|摘要|总结|记忆|memory|option|choice|branch|续写|分支|选项|状态|面板|属性|日历|calendar|时间线|timeline|update|variable|^var|initvar|json|patch|header|blueprint|^bbs_|horae|表格|\blog\b|note$|^meta|^plan|大纲|draft|自检|image|^img|^pic|prompt|绘图|音乐|music|bgm|弹幕|论坛|forum|日记|diary|手机|phone|聊天记录|成就|元素|^meow_|profile|角色表|人物表|群聊|片尾|说书|^disco$|^hc$|emoji|表情|newspaper|unresolved|待办|finish|disclaimer|prologue|序言|里世界|jianshouji|seeds|伏笔|信息差|signal|信号|table|生图|前情|提要|破墙|吐槽|段评/i;
+  const MIND = /思考|思维|推理|think|reason|\bcot\b/i;
+  const TITLE = /^(?:title|chapter\w*|章节\S*|标题|章名|回目)$/i;
+  const FORM = new Set('b i em strong u s del ins mark small big sub sup span font br p center q a ruby rt rp rb h1 h2 h3 h4 h5 h6 blockquote hr wbr tt kbd cite abbr nobr label strike'.split(' '));
+  const JUNK = new Set('style script svg canvas button input select textarea iframe audio video form head meta link noscript template object embed path'.split(' '));
+  const BOX = new Set('div section article details summary ul ol li dl dt dd table tbody thead tr td th html body header footer nav aside figure figcaption pre code'.split(' '));
+  const VOID = new Set('br hr img wbr input meta link source embed path'.split(' '));
+  // 一个标签照名字先猜它是干什么的
+  function guess(tag) {
+    const t = tag.toLowerCase();
+    if (THINK.test(t)) return 'think';
+    if (FORM.has(t)) return 'form';
+    if (t === 'img') return 'img';
+    if (JUNK.has(t)) return 'junk';
+    if (MAIN.test(t)) return 'main';
+    if (BOX.has(t)) return 'box';
+    if (SIDE.test(tag)) return 'side';
+    if (TITLE.test(t)) return 'title';
+    if (DROP.test(tag)) return 'drop';
+    return ''; // 看内容再说
+  }
+
+  // 各家预设自己的记号，先换成好认的样子。cut：去掉的记在哪
+  function ready(mes, cut = []) {
+    const lose = (tag, t) => { if (size(t)) cut.push({ tag, t: t.trim() }); return '\n'; };
+    let s = str(mes).replace(/\r/g, '').replace(/<!doctype[^>]*>/gi, '').replace(/<[!！]--[\s\S]*?--\s*>/g, '').replace(/<[!！]--[^\n]*/g, ''); // 没合上的注释只去掉那一行
+    const fin = /^[\s\S]*\[finire\]\s*/i.exec(s); // 这个记号前头全是它在想
+    if (fin && size(s.slice(fin[0].length)) > 1) { lose('思维链', fin[0]); s = s.slice(fin[0].length); }
+    return s
+      // 「:::名字 …… :::」当成一个标签
+      .replace(/:::[ \t]*([A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]*)(\s[\s\S]{0,3000}?):::/g, '\n<$1>$2</$1>\n')
+      .replace(/^[ \t]*:::[ \t]*([A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]*)([ \t][^\n]*)$/gm, '\n<$1>$2</$1>\n')
+      .replace(/◸[^◹]{0,400}◹/g, (m) => lose('状态栏', m))
+      .replace(/^[ \t]*>\s*\[(?!系统|提示|任务|公告|广播)[^\]\n]{1,12}\]\s*[:：].*$/gm, (m) => lose('吐槽', m)) // 写预设的人在正文里插嘴：「> [果农]: ……」
+      // 小剧场是一整页代码的，去掉外头那层壳，里头的字留着
+      .replace(/<(snow|ccd|[\w:.\-]*theat(?:er|re)[\w\u4e00-\u9fff:.\-]*|[\u4e00-\u9fff]*(?:剧场|番外|彩蛋)[\u4e00-\u9fff]*)(?=[\s>])[^<>]*>[\s\S]*?<\/\1\s*>/gi, (m) => m.replace(/^[ \t]*```[^\n]*$/gm, ''));
+  }
+
+  // 拆成一层套一层的。没合上的，里头的东西算到头，记上 open。known：她拨过的、从整本里看出来的标签
+  function tree(text, known = {}) {
+    const s = str(text);
+    const lows = s.toLowerCase();
+    const shut = new Set([...s.matchAll(/<\/([A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff:.\-]*)\s*>/g)].map((g) => g[1].toLowerCase()));
+    const root = { tag: '', kids: [], at: 0 };
+    const stack = [root];
+    const top = () => stack[stack.length - 1];
+    const put = (t) => { if (t) top().kids.push(t); };
+    const re = /<(\/)?([A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff:.\-]*)((?:\s[^<>]*)?)>/g;
+    let i = 0;
+    for (const g of s.matchAll(re)) {
+      put(s.slice(i, g.index));
+      i = g.index + g[0].length;
+      const tag = g[2];
+      const low = tag.toLowerCase();
+      if (g[1]) {
+        const k = stack.map((x) => x.tag.toLowerCase()).lastIndexOf(low);
+        if (k < 1) { if (guess(tag) === 'think') { const was = top().kids; top().kids = []; put({ tag, attr: '', kids: was, at: 0, end: i, tail: true }); } continue; } // 只剩结尾标签的
+        while (stack.length > k + 1) { const x = stack.pop(); x.open = !FORM.has(x.tag.toLowerCase()); x.end = g.index; }
+        stack.pop().end = i;
+        continue;
+      }
+      // 从头到尾没合上、也不认识的，不是标签：「<不要回头>」这种留着字
+      if (!shut.has(low) && !VOID.has(low) && !guess(tag) && !known[low]) { if (/[\u4e00-\u9fff]/.test(tag)) put(g[0]); continue; }
+      if (guess(tag) === 'main') { // 前头那个（多半是想的、状态栏）从头到尾忘了合上，正文不算它里头的
+        const k = stack.findIndex((x, j) => j && /^(?:think|drop|side)$/.test(known[x.tag.toLowerCase()] || guess(x.tag)) && !lows.includes('</' + x.tag.toLowerCase(), i));
+        while (k > 0 && stack.length > k) stack.pop().end = g.index;
+      }
+      const node = { tag, attr: g[3] || '', kids: [], at: g.index, body: i };
+      put(node);
+      if (!VOID.has(low) && !/\/\s*$/.test(g[3] || '')) stack.push(node);
+      else node.end = i;
+    }
+    put(s.slice(i));
+    while (stack.length > 1) { const x = stack.pop(); x.open = !FORM.has(x.tag.toLowerCase()); x.end = s.length; }
+    return root;
+  }
+  const plainOf = (n) => (typeof n === 'string' ? n : JUNK.has(n.tag.toLowerCase()) ? '' : n.kids.map(plainOf).join(n.tag && BOX.has(n.tag.toLowerCase()) ? '\n' : ''));
+  // 像不像在讲故事：有句号、引号的那些行占几成
+  function prose(text) {
+    let all = 0;
+    let good = 0;
+    for (const l of str(text).split('\n')) {
+      const n = size(l);
+      if (!n) continue;
+      all += n;
+      if (/[。！？!?…～~”」』"]\s*[*_）)】]*\s*$/.test(l) || (n > 30 && /[，。！？]/.test(l))) good += n;
+    }
+    return all ? good / all : 0;
+  }
+
+  // ---------- 章节名 ----------
+  const NUM = '[\\d〇零一二两三四五六七八九十百千]+';
+  const NO = `(?:第\\s*${NUM}\\s*[章回节卷幕话篇集折夜日]|[卷章回幕]\\s*${NUM}|chapter\\s*\\d+|vol\\.?\\s*\\d+|楔子|序章|序幕|尾声|终章|大结局)`;
+  const LINE = new RegExp(`^[\\s#*_>【\\[〔「『《〈(（·•~=\\-—①-⑳\\p{Extended_Pictographic}\\uFE0F]*(?:(?:标题|章节|章名|回目|title)\\s*[:：]\\s*[《「【]?\\s*)?(${NO})(?![\\u4e00-\\u9fff])\\s*[】\\]〕」』》〉)）]?\\s*[·・:：\\-—|｜~\\s]*[《「『【"“〈]?([^\\n》」』】"”〉*_#=|｜<>]{0,30})`, 'iu');
+  const tidy = (t) => str(t).replace(/[*_#`]/g, '').replace(/^[\s《「『【"“〈·・:：\-—|｜]+|[\s》」』】"”〉·・:：\-—|｜]+$/g, '').replace(/\s+/g, ' ').trim();
+  // 这一楼写着章节名没有 → { no: '卷34', name: '春畦试纸', line: 占着正文哪一行 }
+  function titleOf(mes, root = tree(mes)) {
+    const text = [];
+    const named = [];
+    (function walk(n) {
+      if (typeof n === 'string') return void text.push(n);
+      const g = n.tag ? guess(n.tag) : '';
+      if (g === 'think' || g === 'junk' || (n.tag && /续写|branch|option|choice|选项|分支/i.test(n.tag))) return;
+      if (g === 'title') named.push(tidy(plainOf(n)));
+      if (/^newspaper$/i.test(n.tag)) return void named.push(tidy(plainOf(n).split('#')[1] || '')); // 「日期 / 名字 # 标题 # 诗 # 地点」
+      n.kids.forEach(walk);
+      if (n.tag && (!FORM.has(n.tag.toLowerCase()) || /^(?:p|br|hr|center|h\d|blockquote)$/i.test(n.tag))) text.push('\n');
+    })(root);
+    const s = text.join('');
+    let g = /\[CHAP\]\s*([^\[\n]*?)\s*\[TITLE\]\s*([^\[\n]*)/i.exec(s);
+    if (g && (g[1].trim() || g[2].trim())) return { no: tidy(g[1]), name: tidy(g[2]) };
+    g = /(?:章节号|卷号|章节|第几章)\s*[:：]\s*([^\n<]{1,20})\n+\s*(?:标题|章名|章节名|回目|题目)\s*[:：]\s*([^\n<]{1,30})/.exec(s);
+    if (g) return { no: tidy(g[1]), name: tidy(g[2]) };
+    for (const t of named) {
+      const m = LINE.exec(t);
+      if (m) return { no: tidy(m[1]), name: tidy(m[2]) };
+      if (t && t.length <= 24) return { no: '', name: t };
+    }
+    const lines = s.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (l.length > 70) continue;
+      const m = LINE.exec(l);
+      if (!m || /[。！？，,；;]/.test(l.slice(m[0].length))) continue; // 「第三日，他……」是正文
+      const name = tidy(m[2]);
+      if (/^第.*[夜日]$/.test(m[1].replace(/\s/g, '')) && !name) continue;
+      if (/[。！？，,；;]/.test(m[2])) continue;
+      return { no: tidy(m[1]).replace(/\s+/g, ''), name, line: l.trim() };
+    }
+    return null;
+  }
+
+  // ---------- 一楼拆开 ----------
+  const DATE = /^[^“”「」。！？\n]{0,12}(?:(?:元|[\d〇零一二两三四五六七八九十百]+)\s*年|\d{3,4}\s*[/\-.·]\s*\d{1,2}\s*[/\-.·]\s*\d{1,2})[^“”「」。！？\n]{0,40}$/;
+  // 一小块里头先写章节名、哪年哪月的，是楼顶的抬头，不是正文
+  const capital = (t) => size(t) < 700 && t.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 4).some((x) => x.length < 60 && (DATE.test(x) || LINE.test(x)));
+  // 开头结尾挨着的几行，像状态栏的
+  function badge(x) {
+    const t = x.trim();
+    const zh = (t.match(/[\u4e00-\u9fff]/g) || []).length;
+    if (/^[|｜].*[|｜]$/.test(t) || (t.match(/[|｜]/g) || []).length >= 2) return true;
+    if (/^(?:\p{Extended_Pictographic}|[◆◇▪●○■□▶►➤✦✧❖◈])\uFE0F?\s*[\u4e00-\u9fff]{2,4}\s*(?:[：:｜|]|\s)/u.test(t)) return true; // 「🔷 回声　……」
+    if (/[。！？…”」』]\s*$/.test(t) && zh > 10) return false;
+    if (/^\p{Extended_Pictographic}/u.test(t) && t.length < 60) return true;
+    if (DATE.test(t) && zh < 24) return true;
+    if (/^[【\[〔［][^】\]〕］]{1,8}[】\]〕］]\s*[^\s。！？“”「」][^。！？“”「」]{0,40}$/.test(t)) return true;
+    if (/^[【\[〔［(（]?[^\s「」“”"『』，。！？：:]{1,8}[】\]〕］)）]?\s*[：:]\s*[^“「"『]/.test(t) && t.length < 60) return true;
+    return !zh && !/[A-Za-z]{3}/.test(t) && !/^[*\-—_=~·•\s]+$/.test(t);
+  }
+  const HEAD = /^[\s【〔\[（(#*_《「~=\-—·•\p{Extended_Pictographic}\uFE0F]*(番外|小剧场|彩蛋|平行世界|无责任|if\s*线|如果线)/iu;
+  // rule：{ 标签: 'keep' | 'drop' | 'side' }，她自己拨过的、从整本里看出来的
+  // → { t: 正文（图记成 \uE000 第几张 \uE001）, title, side: [{ name, t }], cut: [{ tag, t }], open: 没合上的标签, imgs: [] }
+  function read(mes, { rule = {}, title = true } = {}) {
+    const out = { t: '', title: null, side: [], cut: [], open: null, imgs: [], tags: [] };
+    const src = ready(mes, out.cut);
+    const fence = [];
+    // 整段的代码块：里头多半是小页面。只有几个字、没有标签的，留着字
+    const bare = src.replace(/```[^\n]*\n?([\s\S]*?)(?:```|$)/g, (m, b) => { if (!/[<{]/.test(b) && prose(b) > 0.6) return `\n${b}\n`; fence.push(b); return '\n'; });
+    if (fence.length) out.cut.push({ tag: '代码', t: fence.join('\n') });
+    const root = tree(bare, rule);
+    if (title) out.title = titleOf(bare, root);
+    const kind = (n) => rule[n.tag.toLowerCase()] || guess(n.tag);
+    const lose = (tag, t) => { if (size(t)) out.cut.push({ tag, t }); return ''; };
+    const pic = (x) => { out.imgs.push(x); return `\n\uE000${out.imgs.length - 1}\uE001\n`; };
+    // 柏宝绘的图记着自己是这一楼的第几个标签，照原文数
+    const bbi = str(mes).match(/<bbi_image>[\s\S]+?<\/bbi_image>/gi) || [];
+    let seat = 0;
+    const aside = (name, tag, go) => { const x = { name, tag, t: '' }; x.t = go({ side: x, all: true }); out.side.push(x); return ''; };
+    // cx：走到哪儿了。in 在「正文」标签里；side 正在装的那篇番外；all 外头那一层已经定了留着，里头的壳子只拆壳
+    const flat = (n, cx) => {
+      if (typeof n === 'string') return n;
+      const low = n.tag.toLowerCase();
+      const kids = (c = cx) => n.kids.map((k) => flat(k, c)).join('');
+      if (!n.tag) return kids();
+      if (low === 'bbi_image') {
+        if (n.open) return lose(n.tag, plainOf(n));
+        const raw = bare.slice(n.at, n.end);
+        const k = bbi.indexOf(raw, seat);
+        const slot = k >= 0 ? k : seat;
+        seat = slot + 1;
+        return pic({ slot, prompt: raw });
+      }
+      const g = kind(n);
+      if (!FORM.has(low) && !JUNK.has(low) && !BOX.has(low) && low !== 'img') out.tags.push(n.tag);
+      if (n.open && (g === 'think' || g === 'drop' || g === 'side')) out.open = { tag: n.tag, at: n.at, t: n.kids.map(plainOf).join('') };
+      if (g === 'think' || g === 'junk') return '';
+      if (g === 'title') return '\n';
+      if (g === 'img') { const u = /\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))/i.exec(n.attr); return u ? pic({ url: u[1] || u[2] || u[3] }) : ''; }
+      if (g === 'form') {
+        if (low === 'br') return '\n';
+        if (low === 'hr') return '\n***\n';
+        if (low === 'rt' || low === 'rp') return '';
+        const t = kids();
+        if (/^(?:b|strong)$/.test(low)) return t.trim() ? `**${t.trim()}**` : t;
+        if (/^(?:i|em|cite)$/.test(low)) return t.trim() ? `*${t.trim()}*` : t;
+        if (/^h\d$/.test(low) && cx.side && t.trim()) return `\n## ${t.trim()}\n`;
+        return /^(?:p|center|h\d|blockquote)$/.test(low) ? `\n${t}\n` : t;
+      }
+      if (low === 'details') { // 折起来的一段
+        const sm = n.kids.find((k) => typeof k !== 'string' && k.tag.toLowerCase() === 'summary');
+        const nm = tidy(sm ? plainOf(sm) : '');
+        const inner = n.kids.filter((k) => k !== sm);
+        const go = (c) => inner.map((k) => flat(k, c)).join('');
+        if (cx.side) { cx.side.name ||= nm; return `\n${go(cx)}\n`; }
+        const w = inner.map(plainOf).join('');
+        const no = MIND.test(nm) || (DROP.test(nm) && !SIDE.test(nm));
+        if (!no && (cx.all || g === 'keep' || /正文|^第.{1,6}[章回节]/.test(nm) || (cx.in && size(w) >= 40 && prose(w) >= 0.6))) return `\n${go({ ...cx, all: true })}\n`;
+        if (!no && (SIDE.test(nm) || g === 'side' || (size(w) >= 200 && prose(w) >= 0.5))) return aside(nm, '', go);
+        return lose(nm || '折叠的', plainOf(n));
+      }
+      if (g === 'side') return cx.side ? `\n${kids()}\n` : aside('', n.tag, kids);
+      if (g === 'drop') return lose(n.tag, n.kids.map(plainOf).join(''));
+      if (g === 'main') return `\n${kids({ ...cx, in: true })}\n`;
+      if (g === 'keep' || cx.all) return `\n${kids({ ...cx, all: true })}\n`;
+      // 剩下的看内容：像在讲故事就留着
+      const w = plainOf(n);
+      const cap = !cx.in && capital(w);
+      if (n.open || (!cap && size(w) >= 40 && prose(w) >= 0.6)) return `\n${kids({ ...cx, all: true })}\n`;
+      if (!cap && g === 'box' && !/style|class/i.test(n.attr) && prose(w) >= 0.5) return `\n${kids()}\n`;
+      return lose(n.tag, w);
+    };
+    // 有「正文」标签的，只要那里头的；外头的番外、图照样认
+    const mains = [];
+    (function hunt(n) {
+      for (const k of n.kids) {
+        if (typeof k === 'string') continue;
+        const g = kind(k);
+        if (g === 'main' && size(plainOf(k)) >= 20) mains.push(k);
+        else if (!/^(?:think|drop|junk|side)$/.test(g)) hunt(k);
+      }
+    })(root);
+    let t = '';
+    if (mains.length) {
+      const inside = new Set(mains);
+      const skip = (n) => {
+        for (const k of n.kids) {
+          if (typeof k === 'string') { if (size(k) > 1) out.cut.push({ tag: '正文外头', t: k.trim() }); continue; }
+          const g = kind(k);
+          const low = k.tag.toLowerCase();
+          if (inside.has(k) || g === 'keep') { t += flat(k, {}); continue; }
+          if (/^(?:side|think|drop)$/.test(g) || low === 'bbi_image' || low === 'details') { const x = flat(k, {}); if (/\uE000/.test(x)) t += x; continue; }
+          if (k.kids.some((q) => typeof q !== 'string')) skip(k);
+          else if (g !== 'junk') lose(g === 'form' || g === 'box' ? '正文外头' : k.tag, plainOf(k));
+        }
+      };
+      skip(root);
+    } else t = flat(root, {});
+    // 开头、结尾的状态栏；正文里头混着的小标题「番外」往后都算番外
+    let l = t.split('\n').map((x) => x.replace(/[ \t\u3000]+/g, ' ').trim());
+    const on = l.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
+    const chop = (ix) => { const c = []; for (const i of ix) { if (!badge(l[i])) break; c.push(i); } if (c.length > 1 || (c.length === 1 && on.length > 3 && /^\p{Extended_Pictographic}|[|｜]/u.test(l[c[0]]))) { out.cut.push({ tag: '状态栏', t: [...c].sort((a, b) => a - b).map((i) => l[i]).join('\n') }); for (const i of c) l[i] = ''; } };
+    const own = out.title?.line;
+    if (own) { const i = l.findIndex((x) => x === own); if (i >= 0) l[i] = ''; }
+    chop(on.filter((i) => l[i]));
+    chop([...on].reverse().filter((i) => l[i]));
+    const h = l.findIndex((x) => x.length < 40 && HEAD.test(x) && !/[。！？，]/.test(x));
+    if (h >= 0) {
+      const before = l.slice(0, h);
+      const after = l.slice(h + 1);
+      if (size(after.join('')) > 30) { out.side.push({ name: sideName(l[h]), t: after.join('\n'), head: true, line: l[h] }); l = before; }
+    }
+    out.t = clean(l.join('\n'));
+    for (const x of out.side) {
+      x.t = clean(plays(x.t));
+      if (!x.name) { const f = x.t.split('\n')[0]; if (f.length <= 26 && !/[。！？…，”」]$/.test(f)) { x.name = tidy(f); x.t = clean(x.t.slice(f.length)); } }
+    }
+    for (const x of out.side) x.name = sideName(x.name);
+    out.side = out.side.filter((x) => size(x.t) > 10);
+    out.tags = uniq(out.tags);
+    return out;
+  }
+  // 小剧场、日记、群聊各有各的记号：只留人看的字
+  const plays = (t) => str(t)
+    .replace(/^[ \t]*\|\|[ \t]?/gm, '').replace(/^[ \t]*!!(.+?)!![ \t]*$/gm, '$1')
+    .replace(/^[ \t]*✎[ \t]*[｜|][ \t]*/gm, '').replace(/^[ \t]*☉[ \t]*([^☉\n]+?)[ \t]*☉[ \t]*$/gm, '## $1').replace(/^[ \t]*♢[^♢\n]*♢[ \t]*$/gm, '')
+    .replace(/〔划去[｜|][^〕\n]*〕/g, '').replace(/〔(?:补写|着重)[｜|]([^〕\n]*)〕/g, '$1')
+    .replace(/^[ \t]*〔(?:记录者|日期|时刻|地点|天气)[ \t]*[｜|][^〕\n]*〕[ \t]*$/gm, '')
+    .replace(/^[ \t]*[♠♦][\uFE0E\uFE0F]?([^♠♦\n（(]+)(?:[（(][^）)\n]*[）)])?[♠♦][\uFE0E\uFE0F]?[ \t]*〈([^〉\n]*)〉/gm, '$1：$2')
+    .replace(/〔(?:时间|系统|撤回|拍一拍)[｜|]([^〕\n]*)〕/g, '（$1）').replace(/〔(图片|语音|链接|红包)[｜|]([^〕\n]*)〕/g, '［$1：$2］');
+  // 「【番外】雪夜」「小剧场：换个活法」→ 只要名字；光写着「小剧场」的没有名字
+  const sideName = (t) => tidy(str(t).replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/[【】\[\]〔〕（）()《》「」『』<>]/g, ' ').replace(/^\s*(?:今日|本轮|本章)?\s*(?:番外|小剧场|彩蛋|无责任)(?:小剧场|番外|篇|时间)?\s*[:：·\-—|｜~～\d一二三四五六七八九十]*/, ''));
+  const ENT = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", hellip: '…', mdash: '—', ldquo: '“', rdquo: '”', emsp: ' ', ensp: ' ' };
+  const clean = (t) => str(t).replace(/&(?:#(\d{2,6})|([a-z]{2,6}));/gi, (g, n1, w) => (n1 ? String.fromCodePoint(Math.min(0x10ffff, Number(n1))) : ENT[w.toLowerCase()] ?? g)).replace(/!\[[^\]]*\]\(([^)\s]+)[^)]*\)/g, '').replace(/\[([^\]\n]{1,60})\]\((?:https?:)?\/\/[^)]*\)/g, '$1').replace(/^\s*>\s?/gm, '').replace(/\*{4,}/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').replace(/^\n+|\n+$/g, '');
+
+  // 她写的：跟 AI 说的话不进书
+  function mine(mes) {
+    const r = read(mes, { title: false });
+    const t = r.t;
+    const bare = t.replace(/\s+/g, '');
+    const meta = !bare || /^(?:继续|接着写|往下写|下一段|go\s*on|continue|next|[。.…,，]+)[。.!！~～]*$/i.test(t.trim()) || /^[\s(（[【]*(?:ooc|系统|场外|作者|注[:：]|ps[:：]|p\.s)/i.test(t) || /^\/\w+/.test(t.trim());
+    return { ...r, meta };
+  }
+
+  // ---------- 整本先看一遍 ----------
+  // 见过哪些标签、各是什么：{ tag, n: 几楼里有, rule: 'keep'|'drop'|'side'|'main', say }。猜不出来的看里头写的像不像故事；
+  // 有「正文」标签的聊天，正文外头不认识的一律先不要。by：接着上回数到哪儿
+  function tags(list, by = new Map()) {
+    for (const mes of list) {
+      const root = tree(ready(mes).replace(/```[\s\S]*?(?:```|$)/g, ''));
+      const main = (function any(n) { return n.kids.some((k) => typeof k !== 'string' && ((guess(k.tag) === 'main' && size(plainOf(k)) >= 20) || any(k))); })(root);
+      const seen = new Set();
+      (function walk(n, inn) {
+        for (const k of n.kids) {
+          if (typeof k === 'string') continue;
+          const low = k.tag.toLowerCase();
+          const g = guess(k.tag);
+          if (g === 'think' || g === 'junk' || low === 'bbi_image') continue;
+          if (!/^(?:form|box|img|title)$/.test(g)) {
+            const t = plainOf(k);
+            const x = by.get(low) || { tag: k.tag, n: 0, len: 0, prose: 0, all: 0, off: 0, cap: 0, say: '' };
+            if (!seen.has(low)) x.n++;
+            seen.add(low);
+            x.all++;
+            x.len += size(t);
+            x.prose += prose(t);
+            x.off += main && !inn && g !== 'main' ? 1 : 0;
+            x.cap += !inn && capital(t) ? 1 : 0;
+            x.say ||= t.replace(/\s+/g, ' ').trim().slice(0, 60);
+            by.set(low, x);
+          }
+          if (g !== 'drop' && g !== 'side') walk(k, inn || g === 'main'); // 不要的、番外里头的不用一个个列
+        }
+      })(root, false);
+    }
+    return [...by.values()].map((x) => {
+      const g = guess(x.tag);
+      const story = x.off * 2 <= x.all && x.cap * 2 <= x.all && x.len / x.all >= 40 && x.prose / x.all >= 0.6;
+      return { tag: x.tag, n: x.n, rule: /^(?:main|side|drop)$/.test(g) ? g : story ? 'keep' : 'drop', say: x.say };
+    }).sort((a, b) => b.n - a.n);
+  }
+  // 正则里光删字、换字的那种（不带标签、不画页面）：屏幕上没有的词，书里也不该有 → { name, on: [1 她写的, 2 他写的], re, put }
+  function wordRule(x) {
+    if (!x || x.disabled || !x.markdownOnly || !x.findRegex) return null;
+    const put = str(x.replaceString);
+    const deep = (v) => v != null && v !== '' && Number(v) >= 0;
+    if (put.length > 40 || /[<>`{}\n]/.test(put) || [].concat(x.trimStrings || []).some(Boolean) || Number(x.minDepth) > 0 || deep(x.maxDepth)) return null;
+    const g = /^\/([\s\S]+)\/([a-z]*)$/i.exec(str(x.findRegex).trim());
+    const src = g ? g[1] : str(x.findRegex);
+    if (src.length > 6000 || /[<>`【〔◸]|:::|\\[sSnrdDwW]|\(\?<|\.[*+]|\][*+]|(?:^|[^[\\])[\^$]/.test(src) || !/[\u4e00-\u9fffA-Za-z]{2}/.test(src)) return null;
+    try {
+      return { name: str(x.scriptName).trim() || '没起名字', on: [].concat(x.placement || []).map(Number), re: new RegExp(src, g ? g[2] : ''), put };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // ---------- 分章 ----------
+  const HAN = '零一二三四五六七八九十';
+  const han = (k) => (k <= 10 ? HAN[k] : k < 20 ? '十' + HAN[k - 10] : k < 100 ? HAN[Math.floor(k / 10)] + '十' + (k % 10 ? HAN[k % 10] : '') : k < 1000 ? HAN[Math.floor(k / 100)] + '百' + (k % 100 ? (k % 100 < 10 ? '零' + HAN[k % 100] : (k % 100 < 20 ? '一' : '') + han(k % 100)) : '') : String(k));
+  // fl：[{ i: 第几楼, me: 她写的, n: 字数, title, day: { k, t } }]（要进书的那些楼，按先后）
+  // way：'title' 照章节名 | 'day' 照日子 | 'every' 隔几楼；mark：{ cut: [从哪一楼断开], join: [这一章并到上一章], name: { 章头那一楼: 名字 } }
+  function chapters(fl, { way = 'every', every = 20, least = 1500, mark = {} } = {}) {
+    if (!fl.length) return [];
+    const heads = new Map(); // 章头那一楼 → { no, name }
+    const from = (j) => (j > 0 && fl[j - 1].me ? j - 1 : j); // 她说的那句跟着他回的一起走
+    let last = null;
+    let since = 0;
+    let turn = 0;
+    fl.forEach((x, j) => {
+      if (x.me) { since += x.n; return; }
+      if (way === 'title') {
+        if (x.title) {
+          const k = `${x.title.no}|${x.title.name}`;
+          if (k !== last) heads.set(fl[from(j)].i, { no: x.title.no, name: x.title.name });
+          last = k;
+        }
+      } else if (way === 'day') {
+        const mine2 = j > 0 && fl[j - 1].me ? fl[j - 1].n : 0; // 她刚说的那句算下一章的
+        if (x.day && x.day.k !== last && (last === null || since - mine2 >= least)) { heads.set(fl[from(j)].i, { no: '', name: x.day.t }); last = x.day.k; since = mine2; }
+      } else if (turn % every === 0) heads.set(fl[from(j)].i, { no: '', name: '' });
+      turn++;
+      since += x.n;
+    });
+    for (const i of mark.cut || []) if (fl.some((x) => x.i === i) && !heads.has(i)) heads.set(i, { no: '', name: '', cut: true });
+    for (const i of mark.join || []) if (i !== fl[0].i) heads.delete(i);
+    const first = fl[0].i;
+    const pro = !heads.has(first);
+    if (pro) heads.set(first, { no: '', name: '', pro: true });
+    const out = [];
+    for (const x of fl) {
+      if (heads.has(x.i)) out.push({ f: x.i, l: x.i, n: 0, list: [], ...heads.get(x.i) });
+      const c = out.at(-1);
+      c.l = x.i;
+      c.n += x.n;
+      c.list.push(x.i);
+    }
+    let k = 0;
+    out.forEach((c, j) => {
+      const lead = c.pro && out.length > 1 && j === 0;
+      if (!lead) k++;
+      if (!c.no) c.no = lead ? '楔子' : `第${han(k)}章`;
+      const nm = mark.name?.[c.f];
+      c.own = c.name;
+      if (nm != null) c.name = nm;
+    });
+    return out;
+  }
+  // 三种分法里，哪一种最像样
+  function best(fl) {
+    const ai = fl.filter((x) => !x.me);
+    const t = ai.filter((x) => x.title).length;
+    if (t >= 2 && t >= ai.length * 0.3) return 'title';
+    const d = ai.filter((x) => x.day).length;
+    if (d >= ai.length * 0.5 && uniq(ai.map((x) => x.day?.k)).length > 2) return 'day';
+    return 'every';
+  }
+  const headOf = (c) => [c.no, c.name].filter(Boolean).join('　');
+
+  // ---------- 装成书 ----------
+  const esc = (t) => str(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
+  const marks = (t) => esc(t).replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>').replace(/\*([^*\n]+?)\*/g, '<em>$1</em>').replace(/~~([^~\n]+?)~~/g, '$1').replace(/\*/g, '');
+  const bareOf = (t) => str(t).replace(/\*\*([^*\n]+?)\*\*/g, '$1').replace(/\*([^*\n]+?)\*/g, '$1').replace(/~~([^~\n]+?)~~/g, '$1');
+  const RULE = /^(?:[*\-—_=~·•＊－]\s*){3,}$/;
+  // 一段段：{ k: 'p' | 'hr' | 'img' | 'h', t }
+  function blocks(text) {
+    return str(text).split('\n').map((x) => x.trim()).filter(Boolean).map((x) => {
+      const g = /^\uE000(\d+)\uE001$/.exec(x);
+      if (g) return { k: 'img', t: Number(g[1]) };
+      if (RULE.test(x)) return { k: 'hr', t: '' };
+      const h = /^#{1,6}\s+(.+)$/.exec(x);
+      return h ? { k: 'h', t: h[1] } : { k: 'p', t: x.replace(/\uE000\d+\uE001/g, '') };
+    });
+  }
+  // book：{ title, author, parts: [{ head, sub, text: [blocks…] }], indent }
+  function txt(book) {
+    const pad = book.indent === false ? '' : '　　';
+    const out = [book.title, book.author ? `作者：${book.author}` : '', ''];
+    for (const p of book.parts) {
+      out.push('', p.head, '');
+      for (const b of p.blocks) if (b.k === 'p') out.push(pad + bareOf(b.t)); else if (b.k === 'h') out.push('', bareOf(b.t)); else if (b.k === 'hr') out.push('', pad + '＊　＊　＊', '');
+    }
+    return out.join('\r\n').replace(/(?:\r\n){4,}/g, '\r\n\r\n\r\n').replace(/^\s+/, '') + '\r\n';
+  }
+
+  // 压成一个 zip。epub 要第一个文件不压缩
+  const CRC = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[i] = c >>> 0; } return t; })();
+  function crc(u) { let c = 0xffffffff; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  const bytes = (v) => (typeof v === 'string' ? new TextEncoder().encode(v) : v);
+  async function pack(u) {
+    if (typeof CompressionStream !== 'function' || u.length < 200) return null;
+    try {
+      const r = new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw')));
+      const z = new Uint8Array(await r.arrayBuffer());
+      return z.length < u.length ? z : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  async function zip(files, at = new Date()) {
+    const out = [];
+    const dir = [];
+    let pos = 0;
+    const time = (at.getHours() << 11) | (at.getMinutes() << 5) | (at.getSeconds() >> 1);
+    const date = (Math.max(0, at.getFullYear() - 1980) << 9) | ((at.getMonth() + 1) << 5) | at.getDate();
+    for (const f of files) {
+      const name = bytes(f.name);
+      const raw = bytes(f.data);
+      const z = f.store ? null : await pack(raw);
+      const body = z || raw;
+      const h = new DataView(new ArrayBuffer(30));
+      const put = (v, o, list) => list.forEach(([off, val, len]) => (len === 4 ? v.setUint32(o + off, val, true) : v.setUint16(o + off, val, true)));
+      const sum = crc(raw);
+      put(h, 0, [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, z ? 8 : 0, 2], [10, time, 2], [12, date, 2], [14, sum, 4], [18, body.length, 4], [22, raw.length, 4], [26, name.length, 2], [28, 0, 2]]);
+      out.push(new Uint8Array(h.buffer), name, body);
+      const c = new DataView(new ArrayBuffer(46));
+      put(c, 0, [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, z ? 8 : 0, 2], [12, time, 2], [14, date, 2], [16, sum, 4], [20, body.length, 4], [24, raw.length, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, pos, 4]]);
+      dir.push(new Uint8Array(c.buffer), name);
+      pos += 30 + name.length + body.length;
+    }
+    const len = dir.reduce((n, x) => n + x.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true);
+    e.setUint16(8, files.length, true);
+    e.setUint16(10, files.length, true);
+    e.setUint32(12, len, true);
+    e.setUint32(16, pos, true);
+    const all = [...out, ...dir, new Uint8Array(e.buffer)];
+    const u = new Uint8Array(all.reduce((n, x) => n + x.length, 0));
+    let o = 0;
+    for (const x of all) { u.set(x, o); o += x.length; }
+    return u;
+  }
+
+  const CSS = `@charset "utf-8";
+body { margin: 0 4%; line-height: 1.85; text-align: justify; }
+p { margin: 0; text-indent: 2em; }
+.flat p { text-indent: 0; margin: 0 0 .7em; }
+h2 { margin: 3em 0 2.2em; text-align: center; font-size: 1.25em; line-height: 1.6; font-weight: 600; }
+h2 small { display: block; font-size: .68em; font-weight: 400; letter-spacing: .12em; margin-bottom: .5em; opacity: .66; }
+h3 { margin: 1.6em 0 .8em; font-size: 1.02em; font-weight: 600; text-align: center; }
+hr { width: 3.2em; margin: 1.8em auto; border: 0; border-top: 1px solid currentColor; opacity: .35; }
+.pic { margin: 1.2em 0; text-align: center; text-indent: 0; }
+.pic img { max-width: 100%; max-height: 92vh; }
+.cover { margin: 0; text-align: center; }
+.cover img { max-width: 100%; max-height: 100vh; }
+.front { margin-top: 30%; text-align: center; }
+.front h1 { font-size: 1.7em; font-weight: 600; margin: 0 0 1em; }
+.front p { text-indent: 0; opacity: .7; }`;
+  const page = (title, body, cls = '') => `<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="zh" xml:lang="zh">\n<head><meta charset="utf-8"/><title>${esc(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body${cls ? ` class="${cls}"` : ''}>\n${body}\n</body>\n</html>`;
+  // pics：Map(图的编号 → { name: 文件名, type, data })；cover：{ type, data }
+  function epubFiles(book, { pics = new Map(), cover = null, id = '', at = new Date() } = {}) {
+    const files = [{ name: 'mimetype', data: 'application/epub+zip', store: true }, { name: 'META-INF/container.xml', data: '<?xml version="1.0" encoding="utf-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>' }];
+    const items = ['<item id="css" href="style.css" media-type="text/css"/>', '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>', '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>'];
+    const spine = [];
+    const add = (name, data) => files.push({ name: `OEBPS/${name}`, data });
+    add('style.css', CSS);
+    const ext = (t) => ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[t] || 'jpg');
+    if (cover) {
+      const n = `cover.${ext(cover.type)}`;
+      files.push({ name: `OEBPS/${n}`, data: cover.data, store: true });
+      items.push(`<item id="cover-image" href="${n}" media-type="${cover.type}" properties="cover-image"/>`, '<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>');
+      add('cover.xhtml', page('封面', `<div class="cover"><img src="${n}" alt="封面"/></div>`, 'cover'));
+      spine.push('<itemref idref="cover"/>');
+    }
+    items.push('<item id="front" href="front.xhtml" media-type="application/xhtml+xml"/>');
+    add('front.xhtml', page(book.title, `<div class="front"><h1>${esc(book.title)}</h1>${book.author ? `<p>${esc(book.author)}</p>` : ''}</div>`));
+    spine.push('<itemref idref="front"/>');
+    const used = new Set();
+    book.parts.forEach((p, i) => {
+      const n = `c${String(i + 1).padStart(3, '0')}`;
+      const body = p.blocks.map((b) => {
+        if (b.k === 'p') return `<p>${marks(b.t)}</p>`;
+        if (b.k === 'h') return `<h3>${marks(b.t)}</h3>`;
+        if (b.k === 'hr') return '<hr/>';
+        const x = pics.get(b.t);
+        if (!x) return '';
+        used.add(b.t);
+        return `<div class="pic"><img src="images/${x.name}" alt=""/></div>`;
+      }).filter(Boolean).join('\n');
+      const h = p.no || p.name ? `<h2>${p.no && p.name ? `<small>${esc(p.no)}</small>${esc(p.name)}` : esc(p.no || p.name)}</h2>` : `<h2>${esc(p.head)}</h2>`;
+      add(`${n}.xhtml`, page(p.head, `${h}\n${body}`, book.indent === false ? 'flat' : ''));
+      items.push(`<item id="${n}" href="${n}.xhtml" media-type="application/xhtml+xml"/>`);
+      spine.push(`<itemref idref="${n}"/>`);
+    });
+    for (const k of used) {
+      const x = pics.get(k);
+      if (files.some((f) => f.name === `OEBPS/images/${x.name}`)) continue;
+      files.push({ name: `OEBPS/images/${x.name}`, data: x.data, store: true });
+      items.push(`<item id="p${k}" href="images/${x.name}" media-type="${x.type}"/>`);
+    }
+    const uid = id || `urn:uuid:${uuid(book.title + at.getTime())}`;
+    add('nav.xhtml', page('目录', `<nav epub:type="toc" id="toc"><h2>目录</h2><ol>\n${book.parts.map((p, i) => `<li><a href="c${String(i + 1).padStart(3, '0')}.xhtml">${esc(p.head)}</a></li>`).join('\n')}\n</ol></nav>`));
+    add('toc.ncx', `<?xml version="1.0" encoding="utf-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>${esc(book.title)}</text></docTitle><navMap>\n${book.parts.map((p, i) => `<navPoint id="n${i + 1}" playOrder="${i + 1}"><navLabel><text>${esc(p.head)}</text></navLabel><content src="c${String(i + 1).padStart(3, '0')}.xhtml"/></navPoint>`).join('\n')}\n</navMap></ncx>`);
+    add('content.opf', `<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="zh"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">${uid}</dc:identifier><dc:title>${esc(book.title)}</dc:title><dc:language>zh</dc:language>${book.author ? `<dc:creator>${esc(book.author)}</dc:creator>` : ''}<meta property="dcterms:modified">${at.toISOString().replace(/\.\d+Z$/, 'Z')}</meta>${cover ? '<meta name="cover" content="cover-image"/>' : ''}</metadata><manifest>\n${items.join('\n')}\n</manifest><spine toc="ncx">\n${spine.join('\n')}\n</spine></package>`);
+    return files;
+  }
+  const uuid = (seed) => { let h = 0x811c9dc5; const b = []; for (let i = 0; i < 16; i++) { for (const c of `${seed}${i}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; b.push(h & 255); } b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128; const x = b.map((v) => v.toString(16).padStart(2, '0')).join(''); return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`; };
+  const epub = async (book, o) => zip(epubFiles(book, o), o?.at);
+
+  return { tree, guess, wordRule, read, mine, titleOf, tags, prose, size, chapters, best, headOf, han, blocks, txt, zip, epub, epubFiles, crc, bareOf, tidy };
+})();
+
+// 聊天变小说：读一个存档、认一遍、分章、装成书。聊天记录一个字都不动；怎么分、留什么，按存档记在酒馆的扩展设置里
+const Novel = safeModule('小说', () => {
+  const M = NovelMath;
+  const KEY = 'novel_desk_xf'; // { author: 笔名, fmt: 'epub' | 'txt', by: { '头像|存档': 这本怎么装 } }
+  const DEF = { title: '', way: '', every: 20, from: null, to: null, me: true, side: 'end', pic: true, wash: true, indent: true, rule: {}, fix: {}, pick: {}, mark: {} };
+  const str = (v) => (v == null ? '' : String(v));
+  const desk = () => { const es = ctx().extensionSettings || {}; const d = es[KEY] && typeof es[KEY] === 'object' ? es[KEY] : (es[KEY] = {}); d.by ||= {}; return d; };
+  const keep = () => ctx().saveSettingsDebounced?.();
+  const idOf = (s) => `${s.av}|${s.id}`;
+  // 这一本怎么装。只留最近动过的四十本
+  function pref(s) {
+    const d = desk();
+    const p = { ...DEF, ...(d.by[idOf(s)] || {}) };
+    return { ...p, rule: { ...p.rule }, fix: { ...p.fix }, pick: { ...p.pick }, mark: { cut: [], join: [], ...p.mark, name: { ...p.mark?.name } } };
+  }
+  function setPref(s, p) {
+    const d = desk();
+    d.by[idOf(s)] = { ...p, at: Date.now() };
+    for (const k of Object.keys(d.by).sort((a, b) => (d.by[b].at || 0) - (d.by[a].at || 0)).slice(40)) delete d.by[k];
+    keep();
+  }
+
+  // ---------- 读 ----------
+  const isCur = (s) => s.id === str(ctx().getCurrentChatId?.()) && s.av === Cards.currentCardAvatar?.();
+  async function load(s) {
+    if (isCur(s)) return [...(ctx().chat || [])];
+    const c = (ctx().characters || []).find((x) => x.avatar === s.av);
+    const r = await P.fetch(apiUrl('api/chats/get'), { method: 'POST', headers: { 'Content-Type': 'application/json', ...stHeaders() }, body: JSON.stringify({ ch_name: c?.name || '', file_name: s.id, avatar_url: s.av }) });
+    const j = r.ok ? await r.json() : null;
+    const l = Array.isArray(j) ? j : Object.values(j || {});
+    if (!l.length) throw new Error('这个存档读不出来');
+    return l[0]?.chat_metadata || (l[0] && !('mes' in l[0])) ? l.slice(1) : l;
+  }
+  const rest = () => new Promise((r) => setTimeout(r, 0));
+  // 藏起来的旧楼也是故事；酒馆自己的提示不是（/narrator 写的旁白算）
+  const told = (m) => !!m && typeof m.mes === 'string' && (!m.is_system || !m.extra?.type || m.extra.type === 'narrator');
+  const uniq = (l) => [...new Set(l)];
+  // 一张图常常 roll 过好几版 → { all: 从旧到新, now: 放哪一版 }。柏宝绘默认亮着最后一版；
+  // 她往回翻到哪张，柏宝绘自己不记，只能看屏幕上的
+  function picsOf(m, i, r, tame, here) {
+    const box = m.extra?.bbiImage?.[m.swipe_id || 0];
+    const l = box && typeof box === 'object' ? Object.values(box).flat().filter((e) => e?.path && e.status !== 'error').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)) : [];
+    const cards = here && l.length > 1 ? [...doc.querySelectorAll(`#chat .mes[mesid="${i}"] .mes_text div[data-bbi-slot]`)] : [];
+    const bare = (u) => { try { return decodeURI(u); } catch (e) { return u; } };
+    const list = r.imgs.map((x) => {
+      if (x.url) return { all: [x.url], now: x.url };
+      const mine = l.filter((e) => (e.slotSeq ?? 0) === x.slot);
+      const same = l.filter((e) => tame(str(e.prompt)) === x.prompt); // 前头插过图，次序会挪，再按画什么找一遍
+      const all = uniq((mine.length ? mine : same).map((e) => e.path));
+      const lit = [...(cards[x.slot]?.shadowRoot?.querySelectorAll('img') || [])].map((q) => bare(q.getAttribute('src') || ''));
+      const now = all.find((u) => lit.some((q) => q.endsWith(bare(u)))) || (mine.filter((e) => same.includes(e)).at(-1) || mine.at(-1) || same.at(-1))?.path || '';
+      return { all, now };
+    });
+    // 酒馆自己挂在楼底下的图：排成一排的每张都要，叠在一起翻的算一张
+    const x = m.extra || {};
+    const media = [].concat(x.media || []).filter((q) => q?.url && (!q.type || q.type === 'image')).map((q) => q.url);
+    const pile = media.length > 1 && (x.media_display || ctx().powerUserSettings?.media_display) === 'gallery';
+    const own = pile ? [{ all: uniq(media), now: media[Number(x.media_index) || 0] || media[0] }]
+      : media.length ? uniq(media).map((u) => ({ all: [u], now: u }))
+        : typeof x.image === 'string' && x.image ? [{ all: uniq([...[].concat(x.image_swipes || []).filter((u) => typeof u === 'string' && u), x.image]), now: x.image }] : [];
+    return { list, own: own.filter((q) => !list.some((y) => y.all.includes(q.now))) };
+  }
+  // 屏幕上被正则抹掉的词
+  async function washOf(s, c) {
+    const es = ctx().extensionSettings || {};
+    let l = [];
+    try {
+      const e = await stModule('scripts/extensions/regex/engine.js');
+      const T = e.SCRIPT_TYPES;
+      l = [T.GLOBAL, T.PRESET].flatMap((k) => e.getScriptsByType(k, { allowedOnly: true }) || []);
+    } catch (e) {
+      l = [].concat(es.regex || []);
+    }
+    if (es.character_allowed_regex?.includes(s.av)) l = l.concat(c?.data?.extensions?.regex_scripts || []);
+    return l.map(M.wordRule).filter(Boolean);
+  }
+  const washed = (B, x) => (B.pref.wash ? B.wash.filter((q) => q.on.includes(x.me ? 1 : 2)).reduce((t, q) => t.replace(q.re, q.put), x.raw) : x.raw);
+  // 从头到尾认一遍。tick(第几楼, 一共几楼)：长聊天要一会儿，让它画进度
+  async function look(s, tick) {
+    const list = await load(s);
+    const c = (ctx().characters || []).find((x) => x.avatar === s.av);
+    const me = str([...list].reverse().find((m) => m?.is_user && m.name)?.name || ctx().name1 || '你'); // 这个存档里她是谁
+    const he = str(c?.name || ctx().name2 || '他');
+    const tame = (t) => t.replace(/\{\{user\}\}|<user>/gi, me).replace(/\{\{char\}\}|<(?:char|bot)>/gi, he);
+    const B = { s, he, me, card: c?.name || '', floors: [], tags: [], n: list.length, swiped: 0, pref: pref(s), here: isCur(s), tame, wash: await washOf(s, c) };
+    let t0 = performance.now();
+    const breathe = async (i) => { if (performance.now() - t0 > 24) { tick?.(i, list.length); await rest(); t0 = performance.now(); } };
+    const raws = [];
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      if (!told(m)) continue;
+      const mine = !!m.is_user;
+      if (!mine && Array.isArray(m.swipes) && m.swipes.length > 1) B.swiped++;
+      const x = { i, me: mine, m, raw: tame(m.mes) };
+      x.mes = washed(B, x);
+      raws.push(x);
+    }
+    // 先数标签：猜不出来的看里头写的像不像故事。长的隔几楼看一楼就够认
+    const ai = raws.filter((x) => !x.me);
+    const step = Math.max(1, Math.floor(ai.length / 160));
+    const some = ai.filter((_, k) => k % step === 0 || k > ai.length - 12);
+    const by = new Map();
+    for (let k = 0; k < some.length; k += 12) {
+      B.tags = M.tags(some.slice(k, k + 12).map((y) => y.mes), by);
+      await breathe(0);
+    }
+    B.raws = raws;
+    B.days = Days.floorDays?.(list) || new Map();
+    for (const x of raws) {
+      B.floors.push(one(B, x));
+      await breathe(x.i);
+    }
+    B.auto = M.best(B.floors.filter((x) => x.n).map(unit));
+    return B;
+  }
+  const ruleOf = (B) => { const r = {}; for (const x of B.tags) if (x.rule !== 'main') r[x.tag.toLowerCase()] = x.rule; for (const [k, v] of Object.entries(B.pref.rule)) r[k] = v; return r; };
+  function one(B, x) {
+    const r = x.me ? M.mine(x.mes) : M.read(x.mes, { rule: ruleOf(B) });
+    const p = picsOf(x.m, x.i, r, B.tame, B.here);
+    return { i: x.i, me: x.me, r, pics: p.list, own: p.own, n: M.size(r.t.replace(/\uE000\d+\uE001/g, '')), title: r.title, day: B.days.get(x.i) || null };
+  }
+  const unit = (x) => ({ i: x.i, me: x.me, n: x.n, title: x.title, day: x.day });
+  // 拨了一个标签：有这个标签的那几楼重新认
+  function retag(B, tag, rule) {
+    const k = tag.toLowerCase();
+    B.pref.rule[k] = rule;
+    B.raws.forEach((x, j) => { if (!x.me && (x.mes.toLowerCase().includes('<' + k) || x.mes.toLowerCase().includes(':::' + k))) B.floors[j] = one(B, x); });
+  }
+  // 屏幕上抹掉的词要不要也抹掉
+  function rewash(B, on) {
+    B.pref.wash = on;
+    B.raws.forEach((x, j) => { const t = washed(B, x); if (t !== x.mes) { x.mes = t; B.floors[j] = one(B, x); } });
+  }
+  // 放哪一版：她挑过的听她的，'' 是这张不放
+  const picked = (B, id, q) => (id in B.pref.pick && (!B.pref.pick[id] || q.all.includes(B.pref.pick[id])) ? B.pref.pick[id] : q.now);
+
+  // ---------- 小兔先看一遍 ----------
+  // { k: 'none' 没有正文 | 'open' 标签没合上 | 'side' 像番外，没标 | 'meta' 跟 AI 说的话, i, t, ways: [[选项, 字]], pick }
+  function check(B) {
+    const out = [];
+    for (const x of B.floors) {
+      const fix = B.pref.fix[x.i];
+      if (x.me) {
+        if (x.r.meta && x.r.t) out.push({ k: 'meta', i: x.i, t: x.r.t, ways: [['skip', '不进书'], ['keep', '照样放']], pick: fix || 'skip' });
+        continue;
+      }
+      const lost = x.r.open && M.size(x.r.open.t) > 40 && (x.n < 9 || M.prose(x.r.open.t) > 0.5); // 最后的状态栏没合上，不碍事
+      if (lost) out.push({ k: 'open', i: x.i, tag: x.r.open.tag, t: x.r.open.t, ways: [['patch', '从这儿补上'], ['skip', '就到这儿']], pick: fix || (x.n > 8 && M.prose(x.r.open.t) > 0.5 ? 'patch' : 'skip') });
+      if ((!x.n || (x.n < 9 && x.r.cut.length)) && !lost && !x.r.side.length && !x.pics.some((q) => q.now) && !x.own.length) out.push({ k: 'none', i: x.i, t: x.r.cut.map((q) => q.t).join('\n').trim(), ways: [['skip', '跳过这一楼'], ['keep', '照样放进去']], pick: fix || 'skip' });
+      const h = x.r.side.find((q) => q.head);
+      if (h) out.push({ k: 'side', i: x.i, t: h.line || h.name || '番外', ways: [['side', '当番外'], ['body', '就在正文里']], pick: fix || 'side' });
+    }
+    return out;
+  }
+  // 照她选的，这一楼最后放进书里的字、番外
+  function final(B, x, bad) {
+    const w = bad.get(x.i);
+    if (x.me) return !B.pref.me || (x.r.meta && w?.pick !== 'keep') ? { t: '', side: [] } : { t: x.r.t, side: [] };
+    let t = x.r.t;
+    let side = x.r.side;
+    if (w?.k === 'open' && w.pick === 'patch') t = [t, M.read(w.t, { title: false }).t].filter(Boolean).join('\n');
+    if (w?.k === 'none') t = w.pick === 'keep' ? w.t.split('\n').map((q) => q.trim()).filter(Boolean).join('\n') : '';
+    if (w?.k === 'side' && w.pick === 'body') { const h = side.find((q) => q.head); t = [t, h.line, h.t].filter(Boolean).join('\n'); side = side.filter((q) => q !== h); }
+    return { t, side };
+  }
+
+  // ---------- 排成一本 ----------
+  // → { title, author, list: 章, sides: 番外, n: 字数, pics: 几张, bad }
+  function plan(B) {
+    const p = B.pref;
+    const l = check(B);
+    const bad = new Map(l.map((x) => [x.i, x]));
+    const first = p.from ?? 0;
+    const last = p.to ?? Infinity;
+    const fl = [];
+    const sides = [];
+    const shots = []; // 这一段里的图
+    for (const x of B.floors) {
+      if (x.i < first || x.i > last) continue;
+      const f = final(B, x, bad);
+      const at = (q, k, o = '') => { const id = `${x.i}_${o}${k}`; const u = picked(B, id, q); if (q.now) shots.push({ id, i: x.i, slot: q, all: q.all, on: u }); return p.pic ? u : ''; };
+      const pics = x.pics.map((q, k) => at(q, k));
+      const own = x.own.map((q, k) => at(q, k, 'o'));
+      const t = f.t.replace(/\uE000(\d+)\uE001/g, (g, k) => (pics[Number(k)] ? `\uE000${x.i}_${k}\uE001` : '')).split('\n').filter((q) => q.trim()).join('\n') + own.map((u, k) => (u ? `\n\uE000${x.i}_o${k}\uE001` : '')).join('');
+      for (const q of f.side) sides.push({ i: x.i, name: q.name, t: q.t });
+      const n = M.size(t.replace(/\uE000[^\uE001]*\uE001/g, ''));
+      const tail = p.side === 'in' ? f.side : [];
+      if (n || /\uE000/.test(t) || tail.length) fl.push({ ...unit(x), n, t, tail });
+    }
+    const way = p.way || B.auto;
+    const all = fl.reduce((q, x) => q + x.n, 0);
+    const list = M.chapters(fl, { way, every: p.every, least: Math.max(200, Math.min(1500, all / 40)), mark: p.mark }); // 照日子分的：字太少的几天并成一章
+    const at = new Map(fl.map((x) => [x.i, x]));
+    let y = '';
+    for (const c of list) {
+      if (way === 'day' && c.own && c.name === c.own) { // 同一年里不用每章都写年号
+        const d = at.get(c.list.find((i) => !at.get(i).me))?.day;
+        if (d?.y && d.y === y) c.name = d.short;
+        y = d?.y || y;
+      }
+      c.head = M.headOf(c);
+    }
+    return { title: p.title || titleOf(B), author: desk().author || '', way, list, at, sides: p.side === 'end' ? sides : [], allSides: sides.length, n: all, shots, pics: p.pic ? shots.filter((q) => q.on).length : 0, bad: l, lastF: B.floors.at(-1)?.i ?? 0 };
+  }
+  // 存档起过名字的用那个；「第4段」、带日期的那种不是名字，用卡名
+  const titleOf = (B) => { const t = str(Cards.saveTitle?.(B.s)).trim(); return (!t || /^第\s*\d+\s*段$|^\d{1,4}[-/月]|\d{4}-\d{1,2}-\d{1,2}|^(?:分支|Branch)\b/i.test(t) ? '' : t) || B.card || '未命名'; };
+  // 一章的一段段。图的编号是「第几楼_第几张」
+  function blocksOf(R, c) {
+    const out = [];
+    for (const i of c.list) {
+      const x = R.at.get(i);
+      for (const q of x.t.split('\n')) {
+        const g = /^\uE000(.+)\uE001$/.exec(q.trim());
+        if (g) out.push({ k: 'img', t: g[1] });
+        else out.push(...M.blocks(q));
+      }
+      for (const q of x.tail) out.push({ k: 'h', t: q.name || '番外' }, ...M.blocks(q.t));
+    }
+    return out;
+  }
+  const sideParts = (R) => R.sides.map((x, k) => { const name = x.name || `之${M.han(k + 1)}`; return { no: '番外', name, head: `番外　${name}`, blocks: M.blocks(x.t), side: true, i: x.i }; });
+  const parts = (R) => [...R.list.map((c) => ({ no: c.no, name: c.name, head: c.head, blocks: blocksOf(R, c) })), ...sideParts(R)];
+
+  // ---------- 封面、图 ----------
+  const pic = (url) => new Promise((ok, no) => { const i = new P.Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('图读不出来')); i.src = url; });
+  const toBlob = (c, type, q) => new Promise((ok) => c.toBlob(ok, type, q));
+  // 卡面压暗一点，字写在下面
+  async function drawCover(B, R, w = 1200, h = 1700) {
+    const c = el('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    g.fillStyle = '#3a2a2b';
+    g.fillRect(0, 0, w, h);
+    try {
+      const i = await pic(new URL('characters/' + encodeURIComponent(B.s.av), doc.baseURI).href);
+      const k = Math.max(w / i.naturalWidth, h / i.naturalHeight);
+      g.drawImage(i, (w - i.naturalWidth * k) / 2, Math.min(0, (h - i.naturalHeight * k) * 0.3), i.naturalWidth * k, i.naturalHeight * k);
+    } catch (e) { /* 没有卡面就用底色 */ }
+    const s = g.createLinearGradient(0, h * 0.35, 0, h);
+    s.addColorStop(0, 'rgba(18,14,16,0)');
+    s.addColorStop(0.62, 'rgba(18,14,16,.72)');
+    s.addColorStop(1, 'rgba(18,14,16,.9)');
+    g.fillStyle = s;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff';
+    g.textBaseline = 'alphabetic';
+    const F = '"Songti SC","STSong","Noto Serif CJK SC","Noto Serif SC",serif';
+    let z = w * 0.105;
+    let rows = [];
+    for (; z > w * 0.05; z *= 0.9) {
+      g.font = `600 ${z}px ${F}`;
+      rows = [''];
+      for (const ch of R.title) { if (g.measureText(rows.at(-1) + ch).width > w * 0.8) rows.push(''); rows[rows.length - 1] += ch; }
+      if (rows.length <= 3) break;
+    }
+    const foot = h * 0.9;
+    const up = R.author ? w * 0.105 : 0;
+    rows.forEach((t, k) => g.fillText(t.trim(), w * 0.1, foot - up - (rows.length - 1 - k) * z * 1.3));
+    if (R.author) { g.font = `400 ${w * 0.056}px ${F}`; g.globalAlpha = 0.85; g.fillText(R.author, w * 0.1, foot); g.globalAlpha = 1; }
+    return c;
+  }
+  async function shrink(url) {
+    const r = await P.fetch(url);
+    if (!r.ok) throw new Error('图没了');
+    const b = await r.blob();
+    if (b.size < 420000 && /jpeg|png|webp|gif/.test(b.type)) return { type: b.type, data: new Uint8Array(await b.arrayBuffer()) };
+    const u = URL.createObjectURL(b);
+    try {
+      const i = await pic(u);
+      const k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight));
+      const c = el('canvas');
+      c.width = Math.round(i.naturalWidth * k);
+      c.height = Math.round(i.naturalHeight * k);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(i, 0, 0, c.width, c.height);
+      const j = await toBlob(c, 'image/jpeg', 0.88);
+      c.width = c.height = 0;
+      return { type: 'image/jpeg', data: new Uint8Array(await j.arrayBuffer()) };
+    } finally {
+      URL.revokeObjectURL(u);
+    }
+  }
+  const slotOf = (B, id) => { const g = /^(\d+)_(o?)(\d+)$/.exec(id); const x = g && B.floors.find((q) => q.i === Number(g[1])); return x ? (g[2] ? x.own : x.pics)[Number(g[3])] : null; };
+  const urlOf = (B, id) => { const q = slotOf(B, id); return q ? picked(B, id, q) : ''; };
+  // 图库里删掉了的，退回前一版；她自己挑的那张就不换
+  async function fetchPic(B, id) {
+    const u = urlOf(B, id);
+    try {
+      return await shrink(u);
+    } catch (e) {
+      if (id in B.pref.pick) throw e;
+      for (const v of slotOf(B, id).all.filter((q) => q !== u).reverse()) { try { return await shrink(v); } catch (x) { /* 再往前一版 */ } }
+      throw e;
+    }
+  }
+
+  // ---------- 存 ----------
+  const safe = (t) => str(t).replace(/[\\/:*?"<>|\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || '小说';
+  async function make(B, fmt, tick) {
+    const R = plan(B);
+    if (!R.list.length && !R.sides.length) throw new Error('没有能放进书里的正文');
+    const book = { title: R.title, author: R.author, indent: B.pref.indent, parts: parts(R) };
+    if (fmt === 'txt') return { name: `${safe(R.title)}.txt`, blob: new Blob(['\ufeff', M.txt(book)], { type: 'text/plain' }), lost: 0 };
+    const pics = new Map();
+    const ids = [...new Set(book.parts.flatMap((p) => p.blocks.filter((b) => b.k === 'img').map((b) => b.t)))];
+    let lost = 0;
+    for (let k = 0; k < ids.length; k++) {
+      tick?.(k, ids.length);
+      try {
+        const x = await fetchPic(B, ids[k]);
+        pics.set(ids[k], { ...x, name: `p${k + 1}.${{ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[x.type] || 'jpg'}` });
+      } catch (e) {
+        lost++;
+      }
+    }
+    let cover = null;
+    try {
+      const j = await toBlob(await drawCover(B, R), 'image/jpeg', 0.9);
+      cover = { type: 'image/jpeg', data: new Uint8Array(await j.arrayBuffer()) };
+    } catch (e) {
+      console.warn('[工作台] 封面没画成', e);
+    }
+    const u = await M.epub(book, { pics, cover });
+    return { name: `${safe(R.title)}.epub`, blob: new Blob([u], { type: 'application/epub+zip' }), lost };
+  }
+  // 存到手机：TT 在 iPhone 上会弹出分享，安卓、电脑直接下载
+  function hand(blob, name) {
+    const a = el('a', { href: URL.createObjectURL(blob), download: name, style: { display: 'none' } });
+    doc.body.append(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+  }
+  return { look, plan, check, parts, blocksOf, retag, rewash, make, hand, drawCover, urlOf, pref, setPref, desk, keep, isCur };
+});
+
+// ==========================================================
 //  小兔布局：一个开关把酒馆的聊天界面整个换掉（设置 → 聊天布局）
 //  · 只加自己的一张样式表和几个小元件（顶栏、＋、小兔、重写），酒馆原来的东西都还在页面里，关掉就原样回来
 //  · 酒馆的美化先歇着：颜色、字体都用工作台现在这套皮肤的；不改她存着的美化和设置
@@ -31840,6 +32757,26 @@ html[data-xfs-nudge] :is(#chat, #form_sheld, #xfs-bar, #xfs-fab) { opacity: .12 
 :is(#xfs-wall, .xfs-in) .xfs-htmore { padding: 0 0 18px; } :is(#xfs-wall, .xfs-in) .xfs-htmore p { margin: 0; padding: 4px 0; font-size: 13.5px; line-height: 1.65; opacity: .66; } :is(#xfs-wall, .xfs-in) .xfs-htmore p.dim { opacity: .42; font-size: 12.5px; } :is(#xfs-wall, .xfs-in) .xfs-htmore .xfs-pacts { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-htmore .xfs-scline { display: flex; align-items: center; padding: 10px 0 2px; gap: 14px; justify-content: space-between; } :is(#xfs-wall, .xfs-in) .xfs-htmore .xfs-scline > span:first-child { font-size: 13.5px; opacity: .66; }
 :is(#xfs-wall, .xfs-in) .xfs-htnote { padding: 20px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-htnote b { display: block; font-size: 13px; font-weight: 600; opacity: .7; padding-bottom: 3px; } :is(#xfs-wall, .xfs-in) .xfs-htnote p { margin: 0; font-size: 12.5px; line-height: 1.75; opacity: .5; } :is(#xfs-wall, .xfs-in) .xfs-htask { margin: 0; padding: 16px 0 0; font-size: 13px; opacity: .5; }
 :is(#xfs-wall, .xfs-in) .xfs-heat > .xfs-sr { margin-top: 22px; border-top: 1px solid var(--xfs-line); padding: 4px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-heat .xfs-xmore { padding: 16px 0 0; line-height: 1.8; }
+/* 导出成小说 */
+.xfs-sewp.nv > .xfw-capsule { margin: 4px 0 2px; } :is(#xfs-wall, .xfs-in) .nv input.text_pole { min-height: 0; margin: 0; box-sizing: border-box; font-size: 16px; }
+.nv-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 9px 3px; box-sizing: border-box; border-bottom: 1px solid var(--xfs-line); cursor: pointer; } .nv-row > div { flex: 1; min-width: 0; } .nv-row b { display: block; font-size: 15px; font-weight: 500; line-height: 22px; } .nv-row small { display: block; font-size: 12.5px; line-height: 1.5; opacity: .5; } .nv-row > span { flex: none; max-width: 56%; font-size: 14px; opacity: .55; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nv-row > .xfw-ico { flex: none; display: flex; width: 15px; height: 15px; opacity: .38; } .nv-row.sw { min-height: 62px; }
+.nv-raw { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 54px 26px; text-align: center; } .nv-raw .xfw-ico { display: flex; width: 30px; height: 30px; margin-bottom: 8px; opacity: .6; } .nv-raw b { font-size: 16px; font-weight: 600; } .nv-raw small { font-size: 13px; line-height: 1.7; opacity: .55; }
+.nv-book { display: flex; align-items: center; gap: 18px; padding: 20px 3px 18px; border-bottom: 1px solid var(--xfs-line); } .nv-book > div:last-child { flex: 1; min-width: 0; } .nv-book p { font-size: 13.5px; line-height: 1.75; color: color-mix(in srgb, var(--xfs-text) 60%, transparent); } .nv-book p:empty { display: none; }
+.nv-cover { flex: none; width: 118px; height: 167px; border-radius: 5px 12px 12px 5px; overflow: hidden; background: var(--xfs-soft); box-shadow: 0 8px 22px rgba(0,0,0,.18); } .nv-cover canvas { display: block; width: 100%; height: 100%; } .nv-cover.big { width: 172px; height: 243px; margin: 16px auto 20px; border-radius: 7px 15px 15px 7px; }
+:is(#xfs-wall, .xfs-in) .nv .nv-name input.text_pole { width: 100%; height: 34px; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: 19px !important; font-weight: 600; } .nv-name { display: flex; align-items: center; gap: 8px; } .nv-name .xfw-ico { flex: none; display: flex; width: 15px; height: 15px; opacity: .35; } .nv-who { display: flex; align-items: center; gap: 9px; margin: 1px 0 4px; } .nv-who small { flex: none; font-size: 13.5px; opacity: .6; } :is(#xfs-wall, .xfs-in) .nv .nv-who input.text_pole { flex: 1; min-width: 0; height: 30px; padding: 0 !important; border: 0 !important; border-bottom: 1px dashed color-mix(in srgb, var(--xfs-text) 24%, transparent) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+.nv-note { display: flex; align-items: center; gap: 10px; padding: 2px 6px; font-size: 13.5px; cursor: pointer; } .nv-note .sw-dot { margin: 0; } .nv-note span { flex: 1; } .nv-note .xfw-ico { display: flex; width: 14px; height: 14px; opacity: .4; }
+.nv-tip { padding: 11px 3px 6px; } .nv-end { padding: 22px 20px 6px; } .nv-end u { text-decoration: none; cursor: pointer; }
+.nv-num { display: flex; align-items: center; gap: 11px; padding: 6px 3px 8px; font-size: 14.5px; } :is(#xfs-wall, .xfs-in) .nv .nv-num input.text_pole { width: 78px; height: 42px; text-align: center; border: 0 !important; border-radius: 21px !important; background: var(--xfs-soft) !important; }
+.nv-ch { border-bottom: 1px solid var(--xfs-line); } .nv-ch .sw-pills { padding: 0 0 13px 67px; } .nv-chh { display: flex; align-items: baseline; gap: 11px; padding: 12px 3px; cursor: pointer; } .nv-chh > small { flex: none; width: 56px; font-size: 13px; opacity: .55; overflow-wrap: anywhere; } .nv-chh > div { flex: 1; min-width: 0; } .nv-chh b { display: block; font-size: 15.5px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; } .nv-chh b.none { font-weight: 400; opacity: .4; } .nv-chh i { display: block; font-size: 12.5px; line-height: 18px; opacity: .5; } .nv-chh > em { flex: none; font-style: normal; font-size: 12.5px; opacity: .5; } .nv-chh.cut { border-bottom: 1px solid var(--xfs-line); } .nv-chh.cut b { font-size: 14px; font-weight: 400; }
+.nv-seg { padding: 15px 3px 14px; border-bottom: 1px solid var(--xfs-line); } .nv-seg > b { display: block; margin-bottom: 9px; font-size: 15px; font-weight: 500; } .nv-seg > small { display: block; margin-top: 8px; font-size: 12.5px; line-height: 1.6; opacity: .5; } .nv-seg > b + small { margin: -5px 0 4px; }
+.nv-tag { display: flex; align-items: center; gap: 12px; padding: 9px 0; cursor: pointer; } .nv-tag > div { flex: 1; min-width: 0; } .nv-tag b { display: block; font-size: 14px; font-weight: 500; line-height: 20px; overflow-wrap: anywhere; } .nv-tag b i { margin-left: 7px; font-size: 12px; font-style: normal; font-weight: 400; opacity: .42; } .nv-tag small { display: block; font-size: 12px; line-height: 17px; opacity: .5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nv-tag > span { flex: none; min-width: 46px; box-sizing: border-box; padding: 0 13px; border-radius: 15px; font-size: 13px; line-height: 30px; text-align: center; box-shadow: inset 0 0 0 1px var(--xfs-line); color: color-mix(in srgb, var(--xfs-text) 55%, transparent); } .nv-tag.keep > span { background: var(--xfs-accent); color: var(--xfs-on); box-shadow: none; } .nv-tag.side > span { background: var(--xfs-soft); color: inherit; box-shadow: none; }
+.nv-few { padding: 14px 0 0; } .nv-shot { padding: 16px 3px 20px; border-bottom: 1px solid var(--xfs-line); } .nv-shoth { display: flex; align-items: center; gap: 12px; margin-bottom: 11px; } .nv-shoth > div { flex: 1; min-width: 0; } .nv-shoth b { display: block; font-size: 15px; font-weight: 500; line-height: 21px; } .nv-shoth small { display: block; font-size: 12.5px; line-height: 18px; opacity: .5; } .nv-big { display: flex; justify-content: center; min-height: 120px; border-radius: 15px; overflow: hidden; background: var(--xfs-soft); transition: opacity .2s; } .nv-big img { display: block; max-width: 100%; max-height: 360px; object-fit: contain; } .nv-shot.off :is(.nv-big, .nv-roll) { opacity: .3; } .nv-shot.gone .nv-big::after { content: '这张图找不到了'; align-self: center; font-size: 13px; opacity: .5; } .nv-shot.gone .nv-big img { display: none; }
+.nv-roll { display: flex; gap: 9px; margin: 11px -3px 0; padding: 3px; overflow-x: auto; scrollbar-width: none; } .nv-roll::-webkit-scrollbar { display: none; } .nv-roll > div { flex: none; width: 58px; height: 76px; border-radius: 11px; overflow: hidden; background: var(--xfs-soft); opacity: .55; cursor: pointer; transition: opacity .2s, box-shadow .2s; } .nv-roll > div.on { opacity: 1; box-shadow: 0 0 0 2px var(--xfs-bg, #fff), 0 0 0 3.5px var(--xfs-accent); } .nv-roll img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.nv-span { display: flex; flex-wrap: wrap; align-items: center; gap: 0 11px; padding: 15px 3px; border-bottom: 1px solid var(--xfs-line); } .nv-span b { font-size: 15px; font-weight: 500; } .nv-span > small { width: 100%; padding: 9px 0 0; font-size: 13px; line-height: 1.6; opacity: .55; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } :is(#xfs-wall, .xfs-in) .nv .nv-span input.text_pole { flex: none; width: 96px; height: 42px; text-align: center; border: 0 !important; border-radius: 21px !important; background: var(--xfs-soft) !important; } .xfs-sewp.nv .nv-span + .sw-tip { padding-top: 15px; }
+.nv-file { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 15px 17px; border-radius: 19px; background: var(--xfs-soft); } .nv-file b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 21px; overflow-wrap: anywhere; } .nv-file small { flex: none; font-size: 12.5px; opacity: .5; } .nv-how { margin-top: 10px; padding: 12px 17px 13px; border: 1px solid var(--xfs-line); border-radius: 19px; } .nv-how b { font-size: 13.5px; font-weight: 600; } .nv-how p { margin-top: 2px; font-size: 13px; line-height: 1.7; color: color-mix(in srgb, var(--xfs-text) 60%, transparent); }
+.xfs-lpane.nv-readpane { background: #fbf8f1 !important; } #xfw-root .xfs-sewp.read { background: #fbf8f1; border-radius: 16px; } #xfw-root .xfs-sewp.read ~ .xfs-swf { left: 0; padding-left: 16px; padding-right: 16px; border-radius: 0 0 16px 16px; } #xfw-root .nv-paper { padding-left: 20px; padding-right: 20px; } :is(#xfs-wall, .xfs-in) .xfs-sewp.read { padding-left: 0 !important; padding-right: 0 !important; } .xfs-sewp.read ~ .xfs-swf { right: 0; padding-right: var(--xfw-padr, 14px); background: linear-gradient(to top, #fbf8f1 calc(100% - 16px), transparent); color: #3a342c; gap: 4px; --xfs-accent: #4a4136; --xfs-text: #3a342c; }
+.nv-paper { padding: 26px calc(var(--xfw-padr, 14px) + 7px) 40px 7px; color: #2e2a24; font: 400 16.5px/1.95 "Songti SC", "STSong", "Noto Serif CJK SC", "Noto Serif SC", serif; text-align: justify; -webkit-user-select: text; user-select: text; } .nv-paper h2 { margin: 6px 0 34px; text-align: center; font: 600 22px/1.5 "Songti SC", "STSong", "Noto Serif CJK SC", "Noto Serif SC", serif; color: inherit; } .nv-paper h2 small { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 400; letter-spacing: .1em; opacity: .55; } .nv-paper h3 { margin: 26px 0 12px; text-align: center; font: 600 16.5px/1.6 inherit; color: inherit; } .xfs-sewp .nv-paper p { margin: 0 0 7px; text-indent: 2em; overflow-wrap: anywhere; } .xfs-sewp .nv-paper.flat p { text-indent: 0; margin-bottom: 13px; } .nv-paper hr { width: 52px; margin: 24px auto; border: 0; border-top: 1px solid rgba(46,42,36,.3); } .nv-paper img { display: block; max-width: 100%; max-height: 70dvh; margin: 18px auto; border-radius: 6px; }
+:is(#xfs-wall, .xfs-in) .xfs-swf input.xfs-slide { --at: 0%; width: 100%; height: 34px; margin: 0; padding: 0; border: 0; background: none !important; box-shadow: none; outline: 0; filter: none; -webkit-appearance: none; appearance: none; touch-action: none; } .nv-turn { display: flex; align-items: center; justify-content: space-between; font-size: 13px; } .nv-turn span { padding: 6px 0; cursor: pointer; } .nv-turn span.off { opacity: .25; } .nv-turn small { font-size: 12.5px; opacity: .5; } .nv-turn :is(span, small), .nv-paper :is(h2, h3, p, small, em, strong) { color: #2e2a24 !important; }
 `;
 const Shell = (() => {
   const KEY = 'xfw_shell';
@@ -33304,6 +34241,7 @@ const Shell = (() => {
     if (at.book) bookPage(at.book);
     else if (at.page === 'user') go('人设', personaPage, wholeWho());
     else if (at.page === 'preset') go('预设', presetPage);
+    else if (at.page === 'saves') go('存档', savesPage);
     else if (at.page === 'days' && Days.page) openDays();
     else if (at.page === 'open' && Opens.page) openOpens(1, at.i);
     else if (at.page === 'talk' && Talk.page) openTalk(1, { tab: at.tab });
@@ -36248,6 +37186,334 @@ const Shell = (() => {
         ...Z.lost.map((g) => { const l = R.add.concat(R.gone).filter((q) => q.gn === g && picks.add[q.id] !== false && picks.gone[q.id] !== false); return row(false, `有 ${l.length} 条找不到原来那一组`, `${l.slice(0, 3).map((q) => `「${SewMath.plain(q.name)}」`).join('')}原来在「${g}」，新版没有这组了`, el('div', { className: 'sw-pills' }, [swPill('就放在外头', picks.home[g] !== 'new', () => {}, 'o'), swPill('新开一组', false, async () => { picks.home[g] = 'new'; Z = await Sew.moveIn(t, R, picks); paint(); }, 'o')])); }),
       ].filter(Boolean));
       P1.foot.replaceChildren(el('label', { className: 'sw-name' }, [el('small', { textContent: '存成' }), input]), swBtn('存好，换上它', save, { k: true }), el('small', { className: 'sw-note', textContent: '原来那几份都还在，不满意就换回去' }));
+      P1.fit();
+    }
+    paint();
+  }
+
+  // ---------- 导出：原样存档，或者装成一本小说 ----------
+  // 一步盖一层，跟缝预设用同一套。noveling 记着这一本，改了哪儿回来就跟着变
+  const noveling = { s: null, B: null, R: null, outs: [], err: '', at: 0, of: 0, stamp: 0 };
+  const nvBig = (n) => (n >= 1e4 ? `${(n / 1e4).toFixed(n < 1e5 ? 1 : 0).replace(/\.0$/, '')} 万字` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')} 千字` : `${n} 字`);
+  const nvPlan = () => { const S = noveling; S.R = Novel.plan(S.B); Novel.setPref(S.s, S.B.pref); return S.R; };
+  const uniqBy = (l) => [...new Set(l)];
+  // 标签多半是英文，换成看得懂的
+  const NVTAG = [[/^hc$|段评/i, '段评'], [/^disco$/i, '内心之声'], [/^meow_am$|seeds|伏笔/i, '伏笔'], [/^meow_|summary|摘要|总结/i, '摘要'], [/theat|剧场|^snow$|^ccd$/i, '小剧场'], [/option|choice|branch|选项|分支/i, '选项'], [/prologue|序言/i, '开篇序言'], [/header|blueprint|newspaper|status|状态|bar$|panel|面板/i, '状态栏'], [/profile|角色表|人物表/i, '角色表'], [/forum|论坛/i, '论坛'], [/jianshouji|phone|手机/i, '手机'], [/unresolved|待办/i, '待办'], [/variable|patch|json|^var/i, '变量'], [/table/i, '表格'], [/^embedded$/i, '夹在正文里的信、记录'], [/time_?line|时间线/i, '时间线'], [/emoji|表情/i, '表情']];
+  const nvTag = (t) => { const n = /^[\u4e00-\u9fff]+$/.test(t) ? t : NVTAG.find(([re]) => re.test(t))?.[1] || t; return n; };
+  const NVWAY = { title: '照章节名', day: '照日子', every: '隔几楼' };
+  const nvRow = (t, sub, right, fn) => role(el('div', { className: 'nv-row', onclick: () => { Feel.tick(); fn(); } }, [el('div', {}, [el('b', { textContent: t }), sub ? el('small', { textContent: sub }) : null].filter(Boolean)), typeof right === 'string' ? el('span', { textContent: right }) : right, swGo()].filter(Boolean)), t);
+  const nvSw = (t, sub, on, fn) => { const i = el('input', { type: 'checkbox', className: 'xfw-switch', checked: on }); i.addEventListener('change', () => { Feel.tick(); fn(i.checked); }); return el('label', { className: 'nv-row sw' }, [el('div', {}, [el('b', { textContent: t }), sub ? el('small', { textContent: sub }) : null].filter(Boolean)), i]); };
+  const nvSeg = (t, items, on, fn, note) => el('div', { className: 'nv-seg' }, [el('b', { textContent: t }), capsule(items, on, fn, { fill: true, size: '14px', pad: '8px 4px' }), note ? el('small', { textContent: note }) : null].filter(Boolean));
+
+  // s：哪个存档 { av, id }；out：原样导出怎么做；back：退出来
+  function novelInto(pane, quit, s, out) {
+    const S = noveling;
+    // 退出来就把整本放掉：不占内存，下回进来新写的楼、刚翻的图也都算上
+    const back = () => { quit(); if (S.outs[0] === back) Object.assign(S, { s: null, B: null, R: null, page: 0 }); };
+    if (S.s?.id !== s.id || S.s?.av !== s.av) Object.assign(S, { s, B: null, R: null, err: '', page: 0 });
+    S.outs = [back];
+    const P1 = sewStep(pane, back, '导出', S, 'nv');
+    let way = Novel.desk().tab === 'raw' ? 'raw' : 'book';
+    const run = async () => {
+      const stamp = ++S.stamp;
+      S.err = '';
+      S.B = null;
+      paint();
+      try {
+        const B = await Novel.look(s, (i, n) => { if (S.stamp !== stamp) throw new Error('停了'); Object.assign(S, { at: i, of: n }); const b = P1.page.querySelector('.nv-wait small'); if (b) b.textContent = `第 ${i} / ${n} 楼`; });
+        if (S.stamp !== stamp || !P1.alive()) return;
+        S.B = B;
+        nvPlan();
+      } catch (e) {
+        if (S.stamp !== stamp) return;
+        S.err = errText(e);
+      }
+      if (P1.alive()) paint();
+    };
+    function paint() {
+      const top = capsule([['raw', '原样存档'], ['book', '小说']], way, (k) => { way = k; Novel.desk().tab = k; Novel.keep(); paint(); if (k === 'book' && !S.B && !S.err) run(); }, { fill: true, size: '14.5px', pad: '9px 4px' });
+      if (way === 'raw') {
+        P1.page.replaceChildren(top, el('div', { className: 'nv-raw' }, [ico('out'), el('b', { textContent: '酒馆自己的存档文件' }), el('small', { textContent: '一楼不少、一个字不动，以后能再导回来接着聊' })]));
+        P1.foot.replaceChildren(swBtn('存到手机', async () => { try { await out(s); } catch (e) { toast('error', errText(e)); } }, { k: true }));
+        return P1.fit();
+      }
+      if (S.err) {
+        P1.page.replaceChildren(top, el('div', { className: 'sw-hi' }, [bunny(), el('b', { textContent: '没读出来' }), el('small', { textContent: S.err })]));
+        P1.foot.replaceChildren(swBtn('再试一次', run, { k: true }));
+        return P1.fit();
+      }
+      if (!S.B) {
+        P1.page.replaceChildren(top, el('div', { className: 'sw-hi nv-wait' }, [bunny(), el('b', { textContent: '小兔在一楼一楼地看' }), el('small', { textContent: S.of ? `第 ${S.at} / ${S.of} 楼` : '认出哪些是正文、哪儿分章' })]));
+        P1.foot.replaceChildren();
+        return P1.fit();
+      }
+      const R = S.R;
+      const p = S.B.pref;
+      const cover = nvCover(118, 167);
+      const name = el('input', { className: 'text_pole', value: R.title, maxLength: 60, enterKeyHint: 'done' });
+      name.addEventListener('change', () => { p.title = name.value.trim(); nvPlan(); paint(); });
+      const who = el('input', { className: 'text_pole', value: R.author, placeholder: '写个笔名', maxLength: 30, enterKeyHint: 'done' });
+      who.addEventListener('change', () => { Novel.desk().author = who.value.trim(); nvPlan(); paint(); });
+      const some = R.bad.filter((x) => x.k !== 'meta');
+      const rolled = R.shots.filter((x) => x.all.length > 1);
+      const span = p.from != null || p.to != null ? `${p.from ?? 0}～${p.to ?? R.lastF} 楼` : '全部';
+      P1.page.replaceChildren(top, el('div', { className: 'nv-book' }, [cover, el('div', {}, [el('label', { className: 'nv-name' }, [name, ico('pen')]), el('label', { className: 'nv-who' }, [el('small', { textContent: '作者' }), who]), el('p', { textContent: `${R.list.length} 章 · ${nvBig(R.n)}` }), el('p', { textContent: R.allSides ? `番外 ${R.allSides} 篇` : '' })])]),
+        nvRow('怎么分章', '', `${NVWAY[R.way]}${R.way === 'every' ? ` · ${p.every}` : ''}`, () => P1.go((a, b) => novelChaps(a, () => { b(); paint(); }, S))),
+        nvRow('留什么', '', [p.me ? '' : '不要我写的', p.side === 'no' ? '不要番外' : ''].filter(Boolean).join('、') || '只留正文', () => P1.go((a, b) => novelKeep(a, () => { b(); paint(); }, S))),
+        R.shots.length ? nvRow('插图', '', p.pic ? [`${R.pics} 张`, rolled.length ? `${rolled.length} 张重画过` : ''].filter(Boolean).join(' · ') : '不要', () => P1.go((a, b) => novelPics(a, () => { b(); paint(); }, S))) : '',
+        nvRow('从第几楼到第几楼', '', span, () => P1.go((a, b) => novelSpan(a, () => { b(); paint(); }, S))));
+      P1.foot.replaceChildren(...[some.length ? role(el('div', { className: 'nv-note', onclick: () => { Feel.tick(); P1.go((a, b) => novelCheck(a, () => { b(); paint(); }, S)); } }, [swDot(false), el('span', { textContent: `小兔先看了一遍，有 ${some.length} 楼要你瞄一眼` }), swGo()]), '看看哪几楼') : null,
+        el('div', { className: 'sw-two' }, [swBtn('翻翻看', () => P1.go((a, b) => novelRead(a, b, S))), swBtn('存下来', () => P1.go((a, b) => novelSave(a, b, S)), { k: true })])].filter(Boolean));
+      P1.fit();
+    }
+    // 封面只画一回，书名、笔名变了再画
+    let coverOf = '';
+    let coverEl = null;
+    function nvCover(w, h) {
+      const k = `${S.R.title}|${S.R.author}`;
+      if (coverOf !== k) { coverOf = k; const box = el('div', { className: 'nv-cover' }); coverEl = box; Novel.drawCover(S.B, S.R, w * 4, h * 4).then((c) => box.replaceChildren(c), () => {}); }
+      return coverEl;
+    }
+    paint();
+    if (way === 'book' && !S.B) run();
+  }
+
+  // 存档那一行的「导出」：在整页、工作台里点的，往里走一层；在小兔面板里点的，面板收起来盖一整页，退出来回到存档
+  function exportOf(s, out, node) {
+    if (Novel.failed) return out(s);
+    const go = (p, b) => novelInto(p, b, s, out);
+    const pane = node?.closest('.xfw-pane');
+    if (pane?.closest('.xfs-layer')) return layer(go);
+    if (pane) return inside(pane, 'cards', go);
+    if (live) return solo(go, () => openSheet({ page: 'saves' }));
+    return out(s);
+  }
+
+  // ----- 怎么分章 -----
+  function novelChaps(pane, back, S) {
+    const P1 = sewStep(pane, back, '怎么分章', S, 'nv');
+    let open = -1;
+    const p = S.B.pref;
+    const TIP = { title: (R) => { const n = S.B.floors.filter((x) => x.title).length; return n ? `正文里写着章节名的，认出了 ${n} 楼。没写的几楼，接在前一章后面` : '正文里没看到章节名，换一种分吧'; }, day: () => (S.B.days.size ? `认得出是哪天的有 ${S.B.days.size} 楼。字太少的几天并成一章` : '正文里没看到日期，换一种分吧'), every: () => '他每回这么多楼算一章，前头那句是你说的也一起放进去' };
+    const again = () => { nvPlan(); paint(); };
+    function paint() {
+      const R = S.R;
+      const num = R.way === 'every' ? (() => { const i = el('input', { className: 'text_pole', value: String(p.every), inputMode: 'numeric' }); i.addEventListener('change', () => { const v = Math.max(1, Math.min(500, parseInt(i.value, 10) || 20)); p.every = v; again(); }); return el('label', { className: 'nv-num' }, [el('span', { textContent: '每' }), i, el('span', { textContent: '楼一章' })]); })() : null;
+      const list = el('div', { className: 'nv-list' }, R.list.map((c, k) => {
+        const it = el('div', { className: 'nv-ch' + (open === c.f ? ' on' : '') }, [role(el('div', { className: 'nv-chh', onclick: () => { Feel.tick(); const was = open; open = open === c.f ? -1 : c.f; if (was !== open) Feel.grow(P1.page, paint); } }, [el('small', { textContent: c.no === '楔子' && !c.name ? '' : c.no }), el('div', {}, [el('b', { textContent: c.name || (c.no === '楔子' ? '楔子' : '（没有名字）'), className: c.name || c.no === '楔子' ? '' : 'none' }), el('i', { textContent: c.f === c.l ? `第 ${c.f} 楼` : `第 ${c.f}～${c.l} 楼` })]), el('em', { textContent: nvBig(c.n) })]), `${c.no} ${c.name}`)]);
+        if (open === c.f) it.append(el('div', { className: 'sw-pills' }, [
+          swPill('改名', false, async () => { const v = await askInput('这一章叫什么', c.name); if (v == null) return; if (v.trim() && v.trim() !== c.own) p.mark.name[c.f] = v.trim(); else delete p.mark.name[c.f]; again(); }),
+          k ? swPill('并到上一章', false, () => { p.mark.cut = p.mark.cut.filter((x) => x !== c.f); if (!p.mark.join.includes(c.f)) p.mark.join.push(c.f); open = -1; again(); }) : null,
+          c.list.length > 1 ? swPill('从哪一楼断开', false, () => P1.go((a, b) => novelCut(a, b, S, c, (i) => { p.mark.join = p.mark.join.filter((x) => x !== i); if (!p.mark.cut.includes(i)) p.mark.cut.push(i); open = -1; again(); }))) : null,
+        ].filter(Boolean)));
+        return it;
+      }));
+      const mine = p.mark.cut.length + p.mark.join.length + Object.keys(p.mark.name).length;
+      P1.page.replaceChildren(...[capsule(Object.entries(NVWAY), R.way, (k) => { p.way = k; open = -1; again(); P1.page.scrollTop = 0; }, { fill: true, size: '14px', pad: '8px 4px' }), el('p', { className: 'sw-tip nv-tip', textContent: `一共 ${R.list.length} 章。${TIP[R.way](R)}` }), num, list, mine ? el('p', { className: 'sw-tip mid nv-end' }, [swLink('我改过的都不要了，重新分', async () => { if (!(await askConfirm('重新分章？', ['改过的名字、并过的、断开的，都回到小兔分的样子。']))) return; p.mark = { cut: [], join: [], name: {} }; open = -1; again(); })]) : null].filter(Boolean));
+      P1.fit();
+    }
+    paint();
+  }
+  // 从哪一楼断开：这一章里的每一楼，写着头一句
+  function novelCut(pane, back, S, c, done) {
+    const P1 = sewStep(pane, back, '从哪一楼断开', S, 'nv');
+    P1.page.replaceChildren(el('p', { className: 'sw-tip', textContent: '点哪一楼，那一楼就是新一章的开头' }), el('div', { className: 'nv-list' }, c.list.slice(1).map((i) => {
+      const x = S.R.at.get(i);
+      return role(el('div', { className: 'nv-chh cut', onclick: () => { Feel.tick(); back(); done(i); } }, [el('small', { textContent: `${i} 楼` }), el('div', {}, [el('b', { textContent: x.t.replace(/\uE000[^\uE001]*\uE001/g, '［图］').replace(/\*/g, '').split('\n')[0].slice(0, 60) }), x.me ? el('i', { textContent: '你写的' }) : null].filter(Boolean))]), `从第 ${i} 楼断开`);
+    })));
+    P1.fit();
+  }
+
+  // ----- 留什么 -----
+  function novelKeep(pane, back, S) {
+    const P1 = sewStep(pane, back, '留什么', S, 'nv');
+    const p = S.B.pref;
+    const again = () => { nvPlan(); paint(); };
+    const RULE = { keep: '留着', drop: '不要', side: '番外' };
+    function paint() {
+      const R = S.R;
+      const tags = S.B.tags.filter((x) => x.rule !== 'main');
+      P1.page.replaceChildren(...[
+        nvSeg('我写的话', [['yes', '留着'], ['no', '不要']], p.me ? 'yes' : 'no', (k) => { p.me = k === 'yes'; again(); }, p.me ? '跟正文连着写，不写名字。跟 AI 说的话不进书' : ''),
+        R.allSides || p.side !== 'end' ? nvSeg('番外、小剧场', [['end', '放到最后'], ['in', '跟着正文'], ['no', '不要']], p.side, (k) => { p.side = k; again(); }, `认出了 ${R.allSides} 篇`) : null,
+        nvSw('每段开头空两格', '', p.indent, (v) => { p.indent = v; again(); }),
+        S.B.wash.length ? nvSw('屏幕上抹掉的词，书里也抹掉', `你开着的正则：${uniqBy(S.B.wash.map((x) => x.name)).join('、')}`, p.wash, (v) => { Novel.rewash(S.B, v); again(); }) : null,
+        tags.length ? el('div', { className: 'nv-seg' }, [el('b', { textContent: '正文里这些标签' }), el('small', { textContent: '小兔先猜了一遍，点一下换' }), el('div', { className: 'nv-tags' }, tags.map((x) => {
+          const now = p.rule[x.tag.toLowerCase()] || x.rule;
+          const next = { keep: 'drop', drop: 'side', side: 'keep' }[now];
+          return role(el('div', { className: 'nv-tag ' + now, onclick: () => { Feel.tick(); Novel.retag(S.B, x.tag, next); again(); } }, [el('div', {}, [el('b', {}, [doc.createTextNode(nvTag(x.tag)), nvTag(x.tag) === x.tag ? null : el('i', { textContent: x.tag })].filter(Boolean)), el('small', { textContent: `${x.n} 楼 · ${x.say || '空的'}` })]), el('span', { textContent: RULE[now] })]), `${nvTag(x.tag)}：${RULE[now]}`);
+        }))]) : null,
+      ].filter(Boolean));
+      P1.fit();
+    }
+    paint();
+  }
+
+  // ----- 插图 -----
+  // 一张图 roll 过好几版的，大的是要放进书里的那版，底下一排小的点哪张换哪张
+  function novelPics(pane, back, S) {
+    const P1 = sewStep(pane, back, '插图', S, 'nv');
+    const p = S.B.pref;
+    let few = S.R.shots.some((x) => x.all.length > 1); // 先看重画过的
+    const chapOf = (i) => S.R.list.find((c) => c.list.includes(i))?.name || '';
+    const set = (x, u) => { if (u === x.slot.now) delete p.pick[x.id]; else p.pick[x.id] = u; nvPlan(); };
+    function shot(x) {
+      const big = el('img', { alt: '', loading: 'lazy' });
+      big.addEventListener('error', () => lost(big.getAttribute('src')));
+      const sw = el('input', { type: 'checkbox', className: 'xfw-switch' });
+      sw.setAttribute('aria-label', '放进书里');
+      const say = el('small');
+      const strip = x.all.length > 1 ? el('div', { className: 'nv-roll' }, x.all.map((u, k) => { const i = el('img', { src: u, alt: '', loading: 'lazy' }); i.addEventListener('error', () => lost(u)); const n = role(el('div', { onclick: () => { Feel.tick(); set(x, u); show(u); } }, [i]), `第 ${k + 1} 版`); n.dataset.u = u; return n; })) : null;
+      const box = el('div', { className: 'nv-shot' }, [el('div', { className: 'nv-shoth' }, [el('div', {}, [el('b', { textContent: `第 ${x.i} 楼` }), say]), sw]), el('div', { className: 'nv-big' }, [big]), strip].filter(Boolean));
+      let last = x.on || x.slot.now;
+      function show(u) {
+        if (u) last = u;
+        if (big.getAttribute('src') !== last) big.src = last;
+        sw.checked = !!u;
+        box.classList.toggle('off', !u);
+        say.textContent = [chapOf(x.i), x.all.length > 1 ? `第 ${x.all.indexOf(last) + 1} 版，一共 ${x.all.length} 版` : ''].filter(Boolean).join(' · ');
+        strip?.childNodes.forEach((n) => n.classList.toggle('on', n.dataset.u === last));
+      }
+      // 图库里删掉了的不算一版；正好是要放的那张，就退回前一版
+      function lost(u) {
+        const k = x.all.indexOf(u);
+        if (k < 0) return;
+        if (x.all.length === 1) return void box.classList.add('gone');
+        x.all.splice(k, 1);
+        strip?.childNodes.forEach((n) => { if (n.dataset.u === u) n.remove(); });
+        if (x.all.length < 2) strip?.remove();
+        if (x.slot.now === u) x.slot.now = x.all.at(-1);
+        if (p.pick[x.id] === u) delete p.pick[x.id];
+        if (last === u) last = x.slot.now;
+        nvPlan();
+        show(sw.checked ? last : '');
+      }
+      sw.addEventListener('change', () => { Feel.tick(); set(x, sw.checked ? last : ''); show(sw.checked ? last : ''); });
+      show(x.on);
+      return box;
+    }
+    function paint() {
+      const l = S.R.shots;
+      const many = l.filter((x) => x.all.length > 1);
+      P1.page.replaceChildren(...[
+        nvSw('聊天里画的图放进书里', '放回原来那一段后面。存成 EPUB 才带得走', p.pic, (v) => { p.pic = v; nvPlan(); paint(); }),
+        p.pic && many.length && many.length < l.length ? el('div', { className: 'nv-few' }, [capsule([['few', `重画过的 ${many.length}`], ['all', `全部 ${l.length}`]], few ? 'few' : 'all', (k) => { few = k === 'few'; paint(); }, { fill: true, size: '14px', pad: '8px 4px' })]) : null,
+        p.pic && many.length ? el('p', { className: 'sw-tip nv-tip', textContent: '先选好的是聊天里亮着的那一版，点底下的小图换一版' }) : null,
+        ...(p.pic ? (few && many.length ? many : l).map(shot) : []),
+      ].filter(Boolean));
+      P1.fit();
+    }
+    paint();
+  }
+
+  // ----- 从第几楼到第几楼 -----
+  function novelSpan(pane, back, S) {
+    const P1 = sewStep(pane, back, '从第几楼到第几楼', S, 'nv');
+    const p = S.B.pref;
+    const last = S.R.lastF;
+    const first = (i) => { const x = S.B.floors.find((q) => q.i >= i && q.n); return x ? x.r.t.replace(/\uE000[^\uE001]*\uE001/g, '').split('\n').find((t) => t.trim()) || '' : ''; };
+    const line = (k, t, v, ph) => {
+      const i = el('input', { className: 'text_pole', value: v ?? '', placeholder: String(ph), inputMode: 'numeric' });
+      const say = el('small', { textContent: first(v ?? ph) });
+      i.addEventListener('input', () => { const n = parseInt(i.value, 10); p[k] = i.value.trim() === '' || !Number.isFinite(n) || n === ph ? null : Math.max(0, Math.min(last, n)); say.textContent = first(p[k] ?? ph); foot(); });
+      return el('label', { className: 'nv-span' }, [el('b', { textContent: t }), i, el('span', { textContent: '楼' }), say]);
+    };
+    function foot() {
+      nvPlan();
+      P1.foot.replaceChildren(el('small', { className: 'sw-note', textContent: (p.from ?? 0) > (p.to ?? last) ? '开头比结尾还靠后' : `${S.R.list.length} 章 · ${nvBig(S.R.n)}` }), swBtn('就这一段', back, { k: true }));
+      P1.fit();
+    }
+    P1.page.replaceChildren(line('from', '从', p.from, 0), line('to', '到', p.to, last), el('p', { className: 'sw-tip' }, [swLink('整个存档都要', () => { p.from = p.to = null; nvPlan(); back(); })]));
+    foot();
+  }
+
+  // ----- 小兔看了一遍 -----
+  function novelCheck(pane, back, S) {
+    const P1 = sewStep(pane, back, '小兔看了一遍', S, 'nv');
+    const p = S.B.pref;
+    const W = { none: (x) => [`第 ${x.i} 楼里头没有正文`, x.t ? x.t.replace(/\s+/g, ' ').slice(0, 60) : '空的'], open: (x) => [`第 ${x.i} 楼的 <${x.tag}> 没写完`, '后半截被当成它里头的了'], side: (x) => [`第 ${x.i} 楼写着「${x.t}」`, '像是番外，它没标'], meta: (x) => [`第 ${x.i} 楼是你跟 AI 说的`, x.t.replace(/\s+/g, ' ').slice(0, 60)] };
+    function paint() {
+      const l = S.R.bad;
+      const ok = S.B.floors.filter((x) => !x.me).length - l.filter((x) => x.k === 'none').length;
+      // 一样的事有好几楼的，合成一行一起选
+      const tuck = new Set(['none', 'meta'].filter((k) => l.filter((x) => x.k === k).length > 4));
+      const many = (k, say) => {
+        const q = l.filter((x) => x.k === k);
+        if (!tuck.has(k)) return [];
+        const [t, d] = say(q.length, `第 ${q.slice(0, 14).map((x) => x.i).join('、')}${q.length > 14 ? ' ……' : ''} 楼`);
+        return [el('div', { className: 'sw-one' }, [swDot(k === 'meta'), el('div', {}, [el('b', { textContent: t }), el('p', { textContent: d }), el('div', { className: 'sw-pills' }, q[0].ways.map(([v, w]) => swPill(k === 'none' && v === 'skip' ? '都跳过' : w, q.every((x) => x.pick === v), () => { for (const x of q) p.fix[x.i] = v; nvPlan(); paint(); }, 'o')))])])];
+      };
+      P1.page.replaceChildren(
+        el('div', { className: 'sw-one' }, [swDot(true), el('div', {}, [el('b', { textContent: `${ok} 楼都认得出正文` }), S.B.swiped ? el('p', { textContent: `重写过的 ${S.B.swiped} 楼，用的是现在这一版` }) : null].filter(Boolean))]),
+        ...many('none', (k, w) => [`有 ${k} 楼里头没有正文`, w]), ...many('meta', (k, w) => [`有 ${k} 楼是你跟 AI 说的`, w]),
+        ...l.filter((x) => !tuck.has(x.k)).map((x) => { const [t, d] = W[x.k](x); return el('div', { className: 'sw-one' }, [swDot(x.k === 'meta'), el('div', {}, [el('b', { textContent: t }), el('p', { textContent: d }), el('div', { className: 'sw-pills' }, [...x.ways.map(([k, w]) => swPill(w, x.pick === k, () => { p.fix[x.i] = k; nvPlan(); paint(); }, 'o')), swPill('看原文', false, () => P1.go((a, b) => novelRaw(a, b, S, x.i)), 'o')])])]); }));
+      P1.fit();
+    }
+    paint();
+  }
+  function novelRaw(pane, back, S, i) {
+    const P1 = sewStep(pane, back, `第 ${i} 楼`, S, 'nv');
+    P1.page.replaceChildren(el('p', { className: 'sw-text', textContent: S.B.raws.find((x) => x.i === i)?.mes || '' }));
+    P1.fit();
+  }
+
+  // ----- 翻翻看 -----
+  function novelRead(pane, back, S) {
+    pane.classList.add('nv-readpane');
+    const P1 = sewStep(pane, () => { pane.classList.remove('nv-readpane'); back(); }, S.R.title, S, 'nv read');
+    const all = Novel.parts(S.R);
+    let at = Math.min(S.page || 0, all.length - 1);
+    const bar = el('input', { type: 'range', className: 'xfs-slide', min: 0, max: Math.max(1, all.length - 1), step: 1, value: at });
+    bar.setAttribute('aria-label', '翻到哪一章');
+    bar.addEventListener('input', () => { if (Number(bar.value) >= all.length) return; at = Number(bar.value); paint(); });
+    const step = (d) => { const n = at + d; if (n < 0 || n >= all.length) return; at = n; bar.value = at; Feel.tick(); paint(); };
+    // 正文里的 **粗**、*斜* 画出来
+    const line = (t) => { const f = el('p'); t.split(/(\*\*[^*\n]+?\*\*|\*[^*\n]+?\*)/).forEach((x) => { if (!x) return; f.append(/^\*\*/.test(x) ? el('strong', { textContent: x.slice(2, -2) }) : /^\*[^*]/.test(x) && x.endsWith('*') && x.length > 2 ? el('em', { textContent: x.slice(1, -1) }) : doc.createTextNode(x.replace(/\*/g, ''))); }); return f; };
+    function paint() {
+      S.page = at;
+      bar.style.setProperty('--at', `${(at / Math.max(1, all.length - 1)) * 100}%`);
+      const c = all[at];
+      const box = el('div', { className: 'nv-paper' + (S.B.pref.indent ? '' : ' flat') }, [el('h2', {}, [c.no && c.name ? el('small', { textContent: c.no }) : null, doc.createTextNode(c.name || c.no)].filter(Boolean)), ...c.blocks.map((b) => (b.k === 'p' ? line(b.t) : b.k === 'h' ? el('h3', { textContent: b.t.replace(/\*/g, '') }) : b.k === 'hr' ? el('hr') : (() => { const u = Novel.urlOf(S.B, b.t); return u ? el('img', { src: u, alt: '', loading: 'lazy' }) : el('span'); })()))]);
+      P1.page.replaceChildren(box);
+      P1.page.scrollTop = 0;
+      P1.foot.replaceChildren(...[all.length > 1 ? bar : null].filter(Boolean), el('div', { className: 'nv-turn' }, [role(el('span', { className: at ? '' : 'off', textContent: '‹ 上一章', onclick: () => step(-1) }), '上一章'), el('small', { textContent: `${at + 1} / ${all.length}` }), role(el('span', { className: at < all.length - 1 ? '' : 'off', textContent: '下一章 ›', onclick: () => step(1) }), '下一章')]));
+      P1.fit();
+    }
+    if (!all.length) return void P1.page.replaceChildren(el('p', { className: 'sw-tip mid', textContent: '没有能放进书里的正文' }));
+    paint();
+  }
+
+  // ----- 存下来 -----
+  function novelSave(pane, back, S) {
+    const P1 = sewStep(pane, back, '存下来', S, 'nv');
+    let fmt = Novel.desk().fmt === 'txt' ? 'txt' : 'epub';
+    let busy = false;
+    let made = null; // { fmt, name, blob }
+    const cover = el('div', { className: 'nv-cover big' });
+    Novel.drawCover(S.B, S.R, 720, 1020).then((c) => cover.replaceChildren(c), () => {});
+    const bar = swBtn('存到手机', go, { k: true });
+    const say = el('small', { className: 'sw-note', textContent: '聊天记录一个字都不动' });
+    async function go() {
+      if (busy) return;
+      busy = true;
+      bar.classList.add('off');
+      try {
+        if (made?.fmt !== fmt) { say.textContent = '小兔在装订…'; made = { fmt, ...(await Novel.make(S.B, fmt, (k, n) => { say.textContent = `小兔在放图，第 ${k + 1} / ${n} 张`; })) }; }
+        Novel.hand(made.blob, made.name);
+        say.textContent = made.lost ? `有 ${made.lost} 张图找不到了，别的都在` : '聊天记录一个字都不动';
+        paint();
+      } catch (e) {
+        say.textContent = '没装成：' + errText(e);
+      } finally {
+        busy = false;
+        bar.classList.remove('off');
+      }
+    }
+    function paint() {
+      P1.page.replaceChildren(cover, capsule([['epub', 'EPUB 电子书'], ['txt', 'TXT 纯文字']], fmt, (k) => { fmt = k; Novel.desk().fmt = k; Novel.keep(); paint(); }, { fill: true, size: '14px', pad: '8px 4px' }), el('p', { className: 'sw-tip nv-tip', textContent: fmt === 'epub' ? '有封面、有目录，苹果自带的「图书」就能打开' : `只有字，没有封面和图${S.R.pics && S.B.pref.pic ? `（${S.R.pics} 张图带不走）` : ''}，哪儿都能打开` }),
+        el('div', { className: 'nv-file' }, [el('b', { textContent: made?.fmt === fmt ? made.name : `${S.R.title}.${fmt}` }), el('small', { textContent: made?.fmt === fmt ? (made.blob.size > 1e6 ? `${(made.blob.size / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(made.blob.size / 1e3))} KB`) : `${S.R.list.length} 章 · ${nvBig(S.R.n)}` })]),
+        ON_IOS ? el('div', { className: 'nv-how' }, [el('b', { textContent: 'iPhone 会弹出分享' }), el('p', { textContent: '点「存储到“文件”」，放哪儿自己挑；想直接看，就在那排应用里找「图书」' })]) : el('span'));
+      P1.foot.replaceChildren(bar, say);
       P1.fit();
     }
     paint();
@@ -40549,7 +41815,7 @@ const Shell = (() => {
     await openSettings();
     page(Hub.panes.settings, () => showTab('now'));
   };
-  return { init, learn, cfg, set, sync, page, openPage, openWall: (o) => { if (live) openWall(o); }, openPeople: (o) => { if (live) openPeople(o); }, leaveWall, on: () => !!live, layer, layered: () => !!live?.wall, deep: () => !!live?.wall?.layers?.length, who: whoInto, books: booksInto, openBooks: (o) => { if (live) openBooks(o); }, presets: presetsInto, openPresets: (o) => { if (live) openPresets(o); } };
+  return { init, learn, cfg, set, sync, exportOf, page, openPage, openWall: (o) => { if (live) openWall(o); }, openPeople: (o) => { if (live) openPeople(o); }, leaveWall, on: () => !!live, layer, layered: () => !!live?.wall, deep: () => !!live?.wall?.layers?.length, who: whoInto, books: booksInto, openBooks: (o) => { if (live) openBooks(o); }, presets: presetsInto, openPresets: (o) => { if (live) openPresets(o); } };
 })();
 //  小兔布局 · 完
 
