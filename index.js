@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.38.0': '副 API 能存好几个了：填地址和密钥的地方，上面多了一排「存着的连接」，点一下就换，「＋ 新增一个」再存一个，还能改名、删掉。以前各处填过的都自动收进来了，副 API、小兔的、聊剧情的、采访的这四处共用这一本；密钥照旧只存在你这台设备的酒馆设置里。采访的「读什么」里，千千结旁边多了一粒「人物」：连它记的人物档案和状态（千人、双丝网）一起读，不多花 API，点亮的时候会告诉你读到了谁。',
   '3.37.1': '他写字的时候，输入栏右边的小飞机换成停止键，写完再换回来，不再两个挤在一起。',
   '3.37.0': '预设「搬家」比出来的，现在都能点开看了：哪几条两边写得不一样、哪几条只有你有、哪些开关不同，一类一行，点进去是全文，差在哪几个字标着颜色，左右翻着看，在底下选用谁的。同名又写得差不多的（只差标点、只差几个字），不再照搬成两条，先用新版那条，想换回你的点一下就行。给的旧版跟你那份对不上，小兔会直说，不会把作者改的算成是你改的；作者把思考的标签换了，收尾那条会自己跟上开头。「缝预设」里碰到同名的，也能点「比一比差在哪儿」。预设页的数值底下多了一条 token：预设占多少、一共多少、上限多少，点开看聊天记录、世界书、角色卡各占几成，每一组、每一条后面也写着，跟酒馆原来那一页是同一个数。「跟小兔说」改成把整本书从头到尾读完再挑，只花 1 次，不会光看标题就漏掉；书太厚装不下的，再换成「先看目录」。',
   '3.36.1': '小兔读你的故事，读得更干净了：采访、聊剧情、写大纲、点成就、写信的时候，段评、内心之声、摘要、小剧场、楼顶那块抬头都不再混进去，不会把评论区的话当成他说的，也省字。从前的采访和成就都不受影响。',
@@ -19606,13 +19607,77 @@ const Comp = (() => {
   const hint = (t) => el('div', { textContent: t, style: { fontSize: '0.72em', opacity: '0.6', lineHeight: '1.45', wordBreak: 'break-all' } });
   const label = (t) => el('div', { textContent: t, style: { fontSize: '0.82em', opacity: '0.75' } });
   const dot = (ok) => el('span', { style: { width: '9px', height: '9px', borderRadius: '50%', background: ok ? '#4caf6a' : '#d9534f', flexShrink: '0', marginTop: '6px' } });
-  // 一套连接（地址、密钥、模型、测试）：api 是成就判定那个，api2 是小兔单独的那个，api3 是聊剧情单独的那个
+  // 存着的连接：一个小本子。四格（api、api2、api3、api4）各记着自己用的是本子里哪一条（ref），
+  // 自己也留一份地址、密钥、模型，别处照旧读那一份。本子跟那四格一样，只存在这台设备的酒馆设置里
+  const SLOTS = [['api', '副 API'], ['api2', '小兔的副 API'], ['api3', '聊剧情'], ['api4', '采访']];
+  const F3 = ['url', 'key', 'model'];
+  const str3 = (x, k) => String(x?.[k] || '').trim();
+  const same3 = (x, y) => F3.every((k) => str3(x, k) === str3(y, k));
+  const any3 = (x) => F3.some((k) => str3(x, k));
+  const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  function apiBook() { // 头一回：以前各处填过的收进来，一模一样的只收一条
+    if (Array.isArray(Ach.cfg().apis)) return Ach.cfg().apis;
+    Ach.saveCfg((x) => {
+      x.apis = [];
+      for (const [k] of SLOTS) {
+        const sl = x[k];
+        if (!sl || typeof sl !== 'object' || !any3(sl)) continue;
+        let e = x.apis.find((y) => same3(y, sl));
+        if (!e) x.apis.push(e = { id: newId(), name: '', url: str3(sl, 'url'), key: str3(sl, 'key'), model: str3(sl, 'model'), test: sl.test || null });
+        sl.ref = e.id;
+      }
+    });
+    return Ach.cfg().apis || [];
+  }
+  // 本子里每条叫什么：自己起的名字，没起就用模型名；重名的后面带上接口的域名
+  function bookNames() {
+    const l = apiBook();
+    const base = l.map((e) => String(e.name || '').trim() || str3(e, 'model') || '还没填好');
+    const host = (u) => { try { return new URL(/^https?:/i.test(u) ? u : 'https://' + u).host.replace(/^(?:api|www)\./, ''); } catch (e) { return ''; } };
+    return l.map((e, i) => (base.filter((n) => n === base[i]).length > 1 && host(str3(e, 'url')) ? `${base[i]} · ${host(str3(e, 'url'))}` : base[i]));
+  }
+  const LIVE = new Set(); // 眼下开着的几格：本子一动，别的格跟着换
+  // 一套连接（地址、密钥、模型、测试）：api 是成就判定那个，api2 是小兔单独的那个，api3 是聊剧情单独的那个，api4 是采访单独的那个
   function connBox(key, alive = () => true) {
     let tmr = 0;
+    apiBook();
+    if (any3(Ach.cfg()[key]) && !apiBook().some((e) => e.id === Ach.cfg()[key].ref)) { // 这一格填着东西，本子里却没有它：认回一样的那条，没有就记一条
+      Ach.saveCfg((x) => {
+        let e = x.apis.find((y) => same3(y, x[key]));
+        if (!e) x.apis.push(e = { id: newId(), name: '', url: str3(x[key], 'url'), key: str3(x[key], 'key'), model: str3(x[key], 'model'), test: x[key].test || null });
+        x[key].ref = e.id;
+      });
+    }
     const a = { ...(Ach.cfg()[key] || {}) };
+    const others = () => { // 别的格：自己那份被换了的整个重摆，没换的只重画上面那排名字
+      for (const o of [...LIVE]) {
+        if (!o.alive()) { LIVE.delete(o); continue; }
+        if (o.key === key) continue;
+        const sl = Ach.cfg()[o.key] || {};
+        if (same3(sl, o.a) && String(sl.ref || '') === String(o.a.ref || '')) o.repaint(); else o.refresh();
+      }
+    };
     const save = (patch) => {
       Object.assign(a, patch);
-      Ach.saveCfg((x) => { x[key] = { ...(x[key] || {}), ...patch }; });
+      Ach.saveCfg((x) => {
+        const sl = x[key] = { ...(x[key] || {}), ...patch };
+        if (![...F3, 'test', 'ref'].some((k) => k in patch)) return;
+        if (!Array.isArray(x.apis)) x.apis = [];
+        let e = x.apis.find((y) => y.id === sl.ref);
+        if (!e) { // 这一格还没记进本子：填了东西就记一条
+          if (!any3(sl)) return void (sl.ref = a.ref = '');
+          x.apis.push(e = { id: newId(), name: '' });
+          sl.ref = a.ref = e.id;
+        }
+        if (!any3(sl) && !String(e.name || '').trim()) { // 三格都擦空了、也没起过名字：这条不留
+          x.apis = x.apis.filter((y) => y !== e);
+          for (const [k] of SLOTS) if (x[k]?.ref === e.id) Object.assign(x[k], { url: '', key: '', model: '', test: null, ref: '' });
+          return void (a.ref = '');
+        }
+        Object.assign(e, { url: str3(sl, 'url'), key: str3(sl, 'key'), model: str3(sl, 'model'), test: sl.test || null });
+        for (const [k] of SLOTS) if (k !== key && x[k]?.ref === e.id) Object.assign(x[k], { url: e.url, key: e.key, model: e.model, test: e.test });
+      });
+      if ([...F3, 'test', 'ref'].some((k) => k in patch)) { paintBook(); others(); }
     };
     const urlIn = input(a.url, '比如 https://api.deepseek.com/v1');
     const keyIn = input(a.key, 'sk-……', 'password');
@@ -19626,7 +19691,9 @@ const Comp = (() => {
     function flush() {
       clearTimeout(tmr);
       if (!alive() && !tmr) return;
-      save({ url: urlIn.value.trim(), key: keyIn.value.trim(), model: modelIn.value.trim() });
+      const now = { url: urlIn.value.trim(), key: keyIn.value.trim(), model: modelIn.value.trim() };
+      if (same3(now, a)) return; // 没动过：别拿这一格的旧字去盖本子里刚换的
+      save(now);
     }
     const later = () => {
       clearTimeout(tmr);
@@ -19686,7 +19753,61 @@ const Comp = (() => {
       testBtn.textContent = '测试连接';
       testBtn.style.pointerEvents = '';
     }, { alignSelf: 'flex-start' });
+    // 存着的连接：点一下就换，＋ 新增一个；本子还空着就不占地方
+    const bookRow = el('div', { className: 'xfw-apibook', style: { display: 'none', flexDirection: 'column', gap: '6px' } });
+    const fill = () => { // 把 a 里的字摆回输入框
+      urlIn.value = a.url || ''; keyIn.value = a.key || ''; modelIn.value = a.model || '';
+      paintUrl(); paintStatus(a.test); modelList.innerHTML = '';
+    };
+    const pick = (id) => {
+      flush();
+      const e = apiBook().find((y) => y.id === id);
+      if (!e) return;
+      save({ url: e.url || '', key: e.key || '', model: e.model || '', test: e.test || null, ref: e.id });
+      fill();
+    };
+    const blank = () => { flush(); save({ url: '', key: '', model: '', test: null, ref: '' }); fill(); urlIn.focus?.(); };
+    async function rename(e) {
+      const v = await askInput('给这个连接起个名字（空着就用模型名）', String(e.name || '').trim() || str3(e, 'model'));
+      if (v == null) return;
+      const n = v.trim().slice(0, 24);
+      Ach.saveCfg((x) => { const y = (x.apis || []).find((z) => z.id === e.id); if (y) y.name = n === str3(y, 'model') ? '' : n; });
+      paintBook(); others();
+    }
+    async function drop(e) {
+      const names = bookNames();
+      const nm = names[apiBook().indexOf(e)];
+      const used = SLOTS.filter(([k]) => k !== key && Ach.cfg()[k]?.ref === e.id).map(([, t]) => t);
+      if (!await askConfirm(`把「${escHtml(nm)}」从存着的连接里删掉？`, [used.length ? `${used.join('、')}也在用它，删了那边要重新挑一个。` : '', '删掉以后要用得重新填地址和密钥。'])) return;
+      flush();
+      Ach.saveCfg((x) => {
+        x.apis = (x.apis || []).filter((y) => y.id !== e.id);
+        for (const [k] of SLOTS) if (x[k]?.ref === e.id) Object.assign(x[k], { url: '', key: '', model: '', test: null, ref: '' });
+      });
+      Object.assign(a, { url: '', key: '', model: '', test: null, ref: '' });
+      fill();
+      const next = apiBook()[0];
+      if (next) pick(next.id); else paintBook();
+      others();
+    }
+    function paintBook() {
+      const l = apiBook();
+      bookRow.style.display = l.length ? 'flex' : 'none';
+      if (!l.length) return void bookRow.replaceChildren();
+      const names = bookNames();
+      const cur = l.find((e) => e.id === a.ref);
+      bookRow.replaceChildren(
+        label('存着的连接（点一下就换）'),
+        el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
+          ...l.map((e, i) => chip(names[i], e.id === a.ref, () => { if (e.id !== a.ref) pick(e.id); }, { fontSize: '0.85em', padding: '4px 11px', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' })),
+          chip('＋ 新增一个', false, blank, { fontSize: '0.85em', padding: '4px 11px', borderStyle: 'dashed', opacity: cur || !any3(a) ? '0.8' : '0.45' }),
+        ]),
+        cur ? el('div', { style: { display: 'flex', gap: '16px', fontSize: '0.86em', padding: '1px 2px' } }, [linkText('改名', () => rename(cur)), linkText('删掉这个', () => drop(cur))]) : hint('在下面填好，就会记进来。'),
+      );
+    }
+    paintBook();
     const node = box([
+      bookRow,
       label('接口地址'), urlIn, urlHint,
       label('密钥'), el('div', { style: { display: 'flex', alignItems: 'center', gap: '4px' } }, [keyIn, eye]),
       hint('只存在这台设备的酒馆设置里，不会放进扩展，也不会发给别人。'),
@@ -19694,7 +19815,14 @@ const Comp = (() => {
       modelIn, modelList,
       el('div', { style: { borderTop: `1px dashed ${BD}`, paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' } }, [testBtn, status]),
     ]);
-    const c = { node, flush, a, save };
+    const refresh = () => { // 别的格动了本子：这一格照设置里的重新摆
+      clearTimeout(tmr);
+      const sl = Ach.cfg()[key] || {};
+      Object.assign(a, { url: sl.url || '', key: sl.key || '', model: sl.model || '', test: sl.test || null, ref: sl.ref || '' });
+      fill(); paintBook();
+    };
+    const c = { node, flush, a, save, key, refresh, repaint: paintBook, alive };
+    LIVE.add(c);
     return c;
   }
   // 从设置页、小兔分类页进：占满那一页，返回时回到来的地方
@@ -28751,9 +28879,11 @@ ${who.map((n) => `${say(n)}：……`).join('\n')}
     ].filter(Boolean).join('\n\n');
   }
   // last：上一期整篇；done：再往前几期聊过什么，一行一期
-  function user({ card, me, past, floors = [], last = '', done = [] }) {
+  // people：记忆插件一路记下来的这几个人（长期的档案、眼下的状态），没有就空着
+  function user({ card, me, past, people = '', floors = [], last = '', done = [] }) {
     return [
       card, me ? `【她演的人】\n${me}` : '', past ? `【更早的剧情】\n${past}` : '',
+      people ? `【故事走到现在，记下来的这几个人】\n（档案是他一向怎样，状态是他眼下怎样。和上面的设定对不上的地方，照这里的）\n${people}` : '',
       done.length ? `【前几期聊过的】\n${done.join('\n')}` : '', last ? `【上一期】\n${last}\n（问过的别再问。上回没说完的，可以接着问）` : '',
       floors.length ? `【最近的正文】\n${floors.map((x) => `#${x.i} ${x.who}：${x.t}`).join('\n\n')}` : '',
       '开始吧。',
@@ -28906,7 +29036,7 @@ const Talk = safeModule('采访', () => {
     if (!['self', 'draw', 'mine'].includes(s.way)) s.way = 'self';
     if (!M.LONG[s.len]) s.len = 'm';
     if (!['mag', 'chat'].includes(s.look)) s.look = 'mag';
-    s.read = { n: 30, bbs: true, qqj: true, ...obj(s.read) };
+    s.read = { n: 30, bbs: true, qqj: true, who: true, ...obj(s.read) }; // who：连千千结里的人物档案和状态一起读
     return s;
   }
   const str = (x) => String(x ?? '').trim();
@@ -29005,6 +29135,32 @@ const Talk = safeModule('采访', () => {
     }
     return out.join('\n\n');
   }
+  // 千千结里记的这几个人：只走它公开的只读接口，不让它算什么、也不改它的东西。读不到就空着
+  const qqjOn = () => { const m = Plot.MEM.find((x) => x.id === 'qqj'); return !!m?.has() && desk().read.qqj !== false; };
+  const peopleOn = () => qqjOn() && desk().read.who !== false && typeof P.qqj_v3_public_bridge_v1?.readContext === 'function';
+  async function peopleOf(who, real = S().real) {
+    const want = [...new Set(who.flatMap((n) => [say(n, real), n]).map((n) => String(n || '').trim()).filter(Boolean))];
+    if (!want.length) return [];
+    const r = await P.qqj_v3_public_bridge_v1.readContext({ participantNames: want });
+    const txt = (x) => (typeof x === 'string' ? x.trim() : '');
+    const all = (Array.isArray(r?.actors) ? r.actors : []).map((x) => ({
+      name: txt(x?.displayName) || txt(x?.name) || txt(x?.entityDisplayName),
+      also: (Array.isArray(x?.aliases) ? x.aliases : []).map(txt).filter(Boolean),
+      profile: txt(x?.profileText), state: txt(x?.stateText),
+    })).filter((x) => x.profile || x.state);
+    const hit = all.filter((x) => [x.name, ...x.also].some((n) => n && want.includes(n)));
+    return (hit.length || all.some((x) => x.name) ? hit : all).slice(0, 8); // 它没给名字的时候分不出谁是谁，给了几个就读几个
+  }
+  async function people(who, late = true) {
+    if (!late || !peopleOn()) return '';
+    try {
+      const l = await peopleOf(who);
+      return l.map((x, i) => [`〔${x.name || `第 ${i + 1} 个人`}〕`, x.profile ? `档案：\n${kit().tame(x.profile).slice(0, 5000)}` : '', x.state ? `状态：\n${kit().tame(x.state).slice(0, 3000)}` : ''].filter(Boolean).join('\n')).join('\n\n');
+    } catch (e) {
+      console.warn('[工作台] 读不到千千结的人物资料', e);
+      return '';
+    }
+  }
 
   // ---------- 用哪个 AI ----------
   const OWN = new WeakSet(); // 借主 API 问的时候，酒馆会把这一份也当成正文发给别的功能看；自己的那几样认得出来就不碰
@@ -29099,13 +29255,14 @@ const Talk = safeModule('采访', () => {
     const end = lastF();
     const card = await cardOf(av);
     const past = await memory(list[0]?.i ?? end + 1);
+    const ppl = await people(o.who);
     if (!list.length && !past) throw new Error('正文和记忆都没读到，去「读什么」里选一样');
     const { me, card: he } = asker();
     const olds = s.of(o.who.length > 1 ? ALL : o.who[0]);
     const last = olds.at(-1);
     const word = (n) => say(n, s.real);
     const sys = M.system({ who: o.who, card: he, real: s.real, me, hear: !!o.hear, len: o.len, way: o.way, qs: o.qs || [], hint: o.hint || '', bound: Plot.BOUND, mask: kit().maskNote() });
-    const usr = M.user({ card, me: persona(), past, floors: list.map((x) => ({ ...x, t: kit().tame(x.t) })), last: last ? kit().tame(M.text(last, { me, say: word })).slice(-3500) : '', done: olds.slice(-9, -1).map((x) => `第 ${x.no} 期「${x.title}」${x.tags ? `：${x.tags}` : ''}`) });
+    const usr = M.user({ card, me: persona(), past, people: ppl, floors: list.map((x) => ({ ...x, t: kit().tame(x.t) })), last: last ? kit().tame(M.text(last, { me, say: word })).slice(-3500) : '', done: olds.slice(-9, -1).map((x) => `第 ${x.no} 期「${x.title}」${x.tags ? `：${x.tags}` : ''}`) });
     const { text, finish } = await send([{ role: 'system', content: sys }, { role: 'user', content: usr }]);
     const R = M.parse(text, o.who, { real: s.real, me });
     const half = !R.shut && /length|max/i.test(finish);
@@ -29198,11 +29355,12 @@ const Talk = safeModule('采访', () => {
       const list = floors(d.read.n, end);
       const card = await cardOf(hereAv());
       const past = await memory(list[0]?.i ?? end + 1, late);
+      const ppl = await people(x.who, late);
       const { me } = asker();
       const word = (n) => say(n, s.real);
       const { text, finish } = await send([
         { role: 'system', content: M.extra({ who: x.who, real: s.real, me, to, before: !!x.hear || x.lines.some((l) => l.w === 'me'), bound: Plot.BOUND, mask: kit().maskNote() }) },
-        { role: 'user', content: M.user({ card, me: persona(), past, floors: list.map((y) => ({ ...y, t: kit().tame(y.t) })) }).replace(/\n\n开始吧。$/, '') + `\n\n【聊到现在】\n${kit().tame(M.text(x, { me, say: word }))}\n\n【${me} 开口问${to ? word(to) : x.who.length > 1 ? '大家' : ''}】\n${q}` },
+        { role: 'user', content: M.user({ card, me: persona(), past, people: ppl, floors: list.map((y) => ({ ...y, t: kit().tame(y.t) })) }).replace(/\n\n开始吧。$/, '') + `\n\n【聊到现在】\n${kit().tame(M.text(x, { me, say: word }))}\n\n【${me} 开口问${to ? word(to) : x.who.length > 1 ? '大家' : ''}】\n${q}` },
       ]);
       const l = M.answers(text, x.who, { real: s.real, me, to });
       if (!l.length) throw new Error(whyNot(text, finish));
@@ -29409,9 +29567,22 @@ const Talk = safeModule('采访', () => {
         n.setAttribute('aria-pressed', String(yes));
         return n;
       });
+      if (qqjOn() && typeof P.qqj_v3_public_bridge_v1?.readContext === 'function') { // 千千结开着：连它记的人物档案和状态一起读。点亮的时候顺手看一眼读不读得到
+        const yes = r.who !== false;
+        const n = tap(el('span', { className: 'xfs-pill' + (yes ? ' on' : ''), textContent: '人物', onclick: async () => {
+          Feel.tick(); set({ who: !yes });
+          if (yes) return;
+          try {
+            const l = await peopleOf(S().who);
+            toast('info', l.length ? `千千结里读到：${l.map((x) => `${x.name || '一个人'}（${[x.profile ? `档案 ${x.profile.length} 字` : '', x.state ? `状态 ${x.state.length} 字` : ''].filter(Boolean).join('、')}）`).join('，')}` : '千千结里还没记他的人物资料，等它记了就会带上');
+          } catch (e) { toast('info', '这会儿读不到千千结的人物资料，采访照常，只是不带这一份'); }
+        } }), '连千千结里他的人物档案和状态一起读');
+        n.setAttribute('aria-pressed', String(yes));
+        mem.push(n);
+      }
       const l = floors(r.n);
       const w = l.reduce((k, x) => k + x.t.length, 0);
-      return kid(el('div', { className: 'tkrd' }, ['正文最近', num, '楼', ...mem]), el('p', { className: 'tip', textContent: `${r.n < 0 ? `全部 ${l.length} 楼` : l.length ? `读 ${l.length} 楼` : '不读正文'}${w ? `，${w >= 10000 ? `${(w / 10000).toFixed(w >= 100000 ? 0 : 1)} 万字` : `${Math.max(1, Math.round(w / 1000))} 千字`}` : ''}。${mem.length ? '再早的事看记忆插件记的' : '空着就是全部都读'}` }));
+      return kid(el('div', { className: 'tkrd' }, ['正文最近', num, '楼', ...mem]), el('p', { className: 'tip', textContent: `${r.n < 0 ? `全部 ${l.length} 楼` : l.length ? `读 ${l.length} 楼` : '不读正文'}${w ? `，${w >= 10000 ? `${(w / 10000).toFixed(w >= 100000 ? 0 : 1)} 万字` : `${Math.max(1, Math.round(w / 1000))} 千字`}` : ''}。${mem.length ? '再早的事看记忆插件记的' : '空着就是全部都读'}${mem.some((x) => x.textContent === '人物') ? '\n「人物」是千千结的千人和双丝网' : ''}`, style: { whiteSpace: 'pre-line' } }));
     }
     function newPage(b) {
       const box = el('div', { className: 'xfw-ar xfw-tk' });
