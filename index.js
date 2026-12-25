@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.36.1': '小兔读你的故事，读得更干净了：采访、聊剧情、写大纲、点成就、写信的时候，段评、内心之声、摘要、小剧场、楼顶那块抬头都不再混进去，不会把评论区的话当成他说的，也省字。从前的采访和成就都不受影响。',
   '3.36.0': '存档的「导出」多了一格「小说」：小兔把这段聊天从头看一遍，只留正文，装成一本能翻的书。状态栏、选项、思维链自己去掉，跟 AI 说的话也不进书；认不准的几楼列出来问你，不悄悄丢掉。正文里写着章节名就照它分，没写的照故事里的日子，或者隔几楼一章；章名能改，能并到上一章，也能从哪一楼断开。你写的话留不留、番外和小剧场放在最后还是跟着正文、从第几楼到第几楼，都能选。画过的图放回原来那一段后面，一张图画过好几版的，在「插图」里挑放哪一版。存之前先「翻翻看」，再存成 EPUB（有封面、有目录，苹果的「图书」能打开）或者 TXT。不花 API，聊天记录一个字都不动；原样导出存档还在旁边那一格。「日子」也认得更准了：小剧场、日记、捡来的手机里写的日期，不会再当成今天。',
   '3.35.0': '预设页的「＋」里多了「缝预设」：从世界书、别的预设、正则里挑条目，或者直接挑一个文件，搬到你想要的那份里。小兔先查一遍，光搬过去 AI 看不到的、一次只能开一条的、思考里还有一句提醒的，都写成大白话问你；缝好以后每条放在哪儿、改了哪几个字都标着，再把要发给 AI 的整段话拼出来试跑一遍。不知道挑哪条就换成「跟小兔说」，说一句「帮我找个冷一点的文风」，两百多条的书它也翻得过来，还能先各写一小段比一比。缝好的另存一份，原来的不动。作者出新版了，点「⋮」里的「搬家」：你缝过的、改过的、开着关着的都带过去，两边都改了的摆给你挑。「日子」里填了生日，会多一栏小蛋糕，谁知道、到了那天要不要小兔暗中提醒都能选；小兔还会自己从人设和世界书里把生日翻出来，不花 API。',
   '3.34.0': '「弧光」换成了「采访」：小兔举着话筒去请他坐下来聊一场，写成一篇采访稿，一期一期存着，拿他说过的一句话当标题。点一个人是单访，点两个以上就是群访：一个问题谁想答谁答，抢话、拆台、阴阳怪气都有，小兔也会点名。问什么，能让小兔来拟、从题库里抽，也能自己出题；正文读最近几楼自己填，千千结、柏宝书点一下就带上；还能选你在不在旁边听。看着看着想插一句，底下直接问，群访的时候能点名问谁。排法有两种，像杂志、像聊天，在齿轮里换。每隔几轮自己出一期，不想要就关掉。采访里说的话不告诉写正文的 AI，只是看着玩。弧光不再注入了，从前采访过的几段都搬进了往期；大纲的「朝他心里去」，改成读他最近一期采访。',
@@ -8328,7 +8329,7 @@ const Cards = safeModule('角色卡', () => {
   const THINK_TAIL = new RegExp(`^[\\s\\S]*<\\/${THINK}\\s*>`, 'i');
   const THINK_HEAD = new RegExp(`<${THINK}(?=[\\s>])[^>]*>[\\s\\S]*$`, 'i');
   function bodyOf(mes) {
-    let t = String(mes || '').replace(THINK_BLOCK, '\n').replace(THINK_TAIL, '\n').replace(THINK_HEAD, '\n');
+    let t = NovelMath.sift(mes).replace(THINK_BLOCK, '\n').replace(THINK_TAIL, '\n').replace(THINK_HEAD, '\n');
     // 正文在 <content> 里：取最后一个 </content> 和它前面最近的 <content> 之间（思维链里提到「<content>」这几个字也不会认错）
     const low = t.toLowerCase();
     const end = low.lastIndexOf('</content>');
@@ -18023,7 +18024,28 @@ const Judge = (() => {
     if (!full && s.length > 2600) s = s.slice(0, 1800) + ' …… ' + s.slice(-700);
     return s;
   }
-  const hashMsg = (m) => {
+  // 给小兔的 AI 看的正文：跟「导出成小说」认正文是同一套，段评、内心之声、小剧场、楼顶的抬头都不混进去。认不出来的退回上面那个办法
+  const told = new WeakMap();
+  function storyOf(m) {
+    if (!m) return '';
+    const mes = String(m.mes || '');
+    let r = told.get(m);
+    if (!r || r.mes !== mes) {
+      let t = '';
+      if (!m.is_user && /[<◸]|:::|\[finire\]/i.test(mes)) {
+        try {
+          t = NovelMath.story(mes);
+        } catch (e) { /* 用老办法 */ }
+      }
+      if (NovelMath.size(t) < 40) { // 太短了，多半是认岔了：剩下的不到三分之一就不信它
+        const old = bodyOf(m, true);
+        if (NovelMath.size(t) * 3 < NovelMath.size(old)) t = old;
+      }
+      told.set(m, r = { mes, t });
+    }
+    return r.t;
+  }
+  const hashMsg = (m) => { // 认楼层用的，算法不能变，变了就当成换了回复
     const s = bodyOf(m);
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
@@ -18170,8 +18192,9 @@ const Judge = (() => {
     for (let i = from; i <= end; i++) {
       const m = arr[i];
       if (!m || m.is_system) continue;
-      const text = bodyOf(m);
+      let text = storyOf(m);
       if (!text) continue;
+      if (text.length > 2600) text = text.slice(0, 1800) + ' …… ' + text.slice(-700);
       floors.push({ f: i, isNew: i >= s0, user: !!m.is_user, name: m.name || (m.is_user ? c.name1 : ch.name), text, t: parseTs(m.send_date) || Date.now() });
     }
     const endHash = hashMsg(arr[end]);
@@ -18297,7 +18320,7 @@ const Judge = (() => {
     }
     return out;
   }
-  return { kick, go, test, models, endpoint, configured, enabled, every, chat, unstream, isStream, explain, log: () => log, busy: () => !!busy, bodyOf, notesFor, SMART_FEATS, smartUse, talkOwn, useSmart, apiFor, configuredFor, missFor };
+  return { kick, go, test, models, endpoint, configured, enabled, every, chat, unstream, isStream, explain, log: () => log, busy: () => !!busy, bodyOf, storyOf, notesFor, SMART_FEATS, smartUse, talkOwn, useSmart, apiFor, configuredFor, missFor };
 })();
 
 // ---------- 解锁提示音：直接借柏宝箱自带的那几段（文件在它自己的文件夹里），也能选自己的音频 ----------
@@ -21257,7 +21280,7 @@ const Plot = safeModule('大纲', () => {
     for (let i = arr.length - 1; i >= 0 && (n < 0 || out.length < n); i--) {
       const m = arr[i];
       if (!m || (m.is_system && !(hidden && isHid(m)))) continue;
-      const t = Judge.bodyOf(m, true);
+      const t = Judge.storyOf(m);
       if (t) out.unshift({ i, who: m.is_user ? `${m.name || c.name1}（user）` : m.name || c.name2, t });
     }
     return out;
@@ -28846,14 +28869,7 @@ const Talk = safeModule('采访', () => {
   // ---------- 正文 ----------
   const said = (m) => !!m && !(m.is_system && m.extra?.type); // 酒馆自己的提示不算；记忆插件藏起来的旧楼照样读
   const isAi = (m) => said(m) && !m.is_user;
-  const bodies = new WeakMap();
-  function bodyOf(m) {
-    if (!said(m)) return '';
-    const mes = String(m.mes || '');
-    let b = bodies.get(m);
-    if (!b || b.mes !== mes) bodies.set(m, b = { mes, t: Judge.bodyOf(m, true) });
-    return b.t;
-  }
+  const bodyOf = (m) => (said(m) ? Judge.storyOf(m) : '');
   // 到第 end 楼为止，最近 n 楼（n < 0：全部）
   function floors(n, end = lastF()) {
     const { me, he } = names();
@@ -28866,9 +28882,10 @@ const Talk = safeModule('采访', () => {
     return out;
   }
   const hash = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
-  const sigOf = (f, l) => [Math.max(0, f - 1), f].map((i) => [i, hash(bodyOf(l[i]))]);
+  const mark = (m) => hash(said(m) ? Judge.bodyOf(m, true) : ''); // 认楼层用的，算法不能变，变了从前的采访就对不上
+  const sigOf = (f, l) => [Math.max(0, f - 1), f].map((i) => [i, mark(l[i])]);
   // 采访的时候走到的那一楼，现在还是原样吗。从半路分出去的存档、删了重写的，对不上：稿子照样留着，写一句就好
-  const fits = (x) => !x.sig?.length || x.sig.some(([i, h]) => chat()[i] && hash(bodyOf(chat()[i])) === h);
+  const fits = (x) => !x.sig?.length || x.sig.some(([i, h]) => chat()[i] && mark(chat()[i]) === h);
 
   // ---------- 这个存档里的 ----------
   const good = (a) => a && typeof a === 'object' && Array.isArray(a.list);
@@ -31202,7 +31219,7 @@ const Sew = safeModule('缝预设', () => {
     const card = await kit().context(kit().store(), av, { rv: false, wb: (n, e) => e.on && !e.nsfw }).catch(() => '');
     const l = [];
     const chat = ctx().chat || [];
-    for (let i = chat.length - 1; i >= 0 && l.length < 2; i--) { const m = chat[i]; if (!m || m.is_user || (m.is_system && m.extra?.type)) continue; const t = Judge.bodyOf(m, true); if (t) l.unshift(kit().tame(t).slice(-700)); }
+    for (let i = chat.length - 1; i >= 0 && l.length < 2; i--) { const m = chat[i]; if (!m || m.is_user || (m.is_system && m.extra?.type)) continue; const t = Judge.storyOf(m); if (t) l.unshift(kit().tame(t).slice(-700)); }
     const nm = (t) => str(t).replace(/\{\{user\}\}|<user>/gi, () => str(ctx().name1 || '你')).replace(/\{\{char\}\}|<char>|<bot>/gi, () => str(ctx().name2 || '他')).replace(/\{\{(?:set|add|inc|dec)(?:global)?var::[^}]*\}\}/gi, '');
     return { card: nm(card.length > 5000 ? card.slice(0, 5000) + '……' : card), now: nm(l.join('\n……\n')), name: str(ctx().name2) };
   }
@@ -31526,6 +31543,12 @@ const NovelMath = (() => {
     return { ...r, meta };
   }
 
+  // 只要这一楼的故事，给小兔的 AI 看的。认不出来就是空的
+  const story = (mes) => read(mes, { title: false }).t.replace(/\n?\uE000\d+\uE001/g, '').trim();
+  // 一小段话里先去掉各家预设夹带的（段评、内心之声、摘要、小剧场），剩下的字一个不动
+  const CHAFF = /<(hc|disco|ccd|snow|prologue|profile|jianshouji|(?:rumor_)?forum|meow_\w+|branches|top_blueprint|novel_header|里世界|片尾|群聊|日记|论坛|摘要|日历|时间线|成就表?|网文元素|我的续写|说书尾声)(?=[\s>])[^>]*>[\s\S]*?<\/\1\s*>/gi;
+  const sift = (t) => str(t).replace(CHAFF, '\n').replace(/:::[ \t]*[A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]*\s[\s\S]{0,3000}?:::/g, '\n').replace(/◸[^◹]{0,400}◹/g, '\n');
+
   // ---------- 整本先看一遍 ----------
   // 见过哪些标签、各是什么：{ tag, n: 几楼里有, rule: 'keep'|'drop'|'side'|'main', say }。猜不出来的看里头写的像不像故事；
   // 有「正文」标签的聊天，正文外头不认识的一律先不要。by：接着上回数到哪儿
@@ -31782,7 +31805,7 @@ hr { width: 3.2em; margin: 1.8em auto; border: 0; border-top: 1px solid currentC
   const uuid = (seed) => { let h = 0x811c9dc5; const b = []; for (let i = 0; i < 16; i++) { for (const c of `${seed}${i}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; b.push(h & 255); } b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128; const x = b.map((v) => v.toString(16).padStart(2, '0')).join(''); return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`; };
   const epub = async (book, o) => zip(epubFiles(book, o), o?.at);
 
-  return { tree, guess, wordRule, read, mine, titleOf, tags, prose, size, chapters, best, headOf, han, blocks, txt, zip, epub, epubFiles, crc, bareOf, tidy };
+  return { tree, guess, wordRule, read, story, sift, mine, titleOf, tags, prose, size, chapters, best, headOf, han, blocks, txt, zip, epub, epubFiles, crc, bareOf, tidy };
 })();
 
 // 聊天变小说：读一个存档、认一遍、分章、装成书。聊天记录一个字都不动；怎么分、留什么，按存档记在酒馆的扩展设置里
