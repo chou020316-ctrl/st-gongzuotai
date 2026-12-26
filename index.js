@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.43.0': '副 API 的每个连接能单独设最大 token、超时和思考强度了：在 ⚙ 设置 → 副 API 里，模型名下面。这三样跟着那个连接一起记，点一下换连接，它们也跟着换；聊剧情、采访单独那一格也一样。空着和 auto 就是听接口自己的，一样都不多发。思考强度有 auto、low、medium、high、max 五档；接口不认 max 的，自动改成 high 再递一次（Gemini 最高一档就叫 high），有的接口管「最大 token」叫别的名字，也会自己换个叫法。超时说的是「这么久没有新字过来」，不填的话至少等 8 分钟，想得久的模型不会再被掐断；测试连接也从 30 秒放宽到 3 分钟。哪一样接口不认，会直接告诉你是哪一样。',
   '3.42.0': '修好了「接口明明在写，小兔却说超时」：以前写大纲从发出去就开始掐表，满 5 分钟就挂电话，不管那头是不是还在一个字一个字往回写，想得久、写得长的模型就总被掐断。现在改成有字在来就一直等，只有那头连着好几分钟没动静才算超时，最长等 20 分钟；说完了不挂电话的中转站，读到结束标记就收；真断在半路、手里已经有字的，把有的交回来。写大纲、给灵感、采访、聊剧情、接开场白、缝预设、来信都换成了这个等法。大纲上的导演换成了一张推荐卡：小兔请了谁、他的两部代表作、凭什么请他；还没放进去的那份可以「换位导演」（小兔另请、随机抽、点名，整份重写花 1 次），也可以「以后都请他」。采访多了「本期采访前记」：开问前小兔先说这回打算怎么问，问完留一段手记；下一期它会先翻上回的手记，哪儿碰了钉子就换个路子、换一只小兔再去。前记旁边点「履历」能翻每一期的。跟采访一起写，不多花次数；不想要可以在采访的设置里关掉。',
   '3.41.0': '写大纲能请导演了：「尾声」下面多了一行「导演」——不请、小兔来选、随机抽、我来指定。导演池里有四十五位（华语、日本、韩国、欧美和别处，还有一位特邀作家），每位带两部代表作和一招「下一件事怎么接」的办法。小兔来选的时候，它看着正文和人设自己请一位，大纲上会标请了谁、为什么；重写某一拍还是这一位。导演池点开能一位位关掉。导演只管事情怎么安排，味道还是听你选的和声、旋律、节奏。请不请都是 1 次。',
   '3.40.0': '采访的小兔凑齐十三只了：新来了狡黠、审讯、深夜、酒友、神助攻、辩论，还有较真、十问、硬碰硬。前十只的问法换成了更有活人感的写法，每只多了一句心声。「我来指定」那儿平时只摆选中的那只，点「换一只」再展开来挑。所有小兔共用的那条规矩换成了「采访人格总则」：他可以隐瞒、撒谎、恼羞成怒，小兔也可能判断错、被识破、被牵着走，采访可以失败；在 采访的设置 → 采访人格 → 总则 里能看、能改。你自己改过的问法都还在。',
@@ -17919,8 +17920,14 @@ const Judge = (() => {
     return s + '/v1/chat/completions';
   }
   const modelsUrl = (u) => endpoint(u).replace(/\/chat\/completions$/i, '/models');
+  // 这个连接自己设的最大 token、思考强度：空着就一样都不发，听接口自己的。Gemini 最高一档就叫 high
+  const numOf = (x) => { const n = Number(String(x ?? '').trim()); return Number.isFinite(n) && n > 0 ? n : 0; };
+  const knobs = (a) => ({
+    ...(numOf(a.max) ? { max_tokens: Math.round(numOf(a.max)) } : {}),
+    ...(a.effort && a.effort !== 'auto' ? { reasoning_effort: a.effort === 'max' && /gemini/i.test(a.model || '') ? 'high' : a.effort } : {}),
+  });
   const CORS_MSG = '连不上：这个接口不让网页直接访问（跨域），或者地址打错了。可以换一个支持网页直连的地址；电脑或 Termux 版酒馆也可以在 config.yaml 里把 enableCorsProxy 打开。';
-  const TIMEOUT_MSG = '超时了：网络太慢，或者接口一直没回。';
+  const TIMEOUT_MSG = '超时了：网络太慢，或者接口一直没回。模型想得深的话，可以在副 API 那里把超时改长。';
   // 先直连；被浏览器拦了（跨域）就试酒馆自带的转发（TT 自带，电脑版要在 config.yaml 打开）
   async function send(url, init) {
     try {
@@ -17941,6 +17948,9 @@ const Judge = (() => {
   function explain(status, text) {
     const t = String(text || '').toLowerCase();
     if (status === 401 || status === 403) return `密钥不对或者过期了（${status}）`;
+    // 哪一样参数不认，先认出来：这种回话里也常带着 model 这个词
+    if (status === 400 && /effort/.test(t)) return '这个接口不认你选的思考强度：在副 API 那里换一档，或者改回 auto';
+    if (status === 400 && /max_tokens|max_completion_tokens/.test(t)) return '「最大 token」填得超过这个模型的上限了：在副 API 那里改小一点，或者空着';
     // 太长的先认：好些接口报这个的时候也带着 model、invalid 这种词，别说成「没有这个模型」
     if (status === 413 || (TOO_LONG.test(t) && (status !== 429 || /too large/.test(t)))) return `发过去的太长了，这个模型一次装不下（${status}）`;
     if (/model/.test(t) && /not.?found|not exist|does not|invalid|不存在|无效|unknown|no such/.test(t)) return '没有这个模型：检查一下模型名（可以点「读取模型列表」挑）';
@@ -18014,16 +18024,26 @@ const Judge = (() => {
     const ctrl = new AbortController();
     const t0 = Date.now();
     let tm = 0;
-    // 等多久：一个字都没来的时候等 timeout；有字在来就从最后那一块重新算，最多一共等二十分钟
-    const arm = (whole) => { clearTimeout(tm); tm = setTimeout(() => ctrl.abort(), Math.max(1000, Math.min(whole ? 1200000 : timeout, 1200000 - (Date.now() - t0)))); };
+    // 等多久：她在这个连接里填了超时就照她的；没填，至少等八分钟（想得久的模型要好一会儿才开口）。
+    // 有字在来就从最后那一块重新算，最多一共等四十分钟
+    const lim = numOf(a.wait) ? numOf(a.wait) * 1000 : opts.brief ? timeout : Math.max(timeout, 480000);
+    const arm = (whole) => { clearTimeout(tm); tm = setTimeout(() => ctrl.abort(), Math.max(1000, Math.min(whole ? 2400000 : lim, 2400000 - (Date.now() - t0)))); };
     arm();
     try {
-      const res = await send(url, {
+      const post = (more) => send(url, {
         method: 'POST', signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + String(a.key || '').trim() },
-        body: JSON.stringify({ model: String(a.model || '').trim(), messages, temperature: opts.temperature ?? 0.2, stream: !!opts.stream }),
+        body: JSON.stringify({ model: String(a.model || '').trim(), messages, temperature: opts.temperature ?? 0.2, stream: !!opts.stream, ...more }),
       });
-      const { raw: text, cut } = await slurp(res, arm);
+      let more = knobs(a);
+      let res = await post(more);
+      let { raw: text, cut } = await slurp(res, arm);
+      for (let k = 0; !res.ok && res.status === 400 && k < 2; k++) { // 参数被退回来的不算次数：换个它认的说法再递一次
+        if (more.max_tokens && /max_completion_tokens/.test(text)) { const { max_tokens: n, ...rest } = more; more = { ...rest, max_completion_tokens: n }; } else if (more.reasoning_effort === 'max' && /effort/i.test(text)) more = { ...more, reasoning_effort: 'high' };
+        else break;
+        res = await post(more);
+        ({ raw: text, cut } = await slurp(res, arm));
+      }
       if (!res.ok) throw new Error(explain(res.status, text));
       if (isStream(text)) {
         const got = unstream(text);
@@ -18051,7 +18071,7 @@ const Judge = (() => {
   async function test(a = api()) {
     const t0 = Date.now();
     try {
-      await chat([{ role: 'user', content: '测试连接：只回复「收到」两个字。' }], a, 30000);
+      await chat([{ role: 'user', content: '测试连接：只回复「收到」两个字。' }], a, 180000, { brief: true });
       return { ok: true, msg: `连接成功 ✓ · ${String(a.model).trim()} · ${((Date.now() - t0) / 1000).toFixed(1)} 秒`, at: Date.now() };
     } catch (e) {
       return { ok: false, msg: errText(e), at: Date.now() };
@@ -19659,8 +19679,11 @@ const Comp = (() => {
   // 自己也留一份地址、密钥、模型，别处照旧读那一份。本子跟那四格一样，只存在这台设备的酒馆设置里
   const SLOTS = [['api', '副 API'], ['api2', '小兔的副 API'], ['api3', '聊剧情'], ['api4', '采访']];
   const F3 = ['url', 'key', 'model'];
+  const F6 = [...F3, 'max', 'wait', 'effort']; // 后三样是这个连接自己设的最大 token、超时、思考强度，空着就听接口的
+  const EFFORTS = ['auto', 'low', 'medium', 'high', 'max'];
   const str3 = (x, k) => String(x?.[k] || '').trim();
-  const same3 = (x, y) => F3.every((k) => str3(x, k) === str3(y, k));
+  const set6 = (x) => Object.fromEntries(F6.map((k) => [k, str3(x, k)]));
+  const same3 = (x, y) => F6.every((k) => str3(x, k) === str3(y, k));
   const any3 = (x) => F3.some((k) => str3(x, k));
   const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   function apiBook() { // 头一回：以前各处填过的收进来，一模一样的只收一条
@@ -19671,7 +19694,7 @@ const Comp = (() => {
         const sl = x[k];
         if (!sl || typeof sl !== 'object' || !any3(sl)) continue;
         let e = x.apis.find((y) => same3(y, sl));
-        if (!e) x.apis.push(e = { id: newId(), name: '', url: str3(sl, 'url'), key: str3(sl, 'key'), model: str3(sl, 'model'), test: sl.test || null });
+        if (!e) x.apis.push(e = { id: newId(), name: '', ...set6(sl), test: sl.test || null });
         sl.ref = e.id;
       }
     });
@@ -19692,7 +19715,7 @@ const Comp = (() => {
     if (any3(Ach.cfg()[key]) && !apiBook().some((e) => e.id === Ach.cfg()[key].ref)) { // 这一格填着东西，本子里却没有它：认回一样的那条，没有就记一条
       Ach.saveCfg((x) => {
         let e = x.apis.find((y) => same3(y, x[key]));
-        if (!e) x.apis.push(e = { id: newId(), name: '', url: str3(x[key], 'url'), key: str3(x[key], 'key'), model: str3(x[key], 'model'), test: x[key].test || null });
+        if (!e) x.apis.push(e = { id: newId(), name: '', ...set6(x[key]), test: x[key].test || null });
         x[key].ref = e.id;
       });
     }
@@ -19709,7 +19732,7 @@ const Comp = (() => {
       Object.assign(a, patch);
       Ach.saveCfg((x) => {
         const sl = x[key] = { ...(x[key] || {}), ...patch };
-        if (![...F3, 'test', 'ref'].some((k) => k in patch)) return;
+        if (![...F6, 'test', 'ref'].some((k) => k in patch)) return;
         if (!Array.isArray(x.apis)) x.apis = [];
         let e = x.apis.find((y) => y.id === sl.ref);
         if (!e) { // 这一格还没记进本子：填了东西就记一条
@@ -19719,13 +19742,13 @@ const Comp = (() => {
         }
         if (!any3(sl) && !String(e.name || '').trim()) { // 三格都擦空了、也没起过名字：这条不留
           x.apis = x.apis.filter((y) => y !== e);
-          for (const [k] of SLOTS) if (x[k]?.ref === e.id) Object.assign(x[k], { url: '', key: '', model: '', test: null, ref: '' });
+          for (const [k] of SLOTS) if (x[k]?.ref === e.id) Object.assign(x[k], { ...set6({}), test: null, ref: '' });
           return void (a.ref = '');
         }
-        Object.assign(e, { url: str3(sl, 'url'), key: str3(sl, 'key'), model: str3(sl, 'model'), test: sl.test || null });
-        for (const [k] of SLOTS) if (k !== key && x[k]?.ref === e.id) Object.assign(x[k], { url: e.url, key: e.key, model: e.model, test: e.test });
+        Object.assign(e, { ...set6(sl), test: sl.test || null });
+        for (const [k] of SLOTS) if (k !== key && x[k]?.ref === e.id) Object.assign(x[k], { ...set6(e), test: e.test });
       });
-      if ([...F3, 'test', 'ref'].some((k) => k in patch)) { paintBook(); others(); }
+      if ([...F6, 'test', 'ref'].some((k) => k in patch)) { paintBook(); others(); }
     };
     const urlIn = input(a.url, '比如 https://api.deepseek.com/v1');
     const keyIn = input(a.key, 'sk-……', 'password');
@@ -19739,7 +19762,7 @@ const Comp = (() => {
     function flush() {
       clearTimeout(tmr);
       if (!alive() && !tmr) return;
-      const now = { url: urlIn.value.trim(), key: keyIn.value.trim(), model: modelIn.value.trim() };
+      const now = { url: urlIn.value.trim(), key: keyIn.value.trim(), model: modelIn.value.trim(), max: maxIn.value.trim(), wait: waitIn.value.trim(), effort: str3(a, 'effort') };
       if (same3(now, a)) return; // 没动过：别拿这一格的旧字去盖本子里刚换的
       save(now);
     }
@@ -19753,6 +19776,13 @@ const Comp = (() => {
     };
     keyIn.oninput = later;
     modelIn.oninput = later;
+    // 这个连接自己的三样：最大 token、超时、思考强度
+    const numIn = (k, ph) => Object.assign(input(a[k], ph), { className: 'text_pole xfw-apinum', inputMode: 'numeric' });
+    const maxIn = numIn('max', '听接口的');
+    const waitIn = numIn('wait', '480');
+    for (const n of [maxIn, waitIn]) n.oninput = () => { const v = n.value.replace(/\D/g, ''); if (v !== n.value) n.value = v; later(); };
+    const effBox = el('div', { className: 'xfw-apieff', style: { minWidth: '0' } });
+    const paintEff = () => effBox.replaceChildren(capsule(EFFORTS.map((k) => [k, k]), str3(a, 'effort') || 'auto', (k) => { flush(); save({ effort: k === 'auto' ? '' : k }); paintEff(); }, { fill: true, size: '0.82em', pad: '4px 2px' }));
     const eye = el('span', { textContent: '👁', title: '显示 / 隐藏', onclick: () => { keyIn.type = keyIn.type === 'password' ? 'text' : 'password'; }, style: { cursor: 'pointer', padding: '0 4px', flexShrink: '0', opacity: '0.7' } });
     const modelList = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap' } });
     const showModels = async () => {
@@ -19805,16 +19835,17 @@ const Comp = (() => {
     const bookRow = el('div', { className: 'xfw-apibook', style: { display: 'none', flexDirection: 'column', gap: '6px' } });
     const fill = () => { // 把 a 里的字摆回输入框
       urlIn.value = a.url || ''; keyIn.value = a.key || ''; modelIn.value = a.model || '';
+      maxIn.value = a.max || ''; waitIn.value = a.wait || ''; paintEff();
       paintUrl(); paintStatus(a.test); modelList.innerHTML = '';
     };
     const pick = (id) => {
       flush();
       const e = apiBook().find((y) => y.id === id);
       if (!e) return;
-      save({ url: e.url || '', key: e.key || '', model: e.model || '', test: e.test || null, ref: e.id });
+      save({ ...set6(e), test: e.test || null, ref: e.id });
       fill();
     };
-    const blank = () => { flush(); save({ url: '', key: '', model: '', test: null, ref: '' }); fill(); urlIn.focus?.(); };
+    const blank = () => { flush(); save({ ...set6({}), test: null, ref: '' }); fill(); urlIn.focus?.(); };
     async function rename(e) {
       const v = await askInput('给这个连接起个名字（空着就用模型名）', String(e.name || '').trim() || str3(e, 'model'));
       if (v == null) return;
@@ -19830,9 +19861,9 @@ const Comp = (() => {
       flush();
       Ach.saveCfg((x) => {
         x.apis = (x.apis || []).filter((y) => y.id !== e.id);
-        for (const [k] of SLOTS) if (x[k]?.ref === e.id) Object.assign(x[k], { url: '', key: '', model: '', test: null, ref: '' });
+        for (const [k] of SLOTS) if (x[k]?.ref === e.id) Object.assign(x[k], { ...set6({}), test: null, ref: '' });
       });
-      Object.assign(a, { url: '', key: '', model: '', test: null, ref: '' });
+      Object.assign(a, { ...set6({}), test: null, ref: '' });
       fill();
       const next = apiBook()[0];
       if (next) pick(next.id); else paintBook();
@@ -19854,6 +19885,8 @@ const Comp = (() => {
       );
     }
     paintBook();
+    paintEff();
+    const half = (t, n) => el('div', { style: { flex: '1', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '4px' } }, [label(t), n]);
     const node = box([
       bookRow,
       label('接口地址'), urlIn, urlHint,
@@ -19861,12 +19894,15 @@ const Comp = (() => {
       hint('只存在这台设备的酒馆设置里，不会放进扩展，也不会发给别人。'),
       el('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } }, [el('span', { textContent: '模型名', style: { fontSize: '0.82em', opacity: '0.75', flex: '1' } }), linkText('读取模型列表', showModels)]),
       modelIn, modelList,
+      el('div', { style: { display: 'flex', gap: '10px' } }, [half('最大 token', maxIn), half('超时（秒）', waitIn)]),
+      label('思考强度'), effBox,
+      hint('空着和 auto 都是听接口自己的。最大 token 连它想的那部分也算在内，要填就填大一点。超时说的是多久没有新字过来。'),
       el('div', { style: { borderTop: `1px dashed ${BD}`, paddingTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' } }, [testBtn, status]),
     ]);
     const refresh = () => { // 别的格动了本子：这一格照设置里的重新摆
       clearTimeout(tmr);
       const sl = Ach.cfg()[key] || {};
-      Object.assign(a, { url: sl.url || '', key: sl.key || '', model: sl.model || '', test: sl.test || null, ref: sl.ref || '' });
+      Object.assign(a, { ...set6(sl), test: sl.test || null, ref: sl.ref || '' });
       fill(); paintBook();
     };
     const c = { node, flush, a, save, key, refresh, repaint: paintBook, alive };
