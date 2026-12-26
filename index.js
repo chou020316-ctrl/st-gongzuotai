@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.42.0': '修好了「接口明明在写，小兔却说超时」：以前写大纲从发出去就开始掐表，满 5 分钟就挂电话，不管那头是不是还在一个字一个字往回写，想得久、写得长的模型就总被掐断。现在改成有字在来就一直等，只有那头连着好几分钟没动静才算超时，最长等 20 分钟；说完了不挂电话的中转站，读到结束标记就收；真断在半路、手里已经有字的，把有的交回来。写大纲、给灵感、采访、聊剧情、接开场白、缝预设、来信都换成了这个等法。大纲上的导演换成了一张推荐卡：小兔请了谁、他的两部代表作、凭什么请他；还没放进去的那份可以「换位导演」（小兔另请、随机抽、点名，整份重写花 1 次），也可以「以后都请他」。采访多了「本期采访前记」：开问前小兔先说这回打算怎么问，问完留一段手记；下一期它会先翻上回的手记，哪儿碰了钉子就换个路子、换一只小兔再去。前记旁边点「履历」能翻每一期的。跟采访一起写，不多花次数；不想要可以在采访的设置里关掉。',
   '3.41.0': '写大纲能请导演了：「尾声」下面多了一行「导演」——不请、小兔来选、随机抽、我来指定。导演池里有四十五位（华语、日本、韩国、欧美和别处，还有一位特邀作家），每位带两部代表作和一招「下一件事怎么接」的办法。小兔来选的时候，它看着正文和人设自己请一位，大纲上会标请了谁、为什么；重写某一拍还是这一位。导演池点开能一位位关掉。导演只管事情怎么安排，味道还是听你选的和声、旋律、节奏。请不请都是 1 次。',
   '3.40.0': '采访的小兔凑齐十三只了：新来了狡黠、审讯、深夜、酒友、神助攻、辩论，还有较真、十问、硬碰硬。前十只的问法换成了更有活人感的写法，每只多了一句心声。「我来指定」那儿平时只摆选中的那只，点「换一只」再展开来挑。所有小兔共用的那条规矩换成了「采访人格总则」：他可以隐瞒、撒谎、恼羞成怒，小兔也可能判断错、被识破、被牵着走，采访可以失败；在 采访的设置 → 采访人格 → 总则 里能看、能改。你自己改过的问法都还在。',
   '3.39.0': '采访有了「谁来问」：开一期的时候，在「采访谁」下面选——原来的、小兔自己挑、随机抽、我来指定。先有四只：知心小兔（走进他心里）、镜子小兔（让他自己说出口）、拱火小兔（唯恐天下不乱）、娱记小兔（只想要爆料），稿子上会标这一期是哪只问的。不管哪只，他都可以不答、反问、岔开，也可以把小兔问住。采访的设置里多了「采访人格」：哪只不想要就关掉，问法能改、能用回原来的，也能自己加一只；每隔几轮小兔自己去的那几期派谁，也在这儿定（默认小兔自己挑）。换哪只都还是 1 次。',
@@ -1048,7 +1049,12 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-pldcard { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--SmartThemeBorderColor, #555); background: var(--xfw-soft, transparent); } .wbm-root :is(.xfw-pldcard, .xfw-pldlist .row) > p { flex: 1; min-width: 0; margin: 0; line-height: 1.45; } .wbm-root :is(.xfw-pldcard, .xfw-pldlist .row) > p > b { margin-right: 8px; } .wbm-root :is(.xfw-pldcard, .xfw-pldlist .row) > p > span { font-size: 0.82em; opacity: 0.72; } .wbm-root :is(.xfw-pldcard, .xfw-pldlist .row) > p > small { display: block; font-size: 0.75em; opacity: 0.52; }
 .wbm-root .xfw-pldcard > u { flex: none; font-size: 0.82em; margin: 0; }
 .wbm-root .xfw-pldlist { display: flex; flex-direction: column; } .wbm-root .xfw-pldlist > h6 { margin: 12px 0 2px; font-size: 0.76em; font-weight: normal; opacity: 0.55; letter-spacing: 0.04em; } .wbm-root .xfw-pldlist .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, #555) 45%, transparent); cursor: pointer; } .wbm-root .xfw-pldlist .row.off > p { opacity: 0.4; } .wbm-root .xfw-pldlist .row > i { flex: none; box-sizing: border-box; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent); } .wbm-root .xfw-pldlist .row.on > i { border: 5.5px solid currentColor; } .wbm-root .xfw-pldlist .row > .xfw-switch { flex: none; margin: 0; }
-.wbm-root .xfw-pldwho { display: flex; align-items: flex-start; gap: 9px; } .wbm-root .xfw-pldwho > em { flex: none; font-style: normal; font-size: 0.72em; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--SmartThemeBorderColor, #555); margin-top: 2px; } .wbm-root .xfw-pldwho > p { margin: 0; font-size: 0.9em; line-height: 1.5; } .wbm-root .xfw-pldwho small { display: block; font-size: 0.86em; opacity: 0.65; }
+.wbm-root .xfw-pldwho { display: flex; flex-direction: column; gap: 3px; padding: 11px 13px 10px; border-radius: 13px; border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor, #ddd) 13%, transparent); background: color-mix(in srgb, var(--SmartThemeBodyColor, #ddd) 3.5%, transparent); }
+.wbm-root .xfw-pldwho > .who { display: flex; align-items: center; gap: 6px; font-size: 0.8em; opacity: 0.62; } .wbm-root .xfw-pldwho > .who > :first-child { flex: none; width: 19px; height: 19px; }
+.wbm-root .xfw-pldwho > p { margin: 0; font-size: 0.93em; line-height: 1.5; } .wbm-root .xfw-pldwho > p > b { font-size: 1.12em; } .wbm-root .xfw-pldwho > .wk { font-size: 0.8em; opacity: 0.55; }
+.wbm-root .xfw-pldwho > p.why { margin-top: 5px; padding-top: 7px; border-top: 1px dashed color-mix(in srgb, var(--SmartThemeBodyColor, #ddd) 16%, transparent); font-size: 0.88em; line-height: 1.65; opacity: 0.85; }
+.wbm-root .xfw-pldwho > .acts { display: flex; align-items: center; gap: 12px; margin-top: 7px; font-size: 0.86em; } .wbm-root .xfw-pldwho > .acts > i { width: 1px; height: 11px; background: currentColor; opacity: 0.2; } .wbm-root .xfw-pldwho u { text-decoration: none; opacity: 0.75; cursor: pointer; padding: 3px 0; }
+.wbm-root .xfw-pldwho > .swap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 6px; padding-top: 8px; border-top: 1px dashed color-mix(in srgb, var(--SmartThemeBodyColor, #ddd) 16%, transparent); font-size: 0.86em; } .wbm-root .xfw-pldwho > .swap > select { flex: 1 1 100%; margin: 0; font-size: 16px; }
 .wbm-root .xfw-plheart { display: flex; flex-direction: column; } .wbm-root .xfw-plheart > .xfw-plsw { min-height: 0; padding: 2px 0; font-size: 0.95em; } .wbm-root .xfw-plheart .xfw-plsw small { display: block; margin: 1px 0 0; } .wbm-root .xfw-plheart > .xfw-plgap { margin-top: 7px; } .wbm-root .xfw-plheart .xfw-plgap small { opacity: 0.55; }
 .wbm-root .xfw-placts, .wbm-root .xfw-plfoot { display: flex; align-items: center; gap: 18px; } .wbm-root .xfw-placts { padding: 10px 0 0 18px; } .wbm-root .xfw-plfoot { padding: 2px 4px; } .wbm-root .xfw-placts > i, .wbm-root .xfw-plfoot > i { flex: 1; } .wbm-root .xfw-pledit { display: flex; flex-direction: column; gap: 7px; padding: 2px 0 2px; } .wbm-root .xfw-pledit > .xfw-placts { padding-left: 0; } .wbm-root .xfw-pledit > .xfw-plrow > b { width: 5.2em; font-weight: 400; opacity: 0.6; } .wbm-root .xfw-pledit > .xfw-plrow > textarea { flex: 1; min-width: 0; }
 .wbm-root :is(.xfw-plpage, .xfw-plan, .xfw-plask, .xfw-plfoot, .xfw-pldrive) u { text-decoration: none; font-size: 0.84em; opacity: 0.68; cursor: pointer; padding: 3px 0; white-space: nowrap; } .wbm-root .xfw-placts u.strong { opacity: 1; font-weight: 600; }
@@ -5044,7 +5050,7 @@ const Cards = safeModule('角色卡', () => {
     return { kind: 'odd', raw };
   }
   async function museAsk(store, sys, user) {
-    const { text, finish } = await Judge.chat([{ role: 'system', content: sys }, { role: 'user', content: user }], Judge.apiFor('muse'), 300000, { temperature: 0.9, stream: true });
+    const { text, finish } = await Judge.chat([{ role: 'system', content: sys }, { role: 'user', content: user }], Judge.apiFor('muse'), 480000, { temperature: 0.9, stream: true });
     const j = museParse(text);
     if (!j) {
       const e = new Error('museFail');
@@ -8796,7 +8802,7 @@ const Cards = safeModule('角色卡', () => {
         return;
       }
       const user = await letterContext(store, s);
-      const reply = await Judge.chat([{ role: 'system', content: letterSys(store) }, { role: 'user', content: user }], Judge.apiFor('letter'), 240000, { temperature: 0.85 });
+      const reply = await Judge.chat([{ role: 'system', content: letterSys(store) }, { role: 'user', content: user }], Judge.apiFor('letter'), 240000, { temperature: 0.85, stream: true });
       const j = museParse(reply.text);
       const body = String(j?.body || '').replace(/\\n/g, '\n').trim();
       if (!body || REFUSE_RE.test(body.slice(0, 40))) {
@@ -17976,23 +17982,53 @@ const Judge = (() => {
     return { text, finish: String(finish), error };
   }
   // opts.stream：写得长的用，边写边收，写得再久中转站也不会等不及断开
+  // 把回话一块一块读下来。流式的：读到 [DONE] 就收，不等那头挂电话（有的中转站说完了也不挂，以前就一直等到超时，写好的字全丢了）；
+  // 说了「写完了」之后四秒没动静，也当它完了。等到一半断了、手里已经有字：把有的交回去（cut），由问的人决定用不用
+  async function slurp(res, arm) {
+    const rd = res.body?.getReader?.();
+    if (!rd) { arm(true); return { raw: await res.text(), cut: false }; } // 这儿没法一块一块读：那头已经接了话，就不掐表了，等到最长的那个数
+    const dec = new TextDecoder();
+    let raw = '';
+    let fin = false;
+    const quiet = (ms) => new Promise((r) => setTimeout(() => r(null), ms));
+    try {
+      for (;;) {
+        const r = await (fin ? Promise.race([rd.read(), quiet(4000)]) : rd.read());
+        if (!r) { rd.cancel().catch(() => {}); break; }
+        if (r.done) break;
+        const piece = dec.decode(r.value, { stream: true });
+        raw += piece;
+        arm();
+        if (/(?:^|\n)data:\s*\[DONE\]/.test(raw.slice(-240))) { rd.cancel().catch(() => {}); break; }
+        if (/"finish_reason"\s*:\s*"/.test(piece) || /"finish_reason"\s*:\s*"[^"]*"[^\n]*\n*$/.test(raw.slice(-600))) fin = true;
+      }
+      return { raw: raw + dec.decode(), cut: false };
+    } catch (e) {
+      if (e?.name === 'AbortError' && isStream(raw) && unstream(raw).text.trim()) return { raw, cut: true };
+      throw e;
+    }
+  }
   async function chat(messages, a = api(), timeout = 120000, opts = {}) {
     const url = endpoint(a.url);
     if (!url) throw new Error('还没填接口地址');
     const ctrl = new AbortController();
-    const tm = setTimeout(() => ctrl.abort(), timeout);
+    const t0 = Date.now();
+    let tm = 0;
+    // 等多久：一个字都没来的时候等 timeout；有字在来就从最后那一块重新算，最多一共等二十分钟
+    const arm = (whole) => { clearTimeout(tm); tm = setTimeout(() => ctrl.abort(), Math.max(1000, Math.min(whole ? 1200000 : timeout, 1200000 - (Date.now() - t0)))); };
+    arm();
     try {
       const res = await send(url, {
         method: 'POST', signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + String(a.key || '').trim() },
         body: JSON.stringify({ model: String(a.model || '').trim(), messages, temperature: opts.temperature ?? 0.2, stream: !!opts.stream }),
       });
-      const text = await res.text();
+      const { raw: text, cut } = await slurp(res, arm);
       if (!res.ok) throw new Error(explain(res.status, text));
       if (isStream(text)) {
         const got = unstream(text);
         if (got.error && !got.text) throw new Error(explain(Number(got.error.code) || 400, JSON.stringify(got.error)));
-        return { text: got.text, usage: null, finish: got.finish };
+        return { text: got.text, usage: null, finish: got.finish || (cut ? 'length' : '') };
       }
       let j;
       try {
@@ -21666,13 +21702,13 @@ ${M.table(a, b)}
   const dirOf = (id) => M.DIRS.find((x) => x.id === id) || null;
   const dirIn = (id) => dirsOn().find((x) => x.id === id) || null; // 开着的才算
   const rollDir = (not = '') => { const l = dirsOn(); const p = l.length > 1 ? l.filter((x) => x.id !== not) : l; return p[Math.floor(Math.random() * p.length)] || null; };
+  const leanDir = ({ id, name, tag, how }) => ({ id, name, tag, how });
   function pickDir() { // { one } 定好的一位；{ pick } 让小兔在开着的里头请；null 不请
     const d = dirDesk();
     const on = dirsOn();
     if (d.by === 'off' || !on.length) return null;
-    const lean = ({ id, name, tag, how }) => ({ id, name, tag, how });
-    const self = { pick: on.map(lean) };
-    const one = (x) => (x ? { one: lean(x) } : self);
+    const self = { pick: on.map(leanDir) };
+    const one = (x) => (x ? { one: leanDir(x) } : self);
     return d.by === 'rand' ? one(dirIn(d.rand) || rollDir()) : d.by === 'pick' ? one(dirIn(d.id)) : self;
   }
   async function askAi(system, user) {
@@ -21692,15 +21728,17 @@ ${M.table(a, b)}
       const heart = a.heart ? inner(av) : null;
       const dirs = `${heart ? heartText(heart) + '\n\n' : ''}【她这次想要的方向】\n${kit().dirs(sel)}${a.want.trim() ? `\n她特别交代的：${a.want.trim()}` : ''}${a.talk?.length ? `\n\n【她刚跟你聊过的，照聊定的来写】\n${a.talk.map((m) => `${m.me ? '她' : '你'}：${m.t}`).join('\n')}` : ''}`;
       if (kind === 'all') {
-        const dir = pickDir();
+        const swap = at.dir || null; // 在写好的大纲上点了「换位导演」：这回照点的来，写大纲那页选的不动
+        const dir = swap ? swap.dir : pickDir();
+        const by = swap ? swap.by : dirDesk().by;
         const j = await askAi(sys(FMT(rangeOf(sel.len), sel.pace, sel.mel, dir), M.dirText(dir)), `${text}\n\n${dirs}\n\n【从哪儿写起】\n${FROM[fromOf(av)]}`);
         const led = dir?.one || dir?.pick?.find((x) => x.name === str(j.dir, 20)) || null; // 让它自己请的，认它报回来的名字；没报、报错了就不标
-        if (dirDesk().by === 'rand') { dirDesk().rand = ''; keep(); } // 抽到的这位用掉了，下回再抽
+        if (!swap && dirDesk().by === 'rand') { dirDesk().rand = ''; keep(); } // 抽到的这位用掉了，下回再抽
         const all = (Array.isArray(j.beats) ? j.beats : []).slice(0, 16).map(beatIn);
         const guns = M.guns(j.guns, all, rid);
         const beats = M.dress(all.filter((b) => b.what));
         if (!beats.length) throw odd(j);
-        desk().draft[av] = { title: str(j.title, 30) || '还没起名字', blurb: str(j.blurb, 300), gist: str(j.gist, 1200), hang: str(j.hang, 80), stake: str(j.stake, 60), beats, guns, hooks: [...(sel.hooks || [])], pace: sel.pace || '', more: fromOf(av) === 'more', at: Date.now(), model: String(Judge.apiFor('muse').model || ''), ...(led ? { dir: { id: led.id, name: led.name, tag: led.tag }, why: str(j.why, 80) } : {}) };
+        desk().draft[av] = { title: str(j.title, 30) || '还没起名字', blurb: str(j.blurb, 300), gist: str(j.gist, 1200), hang: str(j.hang, 80), stake: str(j.stake, 60), beats, guns, hooks: [...(sel.hooks || [])], pace: sel.pace || '', more: fromOf(av) === 'more', at: Date.now(), model: String(Judge.apiFor('muse').model || ''), ...(led ? { dir: { id: led.id, name: led.name, tag: led.tag, by }, why: str(j.why, 80) } : {}) };
         M.tidy(desk().draft[av]);
         ui.ask.delete(av);
         for (const k of ['open', 'show']) ui[k].clear();
@@ -21777,7 +21815,7 @@ ${M.table(a, b)}
   }
 
   // ---------- 画出来 ----------
-  const ui = { ask: new Set(), open: new Set(), show: new Set(), act: '', edit: '', hint: '', gist: false, saves: '', read: false, gun: '', dirs: false };
+  const ui = { ask: new Set(), open: new Set(), show: new Set(), act: '', edit: '', hint: '', gist: false, saves: '', read: false, gun: '', dirs: false, swap: false };
   const kid = (...a) => a.flat().filter(Boolean);
   const tap = (node, label) => {
     node.setAttribute('role', 'button');
@@ -22028,7 +22066,37 @@ ${M.table(a, b)}
       el('div', {}, kid(el('b', { textContent: p.title }), el('small', { textContent: live ? (end ? `${p.beats.length} 拍都演完了` : `${p.rest ? '先停着 · ' : ''}${beatName(now)} · 一共${cn(p.beats.length)}拍`) : `一共${cn(p.beats.length)}拍` }))),
       el('label', {}, [el('span', { textContent: '防剧透' }), sw]),
     ]);
-    const led = p.dir?.name ? el('div', { className: 'xfw-pldwho' }, kid(el('em', { textContent: '导演' }), el('p', {}, kid(el('b', { textContent: p.dir.name }), p.dir.tag ? ` · ${p.dir.tag}` : '', p.why ? el('small', { textContent: p.why }) : null)))) : null;
+    // 导演推荐卡：谁来导、凭什么请他；还没放进去的那份能换人重写
+    const led = (() => {
+      if (!p.dir?.name) return null;
+      const full = dirOf(p.dir.id);
+      const cur = dirDesk();
+      const pool = dirsOn().filter((x) => x.id !== p.dir.id);
+      const busy = !!run.kind;
+      const redo = async (dir, by, label) => {
+        if (!(await askConfirm(`${label}，重写这份大纲？`, ['整份重写，花 1 次 API。', '新的写好以前，现在这份还留着。']))) return void repaint();
+        ui.swap = false;
+        write(av, store, repaint, 'all', { dir: { dir, by } });
+      };
+      const sel = el('select', { className: 'text_pole', ariaLabel: '点名请一位导演' }, [el('option', { value: '', textContent: '我来点名…' }), ...M.DIR_GROUPS.map((g) => { const l = pool.filter((x) => x.g === g); return l.length ? el('optgroup', { label: g }, l.map((x) => el('option', { value: x.id, textContent: `${x.name} · ${x.tag}` }))) : null; }).filter(Boolean)]);
+      sel.addEventListener('change', () => { const x = dirIn(sel.value); if (x) redo({ one: leanDir(x) }, 'pick', `请${x.name}来`); });
+      const lead = p.dir.by === 'rand' ? '这回抽到的是' : p.dir.by === 'pick' ? '你点的导演' : '小兔为这段故事请来了';
+      return el('div', { className: 'xfw-pldwho' }, kid(
+        el('small', { className: 'who' }, [bunIcon(), lead]),
+        el('p', {}, kid(el('b', { textContent: p.dir.name }), p.dir.tag ? ` · ${p.dir.tag}` : '')),
+        full?.works?.length ? el('small', { className: 'wk', textContent: full.works.map((x) => `《${x}》`).join('') }) : null,
+        p.why ? el('p', { className: 'why', textContent: p.why }) : null,
+        live || busy || !pool.length ? null : el('div', { className: 'acts' }, kid(
+          link(ui.swap ? '不换了' : '换位导演', () => { ui.swap = !ui.swap; repaint(); }),
+          cur.by === 'pick' && cur.id === p.dir.id ? null : [el('i'), link('以后都请他', () => { cur.by = 'pick'; cur.id = p.dir.id; keep(); toast('success', `记下了：往后写大纲都请${p.dir.name}。想换，在写大纲那页的「导演」里改`); repaint(); })],
+        )),
+        !live && !busy && ui.swap && pool.length ? el('div', { className: 'swap' }, [
+          link('小兔另请一位', () => redo({ pick: pool.map(leanDir) }, 'auto', '让小兔另请一位')),
+          link('随机抽一位', () => redo({ one: leanDir(rollDir(p.dir.id)) }, 'rand', '随机抽一位')),
+          sel,
+        ]) : null,
+      ));
+    })();
     const cover = (i) => o.hush && !end && i > now && !ui.show.has(p.beats[i].id);
     const gistHid = o.hush && !end && !ui.gist;
     const rich = M.has(p); // 有坎、有起伏线的；从前写的没有，照原来的样子画
@@ -22325,7 +22393,7 @@ ${M.table(a, b)}
         { role: 'system', content: [pack?.n ? NOT_NOW : '', talkText(), add ? `她的补充：\n${add}` : '', TALK_FIX, mask].filter(Boolean).join('\n\n') },
         { role: 'user', content: `${base}\n\n（资料到这儿。下面是我们聊的。）` }, { role: 'assistant', content: '都读好啦，你说。' },
         ...list.slice(-24).map((m) => ({ role: m.me ? 'user' : 'assistant', content: m.t })),
-      ], Judge.apiFor('talk'), 300000, { temperature: 0.9 });
+      ], Judge.apiFor('talk'), 300000, { temperature: 0.9, stream: true });
       out = cleanSay(got);
       if (!out) throw new Error(/filter|safety|prohibit|block/i.test(finish) ? '副 API 那边的内容审核没让小兔回答' : '小兔回了个空的');
     } catch (e) {
@@ -28631,7 +28699,7 @@ const Opens = safeModule('开场白', () => {
       const { text, finish } = await Judge.chat([
         { role: 'system', content: [`${TASK}\n· ${Plot.BOUND}原文里有不合这一条的段落，就把那一段去掉。`, kit().maskNote(), FORMAT].filter(Boolean).join('\n\n') },
         { role: 'user', content: base },
-      ], Judge.apiFor('open'), 300000, { temperature: 0.6 });
+      ], Judge.apiFor('open'), 300000, { temperature: 0.6, stream: true });
       raw = text.trim();
       const p = parse(text, cs);
       if (!p.edits.length && !p.adds.length && !p.none) throw new Error(/filter|safety|prohibit|block/i.test(finish) ? '副 API 那边的内容审核没让小兔接' : /length|max/i.test(finish) ? '回到一半断了，这个 AI 一次写不了这么长' : raw ? '小兔没照格式回，再试一次多半就好' : '小兔回了个空的');
@@ -29022,7 +29090,7 @@ const TalkMath = (() => {
     : way === 'draw' ? `这回要问到的。换成当面说话的口气，别照着念；提到旧事，就把是哪件事说清楚；先后跟着话头调。说出了更值得追的，就先追那边：\n${qs.map((q, i) => `${i + 1}. ${named(q.t, me, he)}`).join('\n')}`
       : `问什么你来定。先看最近的正文，挑三四件最值得问的：真发生过的，尤其是做了、可没说为什么的。从小事问起，别一上来就问最重的。${hint ? `\n她想让你多往这边问：${hint}` : ''}`);
   // who：采访谁（写在稿子上的名字）；card：里头哪个是照着卡名写的，不一定是人名；real：{ 卡名: 真名 }；hear：她演的人在不在场
-  function system({ who = [], card = '', real = {}, me = '她', hear = false, len = 'm', way = 'self', qs = [], hint = '', bound = '', mask = '', face = null }) {
+  function system({ who = [], card = '', real = {}, me = '她', hear = false, len = 'm', way = 'self', qs = [], hint = '', bound = '', mask = '', face = null, pre = null }) {
     const many = who.length > 1;
     const say = (n) => real[n] || n;
     const l = LONG[len] || LONG.m;
@@ -29034,24 +29102,26 @@ const TalkMath = (() => {
       bound ? `有一条不能越：${bound}问和答都一样，不往那边问，也不往那边答。` : '',
       mask,
       wayOf({ way, qs, hint, me, he: say(who[0] || '他') }),
+      pre ? `开问以前，先想好这回怎么问。${pre.note ? '【上一期的手记】是你自己上回留的：哪儿碰了钉子、哪句话被绕开了，这回换个路子再去，别照原样再问一遍。上回问得顺的那条路，也别走第二遍。' : '这是头一回坐下来，照你读到的，想好从哪件小事问起。'}${pre.note && face?.pick?.length ? '这回的问法由你挑，也照手记来挑：上回那种没问出来，就换一种。' : ''}` : '',
       len === 'quick' ? `这回是快问快答：你一口气问${many ? l[2] : l[1]}短问题，一个接一个，不解释。${THEM(who)}只答几个字，最多一句，来不及想。${many ? '几个人抢着答，谁快谁先。' : ''}有一两个没接住的也写上。` : `聊${many ? `${l[2]}问题，每个问题后面可以有好几个人接话` : `${l[1]}来回`}${len === 'l' ? '，中间换两三回话头' : ''}。答得长还是短，照${many ? '各人' : '他'}的性子，一般一到三句，说到要紧处可以多几句。聊到自然停得住的地方就停，不硬收尾。`,
       `照下面的格式回，标签一个字别改，别的话都不要。
-${face?.pick?.length ? '<兔>你挑的那种问法的名字</兔>\n' : ''}<导语>一两句，写${THEM(who)}怎么来的、坐在哪儿、手上在忙什么。要看得见，别评价人</导语>
+${face?.pick?.length ? '<兔>你挑的那种问法的名字</兔>\n' : ''}${pre ? `<前记>两三句，说给读者听：这回你打算从哪儿问起、为什么${pre.note ? '，上回哪儿没问出来' : ''}。只提已经发生过的事，不替${THEM(who)}下结论，也不透露${THEM(who)}等会儿会说什么</前记>\n` : ''}<导语>一两句，写${THEM(who)}怎么来的、坐在哪儿、手上在忙什么。要看得见，别评价人</导语>
 <聊>
 兔：……
 ${who.map((n) => `${say(n)}：……`).join('\n')}
 </聊>
 <题>从${THEM(who)}说过的话里挑一句最像${many ? '那个人' : '他'}的，一字不差，二十个字以内。别挑总结的话、漂亮话</题>
-<记>这一期聊到的两三样东西，用顿号隔开，每样五个字以内</记>`,
+<记>这一期聊到的两三样东西，用顿号隔开，每样五个字以内</记>${pre ? '\n<手记>两三句，留给下一期的你自己：这回哪儿问到了，哪儿被绕开了、没接住，下回想从哪儿再试。照实写，没问出来就写没问出来</手记>' : ''}`,
     ].filter(Boolean).join('\n\n');
   }
   // last：上一期整篇；done：再往前几期聊过什么，一行一期
   // people：记忆插件一路记下来的这几个人（长期的档案、眼下的状态），没有就空着
-  function user({ card, me, past, people = '', floors = [], last = '', done = [] }) {
+  function user({ card, me, past, people = '', floors = [], last = '', done = [], note = '', lastBy = '' }) {
     return [
       card, me ? `【她演的人】\n${me}` : '', past ? `【更早的剧情】\n${past}` : '',
       people ? `【故事走到现在，记下来的这几个人】\n（档案是他一向怎样，状态是他眼下怎样。和上面的设定对不上的地方，照这里的）\n${people}` : '',
       done.length ? `【前几期聊过的】\n${done.join('\n')}` : '', last ? `【上一期】\n${last}\n（问过的别再问。上回没说完的，可以接着问）` : '',
+      note ? `【上一期的手记】${lastBy ? `（那一期去的是${lastBy}）` : ''}\n${note}` : '',
       floors.length ? `【最近的正文】\n${floors.map((x) => `#${x.i} ${x.who}：${x.t}`).join('\n\n')}` : '',
       '开始吧。',
     ].filter(Boolean).join('\n\n');
@@ -29127,10 +29197,10 @@ ${who.map((n) => `${say(n)}：……`).join('\n')}`,
   function parse(got, who, { real = {}, me = '' } = {}) {
     const s = cleanOut(got);
     const name = str(tag(s, '谁').split('\n')[0], 12);
-    const body = /<聊>/.test(s) ? tag(s, '聊') : s.replace(/<(导语|题|记|谁|兔)>[\s\S]*?<\/\1\s*>/g, '');
+    const body = /<聊>/.test(s) ? tag(s, '聊') : s.replace(/<(导语|题|记|谁|兔|前记|手记)>[\s\S]*?<\/\1\s*>/g, '');
     const l = lines(body, who, { real, me });
     const h = headline(l, tag(s, '题'));
-    return { ok: his(l).length > 0 && l.length >= 2, lines: l, lead: str(tag(s, '导语').replace(/\s*\n\s*/g, ''), 160), title: h.t, by: h.w, tags: str(tag(s, '记').split('\n')[0], 40), name, face: str(tag(s, '兔').split('\n')[0], 16), shut: /<\/聊\s*>/.test(s) };
+    return { ok: his(l).length > 0 && l.length >= 2, lines: l, lead: str(tag(s, '导语').replace(/\s*\n\s*/g, ''), 160), title: h.t, by: h.w, tags: str(tag(s, '记').split('\n')[0], 40), name, face: str(tag(s, '兔').split('\n')[0], 16), pre: str(tag(s, '前记').replace(/\s*\n\s*/g, ''), 300), note: str(tag(s, '手记').replace(/\s*\n\s*/g, ''), 300), shut: /<\/聊\s*>/.test(s) };
   }
 
   // 她插的那一句，回来的几行：没写名字的，算被问的那个说的
@@ -29462,8 +29532,8 @@ const Talk = safeModule('采访', () => {
     const olds = s.of(o.who.length > 1 ? ALL : o.who[0]);
     const last = olds.at(-1);
     const word = (n) => say(n, s.real);
-    const sys = M.system({ who: o.who, card: he, real: s.real, me, hear: !!o.hear, len: o.len, way: o.way, qs: o.qs || [], hint: o.hint || '', bound: Plot.BOUND, mask: kit().maskNote(), face: o.face || null });
-    const usr = M.user({ card, me: persona(), past, people: ppl, floors: list.map((x) => ({ ...x, t: kit().tame(x.t) })), last: last ? kit().tame(M.text(last, { me, say: word })).slice(-3500) : '', done: olds.slice(-9, -1).map((x) => `第 ${x.no} 期「${x.title}」${x.tags ? `：${x.tags}` : ''}`) });
+    const sys = M.system({ who: o.who, card: he, real: s.real, me, hear: !!o.hear, len: o.len, way: o.way, qs: o.qs || [], hint: o.hint || '', bound: Plot.BOUND, mask: kit().maskNote(), face: o.face || null, pre: preOn() ? { note: last?.note || '' } : null });
+    const usr = M.user({ card, me: persona(), past, people: ppl, floors: list.map((x) => ({ ...x, t: kit().tame(x.t) })), last: last ? kit().tame(M.text(last, { me, say: word })).slice(-3500) : '', note: preOn() && last?.note ? kit().tame(last.note) : '', lastBy: last?.fn || '', done: olds.slice(-9, -1).map((x) => `第 ${x.no} 期「${x.title}」${x.tags ? `：${x.tags}` : ''}`) });
     const { text, finish } = await send([{ role: 'system', content: sys }, { role: 'user', content: usr }]);
     const R = M.parse(text, o.who, { real: s.real, me });
     const half = !R.shut && /length|max/i.test(finish);
@@ -29471,7 +29541,7 @@ const Talk = safeModule('采访', () => {
     if (half && R.lines.at(-1).w === 'q') R.lines.pop();
     const near = (f) => !!R.face && (f.name === R.face || f.name.replace(/小兔$/, '') === R.face.replace(/小兔$/, ''));
     const by = o.face?.one || o.face?.pick?.find(near) || null; // 让它自己挑的，认它报回来的名字；没报、报错了就不标
-    const x = { id: M.uid(), who: [...o.who], f0: list[0]?.i ?? 0, f: end, at: Date.now(), sig: sigOf(end, all), ...(by ? { face: by.id, fn: by.name } : {}), title: open2(R.title), by: R.by, lead: open2(R.lead), tags: R.tags, lines: R.lines.map((l) => ({ w: l.w, t: open2(l.t) })), ...(o.hear ? { hear: true } : {}), ...(half ? { cut: true } : {}) };
+    const x = { id: M.uid(), who: [...o.who], f0: list[0]?.i ?? 0, f: end, at: Date.now(), sig: sigOf(end, all), ...(by ? { face: by.id, fn: by.name } : {}), title: open2(R.title), by: R.by, lead: open2(R.lead), ...(preOn() && R.pre ? { pre: open2(R.pre) } : {}), ...(preOn() && R.note ? { note: open2(R.note) } : {}), tags: R.tags, lines: R.lines.map((l) => ({ w: l.w, t: open2(l.t) })), ...(o.hear ? { hear: true } : {}), ...(half ? { cut: true } : {}) };
     const got = { x, name: R.name && R.name !== he && o.who.includes(he) && !s.real[he] ? [he, R.name] : null, asked: o.way === 'draw' ? o.qs.map((q) => q.id) : [] };
     if (chatId() === id) store(got);
     else { // 她已经去了别的存档：先放着，回来的时候再放进去
@@ -29481,6 +29551,7 @@ const Talk = safeModule('采访', () => {
     }
     return x;
   }
+  const preOn = () => desk().pre !== false; // 采访前记和手记：默认开着
   const open2 = (t) => String(t || '').replace(/□+/g, ''); // 遮掉的字，它要是照抄了回来，去掉
   const store = ({ x, name, asked = [] }) => change((a) => {
     if (a.list.some((y) => y.id === x.id)) return;
@@ -29623,6 +29694,7 @@ const Talk = safeModule('采访', () => {
     const P1 = {
       fresh: (dir) => nav.go('开一期', newPage, null, back, dir),
       past: (dir) => nav.go('往期', pastPage, null, back, dir),
+      notes: (from2) => nav.go('小兔的采访履历', notesPage, null, from2 === 'set' ? () => P1.set(-1) : back),
       set: (dir) => nav.go('采访的设置', setPage, null, back, dir),
       pool: (dir) => nav.go('题库', poolPage, null, () => P1.set(-1), dir),
       one: (id) => nav.go(id ? '改这一题' : '加一题', (b) => onePage(b, id), null, () => P1.pool(-1)),
@@ -29671,7 +29743,9 @@ const Talk = safeModule('采访', () => {
       const at2 = el('small', {}, [`第 ${x.no} 期 · `, ro ? `第 ${x.f} 楼` : tap(el('span', { textContent: `第 ${x.f} 楼`, onclick: () => { Feel.tick(); nav.floor(x.f); } }), `去第 ${x.f} 楼`), x.hear ? ' · 你在旁边' : '', x.fn ? ` · ${x.fn}` : '']);
       return kid(
         el('div', { className: 'tkis' }, kid(at2, l.length > 1 ? link('往期 ›', () => P1.past()) : null)),
-        el('div', { className: 'tkhd' }, [el('h3', { textContent: quoted(x.title || '……') }), host()]), x.lead ? el('p', { className: 'tkld', textContent: x.lead }) : null, talk(x),
+        el('div', { className: 'tkhd' }, [el('h3', { textContent: quoted(x.title || '……') }), host()]),
+        x.pre ? el('div', { className: 'tkpre' }, [el('small', {}, kid(el('span', {}, [bunIcon(), '本期采访前记']), ro ? null : link('履历 ›', () => P1.notes()))), el('p', { textContent: x.pre })]) : null,
+        x.lead ? el('p', { className: 'tkld', textContent: x.lead }) : null, talk(x),
         x.cut ? el('p', { className: 'tip', textContent: '写到这儿断了，后面的没写完' }) : null,
         !ro && !fits(x) ? el('p', { className: 'tip', textContent: '那几楼后来改过了，这是当时的他' }) : null,
         more.err && more.id === x.id && !ro ? el('p', { className: 'tip' }, [`没答上来：${more.err}　`, link('再问一遍', () => askThem(x.id, more.q, more.to))]) : null,
@@ -29743,6 +29817,23 @@ const Talk = safeModule('采访', () => {
       const draw = () => {
         const l = get().of(tab()).reverse();
         box.replaceChildren(...kid(tabRow(() => { draw(); b.scrollTop = 0; }), l.length ? l.map((x) => tap(el('div', { className: 'tkpi', onclick: () => { Feel.tick(); ui.id = x.id; ui.top = true; back(); } }, [el('small', { textContent: String(x.no) }), el('div', {}, [el('b', { textContent: quoted(x.title || '……') }), el('p', { textContent: [`第 ${x.f} 楼`, x.who.length > 1 ? x.who.map(word).join('、') : '', x.tags].filter(Boolean).join(' · ') })])]), `第 ${x.no} 期`)) : el('p', { className: 'tip', textContent: '这一页还空着' })));
+      };
+      draw();
+    }
+
+    // 小兔的采访履历：每一期去之前怎么打算的、回来记了什么。只给她看，下一期小兔自己读最近那一条
+    function notesPage(b) {
+      const box = el('div', { className: 'xfw-ar xfw-tk' });
+      b.replaceChildren(box);
+      const draw = () => {
+        const l = get().of(tab()).reverse().filter((x) => x.pre || x.note);
+        box.replaceChildren(...kid(tabRow(() => { draw(); b.scrollTop = 0; }),
+          l.length ? l.map((x) => tap(el('div', { className: 'tknt', onclick: () => { Feel.tick(); ui.id = x.id; ui.top = true; back(); } }, kid(
+            el('small', { textContent: `第 ${x.no} 期${x.fn ? ` · ${x.fn}` : ''}` }), el('b', { textContent: quoted(x.title || '……') }),
+            x.pre ? el('p', {}, [el('em', { textContent: '去之前' }), x.pre]) : null, x.note ? el('p', {}, [el('em', { textContent: '回来记的' }), x.note]) : null,
+          )), `翻到第 ${x.no} 期`)) : el('p', { className: 'tip', textContent: preOn() ? '还没有。往后每出一期，小兔都会在这儿留两段：去之前怎么打算的，回来记了什么。' : '「采访前记」关着。到采访的设置里打开，往后每一期都会留。' }),
+          l.length ? el('p', { className: 'tip', textContent: '下一期开问前，小兔会先翻最近那一条手记，换个路子再去。删掉哪一期，那期的也跟着没了。' }) : null,
+        ));
       };
       draw();
     }
@@ -29944,6 +30035,8 @@ const Talk = safeModule('采访', () => {
           row('读他的人设', readsN() == null ? '卡里的设定，加上世界书' : readsN() ? `卡里的设定，加上世界书 ${readsN()} 条` : '只有卡里的设定', () => P1.read('set')),
           row('题库', `${live} 题，能加、能改、能关掉`, () => P1.pool()),
           row('采访人格', `开着 ${facesOn().length} 只小兔，自己出刊时：${BYS_AUTO.find(([k]) => k === byAutoOf())[1]}`, () => P1.faces()),
+          switchRow('采访前记', '开问前说说这回打算怎么问，问完留一段手记，下一期照着换路子。跟采访一起写，不多花次数', preOn(), (v) => { desk().pre = v; keep(); again(); }),
+          preOn() ? row('小兔的采访履历', '每一期去之前怎么想的、回来记了什么', () => P1.notes('set')) : null,
           head('采访谁'), el('div', { className: 'xfw-dypills' }, [...s.who.map((n) => tap(el('span', { className: 'xfs-pill on', textContent: s.who.length > 1 ? `${word(n)} ×` : word(n), onclick: () => off(n) }), s.who.length > 1 ? `不采访${word(n)}了` : word(n))), plusWho(again)]),
           el('p', { className: 'tip', textContent: '采访里说的话不告诉写正文的 AI，只是看着玩' }),
         ));
@@ -31690,7 +31783,7 @@ const Sew = safeModule('缝预设', () => {
     const l = brief(picks, probed, to, ans);
     if (!l.length) return new Map();
     const m = M.place(to.doc, l, { name: to.name, hush, bound: Plot.BOUND });
-    const { text, finish } = await Judge.chat([{ role: 'system', content: m.system }, { role: 'user', content: m.user }], Judge.apiFor('sew'), 300000, { temperature: 0.4 });
+    const { text, finish } = await Judge.chat([{ role: 'system', content: m.system }, { role: 'user', content: m.user }], Judge.apiFor('sew'), 300000, { temperature: 0.4, stream: true });
     const got = M.hear(text);
     if (![...got.keys()].some((n) => l.some((x) => x.n === n))) throw Object.assign(new Error(errOf(text, finish)), { raw: text.trim().slice(0, 1200) });
     for (const n of [...got.keys()]) if (!l.some((x) => x.n === n)) got.delete(n);
@@ -31885,7 +31978,7 @@ const Sew = safeModule('缝预设', () => {
     if (!Judge.configuredFor('sew')) throw new Error(Judge.missFor('sew'));
     const now = to.doc.rows.filter((r, i) => r.own && M.live(r) && (M.kindOf(r.name) || M.kindOf(...M.zones(to.doc, i))) === '文风' && M.letters(r.text) && !hush(r)).slice(0, 3);
     const m = M.trySay({ who: info.card, now: info.now, cur: kit().tame(now.map((r) => M.cut(r.text).bare || M.open1(r.text)).join('\n\n')), styles: styles.map((x) => ({ n: x.n, name: x.name, text: kit().tame(x.text) })), bound: Plot.BOUND });
-    const { text, finish } = await Judge.chat([{ role: 'system', content: m.system }, { role: 'user', content: m.user }], Judge.apiFor('sew'), 300000, { temperature: 0.9 });
+    const { text, finish } = await Judge.chat([{ role: 'system', content: m.system }, { role: 'user', content: m.user }], Judge.apiFor('sew'), 300000, { temperature: 0.9, stream: true });
     const r = M.hearTry(text);
     if (!r.by.size) throw Object.assign(new Error(errOf(text, finish)), { raw: text.trim().slice(0, 1200) });
     return { ...r, cur: now.map((r1) => M.title(r1.name)).join('、') };
@@ -33073,6 +33166,8 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfw-ar > h4 { margin: 17px 2px 9px; font-size: 14.5px; font-weight: 600; } #xfs-sheet .xfw-ar > h4:first-child { margin-top: 4px; } #xfs-sheet .xfw-ar h4 > small { margin-left: 9px; font-size: 12.5px; font-weight: 400; opacity: .5; } #xfs-sheet .xfw-ar h5 { margin: 15px 2px 3px; font-size: 12.5px; font-weight: 400; opacity: .55; } #xfs-sheet .xfw-ar h5:first-child { margin-top: 3px; }
 #xfs-sheet .xfw-ar .tkis { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 3px 0; font-size: 12.5px; } #xfs-sheet .xfw-ar .tkis > small { font-size: 12.5px; opacity: .55; } #xfs-sheet .xfw-ar .tkis > small > span { cursor: pointer; } #xfs-sheet .xfw-ar .tkis > u { flex: none; font-weight: 400; opacity: .72; }
 #xfs-sheet .xfw-ar h3 { margin: 5px 0 5px -5px; font-size: 24px; font-weight: 700; line-height: 1.42; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } #xfs-sheet .xfw-tkhost { flex: none; display: block; width: 52px; height: 52px; background: currentColor; -webkit-mask: var(--xfs-mic) center / contain no-repeat; mask: var(--xfs-mic) center / contain no-repeat; } #xfs-sheet .xfw-ar .tkhd { display: flex; align-items: center; gap: 14px; padding: 0 5px 2px 0; } #xfs-sheet .xfw-ar .tkhd > h3 { flex: 1; min-width: 0; } #xfs-sheet .xfw-ar .none > .xfw-tkhost { width: 88px; height: 88px; margin: 2px 0 8px; } #xfs-sheet .xfw-ar .busy > .xfw-tkhost { width: 46px; height: 46px; margin: -2px 0; transform-origin: 50% 90%; animation: xfw-tkhost 1.1s ease-in-out infinite alternate; } @keyframes xfw-tkhost { from { rotate: -5deg; } to { rotate: 5deg; } } @media (prefers-reduced-motion: reduce) { #xfs-sheet .xfw-ar .busy > .xfw-tkhost { animation: none; } }
+#xfs-sheet .xfw-ar .tkpre { margin: 2px 0 13px; padding: 10px 12px 11px; border-radius: 12px; background: color-mix(in srgb, var(--xfs-text) 4.5%, transparent); } #xfs-sheet .xfw-ar .tkpre > small { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: color-mix(in srgb, var(--xfs-text) 55%, transparent); } #xfs-sheet .xfw-ar .tkpre > small > span { display: flex; align-items: center; gap: 6px; } #xfs-sheet .xfw-ar .tkpre > small > span > :first-child { flex: none; width: 18px; height: 18px; } #xfs-sheet .xfw-ar .tkpre > p { margin: 5px 0 0; font-size: 13.5px; line-height: 1.8; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+#xfs-sheet .xfw-ar .tknt { padding: 13px 3px 14px; border-bottom: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfw-ar .tknt > small { display: block; font-size: 12px; opacity: .5; } #xfs-sheet .xfw-ar .tknt > b { display: block; margin: 1px 0 4px -4px; font-size: 15.5px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; } #xfs-sheet .xfw-ar .tknt > p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.75; overflow-wrap: anywhere; } #xfs-sheet .xfw-ar .tknt > p > em { font-style: normal; font-size: 11.5px; margin-right: 8px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--xfs-line); opacity: .7; white-space: nowrap; }
 #xfs-sheet .xfw-ar .tkld { padding: 0 3px 14px; border-bottom: 1px solid var(--xfs-line); font-size: 13.5px; line-height: 1.8; color: color-mix(in srgb, var(--xfs-text) 60%, transparent); overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 #xfs-sheet .xfw-ar .xfw-bun { flex: none; width: 27px; height: 27px; } #xfs-sheet .xfw-arface { flex: none; width: 27px; height: 27px; border-radius: 8px; object-fit: cover; background: var(--xfs-soft); } #xfs-sheet .xfw-tkf { flex: none; box-sizing: border-box; width: 27px; height: 27px; border-radius: 8px; border: 1px solid var(--xfs-line); background: var(--xfs-t05); display: grid; place-items: center; font-style: normal; font-size: 12.5px; line-height: 1; } #xfs-sheet .xfw-tkme { flex: none; width: 27px; height: 27px; border-radius: 50%; object-fit: cover; background: var(--xfs-soft); } #xfs-sheet .xfw-ar .tkact { font-style: normal; opacity: .55; }
 #xfs-sheet .xfw-ar .tkmg { padding: 3px 3px 6px; } #xfs-sheet .xfw-ar .tkq { display: flex; align-items: flex-start; gap: 9px; margin: 16px 0 2px; font-size: 14.5px; line-height: 1.6; } #xfs-sheet .xfw-ar .tkq > :first-child { width: 21px; height: 21px; margin-top: 1px; } #xfs-sheet .xfw-ar .tkq > .xfw-bun { opacity: .72; } #xfs-sheet .xfw-ar .tkq > .xfw-tkf { border-radius: 50%; font-size: 11px; } #xfs-sheet .xfw-ar .tkq > span:last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; color: color-mix(in srgb, var(--xfs-text) 60%, transparent); -webkit-user-select: text; user-select: text; } #xfs-sheet .xfw-ar .tka { padding-left: 30px; font-size: 16px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } #xfs-sheet .xfw-ar .tka.wait { opacity: .5; }
