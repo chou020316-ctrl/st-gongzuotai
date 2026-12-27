@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.45.0': '露骨的内容怎么发，现在到处都是同一排四种：原样发、□ 遮掉、整句去掉、整条不发。写大纲、给灵感、聊剧情、小兔分类、写简介、接开场白、采访、缝预设都照它来，在哪一页改都算数。好多作者把 NSFW 跟人设写在同一条里，从前「整条去掉 🔞」一点，他的人设也跟着没了，所以那颗键拿掉了；挑条目那里，每条后面会写遮了几处、去掉几句。以前点过「整条去掉」的卡，去「挑条目」点一下「只选打开的」，那几条就回来了。采访多了一只涩涩小兔，花边周刊派来的，专打听关上门以后的事。十四只小兔现在各有一本自己的题库，派谁去就抽谁的；从前那 53 题是公共的，选「原来的」就抽它，小兔自己的问过一轮了也从那儿补。哪一本都能加、能改、能关。打字的框也修好了：键盘弹出来，框会自己让到键盘上面，最后几行划得到、看得见，键盘收起来又长回原来那么高；字少的时候，手指划在框上页面也跟着走。扩展那一页查更新，从前查过一回要等三个小时才肯再查，现在隔五分钟打开就自己再查，旁边也能点「再查一遍」。工作台右上角的箭头也看得更勤；在酒馆那边更新过、还没刷新的，打开会说一声。',
   '3.44.0': '缝预设多了一格「同屏调整」：两份预设上下摆在一屏，按住上面一条拖下来，松手就缝在那儿；点右边那个小方框能占满整屏，左上角退出。停在收着的分组上，它自己打开；拖到边上自己滚；中间那道杠能拉，想让哪边大就拉哪边。是复制，上面那份原样还在；拖下去的是虚线框，能再拖、能拿掉、能撤回，最后存成另外一份才算数，不花 API。两边都有的同名条目会标「一样」或者「不一样」，点一下，差在哪几个字标着颜色。正则现在跟着预设走：带着正则的预设，旁边有个「预设｜正则」，点一下就换成它的正则，缝进另一份的正则里，先后也能自己定；那边有同名、写得又不一样的，先问你是换掉还是两条都留。「搬家」也管到正则了：作者这版添的、改过的、去掉的都列出来，点进去看差在哪儿。「缝入条目」底下换成了「缝在哪？」，点进去是跟预设页一样的名单，点哪条就放在哪条后面，也能放进分组、放在组外，还能搜；缝好以后「换个地方」、把拿下来的放回去，都是这张名单。存档的小标签去掉了「糖」和「刀」，「完结」改叫「封档」，从前贴过的自动跟着换。',
   '3.43.0': '副 API 的每个连接能单独设最大 token、超时和思考强度了：在 ⚙ 设置 → 副 API 里，模型名下面。这三样跟着那个连接一起记，点一下换连接，它们也跟着换；聊剧情、采访单独那一格也一样。空着和 auto 就是听接口自己的，一样都不多发。思考强度有 auto、low、medium、high、max 五档；接口不认 max 的，自动改成 high 再递一次（Gemini 最高一档就叫 high），有的接口管「最大 token」叫别的名字，也会自己换个叫法。超时说的是「这么久没有新字过来」，不填的话至少等 8 分钟，想得久的模型不会再被掐断；测试连接也从 30 秒放宽到 3 分钟。哪一样接口不认，会直接告诉你是哪一样。',
   '3.42.0': '修好了「接口明明在写，小兔却说超时」：以前写大纲从发出去就开始掐表，满 5 分钟就挂电话，不管那头是不是还在一个字一个字往回写，想得久、写得长的模型就总被掐断。现在改成有字在来就一直等，只有那头连着好几分钟没动静才算超时，最长等 20 分钟；说完了不挂电话的中转站，读到结束标记就收；真断在半路、手里已经有字的，把有的交回来。写大纲、给灵感、采访、聊剧情、接开场白、缝预设、来信都换成了这个等法。大纲上的导演换成了一张推荐卡：小兔请了谁、他的两部代表作、凭什么请他；还没放进去的那份可以「换位导演」（小兔另请、随机抽、点名，整份重写花 1 次），也可以「以后都请他」。采访多了「本期采访前记」：开问前小兔先说这回打算怎么问，问完留一段手记；下一期它会先翻上回的手记，哪儿碰了钉子就换个路子、换一只小兔再去。前记旁边点「履历」能翻每一期的。跟采访一起写，不多花次数；不想要可以在采访的设置里关掉。',
@@ -354,8 +355,8 @@ const EXT_NAME = (() => {
     return 'st-gongzuotai';
   }
 })();
-const CHECK_EVERY = 30 * 60 * 1000; // 打开工作台时，离上次检查超过半小时才再查
-const Upd = { state: 'idle', checkedAt: 0, version: '', err: '', busy: null };
+const CHECK_EVERY = 2 * 60 * 1000; // 打开工作台时，离上次检查超过两分钟就再查
+const Upd = { state: 'idle', checkedAt: 0, version: '', err: '', busy: null, told: '' };
 const UPD_TITLE = {
   idle: '检查更新', checking: '正在检查更新…', latest: '已经是最新版', available: '有新版本，点一下更新',
   updating: '正在更新…', reload: '已经更新过了，点一下刷新酒馆', error: '检查更新失败，点一下重试', nogit: '这份工作台不是用 git 装的',
@@ -408,24 +409,32 @@ function paintUpdate() {
 // 只检查，不更新
 function checkUpdate() {
   if (Upd.busy) return Upd.busy;
-  Upd.state = 'checking';
-  paintUpdate();
+  if (Upd.state !== 'available' && Upd.state !== 'reload') { // 红点已经亮着的，重查的时候让它继续亮
+    Upd.state = 'checking';
+    paintUpdate();
+  }
   Upd.busy = (async () => {
+    let onDisk = '';
     try {
       const d = await extPost('api/extensions/version');
-      const onDisk = await diskVersion();
+      onDisk = await diskVersion();
+      if (Upd.state === 'updating') return Upd.state; // 查着的时候已经点了更新
       if (!d.currentCommitHash && !d.remoteUrl) Upd.state = 'nogit';
       else if (!d.isUpToDate) Upd.state = 'available';
       else if (onDisk && Upd.version && onDisk !== Upd.version) Upd.state = 'reload'; // 在「管理扩展」里更新过但还没刷新
       else Upd.state = 'latest';
     } catch (e) {
-      Upd.state = 'error';
+      if (Upd.state !== 'updating') Upd.state = 'error';
       Upd.err = errText(e);
       console.warn('[工作台] 检查更新失败', e);
     } finally {
-      Upd.checkedAt = Date.now(); // 失败了也等半小时再自动查，免得每次打开都转圈
+      Upd.checkedAt = Date.now(); // 失败了也等两分钟再自动查，免得每次打开都转圈
       Upd.busy = null;
       paintUpdate();
+    }
+    if (Upd.state === 'reload' && Upd.told !== onDisk) { // 在酒馆自己那页更新的，它不会自动刷新
+      Upd.told = onDisk;
+      toast('info', `工作台 ${onDisk} 已经装好了，这会儿开着的还是 ${Upd.version}。点右上角的箭头刷新一下酒馆，就换上了`);
     }
     return Upd.state;
   })();
@@ -940,7 +949,8 @@ ${['cards', 'personas', 'books', 'presets', 'looks'].map((k) => `#xfw-root[data-
 .wbm-root .xfw-slip > h4 { display: flex; align-items: center; gap: 8px; margin: 0 4px 9px; font-size: 0.86em; font-weight: 600; line-height: 1.4; } .wbm-root .xfw-slip > h4 small { font-size: 0.92em; font-weight: 400; opacity: 0.5; }
 .wbm-root .xfw-slip > div { padding: 2px 16px; border-radius: 18px; background: var(--xfw-soft, transparent); } .wbm-root .xfw-slip.text > div { padding: 13px 16px; }
 .wbm-root .xfw-slbig { margin-left: auto; padding: 4px; opacity: 0.5; cursor: pointer; } .wbm-root .xfw-slbig .xfw-ico { display: block; width: 17px; height: 17px; }
-.wbm-root .xfw-slform textarea.xfw-sltext { display: block; width: 100%; resize: none; line-height: 1.7; min-height: 104px; overflow-y: auto; overscroll-behavior: contain; }
+.wbm-root .xfw-tamerow { display: flex; flex-direction: column; gap: 7px; } .wbm-root .xfw-tamerow > b { font-size: 0.86em; font-weight: 600; } .wbm-root .xfw-tamerow > p { display: flex; align-items: flex-start; gap: 12px; margin: 0; font-size: 0.8em; line-height: 1.55; } .wbm-root .xfw-tamerow > p > small { flex: 1; font-size: 1em; opacity: 0.6; }
+.wbm-root .xfw-slform textarea.xfw-sltext { display: block; width: 100%; resize: none; line-height: 1.7; min-height: 104px; overflow-y: auto; scroll-margin: 12px 0 112px; }
 .wbm-root .xfw-slline { display: flex; align-items: center; gap: 14px; min-height: 52px; margin: 0; font-size: 0.95em; cursor: pointer; } .wbm-root .xfw-slline > span:first-child { flex: 1; min-width: 0; line-height: 1.35; } .wbm-root .xfw-slline small { display: block; margin-top: 2px; font-size: 0.8em; opacity: 0.5; }
 .wbm-root .xfw-slip > div > * + *, .wbm-root .xfw-slip > div > div > .xfw-slline + .xfw-slline { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-slip > div > .xfw-slseg + * { border-top: 0; }
 .wbm-root .xfw-slform input.xfw-slnum { width: 64px; height: 34px; flex: none; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; } .wbm-root .xfw-slnum::placeholder { font-weight: 400; }
@@ -1858,13 +1868,99 @@ async function importCardLore(avatar, names) {
   }
   return 'made';
 }
+// 打字的框：跟着字长高，到顶了在里面滚。
+// 能长到多高：平时占屏幕的 share 那么多；键盘弹出来以后只剩半屏，留出顶栏和上下一点边，剩下看得见的都给它。
+// 框比看得见的那一块还高，最后几行就压在键盘底下，怎么划都出不来。
+// TT 里键盘一出来整个网页跟着变矮，浏览器里只有看得见的那一块变矮，所以都照「看得见的」算；屏幕原来有多高，照这个宽度下见过的最高的算
+const Room = (() => {
+  let wide = 0;
+  let full = 0;
+  const seen = () => { const vv = P.visualViewport; return vv && !(vv.scale > 1.01) ? Math.min(P.innerHeight, vv.height) : P.innerHeight; };
+  const note = () => {
+    if (P.innerWidth !== wide) { wide = P.innerWidth; full = 0; }
+    full = Math.max(full, P.innerHeight);
+  };
+  note();
+  const max = (share = 0.44, keep = 132) => { note(); return Math.round(Math.max(120, Math.min(full * share, seen() - keep))); };
+  const outer = (n) => { // 外面能滚的那一层
+    for (let p = n.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(P.getComputedStyle(p).overflowY)) return p;
+    return null;
+  };
+  // 让整个框露出来：只挪外面能滚的那一层。用 scrollIntoView 的话，藏着溢出的那几层也会被推歪，推歪了没法划回来
+  const show = (ta) => {
+    const sc = outer(ta);
+    if (!sc) return;
+    const cs = P.getComputedStyle(ta);
+    const r = ta.getBoundingClientRect();
+    const b = sc.getBoundingClientRect();
+    const top = r.top - (parseFloat(cs.scrollMarginTop) || 0) - b.top;
+    const low = r.bottom + (parseFloat(cs.scrollMarginBottom) || 0) - b.bottom;
+    const d = low > 0 ? Math.min(low, top) : Math.min(0, top);
+    if (Math.abs(d) > 1) sc.scrollTop += d;
+  };
+  // 光标在第几像素高的地方：照着排一遍看不见的影子
+  const caret = (ta) => {
+    const cs = P.getComputedStyle(ta);
+    const m = el('div', { textContent: ta.value.slice(0, ta.selectionEnd) + '|' });
+    for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordBreak', 'paddingTop', 'paddingLeft', 'paddingRight']) m.style[k] = cs[k];
+    Object.assign(m.style, { position: 'fixed', left: '0', top: '0', visibility: 'hidden', boxSizing: 'border-box', width: ta.clientWidth + 'px', whiteSpace: 'pre-wrap', overflowWrap: 'break-word' });
+    doc.body.append(m);
+    const y = m.scrollHeight;
+    m.remove();
+    return y;
+  };
+  const boxes = new Map(); // 正摆在页面上的框 → 重新量一次
+  let wait = 0;
+  const again = () => {
+    P.cancelAnimationFrame(wait);
+    wait = P.requestAnimationFrame(() => {
+      for (const [ta, size] of [...boxes]) {
+        if (!ta.isConnected) { boxes.delete(ta); continue; }
+        size();
+        if (doc.activeElement !== ta) continue;
+        const y = caret(ta) - ta.scrollTop; // 框变矮了，正在写的那一行还得看得见
+        if (y > ta.clientHeight - 6 || y < 24) ta.scrollTop += y < 24 ? y - 40 : y - ta.clientHeight + 14;
+        show(ta);
+      }
+      if (!boxes.size) listen(false);
+    });
+  };
+  let on = false;
+  const listen = (yes) => {
+    if (yes === on) return;
+    on = yes;
+    const f = yes ? 'addEventListener' : 'removeEventListener';
+    P[f]('resize', again);
+    P.visualViewport?.[f]('resize', again);
+  };
+  // share：最高占屏幕多少；cap：另外定死的上限（一行起头的小框用）；low：最矮；keep：键盘弹着的时候，框外面要留多少给别的
+  const fit = (ta, { share, cap = Infinity, low = 0, keep } = {}) => {
+    const size = () => {
+      const sc = outer(ta);
+      const at = sc?.scrollTop;
+      ta.style.height = 'auto';
+      const want = ta.scrollHeight + ta.offsetHeight - ta.clientHeight; // 上下两条边也算进去：少算了，框里就多出一两像素能滚，手指划在上面页面不跟着走
+      ta.style.height = Math.max(low, Math.min(want, cap, max(share, keep))) + 'px';
+      if (sc?.clientHeight > 110 && ta.offsetHeight > sc.clientHeight - 14) ta.style.height = sc.clientHeight - 14 + 'px'; // 面板里能滚的那一截比它还矮：再矮一点，整个框要能一眼看全
+      if (sc) sc.scrollTop = at; // 量高度的那一下页面会变短，别让它跳
+    };
+    ta.addEventListener('input', size);
+    const start = () => {
+      if (!ta.isConnected) return;
+      for (const n of [...boxes.keys()]) if (!n.isConnected) boxes.delete(n);
+      boxes.set(ta, size); listen(true); size();
+    };
+    P.requestAnimationFrame(start);
+    ta.addEventListener('focus', () => { boxes.set(ta, size); listen(true); });
+    return size;
+  };
+  return { fit, max };
+})();
 // 长文本：「内容」标题行（字数 + ⤢ 大屏），点 ⤢ 盖满整个面板来看 / 改，确定后写回原来的输入框
 function bigEditor(ta, title) {
   const card = ta.closest('.wbm-card, #xfs-sheet, #xfs-wall');
   if (!card) return;
   card.classList.add('xfw-zoomed');
-  const vv = card.id === 'xfs-wall' ? P.visualViewport : null; // 整页铺满屏幕，键盘会盖住下面：跟着看得见的那一块走
-  const fit = () => Object.assign(layer.style, { top: 52 + Math.max(0, vv.offsetTop) + 'px', bottom: Math.max(0, P.innerHeight - vv.offsetTop - vv.height) + 'px' });
   const solid = (() => {
     const bg = P.getComputedStyle(card).backgroundColor || '';
     const m = bg.match(/rgba?\(([^)]+)\)/);
@@ -1884,7 +1980,6 @@ function bigEditor(ta, title) {
   big.addEventListener('input', recount);
   recount();
   const close = () => {
-    for (const t of vv ? ['resize', 'scroll'] : []) vv.removeEventListener(t, fit);
     layer.remove();
     card.classList.remove('xfw-zoomed');
     card.removeEventListener('keydown', onKey, true);
@@ -1913,10 +2008,7 @@ function bigEditor(ta, title) {
   ]);
   // 不自动聚焦：手机上一聚焦就会弹出键盘，想改的时候点一下文字再打字
   card.append(layer);
-  if (vv) {
-    for (const t of ['resize', 'scroll']) vv.addEventListener(t, fit);
-    fit();
-  }
+  if (card.id === 'xfs-wall') layer.style.top = '52px'; // 顶栏留着
 }
 // 危险操作的按钮（删除）
 function dangerBtn(text, onClick) {
@@ -2663,8 +2755,8 @@ async function openPanel() {
   dropAside();
   buildWorkbench();
   Shell.learn();
-  // 顺便悄悄查一下有没有新版本（半小时内查过就不再查）
-  if (Upd.state !== 'available' && Upd.state !== 'reload' && Date.now() - Upd.checkedAt > CHECK_EVERY) checkUpdate();
+  // 顺便悄悄查一下有没有新版本（两分钟内查过就不再查）
+  if (Date.now() - Upd.checkedAt > CHECK_EVERY) checkUpdate();
   await showTab('now');
 }
 
@@ -4989,7 +5081,7 @@ const Cards = safeModule('角色卡', () => {
     if (sum) parts.push(`一句话简介：${tame(fill(sum, chars()[charIndex(av)]?.name || ''))}`);
     if (wb || wbPref(store, av).on) {
       const all = await loadMuseBooks(av);
-      const got = wb ? all.flatMap((b) => b.entries.filter((e) => wb(b.name, e)).map((e) => ({ book: b.name, e }))) : wbPicked(store, av);
+      const got = (wb ? all.flatMap((b) => b.entries.filter((e) => wb(b.name, e)).map((e) => ({ book: b.name, e }))) : wbPicked(store, av)).filter((x) => !(dropOn && x.e.nsfw));
       if (got.length) parts.push(`【世界书（${wb ? '跟卡一起的' : '她勾选的条目'}）】\n${got.map(({ book, e }) => `【${all.length > 1 ? book + ' · ' : ''}${e.title || '条目'}】${tame(e.content.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim())}`).join('\n')}`);
     }
     if (!withRv) return parts.join('\n\n');
@@ -5301,7 +5393,9 @@ const Cards = safeModule('角色卡', () => {
     const pref = wbPref(store, muse.av);
     const loaded = muse.books?.av === muse.av;
     if (pref.on && !loaded) loadMuseBooks(muse.av).then(() => { if (box.isConnected) repaint(); }).catch(() => { muse.books = { av: muse.av, list: [] }; });
-    const picked = loaded ? wbPicked(store, muse.av) : [];
+    const mode = tameMode(store);
+    const goes = (e) => !(mode === 'drop' && e.nsfw); // 选了整条不发，🔞 的勾着也不带
+    const picked = loaded ? wbPicked(store, muse.av).filter((x) => goes(x.e)) : [];
     const total = loaded ? muse.books.list.reduce((n, b) => n + b.entries.length, 0) : 0;
     const chars2 = picked.reduce((n, x) => n + x.e.len, 0);
     const fmtN = (n) => (n >= 10000 ? `${(n / 10000).toFixed(1)} 万` : String(n));
@@ -5318,31 +5412,33 @@ const Cards = safeModule('角色卡', () => {
         saveStore(store);
         repaint();
       };
-      const nsfwOn = picked.filter((x) => x.e.nsfw).length;
+      const hot = wbPicked(store, muse.av).filter((x) => x.e.nsfw).length;
       panel.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, [
         chip('全选', false, () => setAll(() => true), sm),
         chip('只选打开的', false, () => setAll((e) => e.on), sm),
         chip('全不选', false, () => setAll(() => false), sm),
-        chip(`整条去掉 🔞${nsfwOn ? ` · ${nsfwOn}` : ''}`, false, () => {
-          for (const b of muse.books.list) pref.books[b.name] = b.entries.filter((e) => pickedIn(pref, b.name, e) && !e.nsfw).map((e) => e.id);
-          saveStore(store);
-          repaint();
-        }, sm),
       ]));
-      if (nsfwOn) {
-        panel.append(muted(tameMode(store) === 'cut'
-          ? '🔞 条目留着，发之前只去掉露骨的句子；每条后面写着去掉了几句。'
-          : '🔞 条目里也有正经设定？把下面的「露骨的词」换成「整句去掉」，只去掉露骨的那几句，人设留着。', { fontSize: '0.72em', lineHeight: '1.5' }));
+      if (hot) {
+        panel.append(muted({
+          raw: `勾着 ${hot} 条 🔞，照原样发。`, tame: `勾着 ${hot} 条 🔞，露骨的词换成 □ 再发，每条后面写着遮了几处。`,
+          cut: `勾着 ${hot} 条 🔞，只去掉露骨的句子，每条后面写着去掉了几句。`, drop: `勾着的 ${hot} 条 🔞 这回整条不发。人设也写在里头的话，把下面「露骨的内容」换成别的。`,
+        }[mode], { fontSize: '0.72em', lineHeight: '1.5' }));
       }
       const listBox = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } });
-      const cutMode = tameMode(store) === 'cut';
+      const sign = (e) => { // 每条后面写着：遮了几处、去掉几句、整条不发
+        if (!goes(e)) return '整条不发';
+        if (mode === 'raw') return '';
+        if (mode === 'tame') { const n = (e.hitN ??= (e.content.match(TAME_RE) || []).length); return n ? `遮 ${n} 处` : ''; }
+        const n = (e.cutN ??= cutNsfw(e.content).cut);
+        return n ? `去掉 ${n} 句` : '';
+      };
       const fillWb = () => {
         listBox.innerHTML = '';
         const k = muse.wbQ.trim().toLowerCase();
         for (const b of muse.books.list) {
           const ents = b.entries.filter((e) => !k || `${e.title} ${e.keys.join(' ')}`.toLowerCase().includes(k));
           if (!ents.length) continue;
-          const on = b.entries.filter((e) => pickedIn(pref, b.name, e)).length;
+          const on = b.entries.filter((e) => pickedIn(pref, b.name, e) && goes(e)).length;
           const fold = muse.wbFold.has(b.name) && !k;
           listBox.append(el('div', {
             textContent: `${fold ? '▸' : '▾'} ${b.name} · 已选 ${on} / ${b.entries.length}`,
@@ -5358,17 +5454,17 @@ const Cards = safeModule('角色卡', () => {
               else ids.delete(e.id);
               pref.books[b.name] = [...ids];
               saveStore(store);
-              const got = wbPicked(store, muse.av);
+              const got = wbPicked(store, muse.av).filter((x) => goes(x.e));
               const sum = wbLine.querySelector('div');
               if (sum) sum.textContent = `已选 ${got.length} / ${total} 条 · 约 ${fmtN(got.reduce((n, x) => n + x.e.len, 0))} 字`;
             });
-            listBox.append(el('label', { className: 'xfw-musewbrow', style: { display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '0.85em', paddingLeft: '10px', cursor: 'pointer', opacity: e.on ? '1' : '0.65' } }, [
+            listBox.append(el('label', { className: 'xfw-musewbrow', style: { display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '0.85em', paddingLeft: '10px', cursor: 'pointer', opacity: e.on && goes(e) ? '1' : '0.65' } }, [
               box2,
               el('div', { style: { flex: '1', minWidth: '0' } }, [
                 el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } }, [
                   el('span', { textContent: e.title || '（没名字的条目）', style: { flex: '1', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
                   e.nsfw ? el('span', { textContent: '🔞', title: '小兔觉得这条可能露骨', style: { flexShrink: '0' } }) : null,
-                  cutMode && (e.cutN ??= cutNsfw(e.content).cut) ? el('span', { className: 'xfw-musewbcut', textContent: `去掉 ${e.cutN} 句`, style: { fontSize: '0.75em', opacity: '0.7', flexShrink: '0', color: 'var(--SmartThemeQuoteColor, #c8885a)' } }) : null,
+                  sign(e) ? el('span', { className: 'xfw-musewbcut', textContent: sign(e), style: { fontSize: '0.75em', opacity: '0.7', flexShrink: '0', color: 'var(--SmartThemeQuoteColor, #c8885a)' } }) : null,
                   e.constant ? el('span', { textContent: '常驻', style: { fontSize: '0.75em', opacity: '0.6', flexShrink: '0' } }) : null,
                   el('span', { textContent: `${e.len} 字`, style: { fontSize: '0.75em', opacity: '0.55', flexShrink: '0' } }),
                 ].filter(Boolean)),
@@ -5388,12 +5484,8 @@ const Cards = safeModule('角色卡', () => {
       wrap.append(panel);
     }
 
-    // 遮掉再发、小兔的设定
-    wrap.append(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }, [
-      capsule(TAME_OPTS, tameMode(store), (k) => { pickTame(store, k); saveStore(store); repaint(); }, { cls: 'xfw-musetame', size: '0.78em', pad: '3px 9px' }),
-      el('span', { style: { flex: '1' } }),
-      linkText('⚙ 小兔的设定 ›', () => (plot ? Plot.preset : showMusePreset)(card, () => showGacha(card))),
-    ]));
+    // 露骨的内容怎么发、小兔的设定
+    wrap.append(tameRow(store, repaint, linkText('⚙ 小兔的设定 ›', () => (plot ? Plot.preset : showMusePreset)(card, () => showGacha(card)))));
 
     // 即兴 + 谱一曲
     const rec = museRec(store, muse.av);
@@ -5437,14 +5529,8 @@ const Cards = safeModule('角色卡', () => {
     else if (E.kind === 'odd') kids.push(bunSay('小兔回的格式歪了，工作台排不出来。', { fontSize: '0.88em' }));
     else kids.push(bunSay('小兔没连上：' + (E.msg || '不知道哪里出错了'), { fontSize: '0.88em' }));
     const acts = [];
-    if (nsfwOn) {
-      acts.push(btn(`整条去掉 🔞 再试（${nsfwOn} 条）`, () => {
-        for (const b of muse.books.list) pref.books[b.name] = b.entries.filter((e) => pickedIn(pref, b.name, e) && !e.nsfw).map((e) => e.id);
-        saveStore(store);
-        again();
-      }, { padding: '5px 10px', fontSize: '0.85em' }));
-    }
-    if (tameMode(store) !== 'cut' && E.kind !== 'net') acts.push(btn('整句去掉再试', () => { store.ai.tame = 'cut'; saveStore(store); again(); }, { padding: '5px 10px', fontSize: '0.85em' }));
+    if (nsfwOn && tameMode(store) !== 'drop') acts.push(btn(`🔞 的整条不发再试（${nsfwOn} 条）`, () => { store.ai.tame = 'drop'; saveStore(store); again(); }, { padding: '5px 10px', fontSize: '0.85em' }));
+    if (!['cut', 'drop'].includes(tameMode(store)) && E.kind !== 'net') acts.push(btn('整句去掉再试', () => { store.ai.tame = 'cut'; saveStore(store); again(); }, { padding: '5px 10px', fontSize: '0.85em' }));
     if (E.kind === 'cut' && pref.on) acts.push(btn('少带点世界书', () => { muse.wbOpen = true; muse.err = null; if (E.again) Plot.run.err = null; repaint(); }, { padding: '5px 10px', fontSize: '0.85em' }));
     acts.push(btn('再试一次', again, { padding: '5px 10px', fontSize: '0.85em' }));
     kids.push(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, acts));
@@ -5647,6 +5733,7 @@ const Cards = safeModule('角色卡', () => {
         if (isOpen) {
           const ta = el('textarea', { className: 'text_pole', rows: 8, value: cur.text, style: { width: '100%', margin: '0', boxSizing: 'border-box', resize: 'vertical', lineHeight: '1.6', fontSize: '0.88em' } });
           ta.addEventListener('input', () => { P2.mods[m.id] = { ...(P2.mods[m.id] || {}), text: ta.value }; save(); });
+          Room.fit(ta);
           kids.push(ta, el('div', { style: { display: 'flex', justifyContent: 'flex-end' } }, [
             smallBtn('恢复默认', () => { P2.mods[m.id] = { on: cur.on }; saveStore(store); paint(); }, { opacity: '0.8' }),
           ]));
@@ -5668,6 +5755,7 @@ const Cards = safeModule('角色卡', () => {
       // 自定义补充
       const add = el('textarea', { className: 'text_pole', rows: 4, value: P2.add, placeholder: o.addPh, style: { width: '100%', margin: '0', boxSizing: 'border-box', resize: 'vertical', lineHeight: '1.6', fontSize: '0.88em' } });
       add.addEventListener('input', () => { P2.add = add.value; save(); });
+      Room.fit(add);
       box.append(el('div', { className: 'xfw-musemod xfw-boxrow', style: { flexDirection: 'column', alignItems: 'stretch', gap: '8px' } }, [el('b', { textContent: '✎ 自定义补充', style: { fontSize: '0.92em' } }), add]));
       box.scrollTop = y;
     };
@@ -6573,18 +6661,33 @@ const Cards = safeModule('角色卡', () => {
     '强奸', '轮奸', '奸淫', '性奴', '肉便器', '全裸', '色情', 'R18', '18禁',
   ];
   const TAME_RE = new RegExp(TAME_WORDS.join('|') + '|\\b(?:sex\\w*|fuck\\w*|cock|dick|pussy|cum|nsfw|nude|naked|rape\\w*|orgasm\\w*|penis|vagina|nipples?|erotic\\w*|horny|slut\\w*|whore\\w*|bdsm)\\b', 'gi');
-  // 三种发法：用 □ 遮掉（默认）/ 整句去掉（含露骨字词的句子、NSFW 小标题下面那一段整个拿掉）/ 原样发
-  //  store.ai.tame：true | 'cut' | false
+  // 四种发法：原样发 / 用 □ 遮掉（默认）/ 整句去掉（含露骨字词的句子、NSFW 小标题下面那一段整个拿掉）/ 整条不发（🔞 的世界书条目整条不带，别处夹着的照整句去掉）。
+  // 好多作者把露骨的内容跟人设写在同一条里，整条不带，人设也就没了，所以选哪种都由她来
+  //  store.ai.tame：false | true | 'cut' | 'drop'。分标签、写简介、灵感、写大纲、聊剧情、采访、开场白都照这一个来
   let tameOn = true;
   let cutOn = false;
-  const tameMode = (store) => (store.ai.tame === 'cut' ? 'cut' : store.ai.tame === false ? 'raw' : 'tame');
+  let dropOn = false;
+  const tameMode = (store) => (['cut', 'drop'].includes(store.ai.tame) ? store.ai.tame : store.ai.tame === false ? 'raw' : 'tame');
   const setTame = (store) => {
     const m = tameMode(store);
     tameOn = m !== 'raw';
-    cutOn = m === 'cut';
+    cutOn = m === 'cut' || m === 'drop';
+    dropOn = m === 'drop';
   };
-  const TAME_OPTS = [['tame', '用 □ 遮掉'], ['cut', '整句去掉'], ['raw', '原样发']];
-  const pickTame = (store, k) => { store.ai.tame = k === 'cut' ? 'cut' : k === 'tame'; };
+  const TAME_OPTS = [['raw', '原样发'], ['tame', '□ 遮掉'], ['cut', '整句去掉'], ['drop', '整条不发']];
+  const TAME_SAY = {
+    raw: '写着什么就发什么，管得严的模型可能会拦',
+    tame: '只把露骨的词换成 □，人设一条都不少',
+    cut: '带露骨字眼的句子、「性癖」这类小标题底下的去掉，别的设定留着',
+    drop: '🔞 的世界书条目整条不发，别处夹着的那几句也去掉。人设写在一起的会跟着没掉',
+  };
+  const pickTame = (store, k) => { store.ai.tame = k === 'raw' ? false : k === 'tame' ? true : k; };
+  // 一行小标题、一排四种、一句话说清楚选的这种会怎样。写大纲、灵感、采访读人设那几页都用它
+  const tameRow = (store, again, tail) => el('div', { className: 'xfw-tamerow' }, [
+    el('b', { textContent: '露骨的内容' }),
+    capsule(TAME_OPTS, tameMode(store), (k) => { pickTame(store, k); saveStore(store); again(); }, { cls: 'xfw-musetame', fill: true, size: '0.85em', pad: '6px 2px' }),
+    el('p', {}, [el('small', { textContent: TAME_SAY[tameMode(store)] }), tail].filter(Boolean)),
+  ].filter(Boolean));
   const TAME_TEST = new RegExp(TAME_RE.source, 'i');
   // 作者常把 NSFW 设定写在人设里：「性癖：」「【NSFW】」这种小标题。标题后面直接跟着内容的，只去这一行；
   // 只有标题的，下面那一段（到空行或者下一个小标题为止）都去掉。其余行里，含露骨字词的句子去掉
@@ -6755,7 +6858,7 @@ const Cards = safeModule('角色卡', () => {
         if (!entries.length && Array.isArray(d.character_book?.entries)) {
           entries = d.character_book.entries.map((e) => ({ title: e.comment || e.name, content: e.content, on: e.enabled !== false, constant: !!e.constant }));
         }
-        book = bookExcerpt(entries.map((e) => ({ ...e, content: plainText(e.content) })), L.book);
+        book = bookExcerpt(entries.filter((e) => !(dropOn && isNsfwEntry({ title: String(e.title || ''), content: e.content }))).map((e) => ({ ...e, content: plainText(e.content) })), L.book);
       } catch (e) { /* 读不到世界书就只看卡 */ }
     }
     return tame([
@@ -7104,7 +7207,7 @@ const Cards = safeModule('角色卡', () => {
     } else {
       const size = Math.min(batchOf(store) || SUM_BATCH, SUM_BATCH);
       box.append(row('每次带：', ...[4, 10, 20, 50].map((n) => chip(`${n} 张`, size === n, () => { store.ai.batch = n; saveStore(store); again(); }, sm))));
-      box.append(row('露骨的词：', capsule(TAME_OPTS, tameMode(store), (k) => { pickTame(store, k); saveStore(store); again(); }, { size: '0.8em', pad: '3px 10px' })));
+      box.append(row('露骨的内容：', capsule(TAME_OPTS, tameMode(store), (k) => { pickTame(store, k); saveStore(store); again(); }, { size: '0.8em', pad: '3px 10px' })));
       box.append(el('div', { style: { display: 'flex', justifyContent: 'flex-end', marginTop: '-4px' } }, [linkText('⚙ 小兔的设定 ›', () => showOrgPreset(card, () => showSorter(card, 'write')))]));
       const label = what === 'sum' ? '写简介' : what === 'tease' ? '写悬念' : '写简介和悬念';
       const go = btn(todo.length ? `✨ 让小兔${label}（${todo.length} 张 · ${Math.ceil(todo.length / size)} 次请求）` : '这些卡都写好啦', () => {
@@ -7131,7 +7234,7 @@ const Cards = safeModule('角色卡', () => {
           again();
         }, { padding: '5px 10px', fontSize: '0.85em' }));
         if (sumRun.src === 'card' && sumRun.book === 'off') acts.push(btn('换整张卡再试', () => { store.ai.wRead = 'full'; saveStore(store); runSum(store, F, { what: sumRun.what, src: 'card', book: 'all', greet: true }); }, { padding: '5px 10px', fontSize: '0.85em' }));
-        if (tameMode(store) !== 'cut' && sumRun.src === 'card') acts.push(btn('整句去掉再试', () => { store.ai.tame = 'cut'; saveStore(store); runSum(store, F, { what: sumRun.what, src: 'card', book: sumRun.book, greet: sumRun.greet }); }, { padding: '5px 10px', fontSize: '0.85em' }));
+        if (!['cut', 'drop'].includes(tameMode(store)) && sumRun.src === 'card') acts.push(btn('整句去掉再试', () => { store.ai.tame = 'cut'; saveStore(store); runSum(store, F, { what: sumRun.what, src: 'card', book: sumRun.book, greet: sumRun.greet }); }, { padding: '5px 10px', fontSize: '0.85em' }));
         box.append(el('div', { className: 'xfw-writefail', style: { display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.85em', padding: '8px 10px', borderRadius: '10px', border: '1px dashed var(--SmartThemeQuoteColor, #c8885a)' } }, [
           el('b', { textContent: `上一轮有 ${F.length} 张没写成`, style: { color: 'var(--SmartThemeQuoteColor, #c8885a)' } }),
           sumRun.err ? el('div', { textContent: '· ' + sumRun.err, style: { opacity: '0.85', lineHeight: '1.5' } }) : null,
@@ -7231,7 +7334,7 @@ const Cards = safeModule('角色卡', () => {
         ...BOOK_OPTS.map(([k, label]) => chip(label, bookMode(store) === k, () => { store.ai.book = k; saveStore(store); again(); }, { fontSize: '0.85em', padding: '4px 11px' })),
       ]));
       box.append(el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } }, [
-        el('span', { textContent: '露骨的词：', style: { fontSize: '0.85em', opacity: '0.75' } }),
+        el('span', { textContent: '露骨的内容：', style: { fontSize: '0.85em', opacity: '0.75' } }),
         capsule(TAME_OPTS, tameMode(store), (k) => { pickTame(store, k); saveStore(store); again(); }, { size: '0.8em', pad: '3px 10px' }),
       ]));
       const W = withOf(store);
@@ -7245,7 +7348,7 @@ const Cards = safeModule('角色卡', () => {
       box.append(muted([
         '每张都读全文',
         bookMode(store) === 'thin' ? '设定太短的卡会顺便翻世界书' : bookMode(store) === 'all' ? '每张都翻世界书，更准但更长' : '',
-        tameMode(store) === 'tame' ? '露骨的词换成 □ 再发，少被拦' : tameMode(store) === 'cut' ? '含露骨字词的句子、NSFW 小标题下的那段去掉再发' : '',
+        { raw: '', tame: '露骨的词换成 □ 再发，少被拦', cut: '含露骨字词的句子、NSFW 小标题下的那段去掉再发', drop: '🔞 的世界书条目整条不发，卡里含露骨字词的句子去掉再发' }[tameMode(store)],
       ].filter(Boolean).join(' · '), { marginTop: '-6px', lineHeight: '1.5' }));
       box.append(btn(todo.length ? `✨ 让小兔开始分（${todo.length} 张 · ${batches} 次请求）` : '这些卡小兔都看过了', () => {
         if (!ok) return toast('warning', '先设置副 API，小兔才能帮忙');
@@ -9488,7 +9591,8 @@ const Cards = safeModule('角色卡', () => {
     },
   };
   const kit = {
-    store: loadStore, context: museContext, dirs: museDirs, sel: museSel, rec: museRec, ask: (sys, user) => museAsk(null, sys, user), modIn, maskNote, tame, veil, setTame, shy: isNsfwEntry,
+    store: loadStore, context: museContext, dirs: museDirs, sel: museSel, rec: museRec, ask: (sys, user) => museAsk(null, sys, user), modIn, maskNote, tame, veil, setTame, shy: isNsfwEntry, drops: () => tameMode(loadStore()) === 'drop', tameRow: (again) => tameRow(loadStore(), again), // drops：选的是不是「整条不发」；tameRow：那一排四种
+   
     readCardBooks, bindCardBooks, presetPage: showPresetPage, errBox: (store, err, repaint) => museErrBox(store, repaint, err),
     forget: () => { wbCache.clear(); muse.books = null; }, // 世界书改过了，下次重新读
     entries: museEntries, // 按名字读一本世界书的条目，样子跟下面 books 里的一样
@@ -10667,15 +10771,10 @@ const Slip = (() => {
     const ta = el('textarea', { className: 'xfw-sltext', rows: 4, spellcheck: false });
     ta.value = value;
     const count = el('small');
-    const fit = () => {
-      count.textContent = `${ta.value.length} 字`;
-      const form = ta.closest('.xfw-slform');
-      const top = form?.scrollTop;
-      ta.style.height = 'auto';
-      ta.style.height = Math.min(ta.scrollHeight, Math.max(190, P.innerHeight * 0.44)) + 'px';
-      if (form) form.scrollTop = top; // 量高度的那一下页面会变短，别让它跳
-    };
-    ta.addEventListener('input', fit);
+    const size = Room.fit(ta, { low: 104, keep: 188 });
+    const say = () => { count.textContent = `${ta.value.length} 字`; };
+    const fit = () => { say(); size(); };
+    ta.addEventListener('input', say);
     const big = tapRole(el('span', { className: 'xfw-slbig', onclick: () => bigEditor(ta, title()) }, [ico('wide')]), '放到整屏去改');
     const node = card(['内容', count, big], [ta], 'text');
     P.requestAnimationFrame(fit);
@@ -20483,7 +20582,7 @@ const Exts = safeModule('扩展', () => {
       }
     };
     checking = Promise.all([one(), one(), one(), one()]).then(() => {
-      for (const n of fresh) delete map[n];
+      for (const n of [...fresh]) if (map[n] === 1) fresh.delete(n); // 刚更新过、还没刷新，又出了更新的一版：照样告诉她
       lsSet(UPD, { at: Date.now(), map, bad });
     }).finally(() => { checking = null; });
     tell?.(0, list.length);
@@ -21878,6 +21977,7 @@ ${M.table(a, b)}
   const field = (value, ph, rows, save) => {
     const t = el('textarea', { className: 'text_pole', rows, value, placeholder: ph });
     t.addEventListener('input', () => save(t.value));
+    Room.fit(t, { share: 0.4 });
     return t;
   };
   const swRow = (t, on2, fn, repaint, sub) => {
@@ -22480,7 +22580,7 @@ ${M.table(a, b)}
     const list = el('div', { className: 'xfs-scroll xfw-tklist' });
     const foot = el('div', { className: 'xfw-tkfoot' });
     const input = el('textarea', { className: 'text_pole', rows: 1, placeholder: '跟小兔说……' });
-    const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; };
+    const grow = Room.fit(input, { cap: 120 });
     input.addEventListener('input', () => { grow(); send.classList.toggle('dim', !input.value.trim() || !!talk.busy); });
     const send = tap(el('span', { className: 'xfw-tksend dim', onclick: () => shoot(input.value) }, [ico('up')]), '发给小兔');
     const chatId = () => String(ctx().getCurrentChatId?.() || '');
@@ -27829,9 +27929,8 @@ const Days = safeModule('日子', () => {
     paintMode();
     paintWhen();
     const about = el('textarea', { className: 'text_pole', rows: 2, value: w.about, placeholder: '可以不写。这天是干什么的、为什么要紧，会跟名字一起告诉 AI' });
-    const tall = () => { about.style.height = 'auto'; about.style.height = `${Math.min(P.innerHeight * 0.3, about.scrollHeight + 2)}px`; };
-    about.addEventListener('input', () => { w.about = about.value; tall(); });
-    setTimeout(tall, 0);
+    Room.fit(about, { share: 0.3, low: 68 });
+    about.addEventListener('input', () => { w.about = about.value; });
     box.append(sec('叫什么', name), sec('是什么日子', about), sec('哪天', modeBox, when, say), secretBox, end.node);
     body.replaceChildren(box);
     fit();
@@ -28732,7 +28831,7 @@ const Opens = safeModule('开场白', () => {
     tell();
     let raw = '';
     try {
-      const card1 = await kit().context(kit().store(), av, { rv: false, wb: (n, e) => e.on && !e.nsfw }); // 他的人设常常写在世界书里：开着的都读，不管灵感那边怎么勾
+      const card1 = await kit().context(kit().store(), av, { rv: false, wb: (n, e) => e.on }); // 他的人设常常写在世界书里：开着的都读，不管灵感那边怎么勾。露骨的怎么发照她选的那种
       const cs = cells(x.raw);
       const hide = (t) => kit().veil(t).s;
       const num = cs.map((s, k) => (s.n ? `${s.bar && !cs.slice(0, k).reverse().find((q) => q.n)?.bar ? '（下面几行是状态栏，跟着正文改）\n' : ''}[${s.n}] ${hide(soft(s.t)).trim()}` : s.web ? '（这里有一块网页，不用管）' : '')).filter(Boolean).join('\n');
@@ -28941,7 +29040,7 @@ const Opens = safeModule('开场白', () => {
     const oops = (t) => (run.err && mine(i) ? el('div', { className: 'xfw-operr' }, kid(el('span', { textContent: `${t}：${run.err.msg}` }), run.err.raw ? link(st.raw ? '收起来' : '看看它回了什么', () => { st.raw = !st.raw; paint(); }) : null, st.raw && run.err.raw ? el('p', { textContent: run.err.raw }) : null)) : null);
     const wantBox = el('textarea', { className: 'text_pole xfw-opwant', rows: 1, placeholder: '想让它怎么接？先写在这儿（可以空着）', spellcheck: false });
     wantBox.setAttribute('aria-label', '对小兔怎么接的要求，可以空着');
-    const fitWant = () => { wantBox.style.height = 'auto'; wantBox.style.height = `${Math.min(wantBox.scrollHeight, 112)}px`; };
+    const fitWant = Room.fit(wantBox, { cap: 112 });
     wantBox.addEventListener('input', () => { st.want = wantBox.value; fitWant(); });
     wantBox.value = st.want = (draft()?.i === i && draft().want) || ''; // 上回写过要求的，回来看原文时还在
     function original() {
@@ -29026,7 +29125,7 @@ const TalkMath = (() => {
   const uniq = (l) => [...new Set(l)];
 
   // ---------- 题库 ----------
-  // 一题 { id, g: 哪一面, t, on, av: 只问这张卡 }。「当着面」那一面要几个人都在场才问
+  // 一题 { id, g: 哪一面, t, on, av: 只问这张卡, f: 归哪只小兔, duo: 要几个人都在场才问 }。没写归谁的是公共的，「当着面」那一面也要几个人都在场才问
   const DUO = '当着面';
   const MINE = '自己加的';
   const POOL = {
@@ -29039,30 +29138,50 @@ const TalkMath = (() => {
     [DUO]: ['头一回见到对方，你们各自心里怎么想的？', '对方身上哪个毛病，你一直忍到现在？', '有没有一件事，你们俩的说法从来对不上？', '你们谁欠谁的多？当面算算。', '上回闹得不痛快，是谁先低的头？', '当着面，说对方一句好话。说得出来吗？', '背地里，你们都是怎么说{{user}}的？', '把你们关在一间屋里三天，头一个受不了的是谁？', '有什么事，你俩合起伙来瞒着{{user}}？', '要是只能信在座的一个人，你信谁？'],
   };
   const ROOMS = Object.keys(POOL);
-  const BANK = ROOMS.flatMap((g, k) => POOL[g].map((t, i) => ({ id: `h${k + 1}${i + 1}`, g, t, on: true })));
-  // 她改过的：{ list: [题…], gone: [删掉的] }。没动过的用原来的，以后多出来的新题排在它那一面后头
+  // 每只小兔自己的一本：派它去，就问它自己的。& 开头的，几个人都在场才问。新题只往后头加，编号跟着位置走
+  const ASKS = {
+    heart: ['那天忙完以后，有没有人问过你一句累不累？', '你一直在讲别人。你自己呢，那会儿吃上饭了没有？', '最近一回睡踏实，是在哪儿？', '你照顾人的那些法子，是跟谁学来的？', '有没有一样吃的，一想家就会想到它？', '有人对你好，你一下子不知道怎么接。最近是哪一回？', '有没有偷偷盼过，谁能看出来你在硬撑？', '那段日子里，有没有哪个不相干的人，随手帮过你一把？', '要是今天什么都不用管，你想怎么过？', '{{user}}做过的哪件小事，你没跟人提过，其实记了很久？', '有没有一句话，你一直想有人对你说？', '小时候摔了、病了，是谁守着你的？'],
+    mirror: ['同样一件事，{{user}}做了你不生气，换个人你就生气。差在哪儿？', '那一回你本来可以走的。当时你跟自己说的理由是什么？', '嘴上说无所谓，后来又回头看了一眼。你在看什么？', '你替{{user}}找过几回理由？替别人找过吗？', '要是你站在旁边，看着自己做这件事，你会觉得这个人在想什么？', '你记不记得，是从哪天起开始留意{{user}}在不在的？', '有样东西你早就可以扔了，怎么还在？', '要是明天起{{user}}不来找你了，你头一个不习惯的会是什么？', '你说你对{{user}}跟对别人一样。举一个真一样的例子？', '这句话要是{{user}}说给你听，你信吗？', '你那么做，是因为该做，还是因为想做？', '你劝过别人的那句话，搬回自己身上，还劝得动吗？'],
+    stir: ['有人说你偏心，你认不认？偏谁？', '{{user}}跟别人有说有笑的时候，你在旁边做什么？', '给{{user}}身边的人排个名次，谁最碍你的眼？', '你立的规矩，怎么到了{{user}}那儿就不算了？', '你上回说「随便你」，是真随便吗？', '{{user}}当着你的面夸过谁？你到现在还记得吧？', '{{user}}跟你最好的朋友一起掉水里，你先拉谁？', '你觉得{{user}}对谁笑得最多？是你吗？', '谁当着你的面说{{user}}一句不好，你能忍几句？', '有没有什么事你答应过替人保密，今天说漏一点给我听听？', '&刚才那句话你服不服？不服就当面说。', '&你们俩谁在{{user}}那儿说话更管用？', '&同一件事你俩各说一遍，看看谁对不上？', '&{{user}}只能带一个人走，你们觉得会带谁？'],
+    scoop: ['说一个别人都不知道的，你的习惯。', '你屋里哪个抽屉是不让人开的？', '最近三天，你单独见过谁？', '你背地里管{{user}}叫什么？', '有没有一封写好了没寄出去的信？写给谁的？', '外头有条关于你的闲话传错了，你懒得去解释。是哪一条？', '你撞见过谁的秘密，到今天还替人家瞒着？', '你跟{{user}}头一回单独待着，是谁找的借口？', '身边的人里，谁人前人后差得最远？', '你最怕哪件旧事被人翻出来？', '你花得最冤的一笔钱，花在哪儿了？', '给本刊独家透露一件事，明天就能登的那种。', '&当着对方的面，各自给本刊爆一个对方的料。'],
+    sly: ['今天这一身，是特意换的？', '刚才进门你先往哪儿看了一眼，在找谁？', '你爱吃甜的还是咸的？那{{user}}呢？', '你这手艺真不错。头一回是做给谁的？', '路上看见好玩的东西，你一般买几份？', '每天到了这个时候，你在等什么？', '最近新学会了一样东西？怎么忽然想起来学这个？', '有人托我打听{{user}}的生日，你知道是哪天吧？', '你记性不是不好吗，这件事怎么记得这么清楚？', '你最近改了个小习惯，是谁说过什么吗？', '下雨天你会多带一把伞。另一把给谁的？', '你数没数过，今天一共提了几回{{user}}？'],
+    grill: ['有没有哪件事，你跟不同的人说过不同的说法？哪一遍是真的？', '从你出门到你回来，中间有一段你跳过去了。去哪儿了？', '你说是顺路。顺了几回了？', '你刚才停了一下。停的那一下，想起谁来了？', '你说你不知情。那你是什么时候知道的？', '有个名字你今天一直绕着走。是谁？', '你当时说是为了大局。没有大局这两个字，你还会那么做吗？', '有一样东西，按说早就不该在你手上了。现在放在哪儿？', '你答应过的事，哪一件没做到？当时怎么交代的？', '你说你忘了。忘了的事，细节怎么还记得这么全？', '那件事除了你，还有谁在场？他会怎么说？', '最后问一句：今天哪句话你没说实话？'],
+    night: ['最近一回，你梦见谁了？', '有没有一样旧东西，搬过几回地方都没舍得丢？', '半夜醒过来，你会先听听哪儿的动静？', '有没有一个人，你快要想不起他长什么样了？', '有句话你当时只说了一半。后半句是什么？', '有没有哪条路，你到现在都绕着走？', '一个人的时候你会哼的那支曲子，是谁教的？', '从前的哪一天，你想原样再过一遍？', '你上一回掉眼泪，旁边有没有人？', '有没有一封信、一张字条，你看过很多遍？', '你信不信，人走了以后还会回来看看？', '那段日子里，有没有一件特别好笑的事，现在想起来还想笑？'],
+    drink: ['来，先说一个你出过的糗。', '最近谁让你憋了一肚子火？放开了骂。', '你上回喝多了，第二天是谁告诉你你干了什么？', '你其实最烦哪种人？', '人前那句话你说得挺漂亮。私底下也是这么想的？', '你打心眼里佩服谁，嘴上从来不认？', '你做过最抠门的一件事是什么？', '跟{{user}}拌嘴，你赢过几回？说实话。', '要是明天不用早起，今晚你想跟谁喝到天亮？', '你觉得自己哪儿长得最好看？别客气。', '哪个毛病，你这辈子都不打算改了？', '你那份差事，最没意思的是哪一截？', '&你们俩谁喝多了话最多？', '&一人说一件对方干过的蠢事，说完喝酒。'],
+    wing: ['有没有哪句话，一出口你就知道说坏了？原本想说的是什么？', '上回那句重话要是能收回来，你换成哪一句？', '{{user}}误会过你的事里，你最想讲明白哪一件？', '你欠的那句对不起，只许说十个字，说哪十个？', '有没有什么事，你以为{{user}}懂了，其实{{user}}压根没听出来？', '你送过{{user}}的东西，{{user}}知不知道你挑了多久？', '哪一回你转身走得太快了？慢一点，会等到什么？', '站到{{user}}那边，把你自己那句话听一遍，扎不扎耳朵？', '你最想让{{user}}问你什么？怎么不自己先说？', '托我带一句话给{{user}}，带哪句？', '有没有一句谢谢，拖到现在都没好意思说？', '那句话你一个人练过没有？练的时候是怎么说的？'],
+    debate: ['你最信的那条规矩是什么？它头一回让你吃亏，是什么时候？', '守信是对的。那守了信就要害人的时候呢？', '你护着的人做错了事，你还讲不讲理？', '你说那是命。那你自己做主的那几回，又算什么？', '有没有哪条道理，你讲给别人听的时候头头是道，自己没做到？', '拿一个人换一百个人，你换不换？那一个人要是{{user}}呢？', '你说你不后悔。不后悔，跟不敢回头看，你分得清吗？', '恩和仇落在同一个人身上，你怎么算？', '你替{{user}}做过决定没有？你凭什么觉得那是为了{{user}}好？', '换成{{user}}来选，选了跟你不一样的，你觉得谁错了？', '有什么事你觉得天经地义，别人觉得你疯了？', '有没有人把你说服过？那一回你输在哪儿？', '&有件事你俩看法不一样吧？当面各讲一句最硬的道理。'],
+    frank: ['我一直觉得你很难亲近。我看错了吗？', '我总觉得你在乎别人怎么看你，又不肯承认。是不是？', '说句实话，你做的那件事我没看明白。你图什么？', '我觉得你活得挺累的。你自己不觉得？', '我有个偏见：嘴上越不饶人的，心里越怕被丢下。你算吗？', '我以为你会后悔，你没有。是我把你想简单了？', '我觉得{{user}}比你以为的更懂你。你信不信？', '我不太信一个人说放下就能放下。你放下了？', '我换个笨一点的问法：你难过吗？', '我觉得你对自己最不公平。你怎么看？', '我本来以为今天聊不起来。你呢，来之前是怎么想我的？', '我今天哪句话说错了？你来改。'],
+    ten: ['你最喜欢哪一个字？', '你最听不得哪种声音？', '一天里头，你最喜欢哪个时候？', '最想再去一次的地方是哪儿？', '最怕别人问起哪件事？', '要是不做眼下这件事，你会去做什么？', '最拿手的一道菜是什么？不会做，就说最爱吃的。', '你说得最多的一句口头禅是什么？', '身上哪样东西丢了，你会连夜回去找？', '最近一回心跳得厉害，是什么时候？', '用三个字说说{{user}}。', '用三个字说说你自己。', '你希望别人以后怎么提起你？', '今天出门之前，最后看了一眼什么？'],
+    hard: ['你今天来之前，有没有打算说实话？', '你害过人没有？别急着说是为了谁。', '你说你没得选。是真没得选，还是选了不敢认？', '你最对不起的那个人，现在在哪儿？你去看过他没有？', '你凭什么觉得{{user}}会原谅你？', '你怕的是输，还是怕被人看见你输？', '你现在有的这些，哪一样来得不干净？', '「不得已」这三个字，替你挡过几回了？', '{{user}}今天就要走，你拦不拦？拦得住吗？', '你最恨的那个人，有没有哪一点跟你一模一样？', '要是有人照着你的样子来对你，你受得了吗？', '你敢不敢现在就说，你错在哪儿？'],
+    spicy: ['你跟{{user}}，谁的吻技更好？凭什么这么说？', '关上门以后，你们俩谁更主动？', '头一回亲上去是谁先动的？当时在哪儿？', '你最长熬过多少天，没碰过{{user}}一下？', '最近一回在同一张床上醒过来，是什么时候？', '{{user}}身上你最喜欢哪儿？不许说眼睛。', '你最怕被人碰哪儿？{{user}}知不知道？', '吵完架的那天晚上，是谁先往对方那边挪的？', '有没有哪天早上，你得找件高领的衣服穿？', '有没有哪一回，差一点就被人撞见了？', '你梦见过{{user}}没有？是能登报的那种，还是不能登的那种？', '{{user}}哪个动作，你一看就挪不开眼？', '你们俩谁更会哄人？一般拿什么哄？', '有什么事你想跟{{user}}做，到现在还没好意思开口？', '你在{{user}}面前最丢人的一回，是怎么回事？', '&今天当事人都在：你们俩谁的吻技更好？不许让着。', '&私底下你们俩谁听谁的？', '&在座有没有人吃过在座谁的醋？'],
+  };
+  const BANK = [
+    ...ROOMS.flatMap((g, k) => POOL[g].map((t, i) => ({ id: `h${k + 1}${i + 1}`, g, t, on: true }))),
+    ...Object.entries(ASKS).flatMap(([f, l]) => l.map((t, i) => ({ id: `f-${f}-${i + 1}`, g: `f:${f}`, f, t: t.replace(/^&/, ''), on: true, ...(t[0] === '&' ? { duo: true } : {}) }))),
+  ];
+  const BY = new Map(BANK.map((q) => [q.id, q]));
+  // 她改过的：{ list: [改过的、自己加的], gone: [删掉的] }。没动过的用原来的，以后多出来的新题自己会排进去
   function sheet(saved) {
-    const out = (Array.isArray(saved?.list) ? saved.list : []).filter((q) => q?.id && (q.t || BANK.some((b) => b.id === q.id))).map((q) => ({ ...(BANK.find((b) => b.id === q.id) || { g: MINE, on: true }), ...q }));
-    const have = new Set([...(saved?.gone || []), ...out.map((q) => q.id)]);
-    for (const b of BANK) {
-      if (have.has(b.id)) continue;
-      let k = -1;
-      out.forEach((q, i) => { if (q.g === b.g) k = i; });
-      out.splice(k < 0 ? out.length : k + 1, 0, { ...b });
-    }
-    return out;
+    const l = (Array.isArray(saved?.list) ? saved.list : []).filter((q) => q?.id);
+    const was = new Map(l.map((q) => [q.id, q]));
+    const gone = new Set((saved?.gone || []).filter((id) => !was.has(id)));
+    return [...BANK.filter((b) => !gone.has(b.id)).map((b) => ({ ...b, ...(was.get(b.id) || {}) })), ...l.filter((q) => !BY.has(q.id) && q.t).map((q) => ({ g: MINE, on: true, ...q }))];
   }
-  // 这回能问的：开着的、问得着这张卡的；一个人的时候不问「当着面」那几题
-  const usable = (list, av, many) => list.filter((q) => q.on && (!q.av || q.av === av) && (many || q.g !== DUO));
-  // 抽几题：最近问过的往后靠，一面最多抽两题，抽到的照题库的先后问。几个人一起的，先抽两题「当着面」
-  function draw(pool, n, recent = [], many = false, rnd = Math.random) {
+  const together = (q) => q.g === DUO || !!q.duo; // 几个人都在场才问
+  // 这回能问的：开着的、问得着这张卡的；一个人的时候不问「当着面」的。face：派了哪只小兔，只看公共的和它自己的，别的小兔的题不碰
+  const usable = (list, av, many, face = '') => list.filter((q) => q.on && (!q.av || q.av === av) && (many || !together(q)) && (!q.f || q.f === face));
+  // 抽几题：最近问过的往后靠，抽到的照题库的先后问。几个人一起的，先抽两题「当着面」。
+  // 派了小兔的，先问它自己的（她写的、没说归谁的也算），没问过的不够了再拿公共的补，都问过了才回头问最久以前的；没派的从公共的里抽，一面最多两题
+  function draw(pool, n, recent = [], many = false, rnd = Math.random, face = '') {
     const late = new Map(recent.map((id, i) => [id, i + 1])); // 越靠后越新
-    const deck = pool.map((q) => ({ q, k: (late.get(q.id) || 0) * 10 + rnd() - (many && q.g === DUO ? 1 : 0) })).sort((a, b) => a.k - b.k).map((x) => x.q);
+    const deck = pool.map((q) => ({ q, k: (late.get(q.id) || 0) * 10 + rnd() - (many && together(q) ? 1 : 0) })).sort((a, b) => a.k - b.k).map((x) => x.q);
+    const own = (q) => q.f === face || (!q.f && q.g === MINE);
     const got = [];
-    for (const [old, most] of [[false, 2], [false, Infinity], [true, Infinity]]) {
+    const full = (q, most) => got.filter((x) => x.g === q.g).length >= most || (together(q) && got.filter(together).length >= 2);
+    for (const fits of [...(face ? [(q) => own(q) && !late.has(q.id) && !full(q, Infinity)] : []), (q) => !late.has(q.id) && !full(q, 2), (q) => !late.has(q.id), () => true]) {
       for (const q of deck) {
         if (got.length >= n) break;
-        if (!got.includes(q) && (old || !late.has(q.id)) && got.filter((x) => x.g === q.g).length < most) got.push(q);
+        if (!got.includes(q) && fits(q)) got.push(q);
       }
     }
     return pool.filter((q) => got.includes(q));
@@ -29116,6 +29235,7 @@ const TalkMath = (() => {
     { id: 'frank', name: '较真小兔', aim: '带着成见来，等他驳倒', ref: '许知远', say: '我对你有个看法，不知道对不对。', how: '本期小兔是带着自己的成见来的。开头就把对他的看法摆出来，不绕，问得笨一点也没关系，自己想不通的地方也照实说给他听。他把小兔驳倒了，小兔就认，再顺着他的道理往下问；没驳倒，就接着较真。冷场了不用急着圆，两个人都有点下不来台的时候，往往才开始说真话。' },
     { id: 'ten', name: '十问小兔', aim: '收尾连问十个小问题', ref: '《演员工作室》', say: '最后十个小问题，想到什么答什么。', how: '本期前面照常聊几句，收尾的时候，小兔连着问十个一句话就能答的小问题，问完一个接下一个，不追问，不评价。问的是他这个人：最喜欢的一个字，最听不得的声音，最想再去一次的地方，最怕别人问起的事，要是不做眼下这件事会去做什么。题目照他这个人、他那个世界来拟，别照搬现成的问卷。他答不上来，就写他答不上来。' },
     { id: 'hard', name: '硬碰硬小兔', aim: '不客气，当面顶回去', ref: '法拉奇', say: '下面这个问题不客气，你听好了。', how: '本期小兔不绕弯子。来之前把他做过的事、说过的话都翻了一遍。要问狠的之前，先说一声下面这句不客气，然后直着问。他的回答小兔不信，就当面说不信，说出凭什么不信。不怕冷场，也不怕他翻脸。他占着理的时候，小兔也认。只拿人设和正文里真有的事来顶，不扣帽子。' },
+    { id: 'spicy', name: '涩涩小兔', aim: '专打听关上门以后的事', ref: '港台花边周刊', say: '本刊读者就想知道，你们俩谁先投降。', how: '本期小兔是花边周刊派来的狗仔，别人打听前程，小兔只打听两个人关上门以后的事：谁更主动，谁的吻技更好，最长熬过多少天，最近一回又是什么时候。问得理直气壮，脸不红心不跳。他越想糊弄过去，越要追问日子、地点和谁先开的头；他要是耳朵红了、忽然起身去倒茶，也照样写进稿子里。两个人还没走到那一步的，就问差一点的那一回。小兔听的是八卦，问到让人脸红就够了，过程留给读者自己去想。他可以嘴硬、反咬一口、翻脸赶人，也可以一得意就说漏了嘴。本刊只采访成年人，碰上小孩子和自家人，就收起话筒聊点别的。' },
   ];
   // 公共的一段：她和 g老师一起定的总则，后面两句是接进采访时要留意的
   const FACE_RULE = `<采访人格总则>
@@ -29129,16 +29249,18 @@ const TalkMath = (() => {
   const FACE_FIT = '只有一个人在场，就不凭空拉别人进来。题目是她自己出的，意思别改。快问快答的时候，把这股劲放进短问题里。';
   // face：{ one: 定好的一只 }，或者 { pick: [几只] } 让它自己挑
   const ruleOf = (face) => `${String(face?.rule || '').trim() || FACE_RULE}\n${FACE_FIT}`;
-  const faceText = (face) => (face?.one ? `这回你是「${face.one.name}」${face.one.aim ? `（${face.one.aim}）` : ''}：\n${face.one.how}\n\n${ruleOf(face)}`
-    : face?.pick?.length ? `这回用哪种问法，你自己挑。看他是什么人、最近的正文在讲什么，从下面几种里挑最合适的一种，整场都用它：\n${face.pick.map((f) => `· ${f.name}${f.aim ? `（${f.aim}）` : ''}：${f.how}`).join('\n')}\n\n${ruleOf(face)}` : '');
+  const faceText = (face, call = (t) => t) => (face?.one ? `这回你是「${face.one.name}」${face.one.aim ? `（${face.one.aim}）` : ''}：\n${face.one.how}\n\n${ruleOf(face)}`
+    : face?.pick?.length ? `这回用哪种问法，你自己挑。看他是什么人、最近的正文在讲什么，从下面几种里挑最合适的一种，整场都用它：\n${face.pick.map((f) => `· ${f.name}${f.aim ? `（${f.aim}）` : ''}：${f.how}${f.qs?.length ? `\n  它带来的题：${f.qs.map((q, i) => `${i + 1}. ${call(q.t)}`).join(' ')}` : ''}`).join('\n')}\n\n${ruleOf(face)}` : '');
   const CROWD = `他们之间：
 · 几个人都在场，彼此说的话都听得见。一个问题谁想答谁答，可以抢着说、补一句，也可以一声不吭。你看谁躲着，就点他的名，单问他。
 · 关系照人设和正文里的来：熟的互相拆台、打趣、替对方说漏嘴；不对付的夹枪带棒、阴阳怪气，真吵起来也行；不熟的客客气气。谁怕谁、谁让着谁、谁欠着谁，要听得出来。
 · 插话、打断，就接在那句话后头。吵起来你不劝和，听上两句，再问下一件；也别让他们忽然和好。
 · 当着别人的面，有的话不会说，有的话会改口。各人只知道各人知道的。
 · 每个人的口气要分得开，盖住名字也听得出是谁在说。别排着队一人一句，有人话多，有人半天才冒一个字。`;
-  const wayOf = ({ way, qs, hint, me, he }) => (way === 'mine' ? `这回要问的是她自己写的，每一题都要问到，意思别改，说法可以顺一顺：\n${qs.map((q, i) => `${i + 1}. ${named(q.t, me, he)}`).join('\n')}`
-    : way === 'draw' ? `这回要问到的。换成当面说话的口气，别照着念；提到旧事，就把是哪件事说清楚；先后跟着话头调。说出了更值得追的，就先追那边：\n${qs.map((q, i) => `${i + 1}. ${named(q.t, me, he)}`).join('\n')}`
+  const ON = '换成当面说话的口气，别照着念；提到旧事，就把是哪件事说清楚；先后跟着话头调。说出了更值得追的，就先追那边';
+  const wayOf = ({ way, qs, hint, me, he, face }) => (way === 'draw' && face?.pick?.some((f) => f.qs?.length) ? `这回要问到的，是你挑中的那只小兔名下「它带来的题」，别的小兔的题不问。${ON}。`
+    : way === 'mine' ? `这回要问的是她自己写的，每一题都要问到，意思别改，说法可以顺一顺：\n${qs.map((q, i) => `${i + 1}. ${named(q.t, me, he)}`).join('\n')}`
+    : way === 'draw' ? `这回要问到的。${ON}：\n${qs.map((q, i) => `${i + 1}. ${named(q.t, me, he)}`).join('\n')}`
       : `问什么你来定。先看最近的正文，挑三四件最值得问的：真发生过的，尤其是做了、可没说为什么的。从小事问起，别一上来就问最重的。${hint ? `\n她想让你多往这边问：${hint}` : ''}`);
   // who：采访谁（写在稿子上的名字）；card：里头哪个是照着卡名写的，不一定是人名；real：{ 卡名: 真名 }；hear：她演的人在不在场
   function system({ who = [], card = '', real = {}, me = '她', hear = false, len = 'm', way = 'self', qs = [], hint = '', bound = '', mask = '', face = null, pre = null }) {
@@ -29148,11 +29270,11 @@ const TalkMath = (() => {
     const unsure = who.includes(card) && !real[card];
     return [
       `你是「小兔」，一位采访人。你在帮一位成年用户，她在 SillyTavern 里跟角色玩了很久，想听听${THEM(who)}自己怎么说。这回你放下正文，${many ? `把 ${who.map(say).join('、')} 请到一块儿` : `请 ${say(who[0] || '他')} 坐下来`}聊一场，写成一篇采访稿。${unsure ? `\n「${card}」要是卡名、不是人名，说的就是人设里的主角，稿子上写他真正的名字，另外多写一行 <谁>他真正叫什么</谁>。` : ''}`,
-      RULES(many, me), len === 'quick' ? '' : ASK, faceText(face), many ? CROWD : '',
+      RULES(many, me), len === 'quick' ? '' : ASK, faceText(face, (t) => named(t, me, say(who[0] || '他'))), many ? CROWD : '',
       hear ? `${me} 就坐在旁边听，${THEM(who)}看得见。有 ${me} 在，有的话会收着，有的话是故意说给 ${me} 听的。${me} 自己不开口。` : `${me} 不在场，${THEM(who)}当 ${me} 听不见。`,
       bound ? `有一条不能越：${bound}问和答都一样，不往那边问，也不往那边答。` : '',
       mask,
-      wayOf({ way, qs, hint, me, he: say(who[0] || '他') }),
+      wayOf({ way, qs, hint, me, he: say(who[0] || '他'), face }),
       pre ? `开问以前，先想好这回怎么问。${pre.note ? '【上一期的手记】是你自己上回留的：哪儿碰了钉子、哪句话被绕开了，这回换个路子再去，别照原样再问一遍。上回问得顺的那条路，也别走第二遍。' : '这是头一回坐下来，照你读到的，想好从哪件小事问起。'}${pre.note && face?.pick?.length ? '这回的问法由你挑，也照手记来挑：上回那种没问出来，就换一种。' : ''}` : '',
       len === 'quick' ? `这回是快问快答：你一口气问${many ? l[2] : l[1]}短问题，一个接一个，不解释。${THEM(who)}只答几个字，最多一句，来不及想。${many ? '几个人抢着答，谁快谁先。' : ''}有一两个没接住的也写上。` : `聊${many ? `${l[2]}问题，每个问题后面可以有好几个人接话` : `${l[1]}来回`}${len === 'l' ? '，中间换两三回话头' : ''}。答得长还是短，照${many ? '各人' : '他'}的性子，一般一到三句，说到要紧处可以多几句。聊到自然停得住的地方就停，不硬收尾。`,
       `照下面的格式回，标签一个字别改，别的话都不要。
@@ -29288,7 +29410,7 @@ ${who.map((n) => `${say(n)}：……`).join('\n')}`,
     }
     return { list: list.sort((x, y) => x.at - y.at), real };
   }
-  return { ROOMS, DUO, MINE, BANK, FACES, FACE_RULE, faceText, LONG, HOWMANY, GROUP, sheet, usable, draw, swap, named, system, user, extra, lines, headline, parse, answers, issues, isOf, turn, due, text, fromArc, his, uid, bare };
+  return { ROOMS, DUO, MINE, BANK, together, FACES, FACE_RULE, faceText, LONG, HOWMANY, GROUP, sheet, usable, draw, swap, named, system, user, extra, lines, headline, parse, answers, issues, isOf, turn, due, text, fromArc, his, uid, bare };
 })();
 
 // ==========================================================
@@ -29394,9 +29516,9 @@ const Talk = safeModule('采访', () => {
   const say = (n, real = S().real) => real[n] || n; // 卡名不是人名的，写他真正的名字
 
   // ---------- 作者写的他，从哪儿读 ----------
-  // 卡里的设定，加上卡绑着的世界书：好多作者把人设写在世界书里，开着的条目默认都读。露骨的那几条不读，采访用不上
+  // 卡里的设定，加上卡绑着的世界书：好多作者把人设写在世界书里，开着的条目默认都读。🔞 的也读，露骨的词怎么发照「露骨的内容」那一排；选了「整条不发」才不读
   const lib = { av: '', list: null };
-  const reads = (av, book, e) => !e.nsfw && (desk().wb[av]?.[book]?.[e.id] ?? e.on);
+  const reads = (av, book, e) => !(e.nsfw && kit().drops()) && (desk().wb[av]?.[book]?.[e.id] ?? e.on);
   async function library(av = hereAv()) {
     kit().forget(); // 世界书可能刚改过，重新读
     const list = av ? await kit().books(av) : [];
@@ -29593,7 +29715,7 @@ const Talk = safeModule('采访', () => {
     const near = (f) => !!R.face && (f.name === R.face || f.name.replace(/小兔$/, '') === R.face.replace(/小兔$/, ''));
     const by = o.face?.one || o.face?.pick?.find(near) || null; // 让它自己挑的，认它报回来的名字；没报、报错了就不标
     const x = { id: M.uid(), who: [...o.who], f0: list[0]?.i ?? 0, f: end, at: Date.now(), sig: sigOf(end, all), ...(by ? { face: by.id, fn: by.name } : {}), title: open2(R.title), by: R.by, lead: open2(R.lead), ...(preOn() && R.pre ? { pre: open2(R.pre) } : {}), ...(preOn() && R.note ? { note: open2(R.note) } : {}), tags: R.tags, lines: R.lines.map((l) => ({ w: l.w, t: open2(l.t) })), ...(o.hear ? { hear: true } : {}), ...(half ? { cut: true } : {}) };
-    const got = { x, name: R.name && R.name !== he && o.who.includes(he) && !s.real[he] ? [he, R.name] : null, asked: o.way === 'draw' ? o.qs.map((q) => q.id) : [] };
+    const got = { x, name: R.name && R.name !== he && o.who.includes(he) && !s.real[he] ? [he, R.name] : null, asked: o.way === 'draw' ? (o.qs?.length ? o.qs : by?.qs || []).map((q) => q.id) : [] };
     if (chatId() === id) store(got);
     else { // 她已经去了别的存档：先放着，回来的时候再放进去
       (d.wait[id] = Array.isArray(d.wait[id]) ? d.wait[id] : []).push(got);
@@ -29620,6 +29742,10 @@ const Talk = safeModule('采访', () => {
     }
     const id = chatId();
     if (!('face' in o)) o = { ...o, face: pickFace(auto) }; // 再试一次的时候还是这一只
+    if (o.way === 'draw' && !o.qs) { // 题也跟着定下来，再试一次还是这几题
+      const x = deal(o.face, o.who, o.len);
+      o = { ...o, ...x, ...(x.qs.length || x.face?.pick?.some((f) => f.qs.length) ? {} : { way: 'self' }) }; // 题都关掉了：让小兔自己拟
+    }
     if (!auto && byOf() === 'rand') { desk().byRand = ''; keep(); } // 抽到的这只用掉了，下回再抽
     Object.assign(run, { chat: id, busy: true, who: o.who, last: o, err: null });
     ui.raw = false;
@@ -29659,8 +29785,15 @@ const Talk = safeModule('采访', () => {
   // 照她上回选的，备好一期
   function plan(who, way = desk().way) {
     const d = desk();
-    const pool = M.usable(M.sheet(d.ask), hereAv(), who.length > 1);
-    return { who, way, len: d.len, hear: !!d.hear, hint: way === 'self' ? d.hint || '' : '', qs: way === 'draw' ? M.draw(pool, M.HOWMANY[d.len], S().a?.asked || [], who.length > 1) : [] };
+    return { who, way, len: d.len, hear: !!d.hear, hint: way === 'self' ? d.hint || '' : '' };
+  }
+  // 从题库里抽：派了哪只小兔，就从它那本里抽；让小兔自己挑的，每只都先抽好，挑中谁就问谁的；没派小兔的抽公共的
+  function deal(face, who, len, recent = S().a?.asked || []) {
+    const many = who.length > 1;
+    const all = M.sheet(desk().ask);
+    const some = (id) => M.draw(M.usable(all, hereAv(), many, id), M.HOWMANY[len] || M.HOWMANY.m, recent, many, Math.random, id);
+    if (face?.pick?.length) return { qs: [], face: { ...face, pick: face.pick.map((f) => ({ ...f, qs: some(f.id) })) } };
+    return { qs: some(face?.one?.id || ''), face };
   }
 
   // ---------- 她插一句 ----------
@@ -29748,9 +29881,10 @@ const Talk = safeModule('采访', () => {
       notes: (from2) => nav.go('小兔的采访履历', notesPage, null, from2 === 'set' ? () => P1.set(-1) : back),
       set: (dir) => nav.go('采访的设置', setPage, null, back, dir),
       pool: (dir) => nav.go('题库', poolPage, null, () => P1.set(-1), dir),
-      one: (id) => nav.go(id ? '改这一题' : '加一题', (b) => onePage(b, id), null, () => P1.pool(-1)),
+      bank: (f, dir, from2 = ui.bankOf) => { ui.bankOf = from2; nav.go(f ? `${faceOf(f)?.name || '小兔'}的题库` : '公共的题库', (b) => bankPage(b, f), null, () => (from2 === 'face' ? P1.face(f, -1) : P1.pool(-1)), dir); }, // from2：从那只小兔的页上点进来的，就回它那页
+      one: (id, f = '') => nav.go(id ? '改这一题' : '加一题', (b) => onePage(b, id, f), null, () => P1.bank(f, -1)),
       faces: (dir) => nav.go('采访人格', facesPage, null, () => P1.set(-1), dir),
-      face: (id) => nav.go(id ? '改这一只' : '加一只', (b) => facePage(b, id), null, () => P1.faces(-1)),
+      face: (id, dir) => nav.go(id ? '改这一只' : '加一只', (b) => facePage(b, id), null, () => P1.faces(-1), dir),
       rule: () => nav.go('总则', rulePage, null, () => P1.faces(-1)),
       read: (from2) => nav.go('读他的人设', readPage, null, from2 === 'set' ? () => P1.set(-1) : back),
     };
@@ -29814,7 +29948,7 @@ const Talk = safeModule('采访', () => {
       const many = x.who.length > 1;
       if (ui.to && !x.who.includes(ui.to)) ui.to = '';
       const t = area(ui.ask, `想问${many ? (ui.to ? word(ui.to) : '他们') : they(x.who)}点什么`, 1, (v) => { ui.ask = v; size(); });
-      const size = () => { t.style.height = ''; t.style.height = Math.min(120, t.scrollHeight) + 'px'; };
+      const size = Room.fit(t, { cap: 120 });
       const fire = () => { const q = ui.ask.trim(); if (!q || more.busy) return; ui.ask = ''; Feel.tick(); askThem(x.id, q, many ? ui.to : ''); setTimeout(() => root.isConnected && root.querySelector('.wait')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60); };
       setTimeout(size, 0);
       const to = many ? el('div', { className: 'xfw-tkto' }, ['', ...x.who].map((n) => tap(el('span', { className: ui.to === n ? 'on' : '', textContent: n ? word(n) : '问大家', onclick: () => { Feel.tick(); ui.to = n; foot.replaceChildren(...askBox(x)); } }), n ? `单问${word(n)}` : '问大家'))) : null;
@@ -29963,29 +30097,38 @@ const Talk = safeModule('采访', () => {
       const s0 = S();
       let who = (tab() === ALL ? s0.of(ALL).at(-1)?.who || s0.who : [tab()]).filter((n) => s0.who.includes(n));
       if (!who.length) who = [s0.who[0]];
-      const pool = () => M.usable(M.sheet(d.ask), hereAv(), who.length > 1);
+      // 从谁那本里抽：'' 公共的；'*' 小兔自己挑，这会儿还不知道是谁
+      const bank = () => { const by = byOf(); return by === 'off' || !facesOn().length ? '' : by === 'rand' ? d.byRand : by === 'pick' ? d.byId : '*'; };
+      const pool = () => M.usable(M.sheet(d.ask), hereAv(), who.length > 1, bank());
       const asked = () => S().a?.asked || [];
-      const deal = () => M.draw(pool(), M.HOWMANY[d.len], asked(), who.length > 1);
-      let qs = deal();
+      const hand = (more = []) => (bank() === '*' ? [] : M.draw(pool(), M.HOWMANY[d.len], [...asked(), ...more], who.length > 1, Math.random, bank()));
+      let was = null; // 摆着的这几题是从谁那本里抽的：换了小兔就重抽
+      let qs = [];
       const again = () => Feel.grow(box, draw);
       const you = (t) => M.named(t, names().me, '他');
       const pickWho = (n) => {
         who = who.includes(n) ? (who.length > 1 ? who.filter((x) => x !== n) : who) : S().who.filter((x) => who.includes(x) || x === n);
-        qs = deal();
+        was = null;
       };
       function draw() {
         const s = S();
         const many = who.length > 1;
+        const by = byRow(again);
+        const b0 = bank();
+        if (was !== b0) { was = b0; qs = hand(); }
+        const from = (q) => (q.f ? '' : b0 ? '公共的' : q.g); // 它自己的不用标，拿公共的来补的标一下
         box.replaceChildren(...kid(
           head('采访谁'), el('div', { className: 'xfw-dypills' }, [...s.who.map((n) => { const p = tap(el('span', { className: 'xfs-pill' + (who.includes(n) ? ' on' : ''), textContent: word(n), onclick: () => { Feel.tick(); pickWho(n); again(); } }), word(n)); p.setAttribute('aria-pressed', String(who.includes(n))); return p; }), plusWho(again, (v) => pickWho(v))]),
           el('p', { className: 'tip', textContent: many ? `${'零一两三四五六七八'[who.length]}个人一起，是群访：抢话、拆台、互相补一句，都有` : '点一个是单访，点两个以上就是群访' }),
-          head('谁来问'), byRow(again),
+          head('谁来问'), by,
           head('问什么'), segs([['self', '小兔来拟'], ['draw', '题库里抽'], ['mine', '我来出题']], d.way, (v) => { d.way = v; keep(); again(); }),
           d.way === 'self' ? (() => { const t = el('input', { className: 'text_pole tkhint', value: d.hint || '', placeholder: '想让它多往哪边问，不写也行' }); t.addEventListener('input', () => { d.hint = t.value.slice(0, 200); keep(); }); return t; })()
-            : d.way === 'draw' ? [el('div', { className: 'xfw-arcard tkqs' }, qs.map((q) => el('div', {}, [el('p', {}, [you(q.t), el('small', { textContent: q.g })]), tap(el('span', { onclick: () => { Feel.tick(); qs = M.swap(pool(), qs, q.id, asked()); draw(); } }, [ico('redo')]), '换一题')]))), el('div', { className: 'ends' }, [el('span', { textContent: '哪题不想问，点右边换一题' }), link('全换一批', () => { const now = qs.map((q) => q.id); qs = M.draw(pool(), M.HOWMANY[d.len], [...asked(), ...now], who.length > 1); draw(); })])]
+            : d.way === 'draw' && b0 === '*' ? el('p', { className: 'tip', textContent: `它挑中哪只，就从哪只自己的题库里问 ${M.HOWMANY[d.len]} 题。想先看看是哪几题，上面改成「随机抽」或者「我来指定」` })
+            : d.way === 'draw' && !qs.length ? el('p', { className: 'tip', textContent: '题库里的题都关着，这一期让小兔自己拟' })
+            : d.way === 'draw' ? [el('div', { className: 'xfw-arcard tkqs' }, qs.map((q) => el('div', {}, [el('p', {}, kid(you(q.t), from(q) ? el('small', { textContent: from(q) }) : null)), tap(el('span', { onclick: () => { Feel.tick(); qs = M.swap(pool(), qs, q.id, asked()); draw(); } }, [ico('redo')]), '换一题')]))), el('div', { className: 'ends' }, [el('span', { textContent: '哪题不想问，点右边换一题' }), link('全换一批', () => { qs = hand(qs.map((q) => q.id)); draw(); })])]
               : (() => { const t = area(d.mine || '', '一行一个，用「你」来问。比如：\n那把伞你还留着吗？', 4, (v) => { d.mine = v.slice(0, 2000); keep(); }); t.classList.add('tkown'); return t; })(),
           head('读什么'), readRow(again),
-          head('聊多长'), segs(Object.entries(M.LONG).map(([k, v]) => [k, v[0]]), d.len, (v) => { d.len = v; keep(); if (d.way === 'draw') qs = deal(); again(); }),
+          head('聊多长'), segs(Object.entries(M.LONG).map(([k, v]) => [k, v[0]]), d.len, (v) => { d.len = v; keep(); was = null; again(); }),
           switchRow('你也在旁边听', `${many ? '他们' : '他'}知道你在，话会收着点说`, !!d.hear, (v) => { d.hear = v; keep(); }),
         ));
         const no = missing();
@@ -29994,7 +30137,7 @@ const Talk = safeModule('采访', () => {
           const own = String(d.mine || '').split(/\n+/).map((t) => t.trim()).filter(Boolean);
           if (d.way === 'mine' && !own.length) return void toast('info', '先写一个想问的');
           Object.assign(ui, { tab: many ? ALL : who[0], id: '', top: true });
-          go({ who: [...who], way: d.way, qs: d.way === 'draw' ? qs : d.way === 'mine' ? own.slice(0, 20).map((t) => ({ id: '', t })) : [], len: d.len, hear: !!d.hear, hint: d.hint || '' });
+          go({ who: [...who], way: d.way, qs: d.way === 'draw' ? (qs.length ? qs : undefined) : d.way === 'mine' ? own.slice(0, 20).map((t) => ({ id: '', t })) : [], len: d.len, hear: !!d.hear, hint: d.hint || '' });
           if (!missing()) nav.home({ ...at, tab: ui.tab, stay: true }, 1);
         }, 'bun')]), no ? null : el('p', { className: 'mid', textContent: many ? '几个人一起，也是花 1 次 API' : '花 1 次 API' })));
       }
@@ -30021,7 +30164,7 @@ const Talk = safeModule('采访', () => {
       const row = (book, e) => {
         const yes = reads(av, book.name, e);
         const k = `${book.name}|${e.id}`;
-        const say2 = e.constant ? '常驻' : e.keys.length ? e.keys.slice(0, 3).join('、') : '关键词触发';
+        const say2 = [e.nsfw ? '🔞' : '', e.constant ? '常驻' : e.keys.length ? e.keys.slice(0, 3).join('、') : '关键词触发'].filter(Boolean).join(' ');
         return el('div', { className: 'wr' + (yes ? '' : ' off') }, [
           tap(el('div', { onclick: () => { Feel.tick(); if (!open2.delete(k)) open2.add(k); draw(); } }, kid(
             el('p', {}, [el('i', { className: 'xfw-spot ' + (e.constant ? 'blue' : 'green') }), e.title || '（没名字的条目）']), el('small', { textContent: `${say2} · ${e.len} 字${e.on ? '' : ' · 世界书里关着'}` }),
@@ -30032,16 +30175,18 @@ const Talk = safeModule('采访', () => {
       };
       function draw() {
         const y = b.scrollTop;
-        const shy = (list || []).reduce((n, x) => n + x.entries.filter((e) => e.nsfw).length, 0);
+        const no = kit().drops();
+        const shy = no ? (list || []).reduce((n, x) => n + x.entries.filter((e) => e.nsfw).length, 0) : 0;
         box.replaceChildren(...kid(
           el('div', { className: 'base' }, [ico('lock'), el('div', {}, [el('b', { textContent: '卡里的设定' }), el('p', { textContent: '描述、性格、场景、开场白，每回都读' })])]),
+          kit().tameRow(draw), // 跟写大纲、分标签是同一个，这儿改了那边也变
           err ? el('p', { className: 'tip', textContent: `世界书没翻开：${err}` }) : !list ? el('div', { className: 'busy' }, [spin(), el('div', {}, [el('b', { textContent: '小兔在翻世界书' })])]) : list.length ? el('p', { className: 'tip', textContent: '世界书里开着的，默认都读。节日、文风那种跟他没关系的，关掉它聊得更准。只管采访，世界书本身不动。' }) : el('p', { className: 'tip', textContent: '这张卡没绑世界书，只读卡里的。' }),
           (list || []).map((book) => {
-            const l = book.entries.filter((e) => !e.nsfw);
+            const l = book.entries.filter((e) => !(no && e.nsfw));
             const n = l.filter((e) => reads(av, book.name, e)).length;
             return !l.length ? null : [el('div', { className: 'wh' }, [el('b', { textContent: book.name }), el('small', { textContent: `读 ${n} / ${l.length} 条` }), link(n ? '都不读' : '都读', () => { for (const e of l) flip(book.name, e, !n); draw(); })]), ...l.map((e) => row(book, e))];
           }),
-          shy ? el('p', { className: 'tip', textContent: `还有 ${shy} 条露骨的，采访用不上，不读。` }) : null,
+          shy ? el('p', { className: 'tip', textContent: `还有 ${shy} 条 🔞 的，照「整条不发」不读。人设也写在里头的话，上面换一种。` }) : null,
         ));
         b.scrollTop = y;
       }
@@ -30073,7 +30218,7 @@ const Talk = safeModule('采访', () => {
         const use = (k) => { conn?.flush(); d.from = k; keep(); again(); };
         const radio = (k, t, sub) => tap(el('div', { className: d.from === k ? 'on' : '', onclick: () => { Feel.tick(); use(k); } }, [el('i'), el('p', {}, [t, el('small', { textContent: sub })])]), t);
         const got = APIS.filter(([k]) => Judge.configured(conf(k)) || d.from === k);
-        const live = M.sheet(d.ask).filter((q) => q.on).length;
+        const live = M.sheet(d.ask).filter((q) => q.on && !q.f).length;
         const off = (n) => { if (s.who.length < 2) return; Feel.tick(); change((a) => { a.who = s.who.filter((q) => q !== n); }); toast('info', `先不采访${word(n)}了，往期都留着，加回来就在`); again(); };
         box.replaceChildren(...kid(
           head('什么时候采访'), segs([[true, '每隔几轮'], [false, '我点了才采访']], d.auto, (v) => { d.auto = v; keep(); again(); }),
@@ -30084,7 +30229,7 @@ const Talk = safeModule('采访', () => {
           own ? el('div', { className: 'conn' }, [(conn ||= Comp.connBox('api4', () => box.isConnected)).node]) : null,
           head('读什么'), readRow(again), // 自己出刊的那几期也照这里的读
           row('读他的人设', readsN() == null ? '卡里的设定，加上世界书' : readsN() ? `卡里的设定，加上世界书 ${readsN()} 条` : '只有卡里的设定', () => P1.read('set')),
-          row('题库', `${live} 题，能加、能改、能关掉`, () => P1.pool()),
+          row('题库', `公共的 ${live} 题，每只小兔自己还有一本`, () => P1.pool()),
           row('采访人格', `开着 ${facesOn().length} 只小兔，自己出刊时：${BYS_AUTO.find(([k]) => k === byAutoOf())[1]}`, () => P1.faces()),
           switchRow('采访前记', '开问前说说这回打算怎么问，问完留一段手记，下一期照着换路子。跟采访一起写，不多花次数', preOn(), (v) => { desk().pre = v; keep(); again(); }),
           preOn() ? row('小兔的采访履历', '每一期去之前怎么想的、回来记了什么', () => P1.notes('set')) : null,
@@ -30099,11 +30244,23 @@ const Talk = safeModule('采访', () => {
     // ----- 题库 -----
     const putPool = (list, goneId) => {
       const d = desk();
-      d.ask = { list: list.map((q) => { const o = M.BANK.find((x) => x.id === q.id); return o ? Object.fromEntries(Object.entries(q).filter(([k, v]) => k === 'id' || o[k] !== v)) : q; }), gone: [...new Set([...(d.ask?.gone || []), ...(goneId ? [goneId] : [])])].filter((id) => !list.some((q) => q.id === id)) };
+      d.ask = { list: list.map((q) => { const o = M.BANK.find((x) => x.id === q.id); return o ? Object.fromEntries(Object.entries(q).filter(([k, v]) => k === 'id' || o[k] !== v)) : q; }).filter((q) => q.t || Object.keys(q).length > 1), gone: [...new Set([...(d.ask?.gone || []), ...(goneId ? [goneId] : [])])].filter((id) => !list.some((q) => q.id === id)) };
       keep();
     };
     const plainQ = (t) => M.named(t, '她', '他');
+    const bankN = (f, all = M.sheet(desk().ask)) => { const l = all.filter((q) => (q.f || '') === f && (!q.av || q.av === hereAv())); const n = l.filter((q) => q.on).length; return n === l.length ? `${n} 题` : `${l.length} 题，开着 ${n}`; };
+    // 题库的头一页：一本公共的，每只小兔自己一本
     function poolPage(b) {
+      const box = el('div', { className: 'xfw-ar xfw-tk' });
+      b.replaceChildren(box);
+      const all = M.sheet(desk().ask);
+      box.replaceChildren(...kid(
+        row('公共的', bankN('', all), () => P1.bank('', 1, 'pool')),
+        el('p', { className: 'tip', textContent: '「谁来问」选「原来的」那几期抽这一本。小兔自己的题问过一轮了，也从这儿补' }),
+        el('h5', { textContent: '小兔们自己的' }), faces().map((x) => row(x.name, bankN(x.id, all), () => P1.bank(x.id, 1, 'pool'))),
+      ));
+    }
+    function bankPage(b, face) {
       const box = el('div', { className: 'xfw-ar xfw-tk' });
       const f = el('div', { className: 'xfw-arfoot' });
       b.replaceChildren(box, f);
@@ -30111,14 +30268,18 @@ const Talk = safeModule('采访', () => {
         const d = desk();
         const all = M.sheet(d.ask);
         const set = (q, x) => putPool(all.map((y) => (y.id === q.id ? Object.assign(y, x) : y)));
-        const mine2 = all.filter((q) => !q.av || q.av === hereAv());
-        const line = (q) => el('div', { className: 'qr' + (q.on ? '' : ' off') }, [tap(el('p', { onclick: () => { Feel.tick(); P1.one(q.id); } }, kid(plainQ(q.t), q.av ? el('small', { textContent: '只问这张卡' }) : null)), '点开这一题'), sw(q.on, (v, c) => { set(q, { on: v }); c.closest('.qr').classList.toggle('off', !v); }, plainQ(q.t))]);
-        const lost = M.BANK.filter((q) => (d.ask?.gone || []).includes(q.id));
+        const mine2 = all.filter((q) => (q.f || '') === face && (!q.av || q.av === hereAv()));
+        const line = (q) => el('div', { className: 'qr' + (q.on ? '' : ' off') }, [tap(el('p', { onclick: () => { Feel.tick(); P1.one(q.id, face); } }, kid(plainQ(q.t), q.av ? el('small', { textContent: '只问这张卡' }) : null)), '点开这一题'), sw(q.on, (v, c) => { set(q, { on: v }); c.closest('.qr').classList.toggle('off', !v); }, plainQ(q.t))]);
+        const lost = M.BANK.filter((q) => (q.f || '') === face && (d.ask?.gone || []).includes(q.id));
+        const part = (t, l) => (l.length ? [t ? el('h5', { textContent: t }) : null, el('div', { className: 'rows' }, l.map(line))] : null);
         box.replaceChildren(...kid(
-          [M.MINE, ...M.ROOMS].map((g) => { const l = mine2.filter((q) => (M.ROOMS.includes(q.g) ? q.g : M.MINE) === g); return l.length ? [el('h5', { textContent: g === M.DUO ? `${g}（群访才问）` : g }), el('div', { className: 'rows' }, l.map(line))] : null; }),
+          face ? [
+            el('p', { className: 'tip', textContent: `派${faceOf(face)?.name || '它'}去、选「题库里抽」的时候，从这儿抽` }),
+            part('', mine2.filter((q) => !M.together(q))), part(`${M.DUO}（群访才问）`, mine2.filter(M.together)),
+          ] : [M.MINE, ...M.ROOMS].map((g) => { const l = mine2.filter((q) => (M.ROOMS.includes(q.g) ? q.g : M.MINE) === g); return l.length ? [el('h5', { textContent: g === M.DUO ? `${g}（群访才问）` : g }), el('div', { className: 'rows' }, l.map(line))] : null; }),
           lost.length ? el('div', { className: 'ends' }, [link(`找回删掉的 ${lost.length} 题`, () => { d.ask.gone = d.ask.gone.filter((id) => !lost.some((q) => q.id === id)); keep(); draw(); })]) : null,
         ));
-        f.replaceChildren(el('div', { className: 'xfw-opbtns' }, [big('＋ 加一题', () => P1.one(''))]));
+        f.replaceChildren(el('div', { className: 'xfw-opbtns' }, [big('＋ 加一题', () => P1.one('', face))]));
       };
       draw();
     }
@@ -30149,7 +30310,7 @@ const Talk = safeModule('采访', () => {
         const undo = link('用回原来的', () => { putFaces((o) => { delete o.rule; }); draw(); });
         const show = () => { undo.style.visibility = String(obj(desk().faces).rule || '').trim() ? '' : 'hidden'; };
         const t = area(mine.trim() ? mine : M.FACE_RULE, '每只小兔都要照着来的话', 8, (v) => { putFaces((o) => { if (v.trim() && v.trim() !== M.FACE_RULE) o.rule = v.slice(0, 3000); else delete o.rule; }); fit(); show(); });
-        const fit = () => { t.style.height = ''; t.style.height = t.scrollHeight + 4 + 'px'; };
+        const fit = Room.fit(t, { share: 0.5 });
         setTimeout(fit, 0); show();
         box.replaceChildren(t, el('p', { className: 'tip', textContent: '不管派哪只小兔，这一段都会带上。选「原来的」那几期不带' }), el('div', { className: 'ends' }, [undo]));
       };
@@ -30170,25 +30331,26 @@ const Talk = safeModule('采访', () => {
         const show = () => { if (old) undo.style.visibility = x.how !== old.how ? '' : 'hidden'; };
         show();
         const t = area(x.how, '它怎么问：先问什么、追到哪儿、什么时候停', 5, (v) => { x.how = v; save(); fit(); show(); });
-        const fit = () => { t.style.height = ''; t.style.height = t.scrollHeight + 4 + 'px'; };
+        const fit = Room.fit(t, { share: 0.5 });
         setTimeout(fit, 0);
         box.replaceChildren(...kid(
           old ? [el('p', { className: 'tip', textContent: [old.name, old.aim, old.ref ? `参考：${old.ref}` : ''].filter(Boolean).join(' · ') }), old.say ? el('p', { className: 'tip', textContent: `「${old.say}」` }) : null] : [head('叫什么'), area(x.name, '比如：较真小兔', 1, (v) => { x.name = v.replace(/\n/g, ''); save(); }), head('一句话说它想问到什么'), area(x.aim, '可以空着', 1, (v) => { x.aim = v.replace(/\n/g, ''); save(); })],
           head('问法'), t, el('p', { className: 'tip', textContent: '这段是说给 AI 听的，用「你」来写' }),
+          id ? row('它的题库', `${bankN(id)}，能加、能改、能关掉`, () => P1.bank(id, 1, 'face')) : null,
           el('div', { className: 'ends' }, kid(
             undo,
-            id && !old ? link('删掉这一只', async () => { if (!(await askConfirm(`删掉「${escHtml(x.name)}」？`, ['自己加的，删了就没了。从前它问的那几期还在。']))) return; putFaces((o) => { o.own = (o.own || []).filter((y) => y.id !== id); o.off = (o.off || []).filter((k) => k !== id); }); P1.faces(-1); }) : null,
+            id && !old ? link('删掉这一只', async () => { if (!(await askConfirm(`删掉「${escHtml(x.name)}」？`, ['自己加的，删了就没了，写给它的题也一起删。从前它问的那几期还在。']))) return; putFaces((o) => { o.own = (o.own || []).filter((y) => y.id !== id); o.off = (o.off || []).filter((k) => k !== id); }); putPool(M.sheet(desk().ask).filter((q) => q.f !== id)); P1.faces(-1); }) : null,
           )),
         ));
       };
       draw();
       if (!id) setTimeout(() => box.querySelector('textarea')?.focus({ preventScroll: true }), 380);
     }
-    function onePage(b, id) {
+    function onePage(b, id, face = '') {
       const box = el('div', { className: 'xfw-ar xfw-tk' });
       b.replaceChildren(box);
       const old = M.BANK.find((q) => q.id === id);
-      const q = id ? { ...M.sheet(desk().ask).find((x) => x.id === id) } : { id: 'my' + M.uid(), g: M.MINE, t: '', on: true };
+      const q = id ? { ...M.sheet(desk().ask).find((x) => x.id === id) } : { id: 'my' + M.uid(), g: M.MINE, t: '', on: true, ...(face ? { f: face } : {}) };
       let known = !!id;
       const save = () => { // 新的一题，写了字才算
         if (!known && !q.t.trim()) return;
@@ -30201,14 +30363,15 @@ const Talk = safeModule('采访', () => {
       };
       const draw = () => {
         const t = area(q.t, '用「你」来问，比如：那把伞你还留着吗？', 2, (v) => { q.t = v; save(); fit(); });
-        const fit = () => { t.style.height = ''; t.style.height = t.scrollHeight + 4 + 'px'; };
+        const fit = Room.fit(t, { share: 0.5 });
         setTimeout(fit, 0);
         box.replaceChildren(...kid(
           head('当面问他什么'), t, el('p', { className: 'tip', textContent: '提到你演的人，写 {{user}} 就行，问的时候会换成名字' }),
+          face && !old ? [head('哪只小兔问'), segs([['', '哪只都问'], [face, `只归${faceOf(face)?.name || '它'}`]], q.f || '', (v) => { if (v) q.f = v; else delete q.f; save(); draw(); })] : null,
           head('哪张卡问'), segs([['', '都问'], [hereAv(), `只问${say(names().he)}`]], q.av === hereAv() ? q.av : '', (v) => { if (v) q.av = v; else delete q.av; save(); draw(); }),
           el('div', { className: 'ends' }, kid(
             old && q.t !== old.t ? link('用回原来的', () => { q.t = old.t; save(); draw(); }) : el('span'),
-            id ? link('删掉这一题', async () => { if (!(await askConfirm('删掉这一题？', [`「${escHtml(plainQ(q.t))}」`, old ? '想要回来的话，去题库最底下点「找回删掉的」。' : '自己写的题，删了就没了。']))) return; putPool(M.sheet(desk().ask).filter((x) => x.id !== id), id); P1.pool(-1); }) : null,
+            id ? link('删掉这一题', async () => { if (!(await askConfirm('删掉这一题？', [`「${escHtml(plainQ(q.t))}」`, old ? '想要回来的话，去这本题库最底下点「找回删掉的」。' : '自己写的题，删了就没了。']))) return; putPool(M.sheet(desk().ask).filter((x) => x.id !== id), id); P1.bank(face, -1); }) : null,
           )),
         ));
       };
@@ -32062,7 +32225,7 @@ const Sew = safeModule('缝预设', () => {
     const av = !ctx().groupId && ctx().getCurrentChatId?.() ? Cards.currentCardAvatar?.() : '';
     if (!av) return { card: '', now: '', name: '' };
     kit().forget();
-    const card = await kit().context(kit().store(), av, { rv: false, wb: (n, e) => e.on && !e.nsfw }).catch(() => '');
+    const card = await kit().context(kit().store(), av, { rv: false, wb: (n, e) => e.on }).catch(() => '');
     const l = [];
     const chat = ctx().chat || [];
     for (let i = chat.length - 1; i >= 0 && l.length < 2; i--) { const m = chat[i]; if (!m || m.is_user || (m.is_system && m.extra?.type)) continue; const t = Judge.storyOf(m); if (t) l.unshift(kit().tame(t).slice(-700)); }
@@ -33071,6 +33234,7 @@ html[data-xfs="native"] .drawer-icon { color: var(--xfs-text); filter: none; }
 #xfs-bar .xfs-dot { position: absolute; top: 12px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #d8453e; }
 .xfs-bun { width: 27px; height: 27px; display: block; background: currentColor; -webkit-mask: var(--xfs-bunny) center / contain no-repeat; mask: var(--xfs-bunny) center / contain no-repeat; }
 html[data-xfs="native"] #xfs-bar { display: none; }
+html[data-xfs-wall] #xfs-bar { translate: 0 var(--xfs-kt, 0px); }
 
 /* 「···」：竖着一列 / 横着一排 */
 #xfs-veil { position: fixed; inset: 0; z-index: 3008; background: transparent; }
@@ -33244,7 +33408,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfs-gh { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; border-top: 1px solid var(--xfs-line); font-size: 14.5px; } #xfs-sheet .xfs-gh.first { border-top: 0; min-height: 38px; font-size: 13px; } #xfs-sheet .xfs-gh.first > span { opacity: .55; } #xfs-sheet .xfs-gh > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-sheet .xfs-gh > small { opacity: .5; } #xfs-sheet .xfs-gh > img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex: none; } #xfs-sheet .xfs-gh > .xfw-ico { width: 14px; height: 14px; opacity: .45; transition: transform .34s var(--xfs-spring); } #xfs-sheet .xfs-gh.on > .xfw-ico { transform: rotate(180deg); }
 #xfs-sheet .xfs-by { padding: 6px 0 4px; }
 #xfs-sheet .xfs-who1 { border-top: 1px solid var(--xfs-line); } #xfs-sheet .xfs-gh.first + .xfs-who1 { border-top: 0; } #xfs-sheet .xfs-who1 > .xfs-ln { border-bottom: 0; padding: 10px 0; }
-#xfs-sheet .xfs-desc { padding: 0 0 14px; } #xfs-sheet .xfs-ta { position: relative; } #xfs-sheet .xfs-ta textarea { display: block; min-height: 92px; max-height: 44vh; resize: none; border-radius: 18px; background: var(--xfs-soft); border-color: transparent; padding: 12px 44px 12px 15px; font-size: 16px; line-height: 1.75; } #xfs-sheet .xfs-ta textarea:focus { border-color: var(--xfs-t40); outline: 0; } #xfs-sheet .xfs-zoom { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--xfs-bg); border: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfs-zoom .xfw-ico { width: 17px; height: 17px; }
+#xfs-sheet .xfs-desc { padding: 0 0 14px; } #xfs-sheet .xfs-ta { position: relative; } #xfs-sheet .xfs-ta textarea { display: block; min-height: 92px; resize: none; border-radius: 18px; background: var(--xfs-soft); border-color: transparent; padding: 12px 44px 12px 15px; font-size: 16px; line-height: 1.75; } #xfs-sheet .xfs-ta textarea:focus { border-color: var(--xfs-t40); outline: 0; } #xfs-sheet .xfs-zoom { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--xfs-bg); border: 1px solid var(--xfs-line); cursor: pointer; } #xfs-sheet .xfs-zoom .xfw-ico { width: 17px; height: 17px; }
 #xfs-sheet .xfs-descbar { display: flex; align-items: center; gap: 8px; padding: 9px 2px 0; } #xfs-sheet .xfs-descbar > small { opacity: .5; font-size: 12px; } #xfs-sheet .xfs-descbar > i { flex: 1; } #xfs-sheet .xfs-hd + .xfs-scroll > .xfw-peekhead { min-height: 40px; }
 #xfs-sheet .xfs-main { background: var(--xfs-accent); color: var(--xfs-on); border-radius: 22px; padding: 12px; text-align: center; font-size: 14.5px; cursor: pointer; flex: none; } #xfs-sheet .xfs-main.off { opacity: .4; }
 #xfs-sheet .xfw-save :is(input, textarea).text_pole { font-size: 16px !important; } #xfs-sheet .xfw-save textarea.text_pole { resize: none !important; } #xfs-sheet .xfs-ln + .xfw-saves > .xfw-save:first-child { border-top: 0; } #xfs-sheet .xfw-moreline { padding: 14px 0; font-size: 13.5px; } #xfs-sheet .xfs-hd { display: flex; align-items: center; gap: 6px; font-size: 15.5px; font-weight: 600; min-height: 30px; } #xfs-sheet .xfs-hd > span:first-child { padding: 4px 10px 4px 0; cursor: pointer; display: flex; } #xfs-sheet .xfs-hd svg { width: 20px; height: 20px; }
@@ -33299,7 +33463,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfw-opwhy { margin: 6px 0 4px; padding: 6px 15px; border-radius: 20px; background: var(--xfs-soft); } #xfs-sheet .xfw-opwhy > div { display: flex; gap: 14px; padding: 7px 0; font-size: 14px; line-height: 1.55; } #xfs-sheet .xfw-opwhy small { flex: none; min-width: 30px; opacity: .55; font-size: 12.5px; line-height: 22px; } #xfs-sheet .xfw-opwhy s { opacity: .45; } #xfs-sheet .xfw-opwhy em { font-style: normal; font-size: 12.5px; opacity: .55; margin-left: 9px; } #xfs-sheet .xfw-opwhy > div { cursor: pointer; } #xfs-sheet .xfw-opwhy > div.off > span { opacity: .5; } #xfs-sheet .xfw-opwhy > div.off s { text-decoration: none; opacity: 1; }
 #xfs-sheet .xfw-operr { margin: 8px 0 4px; padding: 11px 15px; border: 1px dashed color-mix(in srgb, var(--xfs-text) 26%, transparent); border-radius: 18px; font-size: 13.5px; line-height: 1.6; } #xfs-sheet .xfw-operr > p { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--xfs-line); font-size: 13px; opacity: .7; white-space: pre-wrap; overflow-wrap: anywhere; }
 #xfs-sheet .xfw-oppaste { padding: 10px 0 2px; } #xfs-sheet .xfw-oppaste textarea { border-radius: 18px; background: var(--xfs-soft); border-color: transparent; min-height: 64px; resize: none; } #xfs-sheet .xfw-oppaste > small { display: block; padding: 7px 4px 0; font-size: 12.5px; opacity: .6; }
-#xfs-sheet .xfw-opfoot { position: sticky; bottom: 0; z-index: 2; padding: 12px 0 2px; background: linear-gradient(to top, var(--xfs-bg) 86%, transparent); } #xfs-sheet .xfw-opfoot > p { margin: 0 2px 10px; font-size: 12.5px; opacity: .65; text-align: center; } #xfs-sheet .xfw-opfoot > p.xfw-opwait { display: flex; align-items: center; justify-content: center; gap: 8px; } #xfs-sheet .xfw-opfoot > .xfw-rdrow { margin-bottom: 11px; } #xfs-sheet .xfw-opfoot > textarea.xfw-opwant.text_pole { display: block; width: 100%; margin: 0 0 10px; padding: 10px 14px; min-height: 44px; height: 44px; max-height: 112px; border-radius: 18px; border-color: transparent; background: var(--xfs-soft); font-size: 16px; line-height: 1.5; resize: none; box-sizing: border-box; } #xfs-sheet .xfw-opfoot > .xfw-plbox { margin-bottom: 10px; } #xfs-sheet .xfs-hd > .xfs-tip { margin-left: auto; flex: none; font-size: 12.5px; font-weight: 400; opacity: .55; }
+#xfs-sheet .xfw-opfoot { position: sticky; bottom: 0; z-index: 2; padding: 12px 0 2px; background: linear-gradient(to top, var(--xfs-bg) 86%, transparent); } #xfs-sheet .xfw-opfoot > p { margin: 0 2px 10px; font-size: 12.5px; opacity: .65; text-align: center; } #xfs-sheet .xfw-opfoot > p.xfw-opwait { display: flex; align-items: center; justify-content: center; gap: 8px; } #xfs-sheet .xfw-opfoot > .xfw-rdrow { margin-bottom: 11px; } #xfs-sheet .xfw-opfoot > textarea.xfw-opwant.text_pole { display: block; width: 100%; margin: 0 0 10px; padding: 9px 14px; min-height: 44px; height: 44px; max-height: 112px; border-radius: 18px; border-color: transparent; background: var(--xfs-soft); font-size: 16px; line-height: 1.5; resize: none; box-sizing: border-box; } #xfs-sheet .xfw-opfoot > .xfw-plbox { margin-bottom: 10px; } #xfs-sheet .xfs-hd > .xfs-tip { margin-left: auto; flex: none; font-size: 12.5px; font-weight: 400; opacity: .55; }
 #xfs-sheet .xfw-opbtns { display: flex; gap: 9px; } #xfs-sheet .xfw-opbtn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; height: 46px; border-radius: 23px; background: var(--xfs-t05); font-size: 14.5px; font-weight: 600; cursor: pointer; transition: opacity .2s; } #xfs-sheet .xfw-opbtn.k { background: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfw-opbtn.off { opacity: .45; }
 #xfs-sheet .xfw-dy { display: flex; flex-direction: column; font-size: 14.5px; line-height: 1.6; } #xfs-sheet .xfw-dy :is(b, h4, h5) { font-weight: 600; } #xfs-sheet .xfw-dy u { text-decoration: none; cursor: pointer; } #xfs-sheet .xfw-dy p { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.65; opacity: .55; }
 #xfs-sheet .xfw-dytop { padding: 2px 2px 10px; } #xfs-sheet .xfw-dytop > small { display: block; font-size: 12.5px; opacity: .58; } #xfs-sheet .xfw-dytop > b { display: block; font: 600 31px/1.35 var(--xfs-ui); letter-spacing: .02em; } #xfs-sheet .xfw-dytop > small > u { margin-left: 10px; font-weight: 600; } #xfs-sheet .xfw-dytop > p { opacity: .75; } #xfs-sheet .xfw-dytop > p > u { font-weight: 600; margin-left: 4px; }
@@ -33314,7 +33478,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet .xfw-dy input.text_pole { width: 100%; height: 44px; box-sizing: border-box; margin: 0; padding: 0 16px; border-radius: 22px; border: 1px solid transparent; background: var(--xfs-soft); color: var(--xfs-text); font: 400 16px/1.4 var(--xfs-ui); } #xfs-sheet .xfw-dy .xfw-dyfix input.text_pole { background: var(--xfs-bg); } #xfs-sheet .xfw-dy input.text_pole:focus { border-color: var(--xfs-t40); outline: 0; }
 #xfs-sheet .xfw-dy.form > .xfw-dysec { padding-top: 14px; } #xfs-sheet .xfw-dy.form .xfw-dysec > h4 { margin-bottom: 8px; font-size: 14.5px; font-weight: 600; opacity: 1; letter-spacing: 0; } #xfs-sheet .xfw-dy.form > .xfw-dysec:first-child { padding-top: 2px; } #xfs-sheet .xfw-dywhen { padding-top: 10px; } #xfs-sheet .xfw-dysay { display: block; min-height: 21px; padding: 9px 2px 0; font-size: 13px; opacity: .62; }
 #xfs-sheet .xfw-dychips { display: flex; flex-wrap: wrap; gap: 8px; } #xfs-sheet .xfw-dychip { display: flex; flex-direction: column; justify-content: center; min-height: 46px; box-sizing: border-box; padding: 5px 15px; border-radius: 18px; background: var(--xfs-soft); font-size: 14px; line-height: 1.35; cursor: pointer; transition: background-color .2s, color .2s; } #xfs-sheet .xfw-dychip > small { font-size: 11.5px; opacity: .6; color: inherit; } #xfs-sheet .xfw-dychip.on { background: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfw-dyfrom > input { margin-top: 9px !important; } #xfs-sheet .xfw-dyfrom > small { display: block; padding: 6px 4px 0; font-size: 12.5px; opacity: .6; }
-#xfs-sheet .xfw-dypast { display: flex; align-items: center; gap: 10px; padding-top: 10px; } #xfs-sheet .xfw-dypast > .xfw-capsule { flex: none; width: 108px; } #xfs-sheet .xfw-dy textarea.text_pole { min-height: 68px; max-height: 30vh; resize: none; border-radius: 20px; border-color: transparent; background: var(--xfs-soft); padding: 11px 16px; line-height: 1.6; } #xfs-sheet .xfw-dy textarea.text_pole:focus { border-color: var(--xfs-t40); outline: 0; } #xfs-sheet .xfw-dywho { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; } #xfs-sheet .xfw-dywho > span { width: 62px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-sheet .xfw-dywho > .xfw-capsule { flex: 1; min-width: 0; }
+#xfs-sheet .xfw-dypast { display: flex; align-items: center; gap: 10px; padding-top: 10px; } #xfs-sheet .xfw-dypast > .xfw-capsule { flex: none; width: 108px; } #xfs-sheet .xfw-dy textarea.text_pole { min-height: 68px; resize: none; border-radius: 20px; border-color: transparent; background: var(--xfs-soft); padding: 11px 16px; line-height: 1.6; } #xfs-sheet .xfw-dy textarea.text_pole:focus { border-color: var(--xfs-t40); outline: 0; } #xfs-sheet .xfw-dywho { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; } #xfs-sheet .xfw-dywho > span { width: 62px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #xfs-sheet .xfw-dywho > .xfw-capsule { flex: 1; min-width: 0; }
 #xfs-sheet .xfw-dyl > b > .xfw-ico { display: inline-flex; width: 18px; height: 18px; margin: 0 6px 0 0; vertical-align: -3px; opacity: .8; } #xfs-sheet .xfw-dyl svg, #xfs-sheet .xfw-dyadd svg { width: 100%; height: 100%; }
 #xfs-sheet .xfw-dyadd.two { display: flex; align-items: center; justify-content: space-between; gap: 14px; } #xfs-sheet .xfw-dyadd.two > u { display: inline-flex; align-items: center; min-height: 30px; } #xfs-sheet .xfw-dyadd.two > u > .xfw-ico { display: inline-flex; width: 17px; height: 17px; margin-right: 5px; } #xfs-sheet .xfw-dyadd.two > u.lit { opacity: 1; font-weight: 600; }
 #xfs-sheet .xfw-dyrow.born { grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 11px; padding: 10px 2px; } #xfs-sheet .xfw-dyrow.born > em { align-self: start; font-size: 15px; line-height: 1.45; opacity: .8; } #xfs-sheet .xfw-dyrow.born > .xfw-dyt { align-self: start; } #xfs-sheet .xfw-dyt { width: 21px; height: 21px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--xfs-text) 26%, transparent); display: flex; align-items: center; justify-content: center; font-style: normal; } #xfs-sheet .xfw-dyrow.on > .xfw-dyt { background: var(--xfs-accent); border-color: var(--xfs-accent); color: var(--xfs-on); } #xfs-sheet .xfw-dyt .xfw-ico { display: flex; width: 13px; height: 13px; } #xfs-sheet .xfw-dyt svg { width: 13px; height: 13px; stroke-width: 2.6; }
@@ -33322,7 +33486,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 .xfs-invite { max-width: min(74vw, 320px); overflow: hidden; text-overflow: ellipsis; }
 
 /* 角色卡页：封面墙 */
-#xfs-wall { position: fixed; inset: 0; z-index: 2992; background: var(--xfs-bg); color: var(--xfs-text); font-family: var(--xfs-ui); font-size: 15px; line-height: 1.5; text-shadow: none; overflow: hidden; --drop: 112px; -webkit-user-select: none; user-select: none; }
+#xfs-wall { position: fixed; inset: var(--xfs-kt, 0px) 0 var(--xfs-kb, 0px); z-index: 2992; background: var(--xfs-bg); color: var(--xfs-text); font-family: var(--xfs-ui); font-size: 15px; line-height: 1.5; text-shadow: none; overflow: hidden; --drop: 112px; -webkit-user-select: none; user-select: none; }
 :is(#xfs-wall, .xfs-in) .xfs-wallpage { position: absolute; inset: 52px 0 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; } :is(#xfs-wall, .xfs-in) .xfs-wallpage::-webkit-scrollbar { display: none; }
 :is(#xfs-wall, .xfs-in) .xfs-walltop { position: sticky; top: 0; z-index: 4; display: flex; gap: 10px; align-items: center; padding: 12px 18px 14px; background: linear-gradient(var(--xfs-bg) 74%, transparent); }
 :is(#xfs-wall, .xfs-in) .xfs-find { flex: 1; min-width: 0; height: 42px; margin: 0; border-radius: 21px; background: var(--xfs-soft); display: flex; align-items: center; gap: 9px; padding: 0 15px; box-sizing: border-box; cursor: text; } :is(#xfs-wall, .xfs-in) .xfs-find svg { width: 18px; height: 18px; opacity: .45; } :is(#xfs-wall, .xfs-in) .xfs-find .xfw-ico { display: flex; flex: none; }
@@ -33501,7 +33665,7 @@ html[data-xfs-one] #rm_extensions_block [data-xfs-way] { display: block; width: 
 :is(#xfs-wall, .xfs-in) .xfs-uacts { display: grid; gap: 8px; margin: 18px 0 14px; } :is(#xfs-wall, .xfs-in) .xfs-uacts > div { display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; border-radius: 22px; background: var(--xfs-soft); font-size: 13.5px; cursor: pointer; overflow: hidden; } :is(#xfs-wall, .xfs-in) .xfs-uacts .xfw-ico { display: flex; opacity: .8; } :is(#xfs-wall, .xfs-in) .xfs-uacts svg { width: 18px; height: 18px; }
 :is(#xfs-wall, .xfs-in) .xfs-udesc { background: var(--xfs-soft); border-radius: 22px; padding: 15px 18px 5px; } :is(#xfs-wall, .xfs-in) .xfs-ut { font-size: 14.5px; line-height: 1.75; max-height: 178px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; } :is(#xfs-wall, .xfs-in) .xfs-ut.long { cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-ut.long:not(.all) { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); } :is(#xfs-wall, .xfs-in) .xfs-ut.all { max-height: none; } :is(#xfs-wall, .xfs-in) .xfs-ut.none { opacity: .45; }
 :is(#xfs-wall, .xfs-in) .xfs-uf { display: flex; align-items: center; gap: 18px; min-height: 44px; font-size: 13px; } :is(#xfs-wall, .xfs-in) .xfs-uf small { opacity: .45; font-size: 12px; } :is(#xfs-wall, .xfs-in) .xfs-uf i { flex: 1; } :is(#xfs-wall, .xfs-in) .xfs-uf u { text-decoration: none; opacity: .62; padding: 10px 0; cursor: pointer; }
-:is(#xfs-wall, .xfs-in) .xfs-udesc > textarea { display: block; width: 100%; min-height: 120px; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: 0; box-shadow: none; background: none; color: var(--xfs-text); font: 400 16px/1.75 var(--xfs-ui); resize: none; overscroll-behavior: contain; -webkit-user-select: auto; user-select: auto; } :is(#xfs-wall, .xfs-in) .xfs-udesc > textarea[hidden] { display: none; }
+:is(#xfs-wall, .xfs-in) .xfs-udesc > textarea { display: block; width: 100%; min-height: 120px; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: 0; box-shadow: none; background: none; color: var(--xfs-text); font: 400 16px/1.75 var(--xfs-ui); resize: none; scroll-margin: 74px 0 60px; -webkit-user-select: auto; user-select: auto; } :is(#xfs-wall, .xfs-in) .xfs-udesc > textarea[hidden] { display: none; }
 :is(#xfs-wall, .xfs-in) .xfs-utop > .xfs-bbox { margin: 12px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-utop > .xfs-bbox .xfs-br { gap: 11px; }
 :is(#xfs-wall, .xfs-in) .xfs-phero small > u.xfw-mngo { margin-left: auto; font-weight: 400; opacity: .62; } :is(#xfs-wall, .xfs-in) .xfs-phero small > u.xfw-mngo.on { font-weight: 600; } :is(#xfs-wall, .xfs-in) .xfs-phero small > u.xfw-mngo .xfw-ico { position: static; opacity: 1; } :is(#xfs-wall, .xfs-in) .xfs-phero small > u.xfw-mngo svg { width: 11px; height: 11px; } :is(#xfs-wall, .xfs-in) .xfs-pmng:not(:empty) { margin: 0 0 14px; } :is(#xfs-wall, .xfs-in) .xfs-pmng .xfw-mng { margin: 0; border-radius: 22px; background: var(--xfs-soft); }
 /* 世界书：管理、要收拾的、一起整理 */
@@ -34048,6 +34212,24 @@ const Shell = (() => {
     live.off.push(() => target.removeEventListener(type, fn, { passive: true }));
   }
 
+  // 手机浏览器里键盘弹出来，网页不变矮，只有看得见的那一块变矮：整页（角色卡、人设、世界书、预设……）跟着缩到键盘上面。
+  // TT 自己会把网页缩好，这里量出来就是 0，什么都不动。只写在整页和顶栏上，写在最外面的话，每动一下全页都要重算样式
+  function watchKeys() {
+    const vv = P.visualViewport;
+    if (!vv) return;
+    const put = (n, k, v) => { if (!n || (n.style.getPropertyValue(k) || '0px') === `${v}px`) return; if (v) n.style.setProperty(k, `${v}px`); else n.style.removeProperty(k); };
+    const ride = () => {
+      const wall = $id('xfs-wall');
+      const big = !wall || vv.scale > 1.01; // 放大着看的时候不算
+      const up = big ? 0 : Math.max(0, Math.round(vv.offsetTop));
+      const down = big ? 0 : Math.max(0, Math.round(P.innerHeight - vv.offsetTop - vv.height));
+      const yes = up + down > 80;
+      put(wall, '--xfs-kt', yes ? up : 0); put(wall, '--xfs-kb', yes ? down : 0); put($id('xfs-bar'), '--xfs-kt', yes ? up : 0);
+    };
+    for (const t of ['resize', 'scroll']) vv.addEventListener(t, ride);
+    live.off.push(() => { for (const t of ['resize', 'scroll']) vv.removeEventListener(t, ride); });
+  }
+
   // ---------- 输入栏：量高度、＋ ----------
   function watchForm(chat, form) {
     let was = 0;
@@ -34476,7 +34658,9 @@ const Shell = (() => {
       const typing = root.hasAttribute('data-xfs-edit') && root.getAttribute('data-xfs') === 'mini';
       const acts = m.querySelector('.mes_edit_buttons');
       const below = root.getAttribute('data-xfs-acts') === 'bottom';
-      return { ta, acts, below, top: c.top + (typing ? 10 : parseFloat(P.getComputedStyle(chat).paddingTop) - 6 || 10), bottom: f?.height ? Math.min(c.bottom, f.top + 8) : c.bottom, ah: (acts?.offsetHeight || 0) + 16 };
+      const vv = P.visualViewport;
+      const see = vv && !(vv.scale > 1.01) && P.innerHeight - vv.height > 80 ? vv.offsetTop + vv.height - 6 : Infinity; // 键盘压着的那一截不算
+      return { ta, acts, below, top: Math.max(c.top + (typing ? 10 : parseFloat(P.getComputedStyle(chat).paddingTop) - 6 || 10), see < Infinity ? vv.offsetTop + 10 : 0), bottom: Math.min(f?.height ? Math.min(c.bottom, f.top + 8) : c.bottom, see), ah: (acts?.offsetHeight || 0) + 16 };
     };
     const fit = (first) => {
       if (!now?.ta.isConnected) return;
@@ -34489,6 +34673,7 @@ const Shell = (() => {
       const a = below ? r.top : Math.min(r.top, acts?.getBoundingClientRect().top ?? r.top);
       const b = below ? r.bottom + ah : r.bottom + 8;
       const full = ta.scrollHeight > ta.clientHeight + 2;
+      now.loose();
       const d = full || a < top ? a - top : b > bottom ? Math.min(a - top, b - bottom) : 0;
       still = Date.now() + 500;
       if (Math.abs(d) > 1) chat.scrollTop += d;
@@ -34508,7 +34693,12 @@ const Shell = (() => {
       touched = 0;
       const ro = new P.ResizeObserver(() => fit());
       const mo = new P.MutationObserver(() => { if (!ta.isConnected) end(); });
-      now = { ta, m, at: -1, off: () => { ro.disconnect(); mo.disconnect(); } };
+      const vv = P.visualViewport;
+      const lift = () => fit();
+      vv?.addEventListener('resize', lift);
+      const loose = () => { ta.style.overscrollBehavior = ta.scrollHeight > ta.clientHeight + 2 ? '' : 'auto'; }; // 字不多、框里没得滚的时候，划在框上也要能带着聊天走
+      ta.addEventListener('input', loose);
+      now = { ta, m, at: -1, loose, off: () => { ro.disconnect(); mo.disconnect(); vv?.removeEventListener('resize', lift); ta.removeEventListener('input', loose); } };
       root.toggleAttribute('data-xfs-edit', doc.activeElement === ta);
       const long = ta.scrollHeight > box().bottom - box().top - box().ah;
       if (mine?.spot && (long || mine.sure)) now.at = find(ta.value, mine.spot);
@@ -34712,7 +34902,7 @@ const Shell = (() => {
       if (ev.touches.length !== 1 || box.classList.contains('xfw-zoomed') || ev.target.closest('input[type="search"], select, .xfs-grip')) return void (g = null);
       const ta = ev.target.closest('textarea');
       const sc = ev.target.closest('.xfs-scroll');
-      if (ta && ta.scrollTop > 0) return void (g = null);
+      if (ta && ta.scrollHeight > ta.clientHeight + 1) return void (g = null); // 框里字多、能滚：这一下是在划框里的字
       g = { x: t.clientX, y0: t.clientY, y: t.clientY, sc, on: false, last: t.clientY, at: performance.now(), v: 0 };
     }, { passive: true });
     box.addEventListener('touchmove', (ev) => {
@@ -34721,6 +34911,7 @@ const Shell = (() => {
       const d = t.clientY - g.y0;
       if (!g.on) {
         if (d < 0 || Math.abs(t.clientX - g.x) > Math.abs(d) + 2 || (g.sc && g.sc.scrollTop > 0)) return void (g = null);
+        if (!d) return; // 只横着抖了一下，还看不出要往哪边：先不拦，拦了 iPhone 这一整下都不让滚
         if (ev.cancelable) ev.preventDefault();
         if (d < 7) return;
         g.on = true;
@@ -35017,10 +35208,7 @@ const Shell = (() => {
           const ta = el('textarea', { value: p.desc, placeholder: '还没有写设定，点这里写…' });
           const n = el('small');
           const keep = role(el('span', { className: 'xfs-pill solid', textContent: '存好', onclick: () => save() }), '存好');
-          const fitTa = () => {
-            ta.style.height = 'auto';
-            ta.style.height = Math.min(P.innerHeight * 0.44, ta.scrollHeight + 2) + 'px';
-          };
+          const fitTa = Room.fit(ta);
           const count = () => {
             if (ta.isConnected) fitTa();
             n.textContent = `${ta.value.length} 字`;
@@ -35185,6 +35373,7 @@ const Shell = (() => {
     }
     live.off.push(() => fab.remove());
     watchForm(chat, form);
+    watchKeys();
     watchScroll(chat);
     keepPlace(chat);
     calmFloor(chat);
@@ -37716,7 +37905,7 @@ const Shell = (() => {
     // ----- 跟小兔说 -----
     const box = () => {
       const t = el('textarea', { className: 'text_pole', rows: 1, value: S.ask, placeholder: S.say.length ? '还要改哪儿，接着说' : '比如：帮我找个冷一点的文风' });
-      const size = () => { t.style.height = ''; t.style.height = Math.min(132, t.scrollHeight) + 'px'; };
+      const size = Room.fit(t, { cap: 132 });
       t.addEventListener('input', () => { S.ask = t.value; size(); });
       setTimeout(size, 0);
       return el('div', { className: 'sw-ask' + (S.busy ? ' off' : '') }, [t, role(el('span', { onclick: () => { const q = S.ask.trim(); if (!q || S.busy) return; S.ask = ''; t.blur(); Feel.tick(); ask(q); } }, [ico('up')]), '说')]);
@@ -39640,6 +39829,7 @@ const Shell = (() => {
     let q = '';
     let pick = null; // 一起整理 { set: 选中的, into: 往哪个箱子放 }
     let boxChips = false;
+    let seenUp = false; // 这回进来看过一眼了
     let step = null; // 正在查更新：[第几个, 一共几个]
     let nowUp = ''; // 正在更新哪个
     let no = 0; // 第几次重画：慢的那次回来晚了就不算
@@ -39752,7 +39942,8 @@ const Shell = (() => {
         const aim = ext && d.rows.find((r) => r.ext === ext);
         ext = '';
         if (aim) return void extPage(aim);
-        if (!Exts.busy() && Date.now() - d.checkedAt > 3 * 3600e3) recheck();
+        if (!Exts.busy() && (Date.now() - d.checkedAt > 5 * 60e3 || (anew !== false && !seenUp && d.rows.some((r) => r.up)))) recheck(); // 酒馆原来那页每次打开都查，这里隔五分钟以上就再查一遍；上回查到有更新的，可能在别处更新过了，进来也再看一眼
+        seenUp = true;
       } else {
         const got = at.tab === 'regex' ? await Exts.regex.read() : await Exts.helper.read(at.book);
         if (me !== no || !alive()) return;
@@ -40071,7 +40262,7 @@ const Shell = (() => {
           : nowUp ? ['正在更新，先别关掉这一页']
             : ups.length ? [`${ups.length} 个能更新 · ${all}`, '一起更新', () => upAll(ups)]
               : !d.checkedAt ? [all, '看看有没有更新', () => recheck()]
-                : [(d.bad ? `${d.bad} 个没查到，别的都是最新的` : '都是最新的') + ' · ' + all];
+                : [(d.bad ? `${d.bad} 个没查到，别的都是最新的` : '都是最新的') + ' · ' + all, '再查一遍', () => recheck()];
       lineBox.replaceChildren(...[el('span', { textContent: say }), act ? role(el('u', { textContent: act, onclick: () => { Feel.tick(); fn(); } }), act) : null].filter(Boolean));
     }
     function drawExt() {
@@ -40607,12 +40798,10 @@ const Shell = (() => {
       const write = () => {
         const ta = el('textarea', { value: p.desc, placeholder: '写写这一份是谁…' });
         const n = el('small');
-        const size = () => {
-          ta.style.height = 'auto';
-          ta.style.height = Math.min(P.innerHeight * 0.46, ta.scrollHeight + 2) + 'px';
-          n.textContent = `${ta.value.length} 字`;
-        };
-        ta.addEventListener('input', size);
+        const grow = Room.fit(ta, { share: 0.46 });
+        const say = () => { n.textContent = `${ta.value.length} 字`; };
+        const size = () => { say(); grow(); };
+        ta.addEventListener('input', say);
         box.replaceChildren(ta, el('div', { className: 'xfs-uf' }, [n, el('i'),
           role(el('u', { textContent: '算了', onclick: async () => { if (ta.value === p.desc || (await askConfirm('改的不要了吗？', ['会变回改之前的样子。']))) Feel.grow(box, read); } }), '不改了'),
           pill('存好', async () => { if (ta.value === p.desc || (await save(ta.value))) Feel.grow(box, read); }, 'solid')]));
