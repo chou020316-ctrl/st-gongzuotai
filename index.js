@@ -209,6 +209,7 @@ const lsReport = () => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.49.0': '下划线能选样子了：直线、虚线、点线、波浪、双线、马克笔（一道半透明的粗杠，垫在字脚下），粗细多了一档「特粗」。手写字体里加了一款「龙藏体」，连笔的硬笔行书。',
   '3.48.1': '聊天里的「文字」那一格高了一些；那句「旁白是这样的……」的样子钉在上面，下面怎么滑它都在。',
   '3.48.0': '文字这一套搬到聊天里了。在聊天里点酒馆的「背景」，面板顶上现在是三格：主题｜自定义｜文字。四种字的颜色、渐变、字体、字号都在「文字」那一格，上面就是真的聊天，改了马上看得见，不用再进进出出；聊天布局那页只留「聊天背景」「文字」两行入口。另外四种字各自多了加粗、斜体、下划线：下划线能选细、中、粗，颜色可以跟着字，也可以自己挑。双星号本来就是粗的，点掉「加粗」就跟旁白一样粗细。',
   '3.47.3': '渐变色在一行里就看得见了：横着、斜着的渐变，引号和星号里的字每十几个字来回一遍，一句话折了行也不会上一行一个颜色、下一行另一个颜色；竖着的照旧。自己配的渐变可以点「存成色卡」，排在那八张后面，四种字共用，用着的时候能删。八张色卡压扁了一些，给自己存的腾地方。',
@@ -766,13 +767,14 @@ ${sel('*')} { text-shadow: none !important; }
 html[data-xfs-gt] .wbm-root .xfw-inklook > p, html[data-xfs-gq] .wbm-root .xfw-inklook q, html[data-xfs-ge] .wbm-root .xfw-inklook em, html[data-xfs-gs] .wbm-root .xfw-inklook strong { -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 html[data-xfs-gq] .wbm-root .xfw-inklook q, html[data-xfs-ge] .wbm-root .xfw-inklook em, html[data-xfs-gs] .wbm-root .xfw-inklook strong { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 html[data-xfs-gt] .wbm-root .xfw-inklook > p { background-image: var(--xfs-gt); } html[data-xfs-gq] .wbm-root .xfw-inklook q { background-image: var(--xfs-gq); background-size: var(--xfs-bq, auto); } html[data-xfs-ge] .wbm-root .xfw-inklook em { background-image: var(--xfs-ge); background-size: var(--xfs-be, auto); } html[data-xfs-gs] .wbm-root .xfw-inklook strong { background-image: var(--xfs-gs); background-size: var(--xfs-bs, auto); }
-html[data-xfs-kt] .wbm-root .xfw-inklook > p { font-weight: var(--xfs-wt, inherit); font-style: var(--xfs-yt, inherit); text-decoration-line: var(--xfs-ut, none); -webkit-text-decoration-line: var(--xfs-ut, none); text-decoration-thickness: var(--xfs-utt, auto); text-decoration-color: var(--xfs-uct, currentcolor); -webkit-text-decoration-color: var(--xfs-uct, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
-html[data-xfs-kq] .wbm-root .xfw-inklook q { font-weight: var(--xfs-wq, inherit); font-style: var(--xfs-yq, inherit); text-decoration-line: var(--xfs-uq, none); -webkit-text-decoration-line: var(--xfs-uq, none); text-decoration-thickness: var(--xfs-utq, auto); text-decoration-color: var(--xfs-ucq, currentcolor); -webkit-text-decoration-color: var(--xfs-ucq, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
-html[data-xfs-ke] .wbm-root .xfw-inklook em { font-weight: var(--xfs-we, inherit); font-style: var(--xfs-ye, normal); text-decoration-line: var(--xfs-ue, none); -webkit-text-decoration-line: var(--xfs-ue, none); text-decoration-thickness: var(--xfs-ute, auto); text-decoration-color: var(--xfs-uce, currentcolor); -webkit-text-decoration-color: var(--xfs-uce, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
-html[data-xfs-ks] .wbm-root .xfw-inklook strong { font-weight: var(--xfs-ws, bolder); font-style: var(--xfs-ys, inherit); text-decoration-line: var(--xfs-us, none); -webkit-text-decoration-line: var(--xfs-us, none); text-decoration-thickness: var(--xfs-uts, auto); text-decoration-color: var(--xfs-ucs, currentcolor); -webkit-text-decoration-color: var(--xfs-ucs, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
+html[data-xfs-kt] .wbm-root .xfw-inklook > p { font-weight: var(--xfs-wt, inherit); font-style: var(--xfs-yt, inherit); text-decoration-line: var(--xfs-ut, none); -webkit-text-decoration-line: var(--xfs-ut, none); text-decoration-thickness: var(--xfs-utt, auto); text-decoration-color: var(--xfs-uct, currentcolor); -webkit-text-decoration-color: var(--xfs-uct, currentcolor); text-decoration-style: var(--xfs-udt, solid); -webkit-text-decoration-style: var(--xfs-udt, solid); text-underline-offset: var(--xfs-uot, 0.24em); text-decoration-skip-ink: none; }
+html[data-xfs-kq] .wbm-root .xfw-inklook q { font-weight: var(--xfs-wq, inherit); font-style: var(--xfs-yq, inherit); text-decoration-line: var(--xfs-uq, none); -webkit-text-decoration-line: var(--xfs-uq, none); text-decoration-thickness: var(--xfs-utq, auto); text-decoration-color: var(--xfs-ucq, currentcolor); -webkit-text-decoration-color: var(--xfs-ucq, currentcolor); text-decoration-style: var(--xfs-udq, solid); -webkit-text-decoration-style: var(--xfs-udq, solid); text-underline-offset: var(--xfs-uoq, 0.24em); text-decoration-skip-ink: none; }
+html[data-xfs-ke] .wbm-root .xfw-inklook em { font-weight: var(--xfs-we, inherit); font-style: var(--xfs-ye, normal); text-decoration-line: var(--xfs-ue, none); -webkit-text-decoration-line: var(--xfs-ue, none); text-decoration-thickness: var(--xfs-ute, auto); text-decoration-color: var(--xfs-uce, currentcolor); -webkit-text-decoration-color: var(--xfs-uce, currentcolor); text-decoration-style: var(--xfs-ude, solid); -webkit-text-decoration-style: var(--xfs-ude, solid); text-underline-offset: var(--xfs-uoe, 0.24em); text-decoration-skip-ink: none; }
+html[data-xfs-ks] .wbm-root .xfw-inklook strong { font-weight: var(--xfs-ws, bolder); font-style: var(--xfs-ys, inherit); text-decoration-line: var(--xfs-us, none); -webkit-text-decoration-line: var(--xfs-us, none); text-decoration-thickness: var(--xfs-uts, auto); text-decoration-color: var(--xfs-ucs, currentcolor); -webkit-text-decoration-color: var(--xfs-ucs, currentcolor); text-decoration-style: var(--xfs-uds, solid); -webkit-text-decoration-style: var(--xfs-uds, solid); text-underline-offset: var(--xfs-uos, 0.24em); text-decoration-skip-ink: none; }
 html[data-xfs-sn] .wbm-root .xfw-inklook strong { font-weight: inherit; }
 .wbm-root .xfw-stys { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; } .wbm-root .xfw-sty { padding: 5px 13px; border-radius: 999px; font-size: 0.86em; line-height: 1.5; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; background: color-mix(in srgb, var(--SmartThemeBodyColor) 8%, transparent); transition: background .18s, color .18s; }
 .wbm-root .xfw-sty.on { background: var(--SmartThemeBodyColor); color: var(--SmartThemeBlurTintColor); } .wbm-root .xfw-sty.b { font-weight: 700; } .wbm-root .xfw-sty.i { font-style: italic; } .wbm-root .xfw-sty.u { text-decoration: underline; text-underline-offset: 3px; }
+.wbm-root .xfw-layrow.tall { align-items: flex-start; padding: 12px 0; } .wbm-root .xfw-layrow.tall > span:first-child { padding-top: 5px; white-space: nowrap; } .wbm-root .xfw-sty.line { text-decoration: underline 2px; text-underline-offset: 4px; } .wbm-root .xfw-sty.line.dashed { text-decoration-style: dashed; } .wbm-root .xfw-sty.line.dotted { text-decoration-style: dotted; } .wbm-root .xfw-sty.line.wavy { text-decoration-style: wavy; text-decoration-thickness: 1px; } .wbm-root .xfw-sty.line.double { text-decoration-style: double; text-decoration-thickness: 1px; } .wbm-root .xfw-sty.line.marker { text-decoration: underline 0.5em color-mix(in srgb, currentcolor 30%, transparent); text-underline-offset: -0.12em; text-decoration-skip-ink: none; }
 .wbm-root .xfw-inkstyle { margin: 2px 5px 0; border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-inkstyle .stop { flex: none; position: relative; width: 27px; height: 27px; border-radius: 50%; overflow: hidden; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(128,128,128,.35); } .wbm-root .xfw-inkstyle .stop.on { outline: 2px solid var(--SmartThemeBodyColor); outline-offset: 2px; } .wbm-root .xfw-inkstyle .stop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .wbm-root .xfw-textpane { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 10px; } .wbm-root .xfw-textpane > .xfw-inkbox { border-top: 0; padding-top: 0; }
 #xfs-sheet .xfs-facepane { display: flex; flex-direction: column; min-height: 0; flex: 1; } #xfs-sheet .xfs-facepane > .xfw-scroll { max-height: 52dvh; }
@@ -33440,10 +33442,10 @@ html[data-xfs-indent] #chat .mes_text > p { text-indent: 2em; } html[data-xfs-in
 html[data-xfs] #chat .mes_text :is(em, i) { font-style: normal; }
 :where(html[data-xfs] #chat .mes_text :is(p, li, blockquote)) > strong:where(:not(q *, [class], [style])) { color: var(--xfs-inks); -webkit-text-fill-color: var(--xfs-fills, inherit); }
 /* 四种字各自的加粗、斜体、下划线。没动过的那一样照原来的：双星号本来就粗，别的跟着旁白 */
-html[data-xfs][data-xfs-kt] #chat .mes_text :is(p, li):where(:not([class], [style], .mes_text :is([class], [style]) *)) { font-weight: var(--xfs-wt, inherit); font-style: var(--xfs-yt, inherit); text-decoration-line: var(--xfs-ut, none); -webkit-text-decoration-line: var(--xfs-ut, none); text-decoration-thickness: var(--xfs-utt, auto); text-decoration-color: var(--xfs-uct, currentcolor); -webkit-text-decoration-color: var(--xfs-uct, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
-html[data-xfs][data-xfs-kq] #chat .mes_text q:where(:not([class], [style], .mes_text :is([class], [style]) *)) { font-weight: var(--xfs-wq, inherit); font-style: var(--xfs-yq, inherit); text-decoration-line: var(--xfs-uq, none); -webkit-text-decoration-line: var(--xfs-uq, none); text-decoration-thickness: var(--xfs-utq, auto); text-decoration-color: var(--xfs-ucq, currentcolor); -webkit-text-decoration-color: var(--xfs-ucq, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
-html[data-xfs][data-xfs-ke] #chat .mes_text :is(em, i):where(:not([class], [style], .mes_text :is([class], [style]) *)) { font-weight: var(--xfs-we, inherit); font-style: var(--xfs-ye, normal); text-decoration-line: var(--xfs-ue, none); -webkit-text-decoration-line: var(--xfs-ue, none); text-decoration-thickness: var(--xfs-ute, auto); text-decoration-color: var(--xfs-uce, currentcolor); -webkit-text-decoration-color: var(--xfs-uce, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
-html[data-xfs][data-xfs-ks] #chat .mes_text :is(p, li, blockquote) > strong:where(:not(q *, [class], [style])) { font-weight: var(--xfs-ws, bolder); font-style: var(--xfs-ys, inherit); text-decoration-line: var(--xfs-us, none); -webkit-text-decoration-line: var(--xfs-us, none); text-decoration-thickness: var(--xfs-uts, auto); text-decoration-color: var(--xfs-ucs, currentcolor); -webkit-text-decoration-color: var(--xfs-ucs, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
+html[data-xfs][data-xfs-kt] #chat .mes_text :is(p, li):where(:not([class], [style], .mes_text :is([class], [style]) *)) { font-weight: var(--xfs-wt, inherit); font-style: var(--xfs-yt, inherit); text-decoration-line: var(--xfs-ut, none); -webkit-text-decoration-line: var(--xfs-ut, none); text-decoration-thickness: var(--xfs-utt, auto); text-decoration-color: var(--xfs-uct, currentcolor); -webkit-text-decoration-color: var(--xfs-uct, currentcolor); text-decoration-style: var(--xfs-udt, solid); -webkit-text-decoration-style: var(--xfs-udt, solid); text-underline-offset: var(--xfs-uot, 0.24em); text-decoration-skip-ink: none; }
+html[data-xfs][data-xfs-kq] #chat .mes_text q:where(:not([class], [style], .mes_text :is([class], [style]) *)) { font-weight: var(--xfs-wq, inherit); font-style: var(--xfs-yq, inherit); text-decoration-line: var(--xfs-uq, none); -webkit-text-decoration-line: var(--xfs-uq, none); text-decoration-thickness: var(--xfs-utq, auto); text-decoration-color: var(--xfs-ucq, currentcolor); -webkit-text-decoration-color: var(--xfs-ucq, currentcolor); text-decoration-style: var(--xfs-udq, solid); -webkit-text-decoration-style: var(--xfs-udq, solid); text-underline-offset: var(--xfs-uoq, 0.24em); text-decoration-skip-ink: none; }
+html[data-xfs][data-xfs-ke] #chat .mes_text :is(em, i):where(:not([class], [style], .mes_text :is([class], [style]) *)) { font-weight: var(--xfs-we, inherit); font-style: var(--xfs-ye, normal); text-decoration-line: var(--xfs-ue, none); -webkit-text-decoration-line: var(--xfs-ue, none); text-decoration-thickness: var(--xfs-ute, auto); text-decoration-color: var(--xfs-uce, currentcolor); -webkit-text-decoration-color: var(--xfs-uce, currentcolor); text-decoration-style: var(--xfs-ude, solid); -webkit-text-decoration-style: var(--xfs-ude, solid); text-underline-offset: var(--xfs-uoe, 0.24em); text-decoration-skip-ink: none; }
+html[data-xfs][data-xfs-ks] #chat .mes_text :is(p, li, blockquote) > strong:where(:not(q *, [class], [style])) { font-weight: var(--xfs-ws, bolder); font-style: var(--xfs-ys, inherit); text-decoration-line: var(--xfs-us, none); -webkit-text-decoration-line: var(--xfs-us, none); text-decoration-thickness: var(--xfs-uts, auto); text-decoration-color: var(--xfs-ucs, currentcolor); -webkit-text-decoration-color: var(--xfs-ucs, currentcolor); text-decoration-style: var(--xfs-uds, solid); -webkit-text-decoration-style: var(--xfs-uds, solid); text-underline-offset: var(--xfs-uos, 0.24em); text-decoration-skip-ink: none; }
 html[data-xfs][data-xfs-sn] #chat .mes_text :is(p, li, blockquote) > strong:where(:not(q *, [class], [style])) { font-weight: inherit; }
 /* 四种字各自的渐变色。字是透明的，底下的渐变从字形里透出来；带 class、带 style 的（卡自己的状态栏）不碰 */
 :where(html[data-xfs-grad] #chat .mes_text) :where(q, em, i, a, code, font, [class], [style]) { -webkit-text-fill-color: currentcolor; }
@@ -34078,7 +34080,7 @@ const Shell = (() => {
     ['楷体、仿宋', [[292, '霞鹜文楷', 'LXGW WenKai'], [7, '朱雀仿宋', 'Zhuque Fangsong (technical preview)'], [5, '寒蝉正楷体', 'ChillKai'], [871, '寒蝉活仿宋', 'ChillHuoFangSong'], [583, '仲春仿宋', 'Sotyr Fangsong'], [438, '汇文正楷', 'Huiwen-ZhengKai'], [582, '文鼎PL简中楷', 'gkai00mp'], [577, '文鼎PL UKai', 'AR PL UKai CN'], [36, '全字库正楷体', 'TW-Kai'], [774, '千菅书体', 'ChisugaShotai'], [600, '澳声通拼音文楷', 'ToneOZ-Pinyin-WenKai-Regular'], [2, '霞鹜臻楷', ''], [482, '汇迹正楷', ''], [806, '纳米民文仿宋', '']]],
     ['黑体', [[136, '句读黑体', 'Judou Sans Hans'], [161, '更纱黑体', 'Sarasa Gothic SC'], [277, '秋空黑体', 'ChiuKong Gothic MN'], [304, '源石黑体', 'GenSekiGothic2 TC R'], [776, '檎风黑体', 'Qyn Flavor Grotesk CHS'], [2243, '梦圆黑体', 'Dream Han Sans CN W4'], [69, '思源黑体', ''], [84, '抖音美好体', ''], [185, '霞鹜 975 黑体', ''], [144, '朦胧黑体', ''], [134, '霞鹜漫黑', ''], [296, '纳米平汉黑', ''], [794, '纳米扁界黑', ''], [200, '全濑体', ''], [1000, '沙寒归梦体', '']]],
     ['圆体', [[3, '寒蝉全圆体', ''], [59, '江城圆体', 'JiangChengYuanTi'], [184, '霞鹜 975 圆体', ''], [2240, '黑糖话梅', '']]],
-    ['手写', [[638, '呆萌手写体', 'DymonShouXieTi'], [506, '平方萌萌哒', ''], [954, '权衡度量体', ''], [192, '悠哉字体', 'Yozai'], [281, '小赖字体', 'Xiaolai SC']]],
+    ['手写', [[638, '呆萌手写体', 'DymonShouXieTi'], [506, '平方萌萌哒', ''], [954, '权衡度量体', ''], [192, '悠哉字体', 'Yozai'], [281, '小赖字体', 'Xiaolai SC'], [90001, '龙藏体', 'Long Cang', 'https://fonts.googleapis.com/css2?family=Long+Cang&display=swap']]], // 第四格：这款的清单不在字体站上，自己带着地址
     ['像素', [[10, '文泉驿点阵宋体', ''], [108, '目哉像素', ''], [870, '破晓像素', ''], [841, '全小素', ''], [840, '小雅像素', ''], [636, '莫妮卡圆像素', ''], [532, '纳米点墙宋', '']]],
   ];
   const HOME_FACES = [['skin', '跟着皮肤'], ['serif', '宋体'], ['sans', '黑体']];
@@ -34090,11 +34092,22 @@ const Shell = (() => {
   const kFont = (k, c = cfg()) => { const v = c.kfont?.[k]; return v === 'serif' || v === 'sans' || faceOf(webFace(v)) ? v : ''; };
   // 四种字各自的加粗、斜体、下划线：{ b, i, u, uw 下划线几像素, uc 下划线的颜色 }。b、i 没动过就是原来的样子（双星号本来就粗）
   const kStyle = (k, c = cfg()) => c.kstyle?.[k] || {};
-  const kLine = (y) => ([1, 2, 3].includes(y.uw) ? y.uw : 1);
+  const kLine = (y) => ([1, 2, 3, 5].includes(y.uw) ? y.uw : 1);
+  const LINES = [['solid', '直线'], ['dashed', '虚线'], ['dotted', '点线'], ['wavy', '波浪'], ['double', '双线'], ['marker', '马克笔']]; // 下划线的样子。马克笔：一道半透明的粗杠，垫在字脚下
+  const kLook = (y) => (LINES.some((x) => x[0] === y.us) ? y.us : 'solid');
   const kTouched = (k, c = cfg()) => { const y = kStyle(k, c); return typeof y.b === 'boolean' || typeof y.i === 'boolean' || !!y.u; };
   // 不加粗写成什么：双星号点掉加粗，就是跟旁白一样粗（皮肤的正文不一定是 400）；旁白自己粗着的时候，别的要不粗只能写 400
   // 双星号「跟旁白一样粗」那种空着不写，交给 data-xfs-sn 那条规则：inherit 这个词没法装进变量里传过去
-  const kVars = (c) => Object.fromEntries(['t', 'q', 'e', 's'].flatMap((k) => { const y = kStyle(k, c); const plain = k === 's' && kStyle('t', c).b !== true ? '' : '400'; return [['w' + k, y.b === true ? '700' : y.b === false ? plain : ''], ['y' + k, y.i === true ? 'italic' : y.i === false ? 'normal' : ''], ['u' + k, y.u ? 'underline' : ''], ['ut' + k, y.u ? kLine(y) + 'px' : ''], ['uc' + k, y.u && /^#[0-9a-f]{6}$/i.test(y.uc || '') ? y.uc : '']]; }));
+  const kVars = (c) => Object.fromEntries(['t', 'q', 'e', 's'].flatMap((k) => {
+    const y = kStyle(k, c);
+    const plain = k === 's' && kStyle('t', c).b !== true ? '' : '400';
+    const own = /^#[0-9a-f]{6}$/i.test(y.uc || '') ? y.uc : '';
+    const mark = kLook(y) === 'marker';
+    return [['w' + k, y.b === true ? '700' : y.b === false ? plain : ''], ['y' + k, y.i === true ? 'italic' : y.i === false ? 'normal' : ''], ['u' + k, y.u ? 'underline' : ''],
+      ['ut' + k, !y.u ? '' : mark ? { 1: '0.28em', 2: '0.4em', 3: '0.52em', 5: '0.7em' }[kLine(y)] : kLine(y) + 'px'],
+      ['uc' + k, !y.u ? '' : mark ? `color-mix(in srgb, ${own || 'currentcolor'} 34%, transparent)` : own],
+      ['ud' + k, y.u && !mark && kLook(y) !== 'solid' ? kLook(y) : ''], ['uo' + k, y.u && mark ? '-0.06em' : '']];
+  }));
   const kSize = (k, c = cfg()) => { const v = Math.round(Number(c.ksize?.[k])); return v >= 10 && v <= 36 ? v : 0; };
   const facesUsed = (c = cfg()) => [...new Set([c.font, ...KINDS.map((k) => kFont(k, c))].map(webFace).filter(Boolean))];
   // 一种字的颜色：纯色就是 '#rrggbb'；渐变记成 'g:角度:#a,#b,#c'（两个颜色起，最多六个）
@@ -34143,7 +34156,7 @@ const Shell = (() => {
       return css;
     };
     const groups = new Map();
-    for (const x of (await read(`https://fontsapi.zeoseven.com/${n}/main/result.css`)).match(/@font-face\s*\{[^}]*\}/g) || []) {
+    for (const x of (await read(faceOf(n)?.[3] || `https://fontsapi.zeoseven.com/${n}/main/result.css`)).match(/@font-face\s*\{[^}]*\}/g) || []) {
       const name = (/font-family\s*:\s*([^;}]+)/.exec(x)?.[1] || '').trim().replace(/^(['"])(.*)\1$/, '$2');
       groups.set(name, (groups.get(name) || []).concat(x));
     }
@@ -44258,7 +44271,7 @@ const Shell = (() => {
           const all = { ...(cfg().kstyle || {}) };
           const next = { ...(all[k] || {}), ...patch };
           for (const key of ['b', 'i', 'u']) if (key in patch && patch[key] === def[key]) delete next[key];
-          if (!next.u) { delete next.uw; delete next.uc; }
+          if (!next.u) { delete next.uw; delete next.uc; delete next.us; }
           if (Object.keys(next).length) all[k] = next; else delete all[k];
           set({ kstyle: all });
           paint();
@@ -44267,7 +44280,8 @@ const Shell = (() => {
         const rows = [el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '样式' }), el('div', { className: 'xfw-stys' }, [tog('b', '加粗', 'b'), tog('i', '斜体', 'i'), tog('u', '下划线', 'u')])])];
         if (eff.u) {
           const own = /^#[0-9a-f]{6}$/i.test(y.uc || '');
-          rows.push(el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '下划线粗细' }), capsule([[1, '细'], [2, '中'], [3, '粗']], kLine(y), (v) => write({ uw: v }))]));
+          rows.push(el('div', { className: 'xfw-layrow tall' }, [el('span', { textContent: '下划线样式' }), el('div', { className: 'xfw-stys' }, LINES.map(([v, t]) => role(el('span', { className: 'xfw-sty line ' + v + (kLook(y) === v ? ' on' : ''), textContent: t, onclick: () => write({ us: v }) }), `下划线用${t}`)))]));
+          rows.push(el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '下划线粗细' }), capsule([[1, '细'], [2, '中'], [3, '粗'], [5, '特粗']], kLine(y), (v) => write({ uw: v }))]));
           rows.push(el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '下划线颜色' }), el('div', { className: 'xfw-stys' }, [
             role(el('span', { className: 'xfw-sty' + (own ? '' : ' on'), textContent: '跟着字', onclick: () => write({ uc: '' }) }), '下划线跟着字的颜色'),
             (() => { const d = pick(own ? y.uc : hex(flat(k)), '自己挑下划线的颜色', (v) => { const all = { ...(cfg().kstyle || {}) }; all[k] = { ...(all[k] || {}), uc: v }; set({ kstyle: all }); d.style.background = v; d.classList.add('on'); d.previousSibling?.classList.remove('on'); }); if (own) d.classList.add('on'); return d; })(),
