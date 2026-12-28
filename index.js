@@ -209,6 +209,7 @@ const lsReport = () => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.48.1': '聊天里的「文字」那一格高了一些；那句「旁白是这样的……」的样子钉在上面，下面怎么滑它都在。',
   '3.48.0': '文字这一套搬到聊天里了。在聊天里点酒馆的「背景」，面板顶上现在是三格：主题｜自定义｜文字。四种字的颜色、渐变、字体、字号都在「文字」那一格，上面就是真的聊天，改了马上看得见，不用再进进出出；聊天布局那页只留「聊天背景」「文字」两行入口。另外四种字各自多了加粗、斜体、下划线：下划线能选细、中、粗，颜色可以跟着字，也可以自己挑。双星号本来就是粗的，点掉「加粗」就跟旁白一样粗细。',
   '3.47.3': '渐变色在一行里就看得见了：横着、斜着的渐变，引号和星号里的字每十几个字来回一遍，一句话折了行也不会上一行一个颜色、下一行另一个颜色；竖着的照旧。自己配的渐变可以点「存成色卡」，排在那八张后面，四种字共用，用着的时候能删。八张色卡压扁了一些，给自己存的腾地方。',
   '3.47.2': '「状态栏也换字体」那一行现在一直都在。旁白的字体是「跟着皮肤」的时候，下面会写一句：这时候它用不上，给旁白换一款字体才起作用。',
@@ -33970,6 +33971,7 @@ html[data-xfs-scene] #xfs-bar { transition: transform .34s var(--xfs-smooth), ba
 html[data-xfs-scene]:not([data-xfs-wall], [data-xfs-drawer], [data-xfs-home]) :is(#xfs-bar, #top-bar) { background: transparent !important; border-bottom-color: transparent !important; }
 html[data-xfs-scene] #form_sheld { background: none; } html[data-xfs-scene] #chat { --sc-m: linear-gradient(transparent calc(var(--xfs-bar) - 8px), #000 calc(var(--xfs-bar) + 22px), #000 calc(100% - var(--xfs-form, 110px) - 14px), transparent calc(100% - var(--xfs-form, 110px) + 14px)); -webkit-mask-image: var(--sc-m); mask-image: var(--sc-m); }
 html[data-xfs-scene][data-xfs-hide] #chat { --sc-m: linear-gradient(transparent, #000 26px, #000 calc(100% - 20px), transparent); } html[data-xfs-scene]:is([data-xfs-edit], [data-xfw-play]) #chat, html[data-xfs-scene] #chat[data-tt-text-focus]:focus-within { -webkit-mask-image: linear-gradient(transparent calc(var(--xfs-bar) - 8px), #000 calc(var(--xfs-bar) + 22px)); mask-image: linear-gradient(transparent calc(var(--xfs-bar) - 8px), #000 calc(var(--xfs-bar) + 22px)); }
+#xfs-dim.clear #xfs-sheet.tall { max-height: min(80%, 700px); } #xfs-sheet .xfs-sclook:empty { display: none; } #xfs-sheet .xfs-sclook { flex: none; margin: -2px 0 -4px; border-bottom: 1px solid var(--xfs-line); } #xfs-sheet .xfs-sclook .xfw-inklook { padding: 6px 2px 12px; }
 #xfs-dim.clear { background: none; } #xfs-dim.clear #xfs-sheet { max-height: min(62%, 540px); box-shadow: 0 10px 40px rgba(0,0,0,.22); }
 #xfs-sheet .xfs-schd > b { flex: 1; font-size: 16px; } #xfs-sheet .xfs-scrows { display: flex; flex-direction: column; }
 #xfs-sheet .xfs-scline { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 14px; } #xfs-sheet .xfs-scline > span:first-child { flex: none; width: 46px; opacity: .7; } #xfs-sheet .xfs-scline > b { flex: none; width: 42px; text-align: right; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; } #xfs-sheet .xfs-scline.tone > .xfw-capsule { flex: 1; }
@@ -43143,7 +43145,8 @@ const Shell = (() => {
     const kinds = el('div');
     const nativeBg = () => { closeSheet(true); drawers().find((d) => d.id === 'backgrounds-button')?.open(); };
     const head = el('div', { className: 'xfs-hd xfs-schd' }, [el('b', { textContent: '聊天背景' }), role(el('u', { textContent: '酒馆原来那页 ›', onclick: nativeBg }), '酒馆原来那页')]);
-    box.append(head, kinds, body);
+    const fixed = el('div', { className: 'xfs-sclook' }); // 文字那一格的样子：钉在上面，下面怎么滑它都在
+    box.append(head, kinds, fixed, body);
     body.append(tray, rows);
     // 亮度那根滑条：拖的时候只动图，松手才存。存的是比小兔定的亮了（暗了）多少
     const slide = (label, min, max) => {
@@ -43235,14 +43238,18 @@ const Shell = (() => {
           const sub = el('div', { className: 'xfs-facepane' });
           box.replaceChildren(sub);
           const kind = go === facePage ? '' : null;
-          const back = () => { if (!alive()) return; box.replaceChildren(head, kinds, body); paint(); body.scrollTop = y; };
+          const back = () => { if (!alive()) return; box.replaceChildren(head, kinds, fixed, body); paint(); body.scrollTop = y; };
           if (kind === '') facePage(sub, back, '', dim); else go(sub, back, dim);
         };
+        box.classList.add('tall'); // 文字这一格东西多：面板高一些
+        fixed.replaceChildren(inkLook());
         tray.replaceChildren(textPane(() => { const at = body.scrollTop; paint(); body.scrollTop = at; }, leave));
         rows.replaceChildren();
         body.scrollTop = y;
         return;
       }
+      box.classList.remove('tall');
+      fixed.replaceChildren();
       const parts = [];
       if (tab === 'theme') {
         const card = (name, th) => {
@@ -44090,7 +44097,6 @@ const Shell = (() => {
       role(el('span', { textContent: '＋', onclick: () => put({ [key]: Math.min(max, Math.round((c[key] + by) * 100) / 100) }) }), label + '大一点'),
     ])]);
     return el('div', { className: 'xfw-textpane' }, [
-      inkLook(), // 四种字凑在一句里：聊天里眼下看得见的那几行，不一定四种都有
       inkBox(leave),
       el('div', { className: 'xfw-laybox' }, [
         role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave(facePage) }, [el('span', { textContent: '旁白的字体' }), el('span', { className: 'xfw-linego', textContent: `${faceName(c.font)} ›` })]), '换正文的字体'),
