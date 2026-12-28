@@ -159,6 +159,7 @@ const lsSet = (k, v) => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.46.0': '正文里的四种字现在各管各的了：旁白、双引号、单星号、双星号，每一种点开都能单独挑颜色、字体、字号。颜色多了「渐变」：八张现成的色卡点一下就用（浅色皮肤、深色皮肤各配了一套，免得看不清），也能自己配，两个颜色起步，最多加到六个，横着斜着竖着都行。字体又添了三十六款，多了圆体、手写隶书、像素三栏。缝预设的「同屏调整」，下面那份也能动了：原有的条目按住三条杠拖着排，后面的小桶是删掉，每一条都摆着开关，拖进去的那条要不要开也在这儿拨；这些都只是先记着，点「撤回」一步步退，点「下一步」才照着改出一份。缝到一半不想缝了，底下有「放弃调整」，下回进来是干净的。文风不一定只开一种：名字里没写明「几选一」的，小兔只提醒一句「建议一次不要开太多」，默认两条都开着。从哪儿搬的世界书那一栏，上面多了一排标签，就是世界书页上贴的那些，点一下只看那一类。另存出来的预设不再往名字后面缀「缝」「搬好」了，重名才加个数字；什么时候存的写在名字下面，预设库里一眼看得出哪一份最新。预设库每一版的「···」里多了「改名」。',
   '3.45.0': '露骨的内容怎么发，现在到处都是同一排四种：原样发、□ 遮掉、整句去掉、整条不发。写大纲、给灵感、聊剧情、小兔分类、写简介、接开场白、采访、缝预设都照它来，在哪一页改都算数。好多作者把 NSFW 跟人设写在同一条里，从前「整条去掉 🔞」一点，他的人设也跟着没了，所以那颗键拿掉了；挑条目那里，每条后面会写遮了几处、去掉几句。以前点过「整条去掉」的卡，去「挑条目」点一下「只选打开的」，那几条就回来了。采访多了一只涩涩小兔，花边周刊派来的，专打听关上门以后的事。十四只小兔现在各有一本自己的题库，派谁去就抽谁的；从前那 53 题是公共的，选「原来的」就抽它，小兔自己的问过一轮了也从那儿补。哪一本都能加、能改、能关。打字的框也修好了：键盘弹出来，框会自己让到键盘上面，最后几行划得到、看得见，键盘收起来又长回原来那么高；字少的时候，手指划在框上页面也跟着走。扩展那一页查更新，从前查过一回要等三个小时才肯再查，现在隔五分钟打开就自己再查，旁边也能点「再查一遍」。工作台右上角的箭头也看得更勤；在酒馆那边更新过、还没刷新的，打开会说一声。',
   '3.44.0': '缝预设多了一格「同屏调整」：两份预设上下摆在一屏，按住上面一条拖下来，松手就缝在那儿；点右边那个小方框能占满整屏，左上角退出。停在收着的分组上，它自己打开；拖到边上自己滚；中间那道杠能拉，想让哪边大就拉哪边。是复制，上面那份原样还在；拖下去的是虚线框，能再拖、能拿掉、能撤回，最后存成另外一份才算数，不花 API。两边都有的同名条目会标「一样」或者「不一样」，点一下，差在哪几个字标着颜色。正则现在跟着预设走：带着正则的预设，旁边有个「预设｜正则」，点一下就换成它的正则，缝进另一份的正则里，先后也能自己定；那边有同名、写得又不一样的，先问你是换掉还是两条都留。「搬家」也管到正则了：作者这版添的、改过的、去掉的都列出来，点进去看差在哪儿。「缝入条目」底下换成了「缝在哪？」，点进去是跟预设页一样的名单，点哪条就放在哪条后面，也能放进分组、放在组外，还能搜；缝好以后「换个地方」、把拿下来的放回去，都是这张名单。存档的小标签去掉了「糖」和「刀」，「完结」改叫「封档」，从前贴过的自动跟着换。',
   '3.43.0': '副 API 的每个连接能单独设最大 token、超时和思考强度了：在 ⚙ 设置 → 副 API 里，模型名下面。这三样跟着那个连接一起记，点一下换连接，它们也跟着换；聊剧情、采访单独那一格也一样。空着和 auto 就是听接口自己的，一样都不多发。思考强度有 auto、low、medium、high、max 五档；接口不认 max 的，自动改成 high 再递一次（Gemini 最高一档就叫 high），有的接口管「最大 token」叫别的名字，也会自己换个叫法。超时说的是「这么久没有新字过来」，不填的话至少等 8 分钟，想得久的模型不会再被掐断；测试连接也从 30 秒放宽到 3 分钟。哪一样接口不认，会直接告诉你是哪一样。',
@@ -702,16 +703,24 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .xfw-laystep > span { width: 38px; height: 34px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--SmartThemeBorderColor); border-radius: 999px; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .wbm-root .xfw-laystep > b { min-width: 42px; text-align: center; font-weight: 600; font-size: 0.95em; }
 .wbm-root .xfw-inklook { padding: 14px 2px 15px; font-family: var(--xfs-font); font-size: var(--xfs-size); line-height: var(--xfs-lh); color: var(--xfs-ink); letter-spacing: 0.01em; }
-.wbm-root .xfw-inklook q { quotes: none; color: var(--xfs-inkq); } .wbm-root .xfw-inklook q::before, .wbm-root .xfw-inklook q::after { content: none; } .wbm-root .xfw-inklook em { font-style: normal; color: var(--xfs-inke); } .wbm-root .xfw-inklook strong { color: var(--xfs-inks); }
+.wbm-root .xfw-inklook > p { margin: 0; } .wbm-root .xfw-inklook :is(q, em) { -webkit-text-fill-color: currentcolor; }
+.wbm-root .xfw-inklook q { quotes: none; color: var(--xfs-inkq); font-family: var(--xfs-fq, inherit); font-size: var(--xfs-zq, inherit); } .wbm-root .xfw-inklook q::before, .wbm-root .xfw-inklook q::after { content: none; } .wbm-root .xfw-inklook em { font-style: normal; color: var(--xfs-inke); font-family: var(--xfs-fe, inherit); font-size: var(--xfs-ze, inherit); } .wbm-root .xfw-inklook strong { color: var(--xfs-inks); -webkit-text-fill-color: var(--xfs-fills, inherit); font-family: var(--xfs-fs, inherit); font-size: var(--xfs-zs, inherit); }
+html[data-xfs-gt] .wbm-root .xfw-inklook > p, html[data-xfs-gq] .wbm-root .xfw-inklook q, html[data-xfs-ge] .wbm-root .xfw-inklook em, html[data-xfs-gs] .wbm-root .xfw-inklook strong { -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+html[data-xfs-gq] .wbm-root .xfw-inklook q, html[data-xfs-ge] .wbm-root .xfw-inklook em, html[data-xfs-gs] .wbm-root .xfw-inklook strong { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html[data-xfs-gt] .wbm-root .xfw-inklook > p { background-image: var(--xfs-gt); } html[data-xfs-gq] .wbm-root .xfw-inklook q { background-image: var(--xfs-gq); } html[data-xfs-ge] .wbm-root .xfw-inklook em { background-image: var(--xfs-ge); } html[data-xfs-gs] .wbm-root .xfw-inklook strong { background-image: var(--xfs-gs); }
 .wbm-root .xfw-inklook.pic { margin: 4px 0 12px; padding: 16px 16px 17px; border: 0; border-radius: 16px; background-position: 50% 30%; background-size: cover; }
 .wbm-root .xfw-inklook.stay { flex: none; margin: 2px 0 4px; padding: 12px 14px; border: 1px solid var(--SmartThemeBorderColor); border-radius: calc(var(--xfw-radius, 8px) + 4px); }
 .wbm-root .xfw-inkbox { border-top: 1px solid var(--SmartThemeBorderColor); padding: 8px 0; } .wbm-root .xfw-inkbox + .xfw-layrow { border-top: 1px solid var(--SmartThemeBorderColor); }
 .wbm-root .xfw-inks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .wbm-root .xfw-inks > div { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 0 8px; border-radius: 14px; cursor: pointer; } .wbm-root .xfw-inks > div.on { background: var(--SmartThemeBlurTintColor, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.07); }
 .wbm-root .xfw-inks i { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(128,128,128,.25); } .wbm-root .xfw-inks small { font-size: 0.78em; opacity: 0.62; }
-.wbm-root .xfw-inkbox { overflow: hidden; } .wbm-root .xfw-inkpal { padding: 12px 5px 6px; } .wbm-root .xfw-inkpal > div:first-child { display: grid; grid-template-columns: repeat(10, 25px); justify-content: space-between; padding: 5px 0 14px; }
-.wbm-root .xfw-inkpal :is(span, label) { position: relative; width: 25px; height: 25px; box-sizing: border-box; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(128,128,128,.25); } .wbm-root .xfw-inkpal :is(span, label).on { outline: 2px solid var(--SmartThemeBodyColor); outline-offset: 2.5px; }
-.wbm-root .xfw-inkpal span::before { content: ''; position: absolute; inset: -9px -4px; } .wbm-root .xfw-inkpal .auto::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--SmartThemeBlurTintColor, #fff); }
-.wbm-root .xfw-inkpal .own { background: conic-gradient(#e5574f, #e0a43c, #5fae62, #3f9fb5, #5a78d6, #a45fc4, #e5574f); } .wbm-root .xfw-inkpal .own input { position: absolute; left: -4px; top: -9px; width: calc(100% + 8px); height: calc(100% + 18px); margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.wbm-root .xfw-inkbox { overflow: hidden; } .wbm-root .xfw-inkbox > .xfw-capsule { margin: 12px 5px 0; } .wbm-root .xfw-inkpal { padding: 12px 5px 6px; } .wbm-root .xfw-inkpal > .dots { display: grid; grid-template-columns: repeat(10, 25px); justify-content: space-between; padding: 5px 0 14px; }
+.wbm-root .xfw-inkpal :is(.dots > span, .dots > label, .stop) { position: relative; flex: none; width: 25px; height: 25px; box-sizing: border-box; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(128,128,128,.25); } .wbm-root .xfw-inkpal .dots > .on { outline: 2px solid var(--SmartThemeBodyColor); outline-offset: 2.5px; }
+.wbm-root .xfw-inkpal .dots > span::before { content: ''; position: absolute; inset: -9px -4px; } .wbm-root .xfw-inkpal .auto::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--SmartThemeBlurTintColor, #fff); }
+.wbm-root .xfw-inkpal .own { background: conic-gradient(#e5574f, #e0a43c, #5fae62, #3f9fb5, #5a78d6, #a45fc4, #e5574f); } .wbm-root .xfw-inkpal :is(.own, .stop) input { position: absolute; left: -4px; top: -9px; width: calc(100% + 8px); height: calc(100% + 18px); margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.wbm-root .xfw-gcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 9px; padding: 5px 0 12px; } .wbm-root .xfw-gcards > div { cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; } .wbm-root .xfw-gcards i { display: block; height: 34px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(128,128,128,.25); } .wbm-root .xfw-gcards > .on i { outline: 2px solid var(--SmartThemeBodyColor); outline-offset: 2.5px; } .wbm-root .xfw-gcards small { display: block; margin-top: 6px; font-size: 0.74em; opacity: 0.62; }
+.wbm-root .xfw-gmine { padding: 0 0 8px; } .wbm-root .xfw-gmine .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; } .wbm-root .xfw-gmine .row > span { font-size: 0.92em; flex: none; } .wbm-root .xfw-gmine .stops { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
+.wbm-root .xfw-gmine .more { flex: none; width: 25px; height: 25px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; line-height: 1; background: color-mix(in srgb, var(--SmartThemeBodyColor) 9%, transparent); } .wbm-root .xfw-gmine .bar { display: block; height: 8px; margin: 2px 0 6px; border-radius: 4px; }
+.wbm-root .xfw-inkmore { margin: 0 5px 4px; border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-inkmore .xfw-layrow > .reset { margin-left: auto; padding: 8px 0; }
 .wbm-root .xfw-facerow { display: flex; align-items: center; gap: 10px; min-height: 54px; cursor: pointer; } .wbm-root .xfw-facerow + .xfw-facerow { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-facerow > span { flex: 1; min-width: 0; font-size: 1.12em; } .wbm-root .xfw-facerow > small { font-size: 0.78em; opacity: 0.5; } .wbm-root .xfw-facerow > .xfw-ico { width: 1.1em; height: 1.1em; visibility: hidden; } .wbm-root .xfw-facerow.on > .xfw-ico { visibility: visible; } .wbm-root .xfw-facerow.on > span { font-weight: 600; } .wbm-root .xfw-facerow.pic > span { flex: none; font-size: 0; background: currentColor; -webkit-mask: left center / 100% 100% no-repeat; mask: left center / 100% 100% no-repeat; margin: 0 auto 0 -2px; }
 .wbm-root .xfw-label { font-size: 0.78em; opacity: 0.55; letter-spacing: 1px; padding: 0 2px; }
 .wbm-root .xfw-notes section { padding: 13px 2px 14px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
@@ -14127,6 +14136,7 @@ const Presets = safeModule('预设', () => {
       keepLib();
     },
     remove: removePreset,
+    rename: renamePreset,
     importFile: importPreset,
   };
   // 改了名、删掉了：库里和绑定里记着的名字跟着走
@@ -14143,6 +14153,7 @@ const Presets = safeModule('预设', () => {
     if (s.fam[from] || (mates.length && splitVer(to).key !== key)) s.fam[to] = s.fam[from] === '\u0001' + from ? '\u0001' + to : key;
     delete s.fam[from];
     Bind.move(from, to);
+    try { Sew.moved(from, to); } catch (e) { /* 缝预设那边记的来历、时间：跟不上也不碍事 */ }
     const st = store();
     if (st.presetSchemes[from] && !st.presetSchemes[to]) st.presetSchemes[to] = st.presetSchemes[from];
     delete st.presetSchemes[from];
@@ -14168,6 +14179,38 @@ const Presets = safeModule('预设', () => {
     on(T.PRESET_DELETED || 'preset_deleted', (x) => { if (!x?.apiId || x.apiId === 'openai') dropped(x?.name); });
   }
 
+  // 给库里随便哪一份改名。正在用的那份交给酒馆自己的改名；别的：照新名字另存一份、删掉旧的、再换回原来在用的
+  // （酒馆存预设会顺手换上刚存的那份，所以得换回来；正在用的要是有没存的改动，换一圈就丢了，先不让改）
+  async function renamePreset(from) {
+    const v = await askInput('改个名字', from);
+    if (v == null) return false;
+    const to = String(v).replace(/[\\/:*?"<>|]/g, ' ').trim();
+    if (!to || to === from) return false;
+    if (allNames().some((n) => n !== from && n.toLowerCase() === to.toLowerCase())) return toast('warning', '已经有一份叫这个的了，换个名字'), false;
+    const m = mgr();
+    const now = nowName();
+    try {
+      if (now === from) {
+        if (typeof m?.renamePreset !== 'function') throw new Error('这个版本的酒馆改不了名');
+        await m.renamePreset(to);
+      } else {
+        const lost = unsavedEdits();
+        if (lost.length) return toast('warning', `现在用的「${now}」有 ${lost.length} 条改了还没保存，先存一下，再给别的预设改名`), false;
+        const file = m?.getCompletionPresetByName?.(from);
+        if (!file || typeof m.savePreset !== 'function') throw new Error(`「${from}」读不出来`);
+        await m.savePreset(to, JSON.parse(JSON.stringify(file)));
+        if ((await m.deletePreset(from)) === false) throw new Error('旧名字那份没删掉，现在两份都在');
+        if (now && nowName() !== now) { await m.selectPreset(m.findPreset(now)); await sleep(400); }
+      }
+      renamed(from, to);
+      keepLib();
+      toast('success', `改成「${to}」了`);
+      return to;
+    } catch (e) {
+      toast('error', '没改成：' + errText(e));
+      return false;
+    }
+  }
   // 删预设：先换到别的再删（酒馆删「正在用的」预设时界面和设置会对不上）。换到同一组的另一版，没有就换上次用的
   async function removePreset(name) {
     const others = allNames().filter((n) => n !== name);
@@ -30838,7 +30881,11 @@ const SewMath = (() => {
       const pool = S && i >= 0 ? rivals(S, i).length > 0 : ['文风', '人称'].includes(kind);
       if (pool && kind) {
         const j = T.rows.findIndex((r, n) => live(r) && r.own && (kindOf(r.name) || kindOf(...zones(T, n))) === kind && rivals(T, n).length > 0 && letters(r.text));
-        if (j >= 0) asks.push({ k: 'one', t: `${kind}一次只开一种，现在开着的是「${title(T.rows[j].name)}」`, opts: [['swap', `换成「${title(p.name)}」`], ['off', '放进去先关着']], pick: 'swap', ids: [T.rows[j].id] });
+        // 文风不一定只开一种：名字、小标题里没写明「几选一」的，只提醒一句，默认两条都开着
+        const said1 = (d, n) => PICK1.test(d.rows[n].name) || PICK1.test(partOf(d, n).name) || partOf(d, n).rows.some((k) => HEAD.test(d.rows[k].name) && PICK1.test(d.rows[k].name));
+        const strict = kind !== '文风' || PICK1.test(p.name) || PICK1.test(str(p.sec)) || (j >= 0 && said1(T, j)) || (S && i >= 0 && said1(S, i));
+        if (j >= 0) asks.push(strict ? { k: 'one', t: `${kind}一次只开一种，现在开着的是「${title(T.rows[j].name)}」`, opts: [['swap', `换成「${title(p.name)}」`], ['off', '放进去先关着']], pick: 'swap', ids: [T.rows[j].id] }
+          : { k: 'one', t: `${kind}建议一次不要开太多，现在开着的是「${title(T.rows[j].name)}」`, opts: [['keep', '都开着'], ['swap', `换成「${title(p.name)}」`], ['off', '放进去先关着']], pick: 'keep', ids: [T.rows[j].id] });
       }
       // 她一口气挑了好几条「几选一」的：原来开着的那条开，别的先关着
       // 往同一个变量里存的也算：都开着，后面的会冲掉前面的
@@ -31950,7 +31997,10 @@ const Sew = safeModule('缝预设', () => {
     if (kind === 'book') {
       const b = await Books.shelf.read();
       const how = new Map([...b.globals.map((n) => [n, '全局']), ...b.mine.map((x) => [x.name, x.how])]);
-      return [...how.keys(), ...b.names.filter((n) => !how.has(n))].map((n) => ({ src: { kind, name: n }, name: n, sub: how.get(n) || '' }));
+      const tabs = b.tabs().filter((t) => t.list.length); // 世界书页上分的那几栏：角色卡的、自己贴的标签、其他
+      const out = [...how.keys(), ...b.names.filter((n) => !how.has(n))].map((n) => ({ src: { kind, name: n }, name: n, sub: how.get(n) || '', tags: tabs.filter((t) => t.list.includes(n)).map((t) => t.name) }));
+      out.tabs = tabs.map((t) => ({ name: t.name, n: t.list.length }));
+      return out;
     }
     if (kind === 'rx') return [['global', '全局的正则'], ['card', '这张卡的正则']].map(([id, name]) => ({ src: { kind, id, name }, name, n: rxOf(id).length })).filter((x) => x.n).map((x) => ({ ...x, sub: `${x.n} 条` }));
     if (kind === 'keep') { const n = Presets.keeps.list().length; return n ? [{ src: { kind, name: '我收藏的' }, name: '我收藏的', sub: `${n} 条` }] : []; }
@@ -31958,10 +32008,37 @@ const Sew = safeModule('缝预设', () => {
   }
 
   // ---------- 搬到哪儿 ----------
+  // 同屏调整里在下面那份上动过的：cut 删掉的几条，line 挪过以后的先后 [{ id, g 柏宝箱的哪一组 }]，flip 改了开关的 { id: 开没开 }。照着改出一份新的，原件不碰
+  function patched(P, patch, w) {
+    if (!patch || !((patch.cut || []).length || patch.line || Object.keys(patch.flip || {}).length)) return P;
+    const cut = new Set(patch.cut || []);
+    const line = M.lineOf(P, w);
+    const box = P.extensions?.baibaiToolkit?.presetPromptGroups;
+    if (patch.line) {
+      const by = new Map(line.map((e) => [e.identifier, e]));
+      const want = patch.line.filter((x) => by.has(x.id));
+      const seen = new Set(want.map((x) => x.id));
+      line.splice(0, line.length, ...want.map((x) => by.get(x.id)), ...line.filter((e) => !seen.has(e.identifier))); // 那边后来新添的：接在最后
+      if (Array.isArray(box?.groups) && box.groups.length) {
+        const known = new Set(box.groups.map((g) => String(g?.id)));
+        const seats = { ...(box.prompts || {}) };
+        for (const x of want) { if (x.g && known.has(x.g)) seats[x.id] = { groupId: x.g }; else delete seats[x.id]; }
+        box.prompts = seats;
+      }
+    }
+    for (const e of line) if (e?.identifier in (patch.flip || {})) e.enabled = !!patch.flip[e.identifier];
+    if (cut.size) {
+      for (const o of P.prompt_order || []) if (Array.isArray(o?.order)) for (let i = o.order.length - 1; i >= 0; i--) if (cut.has(o.order[i]?.identifier)) o.order.splice(i, 1);
+      for (let i = (P.prompts || []).length - 1; i >= 0; i--) if (cut.has(P.prompts[i]?.identifier) && !P.prompts[i].marker && P.prompts[i].system_prompt !== true) P.prompts.splice(i, 1);
+      for (const id of cut) if (box?.prompts) delete box.prompts[id];
+    }
+    if (Array.isArray(box?.groups) && box.prompts) { const used = new Set(Object.values(box.prompts).map((x) => String(x?.groupId))); box.groups = box.groups.filter((g) => used.has(String(g?.id))); } // 一条都没有了的组，跟着收掉
+    return P;
+  }
   // 预设：{ kind: 'preset', name, file, doc, rx }；世界书：{ kind: 'book', name, rows }
   async function target(src) {
     const of = src.kind === 'file' ? src.of : src.kind;
-    if (of === 'preset') { const file = src.data ? copy(src.data) : await fileOf(src.name); return { kind: 'preset', src, name: src.name, file, who: await who(), doc: M.read(file, await who()), rx: file.extensions?.regex_scripts || [] }; }
+    if (of === 'preset') { const file = patched(src.data ? copy(src.data) : await fileOf(src.name), src.patch, await who()); return { kind: 'preset', src, name: src.name, file, who: await who(), doc: M.read(file, await who()), rx: file.extensions?.regex_scripts || [] }; }
     if (of === 'book' && !src.data) { const s = await Books.shelf.inside(src.name); return { kind: 'book', src, name: src.name, rows: s.flatMap((x) => x.items) }; }
     throw new Error('搬不到这里头去');
   }
@@ -32106,7 +32183,18 @@ const Sew = safeModule('缝预设', () => {
     if (!all.has(base)) return base;
     for (let i = 2; ; i++) if (!all.has(`${base} ${i}`)) return `${base} ${i}`;
   }
-  const nameFor = (to) => { const base = to.name.replace(/\s*·\s*缝\s*\d*$/, ''); const all = new Set(Presets.allNames()); for (let i = 1; ; i++) if (!all.has(`${base} · 缝 ${i}`)) return `${base} · 缝 ${i}`; };
+  // 另存的那份叫什么：不再往名字后面缀「缝」「搬好」，重名了才加个数字；从哪份做出来的、什么时候存的另外记着（desk 的 root、when），名字不会越缝越长
+  const OLDTAIL = /(\s*·\s*(?:搬好|缝\s*\d*))+$/;
+  const nameFor = (to) => {
+    let base = to.name.replace(OLDTAIL, '').trim() || to.name;
+    const num = /^(.*\S) \d+$/.exec(base);
+    if (num && desk().root?.[to.name]?.name === num[1]) base = num[1]; // 它自己就是上回缝出来的「某某 2」：这回叫「某某 3」
+    return freshName(base);
+  };
+  const whenOf = (name) => Number(desk().when?.[name]) || 0;
+  const whenWord = (name) => { const t = whenOf(name); if (!t) return ''; const d = new Date(t); const p = (n) => String(n).padStart(2, '0'); return `改于 ${d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '-'}${d.getMonth() + 1}-${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+  // 预设改了名：记着的来历、时间跟着走
+  const moved = (from, to) => { const d = desk(); for (const k of ['root', 'when']) if (d[k] && from in d[k]) { d[k][to] = d[k][from]; delete d[k][from]; } keep(); };
   // 另存一份，换上它。from：是照哪一份做出来的，记着，下回作者出新版好找原件；over：她说了直接写回原来那份
   async function save(name, file, { from = '', root = null, over = false } = {}) {
     const n = str(name).replace(/[\\/:*?"<>|]/g, ' ').trim();
@@ -32119,6 +32207,8 @@ const Sew = safeModule('缝预设', () => {
     const d = desk();
     const r = root || d.root[from] || (from && from !== n ? { name: from } : null);
     if (r) d.root[n] = r;
+    (d.when ||= {})[n] = Date.now();
+    for (const k of Object.keys(d.when)) if (k !== n && !Presets.allNames().includes(k)) delete d.when[k];
     for (const k of Object.keys(d.root)) if (k !== n && !Presets.allNames().includes(k)) delete d.root[k];
     keep();
     return n;
@@ -32243,7 +32333,7 @@ const Sew = safeModule('缝预设', () => {
     return { ...r, cur: now.map((r1) => M.title(r1.name)).join('、') };
   }
 
-  return { rxTwin, rxInto, rxText, rxName, tag, KIND, desk, keep, open, choices, fromFile, target, gather, also, askPlace, make, nameFor, freshName, save, intoBook, outOfBook, doubles, shutThere, bookOn, rootOf, origins, trio, compare, moveIn, talk, about, tryOut, sig, forget: () => cache.clear() };
+  return { rxTwin, rxInto, rxText, rxName, tag, KIND, desk, keep, open, choices, fromFile, target, gather, also, askPlace, make, nameFor, freshName, whenOf, whenWord, moved, save, intoBook, outOfBook, doubles, shutThere, bookOn, rootOf, origins, trio, compare, moveIn, talk, about, tryOut, sig, forget: () => cache.clear() };
 });
 
 // ==========================================================
@@ -33278,7 +33368,20 @@ html[data-xfs][data-xfs-face] #chat .mes_text:not(#xfs-a#xfs-b), html[data-xfs][
 html[data-xfs] #chat .mes_text > p { margin: 0 0 .62em; } html[data-xfs] #chat .mes_text > p:last-child { margin-bottom: 0; }
 html[data-xfs-indent] #chat .mes_text > p { text-indent: 2em; } html[data-xfs-indent] #chat .mes_text > p:has(> :is(img, video, iframe, div)) { text-indent: 0; }
 html[data-xfs] #chat .mes_text :is(em, i) { font-style: normal; }
-:where(html[data-xfs] #chat .mes_text :is(p, li, blockquote)) > strong:where(:not(q *, [class], [style])) { color: var(--xfs-inks); }
+:where(html[data-xfs] #chat .mes_text :is(p, li, blockquote)) > strong:where(:not(q *, [class], [style])) { color: var(--xfs-inks); -webkit-text-fill-color: var(--xfs-fills, inherit); }
+/* 四种字各自的渐变色。字是透明的，底下的渐变从字形里透出来；带 class、带 style 的（卡自己的状态栏）不碰 */
+:where(html[data-xfs-grad] #chat .mes_text) :where(q, em, i, a, code, font, [class], [style]) { -webkit-text-fill-color: currentcolor; }
+html[data-xfs][data-xfs-gt] #chat .mes_text :is(p, li):where(:not([class], [style], .mes_text :is([class], [style]) *)) { background-image: var(--xfs-gt); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; }
+html[data-xfs][data-xfs-gq] #chat .mes_text q:where(:not([class], [style], .mes_text :is([class], [style]) *)) { background-image: var(--xfs-gq); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html[data-xfs][data-xfs-ge] #chat .mes_text :is(em, i):where(:not([class], [style], .mes_text :is([class], [style]) *)) { background-image: var(--xfs-ge); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html[data-xfs][data-xfs-gs] #chat .mes_text :is(p, li, blockquote) > strong:where(:not(q *, [class], [style])) { background-image: var(--xfs-gs); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* 双引号、单星号、双星号里的字各用各的字体、字号。一层比一层写得重：引号里的星号听星号的 */
+html[data-xfs][data-xfs-fq] #chat .mes_text:not(#xfs-a#xfs-b#xfs-c) q:not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *), html[data-xfs][data-xfs-fq] #chat .mes_text:not(#xfs-a#xfs-b#xfs-c) q:not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *) :is(em, i, strong, b, u, s, del, span, font):not([class], [style*="font"]) { font-family: var(--xfs-fq) !important; }
+html[data-xfs][data-xfs-fe] #chat .mes_text:not(#xfs-a#xfs-b#xfs-c#xfs-d) :is(em, i):not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *), html[data-xfs][data-xfs-fe] #chat .mes_text:not(#xfs-a#xfs-b#xfs-c#xfs-d) :is(em, i):not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *) :is(em, i, strong, b, u, s, del, span, font):not([class], [style*="font"]) { font-family: var(--xfs-fe) !important; }
+html[data-xfs][data-xfs-fs] #chat .mes_text:not(#xfs-a#xfs-b#xfs-c#xfs-d#xfs-e) :is(p, li, blockquote) > strong:not(q *):not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *), html[data-xfs][data-xfs-fs] #chat .mes_text:not(#xfs-a#xfs-b#xfs-c#xfs-d#xfs-e) :is(p, li, blockquote) > strong:not(q *):not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *) :is(em, i, strong, b, u, s, del, span, font):not([class], [style*="font"]) { font-family: var(--xfs-fs) !important; }
+html[data-xfs][data-xfs-zq] #chat .mes_text q:where(:not([class], [style], .mes_text :is([class], [style]) *)) { font-size: var(--xfs-zq) !important; }
+html[data-xfs][data-xfs-ze] #chat .mes_text :is(em, i):where(:not([class], [style], .mes_text :is([class], [style]) *)) { font-size: var(--xfs-ze) !important; }
+html[data-xfs][data-xfs-zs] #chat .mes_text :is(p, li, blockquote) > strong:where(:not(q *, [class], [style])) { font-size: var(--xfs-zs) !important; }
 html[data-xfs] #chat .mes[is_system="true"] .mes_text { opacity: .5; }
 html[data-xfs] #chat .mes[is_user="true"] .mes_text:not(:has(textarea)) { align-self: flex-end; width: fit-content; max-width: 86%; padding: 9px 14px !important; background: var(--xfs-soft); border: 1px solid var(--xfs-line); border-radius: 18px 18px 5px 18px; line-height: 1.75 !important; }
 html[data-xfs-indent] #chat .mes[is_user="true"] .mes_text > p { text-indent: 0; }
@@ -33691,7 +33794,10 @@ html[data-xfs-one] #rm_extensions_block [data-xfs-way] { display: block; width: 
 .sw-drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 20px; margin: 10px 0 8px; border: 1.5px dashed color-mix(in srgb, var(--xfs-text) 20%, transparent); border-radius: 22px; text-align: center; } .sw-drop .xfw-ico { display: flex; width: 24px; height: 24px; margin-bottom: 5px; opacity: .6; } .sw-drop b { font-size: 15px; font-weight: 600; } .sw-drop small { font-size: 12.5px; opacity: .5; }
 .sw-off { flex: none; margin-left: 8px; font-size: 12px; opacity: .45; }
 .sw-btn { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px; box-sizing: border-box; border-radius: 24px; background: var(--xfs-soft); font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity .2s; } .xfs-swf > .sw-btn { flex: none; } .sw-btn.k { background: var(--xfs-accent); color: var(--xfs-on); } .sw-btn.off { opacity: .42; } .sw-btn > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sw-btn .xfs-bun { flex: none; width: 22px; height: 22px; } .sw-two { display: flex; gap: 9px; } .sw-note { display: block; text-align: center; font-size: 12.5px; line-height: 1.6; color: color-mix(in srgb, var(--xfs-text) 55%, transparent); padding: 0 10px; } .xfs-swf > .sw-note:last-child { padding-bottom: 1px; } .sw-note.read > u { margin-left: 10px; color: var(--xfs-text); }
-.sw-bar { display: flex; align-items: center; gap: 14px; padding: 0 0 0 6px; } .sw-bar > span { flex: 1; display: flex; align-items: baseline; gap: 12px; } .sw-bar b { font-size: 15px; font-weight: 600; } .sw-bar u { font-size: 13px; opacity: .55; padding: 6px 0; } .sw-bar > .sw-btn { flex: none; padding: 0 30px; }
+.sw-pair .xfw-entryrow > .xfw-switch { flex: none; } .sw-pair .xfw-entryrow > .xfw-switch + .xfw-entryname { margin-left: 11px; }
+.sw-tags { display: flex; gap: 8px; margin: 2px -16px 6px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .sw-tags::-webkit-scrollbar { display: none; } .sw-tags > span { flex: none; display: inline-flex; align-items: baseline; gap: 6px; height: 34px; line-height: 34px; padding: 0 14px; border-radius: 17px; background: var(--xfs-soft); font-size: 14px; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; } .sw-tags > span small { font-size: 12px; opacity: .5; } .sw-tags > span.on { background: var(--xfs-text); color: var(--xfs-bg); font-weight: 600; } .sw-tags > span.on small { color: inherit; opacity: .7; }
+:is(#xfs-wall, .xfs-in) .xfs-v > small.xfs-vwhen { flex: none; font-size: 11.5px; opacity: .45; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw-bar { display: flex; align-items: center; gap: 14px; padding: 0 0 0 6px; } .sw-bar > span { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; } .sw-bar b { font-size: 15px; font-weight: 600; } .sw-bar u { font-size: 13px; opacity: .55; padding: 6px 0; } .sw-bar > .sw-btn { flex: none; padding: 0 30px; }
 .sw-one { display: flex; gap: 13px; padding: 13px 3px 14px 5px; border-bottom: 1px solid var(--xfs-line); } .sw-one:last-child { border-bottom: 0; } .sw-one > div { flex: 1; min-width: 0; } .sw-one b { display: block; font-size: 15.5px; font-weight: 600; line-height: 23px; overflow-wrap: anywhere; } .sw-one p { font-size: 13.5px; line-height: 1.68; color: color-mix(in srgb, var(--xfs-text) 66%, transparent); overflow-wrap: anywhere; } .sw-one p + b, .sw-pills + p { margin-top: 9px; } .sw-dot { flex: none; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: #d99a35; } .sw-dot.ok { background: #46a374; } .sw-h { display: flex; align-items: baseline; gap: 10px; } .sw-h b { flex: 1; min-width: 0; } .sw-h small { flex: none; font-size: 12.5px; opacity: .5; }
 .sw-quote { margin-top: 5px !important; padding: 7px 12px; border-radius: 13px; background: var(--xfs-soft); font-size: 12.5px !important; }
 .sw-pills { display: flex; flex-wrap: wrap; gap: 8px; padding: 9px 0 1px; } .sw-pill { display: inline-flex; align-items: center; min-height: 34px; padding: 0 15px; box-sizing: border-box; border-radius: 17px; background: var(--xfs-soft); font-size: 13.5px; cursor: pointer; } .sw-pill.o { background: none; box-shadow: inset 0 0 0 1px var(--xfs-line); color: color-mix(in srgb, var(--xfs-text) 62%, transparent); } .sw-pill.on { background: var(--xfs-accent); color: var(--xfs-on); box-shadow: none; }
@@ -33768,7 +33874,7 @@ html[data-xfs-swap] :is(#sheld, #xfs-home) { opacity: 0 !important; }
 :is(#xfs-wall, .xfs-in) .xfs-sew { padding: 14px 0 0; } :is(#xfs-wall, .xfs-in) .xfs-pfr.take > .xfs-keepall { flex: none; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: var(--xfs-soft); font-style: normal; cursor: pointer; } :is(#xfs-wall, .xfs-in) .xfs-keepall .xfw-ico { display: flex; } :is(#xfs-wall, .xfs-in) .xfs-keepall svg { width: 18px; height: 18px; }
 :is(#xfs-wall, .xfs-in) .xfs-nokeep { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 58px 26px 40px; text-align: center; font-size: 13.5px; line-height: 1.75; } :is(#xfs-wall, .xfs-in) .xfs-nokeep > .xfw-ico { display: flex; opacity: .35; margin-bottom: 8px; } :is(#xfs-wall, .xfs-in) .xfs-nokeep > .xfw-ico svg { width: 30px; height: 30px; } :is(#xfs-wall, .xfs-in) .xfs-nokeep > p { margin: 0; opacity: .6; max-width: 19em; } :is(#xfs-wall, .xfs-in) .xfs-nokeep > p:first-of-type { opacity: .85; font-size: 14.5px; font-weight: 600; }
 #xfs-fab { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } #xfs-fab.press { scale: .93; transition: opacity .2s, transform .46s var(--xfs-spring), scale .3s, bottom .34s var(--xfs-smooth); }
-#xfs-fab .xfs-carrot { position: absolute; top: calc(100% - 1px); left: calc(50% - 23.4px); width: 53px; height: 53px; transform-origin: 23.4px 0; cursor: pointer; color: var(--xfs-text); } #xfs-fab .xfs-carrot svg { display: block; width: 100%; height: 100%; pointer-events: none; } #xfs-fab .xfs-carrot .b { fill: color-mix(in srgb, #f0a368 30%, var(--xfs-bg)); } #xfs-fab .xfs-carrot .l { fill: color-mix(in srgb, #7fb56b 26%, var(--xfs-bg)); } #xfs-fab .xfs-carrot.rest { opacity: .4; } #xfs-fab .xfs-crumb { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #eda46c; pointer-events: none; }
+#xfs-fab .xfs-carrot { position: absolute; top: calc(100% - 1px); left: calc(50% - 23.4px); width: 53px; height: 53px; transform-origin: 23.4px 0; cursor: pointer; color: var(--xfs-text); } #xfs-fab .xfs-carrot svg { display: block; width: 100%; height: 100%; pointer-events: none; } #xfs-fab .xfs-carrot .b { fill: color-mix(in srgb, #f0a368 30%, #fffdfa); } #xfs-fab .xfs-carrot .l { fill: color-mix(in srgb, #7fb56b 26%, #fffdfa); } #xfs-fab .xfs-carrot.rest { opacity: .4; } #xfs-fab .xfs-crumb { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #eda46c; pointer-events: none; }
 html[data-xfs-carrot]:not([data-xfs-hide]) #xfs-fab { bottom: max(var(--xfs-fb, 22px), calc(var(--xfs-form, 110px) + 58px)); } html[data-xfs-carrot][data-xfs-hide] #xfs-fab { bottom: max(var(--xfs-fb, 22px), 62px); } html[data-xfs-carrot][data-xfs-fab="scroll"] #xfs-fab { opacity: 1; pointer-events: auto; transform: none; } html[data-xfs-carrot]:is([data-xfs-fab="scroll"], [data-xfs-fab="always"]) #chat { padding-bottom: calc(var(--xfs-form, 110px) + 114px) !important; }
 #xfs-sheet .xfs-plot { padding: 2px 4px 6px; } #xfs-sheet .xfs-plotfoot { flex: none; padding: 10px 0 0; } #xfs-sheet .xfw-plhead { padding-top: 6px; } #xfs-sheet .xfw-pledit textarea { min-height: 0; } #xfs-sheet .xfw-plbeat { border-color: var(--xfs-line); } #xfs-sheet .xfw-plbeat.cur { border-color: var(--xfs-accent); }
 #xfs-sheet.talk { height: min(calc(100% - 20px), 660px); max-height: none; gap: 10px; } #xfs-sheet.talk > .xfw-tklist { flex: 1; }
@@ -33841,7 +33947,7 @@ const Shell = (() => {
   const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
   // 酒馆和 TT 自带的菜单项（固定的编号），别的都算自己装的
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
-  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, indent: false };
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, kfont: {}, ksize: {}, indent: false };
   const root = doc.documentElement;
   const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
   const $id = (x) => doc.getElementById(x);
@@ -33871,14 +33977,29 @@ const Shell = (() => {
   const SERIF = '"Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "STSong", "SimSun", serif';
   // 正文的字体：系统里的三种，和从 ZeoSeven Fonts 在线拉的。名单参考「嘎嘎字体 · PuppyType」的内置字体；字体文件不放进扩展，选了才去拉
   const FACES = [
-    ['宋体、明朝体', [[285, '思源宋体', 'Noto Serif CJK'], [256, '汇文明朝体', 'Huiwen-mincho'], [309, '京华老宋体', 'KingHwaOldSong'], [522, '致一宋体', '致一宋體'], [201, '萌神明朝', 'Mengshen-Regular']]],
-    ['楷体、仿宋', [[292, '霞鹜文楷', 'LXGW WenKai'], [7, '朱雀仿宋', 'Zhuque Fangsong (technical preview)'], [5, '寒蝉正楷体', 'ChillKai'], [871, '寒蝉活仿宋', 'ChillHuoFangSong'], [583, '仲春仿宋', 'Sotyr Fangsong'], [438, '汇文正楷', 'Huiwen-ZhengKai'], [582, '文鼎PL简中楷', 'gkai00mp'], [577, '文鼎PL UKai', 'AR PL UKai CN'], [36, '全字库正楷体', 'TW-Kai'], [774, '千菅书体', 'ChisugaShotai'], [600, '澳声通拼音文楷', 'ToneOZ-Pinyin-WenKai-Regular']]],
-    ['黑体', [[136, '句读黑体', 'Judou Sans Hans'], [161, '更纱黑体', 'Sarasa Gothic SC'], [277, '秋空黑体', 'ChiuKong Gothic MN'], [304, '源石黑体', 'GenSekiGothic2 TC R'], [776, '檎风黑体', 'Qyn Flavor Grotesk CHS'], [2243, '梦圆黑体', 'Dream Han Sans CN W4']]],
+    ['宋体、明朝体', [[285, '思源宋体', 'Noto Serif CJK'], [256, '汇文明朝体', 'Huiwen-mincho'], [309, '京华老宋体', 'KingHwaOldSong'], [522, '致一宋体', '致一宋體'], [201, '萌神明朝', 'Mengshen-Regular'], [875, '寒蝉活宋体', ''], [79, '屏显臻宋', ''], [467, '纳米老宋', ''], [892, '思印宋', ''], [24, '霞鹜铭心宋', ''], [310, '纳米丰宋', ''], [2131, '典迹悦动', '']]],
+    ['楷体、仿宋', [[292, '霞鹜文楷', 'LXGW WenKai'], [7, '朱雀仿宋', 'Zhuque Fangsong (technical preview)'], [5, '寒蝉正楷体', 'ChillKai'], [871, '寒蝉活仿宋', 'ChillHuoFangSong'], [583, '仲春仿宋', 'Sotyr Fangsong'], [438, '汇文正楷', 'Huiwen-ZhengKai'], [582, '文鼎PL简中楷', 'gkai00mp'], [577, '文鼎PL UKai', 'AR PL UKai CN'], [36, '全字库正楷体', 'TW-Kai'], [774, '千菅书体', 'ChisugaShotai'], [600, '澳声通拼音文楷', 'ToneOZ-Pinyin-WenKai-Regular'], [2, '霞鹜臻楷', ''], [482, '汇迹正楷', ''], [806, '纳米民文仿宋', '']]],
+    ['黑体', [[136, '句读黑体', 'Judou Sans Hans'], [161, '更纱黑体', 'Sarasa Gothic SC'], [277, '秋空黑体', 'ChiuKong Gothic MN'], [304, '源石黑体', 'GenSekiGothic2 TC R'], [776, '檎风黑体', 'Qyn Flavor Grotesk CHS'], [2243, '梦圆黑体', 'Dream Han Sans CN W4'], [69, '思源黑体', ''], [84, '抖音美好体', ''], [185, '霞鹜 975 黑体', ''], [144, '朦胧黑体', ''], [134, '霞鹜漫黑', ''], [296, '纳米平汉黑', ''], [794, '纳米扁界黑', ''], [200, '全濑体', ''], [1000, '沙寒归梦体', '']]],
+    ['圆体', [[3, '寒蝉全圆体', ''], [59, '江城圆体', 'JiangChengYuanTi'], [184, '霞鹜 975 圆体', ''], [2240, '黑糖话梅', '']]],
+    ['手写、隶书', [[638, '呆萌手写体', 'DymonShouXieTi'], [506, '平方萌萌哒', ''], [954, '权衡度量体', ''], [883, '曺全碑隶', '']]],
+    ['像素', [[10, '文泉驿点阵宋体', ''], [108, '目哉像素', ''], [837, '核心像素体', ''], [870, '破晓像素', ''], [841, '全小素', ''], [840, '小雅像素', ''], [636, '莫妮卡圆像素', ''], [532, '纳米点墙宋', '']]],
   ];
   const HOME_FACES = [['skin', '跟着皮肤'], ['serif', '宋体'], ['sans', '黑体']];
   const webFace = (k) => Number(/^z(\d+)$/.exec(String(k || ''))?.[1]) || 0;
   const faceOf = (n) => FACES.flatMap((g) => g[1]).find((x) => x[0] === n);
   const faceName = (k) => HOME_FACES.find((x) => x[0] === k)?.[1] || faceOf(webFace(k))?.[1] || '跟着皮肤';
+  // 双引号、单星号、双星号里的字可以各用各的字体、字号：kfont、ksize 里记着，没记的跟旁白一样
+  const KINDS = ['q', 'e', 's'];
+  const kFont = (k, c = cfg()) => { const v = c.kfont?.[k]; return v === 'serif' || v === 'sans' || faceOf(webFace(v)) ? v : ''; };
+  const kSize = (k, c = cfg()) => { const v = Math.round(Number(c.ksize?.[k])); return v >= 10 && v <= 36 ? v : 0; };
+  const facesUsed = (c = cfg()) => [...new Set([c.font, ...KINDS.map((k) => kFont(k, c))].map(webFace).filter(Boolean))];
+  // 一种字的颜色：纯色就是 '#rrggbb'；渐变记成 'g:角度:#a,#b,#c'（两个颜色起，最多六个）
+  const inkGrad = (v) => { const m = /^g:(-?\d+):(.+)$/.exec(String(v || '')); const stops = m ? m[2].split(',').filter((x) => /^#[0-9a-f]{6}$/i.test(x)).slice(0, 6) : []; return stops.length > 1 ? { deg: Number(m[1]), stops } : null; };
+  const inkWrite = (deg, stops) => `g:${Math.round(deg)}:${stops.join(',')}`;
+  const inkCss = (v) => { const g = inkGrad(v); return g ? `linear-gradient(${g.deg}deg, ${g.stops.join(', ')})` : ''; };
+  const inkFlat = (v) => { const g = inkGrad(v); if (!g) return /^g:/.test(String(v || '')) ? '' : v || ''; const all = g.stops.map(rgb); return `rgb(${[0, 1, 2].map((i) => Math.round(all.reduce((n, x) => n + x[i], 0) / all.length)).join(', ')})`; };
+  // 四种字写成变量：ink* 是纯色（渐变的取中间色，给不认渐变的地方用），g* 是渐变（没有就是 none）
+  const inkVars = (mine, base) => ({ ink: inkFlat(mine.t) || base.t, inkq: inkFlat(mine.q) || base.q, inke: inkFlat(mine.e) || base.e, inks: inkFlat(mine.s) || 'inherit', gt: inkCss(mine.t) || 'none', gq: inkCss(mine.q) || 'none', ge: inkCss(mine.e) || 'none', gs: inkCss(mine.s) || 'none', fills: inkFlat(mine.s) ? 'currentcolor' : 'inherit' }); // fills：双星号自己有颜色，就别跟着旁白的渐变透明
   const inTime = (p, ms) => Promise.race([p, new Promise((r, no) => setTimeout(() => no(new Error('等太久了')), ms))]);
   // 字体站给的是一张清单：一款字切成几百小片，每片管一批字。这里把清单读成我们自己的名字，不会跟别的字体扩展撞上
   async function faceSheet(n) {
@@ -33950,10 +34071,10 @@ const Shell = (() => {
   }
   // 没选上的字体从页面里拿掉（only：只拿这一款）
   function dropFaces(only) {
-    const keep = webFace(cfg().font);
+    const keep = facesUsed();
     for (const node of doc.querySelectorAll('style[data-xfs-face]')) {
       const n = Number(node.dataset.xfsFace);
-      if (n === keep || (only && n !== only)) continue;
+      if (keep.includes(n) || (only && n !== only)) continue;
       node.remove();
       faceJobs.delete(n);
     }
@@ -33974,13 +34095,15 @@ const Shell = (() => {
     const ui = lsGet(FONT, {})?.[mode] || (skin && skin.font) || SANS;
     const kind = lum(bg) > 0.3 ? 'light' : 'dark';
     const mine = c.ink?.[kind] || {};
-    inkNow = { kind, bg, on: mine, base: { t: text, q: quote, e: mix(text, bg, 0.38), s: mine.t || text } };
+    inkNow = { kind, bg, on: mine, base: { t: text, q: quote, e: mix(text, bg, 0.38), s: inkFlat(mine.t) || text } };
     const web = webFace(c.font);
-    if (web && c.on) loadFace(web).catch((e) => console.warn('[工作台] 正文字体没拉下来，先用皮肤的', e));
+    if (c.on) for (const n of facesUsed(c)) loadFace(n).catch((e) => console.warn('[工作台] 正文字体没拉下来，先用皮肤的', e));
+    const stack = (k) => { const v = kFont(k, c); return !v ? 'inherit' : v === 'serif' ? SERIF : v === 'sans' ? SANS : `"xfs-z${webFace(v)}", var(--xfs-font)`; };
+    const px = (k) => (kSize(k, c) ? `${kSize(k, c)}px` : 'inherit');
     const V = {
       bg: mix(bg, bg, 0), text, line: p['--SmartThemeBorderColor'], accent, on: p['--wbm-on-accent'], btn: p['--wbm-btn'], input: p['--wbm-input'], soft: p['--xfw-soft'],
       dim: mix(text, bg, 0.38), quote, t05: veil(text, 0.05), t08: veil(text, 0.08), t12: veil(text, 0.14), t40: veil(text, 0.4),
-      ink: mine.t || text, inkq: mine.q || quote, inke: mine.e || inkNow.base.e, inks: mine.s || 'inherit',
+      ...inkVars(mine, inkNow.base), fq: stack('q'), fe: stack('e'), fs: stack('s'), zq: px('q'), ze: px('e'), zs: px('s'),
       scheme: kind, ui, font: web ? `"xfs-z${web}", ${ui}` : c.font === 'serif' ? SERIF : c.font === 'sans' ? SANS : ui, size: `${c.size}px`, lh: String(c.lh), spring: Feel.spring, smooth: Feel.smooth,
       bunny: `url("${new URL('assets/bunny-head-line.png', EXT_URL).href}")`, mic: `url("${new URL('assets/bunny-mic-line.png', EXT_URL).href}")`,
     };
@@ -33993,6 +34116,18 @@ const Shell = (() => {
     for (const [k, v] of Object.entries(scenePaint(lookNow()))) root.style.setProperty('--xfs-' + k, v);
     const c = cfg();
     root.toggleAttribute('data-xfs-face', !!c.on && c.font !== 'skin');
+    const V = root.style;
+    let grad = false;
+    for (const k of ['t', 'q', 'e', 's']) {
+      const on = !!c.on && V.getPropertyValue('--xfs-g' + k).trim().startsWith('linear');
+      root.toggleAttribute('data-xfs-g' + k, on);
+      grad = grad || on;
+    }
+    root.toggleAttribute('data-xfs-grad', grad);
+    for (const k of KINDS) {
+      root.toggleAttribute('data-xfs-f' + k, !!c.on && !!kFont(k, c));
+      root.toggleAttribute('data-xfs-z' + k, !!c.on && !!kSize(k, c));
+    }
     backdrop();
   }
   // TT 在 iPhone 上把状态栏那一条涂成酒馆背景的颜色：换了底色要跟它说一声
@@ -36758,7 +36893,7 @@ const Shell = (() => {
       const sub = el('small');
       if (chosen) sub.append(el('span', { textContent: '点几个选上，在底下一起改' }));
       else if (picking) sub.append(el('span', { textContent: `一共 ${d.fams.length} 个` }));
-      else if (peek) sub.append(peek.count, tie, peek.keep, mngGo);
+      else if (peek) sub.append(...[Sew.whenOf(now) ? el('span', { className: 'xfs-pwhen', textContent: Sew.whenWord(now) }) : null, peek.count, tie, peek.keep, mngGo].filter(Boolean));
       hero.classList.toggle('long', [...now].length > 11);
       hero.classList.toggle('on', picking);
       hero.replaceChildren(name, sub);
@@ -36990,7 +37125,7 @@ const Shell = (() => {
       const many = f.items.length > 1;
       const into = (n, node) => (take ? openSrc(n) : choose(n, node));
       const others = one ? f.tags.filter((t) => t !== one) : f.tags;
-      const sub = [one ? (others.length ? `也贴了 ${others.join('、')}` : '') : f.tags.join('、') || (at.tab === 'none' ? '' : '还没分'), chosen ? '' : cards(f)].filter(Boolean).join(' · ');
+      const sub = [one ? (others.length ? `也贴了 ${others.join('、')}` : '') : f.tags.join('、') || (at.tab === 'none' ? '' : '还没分'), chosen ? '' : cards(f), Sew.whenWord([...f.items].sort((a, b) => Sew.whenOf(b.name) - Sew.whenOf(a.name))[0].name)].filter(Boolean).join(' · ');
       const isOn = () => !chosen && fold.open.has(f.key);
       const fill = () => {
         wrap.classList.toggle('on', isOn());
@@ -37023,6 +37158,7 @@ const Shell = (() => {
         const turn = (k) => () => { const v = fold[k] === f.key ? '' : f.key; fold.tag = fold.join = ''; fold[k] = v; Feel.grow(wrap, fill); };
         kids.push(el('div', { className: 'xfs-pacts' }, [
           pill('贴模型', turn('tag'), fold.tag === f.key), pill('跟别的收一起', turn('join'), fold.join === f.key),
+          many ? null : pill('改名', async () => { if (await Presets.shelf.rename(f.front.name)) refresh(); }),
           many ? null : pill('删掉', async () => { if (await Presets.shelf.remove(f.front.name)) refresh(); }),
         ].filter(Boolean)));
         if (fold.tag === f.key) kids.push(tagChips([f]));
@@ -37036,10 +37172,10 @@ const Shell = (() => {
       const on = i.name === d.now;
       const more = take ? null : role(el('i', { className: 'xfs-vm', onclick: (ev) => {
         ev.stopPropagation();
-        pop.menu(more, (box) => box.append(pop.mi('单独放出来', () => { Presets.shelf.split(i.name); toast('success', '拆出来啦'); drawLib(); }), pop.mi('删掉这一版', async () => { if (await Presets.shelf.remove(i.name)) refresh(); })));
+        pop.menu(more, (box) => box.append(pop.mi('改名', async () => { if (await Presets.shelf.rename(i.name)) refresh(); }), pop.mi('单独放出来', () => { Presets.shelf.split(i.name); toast('success', '拆出来啦'); drawLib(); }), pop.mi('删掉这一版', async () => { if (await Presets.shelf.remove(i.name)) refresh(); })));
       } }, [ico('dots')]), `「${i.name}」更多`);
       const row = role(el('div', { className: 'xfs-v' + (on ? ' on' : '') + (i.label ? '' : ' bare'), onclick: () => into(i.name, row) }, [
-        el('b', { textContent: i.label || i.name }), i.label ? el('span', { textContent: i.name }) : null, on ? el('i', { className: 'xfs-pok' }, [ico('check')]) : null, more,
+        el('b', { textContent: i.label || i.name }), i.label ? el('span', { textContent: i.name }) : null, Sew.whenOf(i.name) ? el('small', { className: 'xfs-vwhen', textContent: Sew.whenWord(i.name).replace('改于 ', '') }) : null, on ? el('i', { className: 'xfs-pok' }, [ico('check')]) : null, more,
       ].filter(Boolean)), `${take ? '看看' : '换上'} ${i.name}`);
       return row;
     };
@@ -37637,7 +37773,8 @@ const Shell = (() => {
   const sewing = { from: [], to: null, way: '', on: new Map(), seen: new Set(), shut: null, q: '', say: [], ask: '', job: null, busy: '', err: null, cells: false, stamp: 0, pair: null, look: 'e', full: false };
   const sewSubs = new Set();
   const sewTell = () => { for (const f of [...sewSubs]) f(); };
-  const sewWipe = () => Object.assign(sewing, { from: [], on: new Map(), seen: new Set(), shut: null, q: '', say: [], ask: '', job: null, err: null, cells: false, nums: null, pair: null, look: 'e', full: false });
+  const sewTo = (S) => (S.patch ? { ...S.to, patch: S.patch } : S.to); // 下面那份：同屏调整里动过的，带着改动读
+  const sewWipe = () => Object.assign(sewing, { from: [], on: new Map(), seen: new Set(), shut: null, q: '', say: [], ask: '', job: null, err: null, cells: false, nums: null, pair: null, patch: null, look: 'e', full: false });
   // 一步一层：标题栏、能滚的一整页、底下固定的一条。outs 里记着怎么退出来，存好了一口气全退
   function sewStep(pane, back, title, S, cls = '') {
     wbHeader(pane, title, back);
@@ -37687,7 +37824,9 @@ const Shell = (() => {
     let tab = tabs.some(([k]) => k === Sew.desk().tab) ? Sew.desk().tab : tabs[0][0];
     if (files.length && !on.some((s) => s.kind !== 'file')) tab = 'file';
     let q = '';
+    let tagOn = ''; // 世界书那一栏：只看贴着哪个标签的
     const lists = new Map();
+    const tagRow = el('div', { className: 'sw-tags' });
     const find = el('input', { type: 'search', className: 'text_pole sw-find', placeholder: '找一个', enterKeyHint: 'search' });
     find.addEventListener('input', () => { q = find.value.trim().toLowerCase(); draw(); });
     find.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') find.blur(); });
@@ -37719,12 +37858,13 @@ const Shell = (() => {
       draw();
     };
     async function draw() {
-      top.replaceChildren(capsule(tabs, tab, (k) => { tab = k; Sew.desk().tab = k; Sew.keep(); q = find.value = ''; draw(); P1.page.scrollTop = 0; }, { fill: true, size: '14px', pad: '8px 4px' }));
+      top.replaceChildren(capsule(tabs, tab, (k) => { tab = k; Sew.desk().tab = k; Sew.keep(); q = find.value = ''; tagOn = ''; draw(); P1.page.scrollTop = 0; }, { fill: true, size: '14px', pad: '8px 4px' }));
       paintFoot();
       if (tab === 'file') {
         const drop = el('div', { className: 'sw-drop' }, [ico('box'), el('b', { textContent: files.length ? '再挑一个文件' : '点这里挑文件' }), el('small', { textContent: fits ? '作者发的预设，不用先导进酒馆' : '作者发的预设、世界书、正则，不用先导进酒馆' })]);
         coverFile(drop, { accept: '.json,application/json', multiple: many, label: '挑文件', onFiles: take });
         find.remove();
+        tagRow.remove();
         return void list.replaceChildren(drop, ...files.map((s) => row({ src: s, name: s.name, sub: srcWord(s) })));
       }
       const now = tab;
@@ -37740,8 +37880,14 @@ const Shell = (() => {
       }
       const all = lists.get(now).filter((x) => !fits || fits(x.src));
       if (all.length > 12) { if (!find.isConnected) list.before(find); } else find.remove();
-      const l = all.filter((x) => !q || x.name.toLowerCase().includes(q)).sort((a, b) => !!on.find((s) => Sew.tag(s) === Sew.tag(b.src)) - !!on.find((s) => Sew.tag(s) === Sew.tag(a.src)));
-      list.replaceChildren(...(l.length ? l.map(row) : [muted(q ? '没有叫这个的' : '这儿是空的', { padding: '18px 2px' })]));
+      const tabs1 = lists.get(now).tabs || [];
+      if (tabs1.length > 1) {
+        if (!tabs1.some((t) => t.name === tagOn)) tagOn = '';
+        tagRow.replaceChildren(...[{ name: '', n: all.length }, ...tabs1].map((t) => role(el('span', { className: t.name === tagOn ? 'on' : '', onclick: () => { Feel.tick(); tagOn = t.name; draw(); } }, [t.name || '全部', el('small', { textContent: String(t.n) })]), `只看${t.name || '全部'}`)));
+        if (!tagRow.isConnected) list.before(tagRow);
+      } else { tagRow.remove(); tagOn = ''; }
+      const l = all.filter((x) => (!tagOn || (x.tags || []).includes(tagOn)) && (!q || x.name.toLowerCase().includes(q) || (x.tags || []).some((t) => t.toLowerCase().includes(q)))).sort((a, b) => !!on.find((s) => Sew.tag(s) === Sew.tag(b.src)) - !!on.find((s) => Sew.tag(s) === Sew.tag(a.src)));
+      list.replaceChildren(...(l.length ? l.map(row) : [muted(q ? '没有叫这个的' : tagOn ? '这个标签下面还没有' : '这儿是空的', { padding: '18px 2px' })]));
     }
     function paintFoot() {
       P1.foot.replaceChildren(...(many ? [swBtn(chosen.size ? '就这些' : note || '先挑一处', () => { if (!chosen.size) return; back(); done([...chosen.values()]); }, { k: true })] : []));
@@ -37818,7 +37964,7 @@ const Shell = (() => {
       S.from.length ? el('div', { className: 'sw-more' }, [swLink('＋ 再加一处', pickFrom)]) : el('div', { style: { height: '9px' } }),
       cell('到', S.to.name, toWord() + (S.look === 'r' && S.way === 'hand' ? ' · 放进它的正则里' : ''), pickTo),
     ];
-    const way = () => capsule([['hand', '自己挑'], ['pair', '同屏调整'], ['talk', '跟小兔说']], S.way, (k) => { S.way = k; Sew.desk().way = k; Sew.keep(); paint(); P1.page.scrollTop = 0; }, { fill: true, size: '14px', pad: '9px 4px' });
+    const way = () => capsule([['hand', '自己挑'], ['pair', '同屏调整'], ['talk', '跟小兔说']], S.way, (k) => { S.way = k; S.patch = null; Sew.desk().way = k; Sew.keep(); paint(); P1.page.scrollTop = 0; }, { fill: true, size: '14px', pad: '9px 4px' });
 
     // ----- 自己挑 -----
     const list = el('div', { className: 'xfw-peeklist' });
@@ -37885,14 +38031,17 @@ const Shell = (() => {
     }
     // 挑好了：查一遍。有要问的先问，没有就直接看缝好的样子
     // fix：同屏调整那边一条条拖好的位置，照它放，不再找地方
-    async function start(items, said = null, fix = null, rxAt = null) {
+    // patch：同屏调整里在下面那份上删的、挪的，先照着改出一份，再往里缝
+    async function start(items, said = null, fix = null, rxAt = null, patch = null) {
       if (S.busy) return;
+      S.patch = patch;
       try {
-        const to = await Sew.target(S.to);
+        const to = await Sew.target(sewTo(S));
         if (to.kind === 'book') return P1.go((p, b) => sewBook(p, b, S, { items, finish }));
         const got = await Sew.gather(fix ? items : items.sort((a, b) => a.n - b.n));
         const dup = await Sew.doubles(got.picks);
         S.job = { to, ...got, probe: M.probe(got.picks, to), ans: {}, said, fix: fix || {}, pin: !!fix, rxAt, dup, off: dup.length > 0, made: null };
+        if (fix) for (const x of S.job.probe) x.asks = x.asks.filter((a) => a.k !== 'one'); // 同屏调整里每条都摆着开关，开哪条关哪条她自己拨，不再问
         if (fix) S.job.probe.forEach((x, i) => { if (x.asks.some((a) => a.k === 'twin' && a.pick === 'skip')) S.job.ans[S.job.picks[i].key] = { twin: 'over' }; }); // 都拖过来了，就是要搬的
         const asks = S.job.probe.some((x) => x.asks.length) || dup.length || rxClash(S.job).length;
         if (!asks) { await sewMake(S); return P1.go((p, b) => (sewPlain(S.job) ? sewTrial : sewSeen)(p, b, S, finish)); }
@@ -37913,7 +38062,7 @@ const Shell = (() => {
     const flat = () => (srcs || []).flatMap((s) => s.secs.flatMap((x) => x.items)).filter((x) => !x.rx);
     // 那边中途改过：缝好还没存的，照新的样子重缝一遍
     async function fresh() {
-      const to = await Sew.target(S.to);
+      const to = await Sew.target(sewTo(S));
       const j = S.job;
       if (!j || Sew.sig(j.to) === Sew.sig(to)) return j?.to || to;
       if (to.kind !== 'preset' || !j.picks.length) { S.job = null; return to; }
@@ -38040,7 +38189,7 @@ const Shell = (() => {
       P1.page.classList.toggle('full', S.way === 'pair' && S.full);
       if (S.way === 'pair') {
         P1.title('缝预设');
-        pair ||= sewPair(P1, S, { srcs: () => srcs, pickFrom, pickTo, looks, top: () => P1.page.firstChild.replaceWith(topline()), go: (l, fix, rxAt) => start(l, null, fix, rxAt) });
+        pair ||= sewPair(P1, S, { srcs: () => srcs, pickFrom, pickTo, looks, top: () => P1.page.firstChild.replaceWith(topline()), go: (l, fix, rxAt, patch) => start(l, null, fix, rxAt, patch) });
         P1.page.replaceChildren(topline(), pair.node);
         return pair.draw();
       }
@@ -38356,7 +38505,7 @@ const Shell = (() => {
       x.tryErr = null;
       paint();
       try {
-        const to = S.job?.to || await Sew.target(S.to);
+        const to = S.job?.to || await Sew.target(sewTo(S));
         S.info ||= await Sew.about();
         x.tried = await Sew.tryOut(x.picks.map((p) => ({ n: p.n, name: p.name, text: by.get(p.n)?.text || '' })), to, S.info);
       } catch (e) {
@@ -38400,7 +38549,7 @@ const Shell = (() => {
     }
     async function paint() {
       const { picks, rx } = await got;
-      to ||= await Sew.target(S.to);
+      to ||= await Sew.target(sewTo(S));
       if (!P1.alive()) return;
       const have = new Set(to.rows.map((x) => SewMath.letters(x.text)));
       const same = picks.filter((p) => have.has(SewMath.letters(p.text)));
@@ -38622,7 +38771,7 @@ const Shell = (() => {
   }
   function moveDone(pane, back, S, { T, t, R, picks, Z, finish }) {
     const P1 = sewStep(pane, back, '搬好了', S);
-    let name = Sew.freshName(`${T.neu.name} · 搬好`);
+    let name = Sew.freshName(T.neu.name);
     let busy = false;
     const input = el('input', { type: 'text', className: 'text_pole', value: name, enterKeyHint: 'done' });
     input.addEventListener('input', () => { name = input.value; });
@@ -38669,9 +38818,11 @@ const Shell = (() => {
   // ---------- 同屏调整：上面是「从」，下面是「到」，按住上面一条拖下去，松手就缝在那儿 ----------
   // 上面那份只看不动，拖走的还在；下面照名单的样子摆，拖进去的先记着，真正缝还是走「查一遍」那条路。
   // 记在 S.pair：way 现在摆的是条目（e）还是正则（r），两样各记各的：put 拖进去的 [{ uid, item, spot }]，照摆着的先后；a / b 上下两边摊开着的组，met 上面摆出来过的几份；vs 正在比哪一条。
+  // 下面那份原有的条目也能动（只在条目那一边）：cut 删掉的几条的编号，order 挪过以后的先后（没挪过是 null）：[{ g 一组从这儿开始 } | { id, in 在哪一组里 }]。都只是先记着，「下一步」才照着改
+  // flip 改过开关的原有条目 { 编号: 开没开 }；拖进来的那几条，开没开记在它自己身上（put 里的 on，没拨过就是开）
   // past 撤回用，at 上面占几成高
   // spot：条目的跟 SewMath.sew 认的一样：{ edge: -1 } 最前面，{ id, side } 那边哪条的前面 / 后面，带 out 的是放到那一组外面、紧跟着它；正则的 { at: 那边第几条后面，-1 最前面, nm 那条叫什么 }
-  const pairSide = () => ({ put: [], a: new Set(), b: new Set(), met: new Set(), seen: new Set(), vs: '', qa: '', qb: '', ya: 0, yb: 0 });
+  const pairSide = () => ({ put: [], cut: [], order: null, flip: {}, a: new Set(), b: new Set(), met: new Set(), seen: new Set(), vs: '', qa: '', qb: '', ya: 0, yb: 0 });
   const pairWipe = () => ({ way: 'e', at: 46, past: [], e: pairSide(), r: pairSide() });
   // o：srcs() 上面读进来的几处，pickFrom / pickTo 换一份，go(条目, 位置, 正则的位置) 查一遍、往下走
   function sewPair(P1, S, o) {
@@ -38722,9 +38873,10 @@ const Shell = (() => {
         const l = p.rows.map((k) => ({ r: d.rows[k] }));
         if (!p.name) return l;
         const head = real ? null : l.shift()?.r;
-        return [{ g: `${i}|${p.name}`, name: p.name, on: !real || l.some((x) => x.r.pow !== false), head, kids: l }];
+        return [{ g: `${i}|${p.name}`, gid: real ? p.g : '', name: p.name, on: !real || l.some((x) => x.r.pow !== false), head, kids: l }];
       });
       trees.r = to.rx.map((r, k) => ({ r: { id: `rx${k}`, k, name: Sew.rxName(r, k), text: Sew.rxText(r), on: r.disabled !== true, pow: true, own: true, rx: r } }));
+      redraft(d);
       let lost = 0;
       const now = G.way;
       for (const w of ['e', 'r']) {
@@ -38737,31 +38889,75 @@ const Shell = (() => {
       if (lost) toast('info', `那边改过，有 ${lost} 条找不到原来的地方，先拿掉了`);
     }
     function use(w) { G.way = w; X = G[w]; tree = trees[w]; }
+    // 一组认哪个名字：柏宝箱分的组认它的编号，照小标题收的认那条小标题
+    const keyOf = (x) => (x.gid ? 'g:' + x.gid : 'h:' + (x.head?.id || x.g));
+    const tokens = (l) => l.flatMap((x) => (x.r ? [{ id: x.r.id, in: '' }] : x.kids ? [{ g: keyOf(x) }, ...x.kids.filter((y) => y.r).map((y) => ({ id: y.r.id, in: keyOf(x) }))] : []));
+    // 条目那一边现在的先后，写成预设认的样子
+    const lineNow = () => trees.e.flatMap((x) => (x.r ? [{ id: x.r.id, g: '' }] : x.kids ? [...(x.head ? [{ id: x.head.id, g: '' }] : []), ...x.kids.filter((y) => y.r).map((y) => ({ id: y.r.id, g: x.gid || '' }))] : []));
+    // 刚读进来的名单：删过的拿掉，挪过的照记着的先后重摆。那边改过、对不上了，挪的就不算了
+    function redraft(d) {
+      const E = G.e;
+      const have = new Set(d.rows.map((r) => r.id));
+      E.cut = E.cut.filter((id) => have.has(id));
+      for (const [id, on] of Object.entries(E.flip)) { const r0 = d.rows.find((r) => r.id === id); if (!r0 || r0.on === on) delete E.flip[id]; }
+      const cut = new Set(E.cut);
+      if (cut.size) {
+        trees.e = trees.e.filter((x) => !x.r || !cut.has(x.r.id));
+        for (const x of trees.e) if (x.kids) x.kids = x.kids.filter((y) => !cut.has(y.r.id));
+      }
+      if (!E.order) return;
+      const rows = new Map();
+      const groups = new Map();
+      for (const x of trees.e) {
+        if (x.r) { rows.set(x.r.id, x); continue; }
+        groups.set(keyOf(x), x);
+        for (const y of x.kids) rows.set(y.r.id, y);
+      }
+      const ids = new Set(E.order.filter((t) => t.id).map((t) => t.id));
+      const gs = new Set(E.order.filter((t) => t.g).map((t) => t.g));
+      const ok = ids.size === rows.size && [...rows.keys()].every((id) => ids.has(id)) && gs.size === groups.size && [...groups.keys()].every((k) => gs.has(k)) && E.order.every((t) => !t.in || groups.has(t.in));
+      if (!ok) { E.order = null; return void toast('info', '下面那份在别处改过，刚才挪的先后对不上了，先照现在的摆'); }
+      for (const g of groups.values()) g.kids = [];
+      const out = [];
+      for (const t of E.order) {
+        if (t.g) out.push(groups.get(t.g));
+        else if (t.in) groups.get(t.in).kids.push(rows.get(t.id));
+        else out.push(rows.get(t.id));
+      }
+      trees.e = out;
+    }
     // 摆成什么样，就记成什么样
     function mark() {
       const out = [];
+      const lone = [];
       tree.forEach((x, i) => {
         if (x.put) {
-          const prev = tree.slice(0, i).reverse().find((y) => !y.put);
+          const prev = tree.slice(0, i).reverse().find((y) => !y.put && (y.r || tail(y)));
           x.put.spot = inRx() ? { at: prev ? prev.r.k : -1, nm: prev?.r.name || '' } : !prev ? { edge: -1 } : prev.r ? { id: prev.r.id, side: 1 } : { id: tail(prev).id, side: 1, out: true };
           out.push(x.put);
         }
         (x.kids || []).forEach((y, j) => {
           if (!y.put) return;
           const prev = x.kids.slice(0, j).reverse().find((z) => z.r)?.r || x.head;
-          y.put.spot = prev ? { id: prev.id, side: 1 } : { id: x.kids.find((z) => z.r).r.id, side: -1 };
+          const next = x.kids.find((z) => z.r)?.r;
+          if (!prev && !next) return void lone.push(y); // 这一组空了，没处落脚：挪到组外面去
+          y.put.spot = prev ? { id: prev.id, side: 1 } : { id: next.id, side: -1 };
           out.push(y.put);
         });
       });
       X.put = out;
+      if (lone.length) { for (const y of lone) { pull(y.put.uid); tree.push(y); } return mark(); }
+      if (!inRx() && X.order) X.order = tokens(tree);
     }
     const pull = (uid) => { for (const l of [tree, ...tree.map((x) => x.kids).filter(Boolean)]) { const i = l.findIndex((x) => x.put?.uid === uid); if (i >= 0) l.splice(i, 1); } };
-    const step = () => { G.past.push([G.way, X.put.map((p) => ({ ...p, spot: { ...p.spot } }))]); if (G.past.length > 40) G.past.shift(); };
+    const take = (x) => { for (const l of [tree, ...tree.map((y) => y.kids).filter(Boolean)]) { const i = l.indexOf(x); if (i >= 0) l.splice(i, 1); } };
+    const step = () => { G.past.push([G.way, X.put.map((p) => ({ ...p, spot: { ...p.spot } })), { cut: [...G.e.cut], order: G.e.order && G.e.order.map((t) => ({ ...t })), flip: { ...G.e.flip } }]); if (G.past.length > 40) G.past.shift(); };
     function undo() {
-      const [w, l] = G.past.pop() || [G.way, []];
+      const [w, l, d] = G.past.pop() || [G.way, []];
       use(w); // 刚才动的是哪一边，就翻回哪一边
       S.look = w;
       X.put = l;
+      if (d) [G.e.cut, G.e.order, G.e.flip] = [d.cut, d.order, d.flip || {}];
       plant();
       draw();
       if (S.full) o.top();
@@ -38779,8 +38975,9 @@ const Shell = (() => {
         if (g) [l, row] = [g.it.kids, g.kids];
       }
       const i = row.indexOf(x);
-      pull(x.put.uid);
-      late = x.put.uid;
+      if (x.put) pull(x.put.uid);
+      else { take(x); X.order ||= []; } // 原有的条目挪过了：从这儿起记着先后
+      late = x.put?.uid || '';
       if (into) into.it.kids.push(x);
       else {
         const prev = row.slice(0, i).reverse().find((y) => l.includes(y));
@@ -38789,7 +38986,7 @@ const Shell = (() => {
       }
       mark();
       draw();
-      const n = [...listB.querySelectorAll('.sw-new')].find((y) => who.get(y)?.put.uid === x.put.uid);
+      const n = [...listB.querySelectorAll('.xfw-entry')].find((y) => who.get(y) === x || (x.put && who.get(y)?.put?.uid === x.put.uid));
       Feel.play(n, [{ opacity: 0.35 }, { opacity: 1 }], 420, Feel.smooth);
     }
 
@@ -38930,7 +39127,21 @@ const Shell = (() => {
       const vsOf = X.vs && !p ? all().find((y) => y.uid === X.vs) : null;
       const vs = vsOf && twinOf(vsOf)?.r === r ? vsOf : null;
       const key = p ? 'p' + p.uid : 'b' + r.id;
-      const n = el('div', { className: 'xfw-entry' + (p ? ' sw-new' : M.live(r) ? '' : ' no') });
+      const n = el('div', { className: 'xfw-entry' + (p ? ' sw-new' + (p.on === false ? ' no' : '') : liveB(r) ? '' : ' no') });
+      // 开关：拖进来的缝好以后开不开，原有的要不要改；都是先记着
+      const sw = p || canEdit() ? el('input', { type: 'checkbox', className: 'xfw-switch', checked: p ? p.on !== false : onB(r) }) : null;
+      sw?.setAttribute('aria-label', `「${p ? p.item.name : r.name}」开着`);
+      sw?.addEventListener('change', () => {
+        Feel.tick();
+        step();
+        if (p) p.on = sw.checked;
+        else if (sw.checked === r.on) delete X.flip[r.id];
+        else X.flip[r.id] = sw.checked;
+        n.classList.toggle('no', p ? !sw.checked : !liveB(r));
+        const g = n.closest('.xfw-pkgrp');
+        if (g && who.get(g)?.kids) { const real = who.get(g).kids.filter((y) => y.r); const fresh = who.get(g).kids.length - real.length; if (!fresh) g.querySelector('.xfw-peekgroup > small').textContent = `${real.filter((y) => liveB(y.r)).length}/${real.length}`; }
+        foot();
+      });
       const text = p ? p.item.text : r.text;
       const see = () => {
         if (vs) return versus(vs);
@@ -38947,17 +39158,22 @@ const Shell = (() => {
       };
       const name = p ? p.item.name : r.name;
       n.append(el('div', { className: 'xfw-entryrow' }, [
-        p ? sort.grip(n, name) : null,
+        p || canEdit() ? sort.grip(n, name) : null,
+        sw, // 开关跟预设页一样，摆在名字前面
         role(el('div', { className: 'xfw-entryname', onclick: see }, [el('span', { textContent: name }), r && !own(r) && r.mark ? el('small', { textContent: '占位' }) : null].filter(Boolean)), name),
-        p ? role(el('div', { className: 'xfw-entryact', onclick: () => { Feel.tick(); step(); pull(p.uid); mark(); draw(); } }, [ico('x')]), `把「${name}」拿掉`) : null,
+        p ? role(el('div', { className: 'xfw-entryact', onclick: () => { Feel.tick(); step(); pull(p.uid); mark(); draw(); } }, [ico('x')]), `把「${name}」拿掉`)
+          : canEdit() && r.own ? role(el('div', { className: 'xfw-entryact sw-cut', onclick: () => { Feel.tick(); step(); X.cut.push(r.id); take(x); mark(); draw(); } }, [ico('trash')]), `把「${name}」从这份预设里删掉`) : null,
         p || M.letters(text) ? role(el('div', { className: 'xfw-entryset fold', onclick: see }, [ico('down')]), `看「${name}」写了什么`) : null,
       ].filter(Boolean)));
-      if (p) n.querySelector('.xfs-grip').addEventListener('pointerdown', () => { held = x; }, true);
+      n.querySelector('.xfs-grip')?.addEventListener('pointerdown', () => { held = x; }, true);
       fill();
       who.set(n, x);
       return n;
     }
     const nameB = (x) => (x.put ? x.put.item.name : x.r.name);
+    const onB = (r) => (r.id in G.e.flip && !inRx() ? G.e.flip[r.id] : r.on);
+    const liveB = (r) => onB(r) && r.pow; // 照她拨过的开关算，真的会发出去的
+    const canEdit = () => !inRx() && S.to.kind !== 'book'; // 下面原有的条目能拖着排、能删：只在条目那一边
     const kidsBox = (x) => el('div', { className: 'xfw-pkbox' }, x.kids.map(rowB));
     function paintB() {
       if (S.to.kind === 'book') return void listB.replaceChildren(muted('世界书不分先后，用「自己挑」加进去就行', { padding: '16px 0' }));
@@ -38967,11 +39183,12 @@ const Shell = (() => {
       const show = (x) => hit(nameB(x), w) || x.put?.uid === late; // 搜着的时候拖进来的那条，也得看得见
       for (const x of tree) {
         if (!x.kids) { if (show(x)) out.push(rowB(x)); continue; }
+        if (!x.head && !x.kids.length) continue; // 里头的都挪走、删掉了：这一组跟着收掉
         const vis = x.kids.filter(show);
         if (w && !vis.length && !hit(x.name, w)) continue;
         const fresh = x.kids.filter((y) => y.put).length;
         const real = x.kids.filter((y) => y.r);
-        const n = group(x.name, fresh ? `缝了 ${fresh} 条` : `${real.filter((y) => M.live(y.r)).length}/${real.length}`, w ? vis.length > 0 : X.b.has(x.g), !x.on || !real.some((y) => M.live(y.r)), () => vis.map(rowB), w ? null : turn(X.b, x.g, listB, paintB));
+        const n = group(x.name, fresh ? `缝了 ${fresh} 条` : `${real.filter((y) => liveB(y.r)).length}/${real.length}`, w ? vis.length > 0 : X.b.has(x.g), !x.on || !real.some((y) => liveB(y.r)), () => vis.map(rowB), w ? null : turn(X.b, x.g, listB, paintB));
         n.classList.toggle('has', fresh > 0);
         who.set(n, x);
         out.push(n);
@@ -39044,11 +39261,20 @@ const Shell = (() => {
 
     // ----- 底下、摆出来 -----
     function foot() {
-      const [n1, n2] = [G.e.put.length, G.r.put.length];
-      const n = n1 + n2;
+      const [n1, n2, c, m, k] = [G.e.put.length, G.r.put.length, G.e.cut.length, G.e.order ? 1 : 0, Object.keys(G.e.flip).length];
+      const n = n1 + n2 + c + m + k;
+      const quit = n ? swLink('放弃调整', async () => {
+        if (!(await askConfirm('放弃这回的调整？', ['拖进去的、删的、挪的、拨过的开关都不算了，撤回也清掉。', '上下两份本来就没动，下回进来是干净的。']))) return;
+        for (const w of ['e', 'r']) Object.assign(G[w], { put: [], cut: [], order: null, flip: {}, vs: '' });
+        G.past = [];
+        late = '';
+        plant();
+        draw();
+        if (S.full) o.top();
+      }) : null;
       const back1 = G.past.length ? swLink('撤回', undo) : null;
-      P1.foot.replaceChildren(...(!n && S.full && !back1 ? [] : [n ? el('div', { className: 'sw-bar' }, [el('span', {}, [el('b', { textContent: [n1 ? `缝了 ${n1} 条` : '', n2 ? `正则 ${n2} 条` : ''].filter(Boolean).join('，') }), back1].filter(Boolean)), swBtn('下一步', () => { mark(); o.go([...G.e.put, ...G.r.put].map((p) => p.item), Object.fromEntries(G.e.put.map((p) => [p.uid, { spot: p.spot, group: '', pin: true }])), Object.fromEntries(G.r.put.map((p) => [p.uid, p.spot.at]))); }, { k: true })])
-        : el('small', { className: 'sw-note' }, ['按住上面一条拖下来，松手就缝在那儿', back1 ? el('span', { style: { marginLeft: '12px' } }, [back1]) : null].filter(Boolean))]));
+      P1.foot.replaceChildren(...(!n && S.full && !back1 ? [] : [n ? el('div', { className: 'sw-bar' }, [el('span', {}, [el('b', { textContent: [n1 ? `缝了 ${n1} 条` : '', n2 ? `正则 ${n2} 条` : '', c ? `删 ${c} 条` : '', m ? '挪过位置' : '', k ? `开关 ${k} 条` : ''].filter(Boolean).join('，') }), back1, quit].filter(Boolean)), swBtn('下一步', () => { mark(); o.go([...G.e.put, ...G.r.put].map((p) => p.item), Object.fromEntries(G.e.put.map((p) => [p.uid, { spot: p.spot, group: '', pin: true, on: p.on !== false }])), Object.fromEntries(G.r.put.map((p) => [p.uid, p.spot.at])), c || m || k ? { cut: [...G.e.cut], line: m ? lineNow() : null, flip: { ...G.e.flip } } : null); }, { k: true })])
+        : el('small', { className: 'sw-note' }, ['上面的拖下来就缝上；下面的也能拖着排、删', back1 ? el('span', { style: { marginLeft: '12px' } }, [back1]) : null].filter(Boolean))]));
       P1.fit();
     }
     function draw() {
@@ -39071,7 +39297,7 @@ const Shell = (() => {
         if (at !== loading) return;
         const s = `${Sew.tag(S.to)}|${Sew.sig(t)}|${t.rx.map((r) => Sew.rxText(r)).join('').length}`;
         if (to && s === sig) return draw();
-        if (sig && Sew.tag(S.to) !== sig.slice(0, Sew.tag(S.to).length) && G.e.put.length + G.r.put.length) { G.e.put = []; G.r.put = []; G.past = []; toast('info', '下面换了一份，刚才拖进去的先清掉了'); }
+        if (sig && Sew.tag(S.to) !== sig.slice(0, Sew.tag(S.to).length) && G.e.put.length + G.r.put.length + G.e.cut.length + (G.e.order ? 1 : 0) + Object.keys(G.e.flip).length) { G.e.put = []; G.r.put = []; G.e.cut = []; G.e.order = null; G.e.flip = {}; G.past = []; toast('info', '下面换了一份，刚才动过的先清掉了'); }
         [to, sig] = [t, s];
         twins.clear();
         G.e.vs = G.r.vs = '';
@@ -42489,12 +42715,12 @@ const Shell = (() => {
     const accent = flat ? (dark ? '#eceae6' : '#2c2d33') : reach(V.accent, 4.5);
     const quote = flat ? reach(mix(vivid, far, dark ? 0.66 : 0.3), dark ? 10 : 6) : reach(V.accent, dark ? 8 : 5);
     const mine = cfg().ink?.[tone] || {};
-    const base = { t: text, q: quote, e: mix(text, bg, dark ? 0.24 : 0.3), s: mine.t || text };
+    const base = { t: text, q: quote, e: mix(text, bg, dark ? 0.24 : 0.3), s: inkFlat(mine.t) || text };
     return {
       look: {
         bg, text, line: veil(text, dark ? 0.15 : 0.12), accent, on: contrast('#17171b', accent) > contrast('#ffffff', accent) ? '#17171b' : '#ffffff', btn: veil(text, 0.08), input: veil(text, dark ? 0.09 : 0.05), soft: veil(text, dark ? 0.1 : 0.05),
         dim: mix(text, bg, 0.32), quote, t05: veil(text, 0.06), t08: veil(text, 0.09), t12: veil(text, 0.15), t40: veil(text, 0.42),
-        ink: mine.t || text, inkq: mine.q || quote, inke: mine.e || base.e, inks: mine.s || 'inherit', scheme: tone,
+        ...inkVars(mine, base), scheme: tone,
       },
       ink: { kind: tone, bg, on: mine, base },
     };
@@ -43549,7 +43775,7 @@ const Shell = (() => {
     part('正文', [
       role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => { closePanel(); setTimeout(() => openScene(), 260); } }, [el('span', { textContent: '聊天背景' }), el('span', { className: 'xfw-linego', textContent: `${{ card: '角色图', mine: '自定义', plain: '原版' }[sceneCfg().kind]} ›` })]), '聊天背景'),
       inkLook(),
-      inkBox(),
+      inkBox(leave),
       role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave(facePage) }, [el('span', { textContent: '字体' }), el('span', { className: 'xfw-linego', textContent: `${faceName(c.font)} ›` })]), '换正文的字体'),
       step('字号', 'size', 1, 12, 24, (v) => String(v)),
       step('行距', 'lh', 0.1, 1.4, 2.6, (v) => v.toFixed(1)),
@@ -43573,18 +43799,27 @@ const Shell = (() => {
     box.append(el('div', { className: 'xfw-main', textContent: '去聊天里看看', style: { flex: 'none' }, onclick: closePanel }));
   }
   // 正文现在长什么样：调颜色、字体、字号的时候不用来回切
-  const inkLook = () => el('div', { className: 'xfw-inklook' + (stage?.tint ? ' pic' : ''), style: stage?.tint ? { backgroundImage: sampleBack() } : {} }, ['旁白是这样的，', el('q', { textContent: '“双引号里的话是这样的。”' }), el('em', { textContent: '单星号里的是这样的，' }), el('strong', { textContent: '双星号里的是这样的。' })]);
+  const inkLook = () => el('div', { className: 'xfw-inklook' + (stage?.tint ? ' pic' : ''), style: stage?.tint ? { backgroundImage: sampleBack() } : {} }, [el('p', {}, ['旁白是这样的，', el('q', { textContent: '“双引号里的话是这样的。”' }), el('em', { textContent: '单星号里的是这样的，' }), el('strong', { textContent: '双星号里的是这样的。' })])]); // 跟正文一样：一段话里套着三种字
   const PALETTE = {
     light: [['墨', '#1f2024'], ['灰', '#6b6e78'], ['蓝', '#3b6ea5'], ['绿', '#3c7d55'], ['赭', '#94631f'], ['红', '#b4473d'], ['梅', '#a2456f'], ['紫', '#7156a6']],
     dark: [['白', '#ece9e4'], ['灰', '#a5a7b0'], ['蓝', '#8fb6e6'], ['绿', '#93cba5'], ['赭', '#e0b878'], ['红', '#ee9a8f'], ['梅', '#e99bbf'], ['紫', '#bda6ec']],
   };
   const hex = (c) => '#' + rgb(c).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
   // 四种字各一个色块，点开在下面挑；挑的时候只改自己，不重画整页
-  function inkBox() {
+  // 现成的渐变色卡。浅色皮肤用深一点的，深色皮肤用浅一点的，不然字看不清
+  const GRADS = {
+    light: [['柳烟', ['#5a9e0a', '#ee4b42']], ['晴山', ['#d97400', '#0a8fcb']], ['晚霞', ['#ee5f2a', '#d63f8c', '#7a5cf0']], ['暮山', ['#b54acb', '#2f6fe0']], ['林间', ['#c08300', '#1b9a60']], ['落日', ['#e66700', '#d81f4f']], ['雾蓝', ['#d0604a', '#1f8fa6']], ['薄荷', ['#0f9d7a', '#3478f0']]],
+    dark: [['柳烟', ['#c0d392', '#ffa6a0']], ['晴山', ['#ffe295', '#86d7ee']], ['晚霞', ['#ffd3ae', '#f2a3c0', '#b1a4f2']], ['暮山', ['#f1c6dc', '#9fc4ee']], ['林间', ['#f0d79a', '#a5d6b8']], ['落日', ['#ffd08a', '#ff9d8e']], ['雾蓝', ['#e6cdc6', '#9fd0dc']], ['薄荷', ['#a8e6cf', '#a9c8f5']]],
+  };
+  const TURNS = [[90, '横着'], [135, '斜着'], [180, '竖着']];
+  let inkOpen = ''; // 点开的是哪一种字：去挑字体再回来，还开着
+  let inkTab = '';
+  // 四种字各一个色块，点开在下面挑颜色、字体、字号；挑的时候只改自己，不重画整页
+  function inkBox(leave) {
     const node = el('div', { className: 'xfw-inkbox' });
-    let open = '';
     const kind = inkNow.kind;
-    const shown = (k) => inkNow.on[k] || inkNow.base[k];
+    const val = (k) => inkNow.on[k] || '';
+    const flat = (k) => inkFlat(val(k)) || inkNow.base[k];
     const save = (k, v) => {
       const all = cfg().ink || {};
       const next = { ...(all[kind] || {}) };
@@ -43593,48 +43828,123 @@ const Shell = (() => {
       set({ ink: { ...all, [kind]: next } });
     };
     const paint = () => {
+      const open = inkOpen;
       const face = {};
       const cells = el('div', { className: 'xfw-inks' }, INKS.map(([k, name]) => {
         face[k] = el('i');
-        return role(el('div', { className: k === open ? 'on' : '', onclick: () => { Feel.tick(); open = open === k ? '' : k; Feel.grow(node, paint); } }, [face[k], el('small', { textContent: name })]), `${name}的颜色`);
+        return role(el('div', { className: k === open ? 'on' : '', onclick: () => { Feel.tick(); inkOpen = open === k ? '' : k; inkTab = ''; Feel.grow(node, paint); } }, [face[k], el('small', { textContent: name })]), `${name}的颜色、字体、字号`);
       }));
-      const colors = () => { for (const [k] of INKS) face[k].style.background = shown(k); };
+      const colors = () => { for (const [k] of INKS) face[k].style.background = inkCss(val(k)) || (k === 's' && !val('s') ? inkCss(val('t')) : '') || flat(k); }; // 双星号没单独挑：跟旁白长一样
       colors();
       node.replaceChildren(cells);
       if (!open) return;
       const k = open;
+      const name = INKS.find((x) => x[0] === k)[1];
+      const tab = inkTab || (inkGrad(val(k)) ? 'grad' : 'flat');
       const note = muted('', { lineHeight: '1.6' });
-      const own = el('input', { type: 'color', value: hex(shown(k)) });
-      own.setAttribute('aria-label', '自己挑一个颜色');
-      const ownDot = el('label', { className: 'own', title: '自己挑' }, [own]);
-      const dots = [['跟着皮肤', ''], ...PALETTE[kind]].map(([name, v]) => {
-        const d = role(el('span', { className: v ? '' : 'auto', title: name, onclick: () => { Feel.tick(); save(k, v); own.value = hex(shown(k)); mark(); } }), name);
-        d.style.background = v || inkNow.base[k];
-        return [d, v];
-      });
-      const mark = () => {
-        const now = inkNow.on[k] ? hex(inkNow.on[k]) : '';
-        let hit = false;
-        for (const [d, v] of dots) {
-          const on = v === now;
-          hit = hit || on;
-          d.classList.toggle('on', on);
-        }
-        ownDot.classList.toggle('on', !hit);
-        note.textContent = contrast(shown(k), inkNow.bg) < 3 ? `这个颜色在现在的底色上有点看不清，再${kind === 'dark' ? '亮' : '深'}一点会好认些。` : `第一个是跟着皮肤，最后一个可以自己挑。${kind === 'dark' ? '深色' : '浅色'}皮肤的颜色单独记。`;
-        colors();
+      const low = (list) => list.some((c) => contrast(c, inkNow.bg) < 3);
+      const warn = (list, fine) => { note.textContent = low(list) ? `有颜色在现在的底色上有点看不清，再${kind === 'dark' ? '亮' : '深'}一点会好认些。` : fine; };
+      const body = el('div', { className: 'xfw-inkpal' });
+      const pick = (c, label, on) => { // 一个能点开调色盘的圆点
+        const input = el('input', { type: 'color', value: hex(c) });
+        input.setAttribute('aria-label', label);
+        input.addEventListener('input', () => on(input.value));
+        const dot = el('label', { className: 'stop', title: label }, [input]);
+        dot.style.background = c;
+        return dot;
       };
-      own.addEventListener('input', () => { save(k, own.value); mark(); });
-      node.append(el('div', { className: 'xfw-inkpal' }, [el('div', {}, [...dots.map((x) => x[0]), ownDot]), note]));
-      mark();
+      if (tab === 'flat') {
+        const own = el('input', { type: 'color', value: hex(flat(k)) });
+        own.setAttribute('aria-label', '自己挑一个颜色');
+        const ownDot = el('label', { className: 'own', title: '自己挑' }, [own]);
+        const dots = [['跟着皮肤', ''], ...PALETTE[kind]].map(([n, v]) => {
+          const d = role(el('span', { className: v ? '' : 'auto', title: n, onclick: () => { Feel.tick(); save(k, v); own.value = hex(flat(k)); mark(); } }), n);
+          d.style.background = v || inkNow.base[k];
+          return [d, v];
+        });
+        const mark = () => {
+          const g = inkGrad(val(k));
+          const now = !g && val(k) ? hex(val(k)) : '';
+          let hit = false;
+          for (const [d, v] of dots) {
+            const on = !g && v === now;
+            hit = hit || on;
+            d.classList.toggle('on', on);
+          }
+          ownDot.classList.toggle('on', !g && !hit);
+          warn([flat(k)], g ? '现在用的是渐变。在这儿点一个颜色，就换回纯色。' : `第一个是跟着皮肤，最后一个可以自己挑。${kind === 'dark' ? '深色' : '浅色'}皮肤的颜色单独记。`);
+          colors();
+        };
+        own.addEventListener('input', () => { save(k, own.value); mark(); });
+        body.append(el('div', { className: 'dots' }, [...dots.map((x) => x[0]), ownDot]), note);
+        mark();
+      } else {
+        const g = inkGrad(val(k));
+        let stops = g ? [...g.stops] : [hex(flat(k)), GRADS[kind][0][1][1]];
+        let deg = g ? g.deg : 90;
+        const cards = el('div', { className: 'xfw-gcards' });
+        const mine = el('div', { className: 'xfw-gmine' });
+        const draw = () => {
+          const now = inkGrad(val(k));
+          const same = (list) => !!now && now.stops.join() === list.join();
+          cards.replaceChildren(...GRADS[kind].map(([n, list]) => {
+            const chip = el('i');
+            chip.style.background = `linear-gradient(90deg, ${list.join(', ')})`;
+            return role(el('div', { className: same(list) ? 'on' : '', onclick: () => { Feel.tick(); stops = [...list]; put(); } }, [chip, el('small', { textContent: n })]), `渐变色卡：${n}`);
+          }));
+          const bar = el('i', { className: 'bar' });
+          bar.style.background = `linear-gradient(90deg, ${stops.join(', ')})`;
+          mine.replaceChildren(
+            el('div', { className: 'row' }, [el('span', { textContent: '自己配' }), el('div', { className: 'stops' }, [
+              ...stops.map((c, i) => pick(c, `第 ${i + 1} 个颜色`, (v) => { stops[i] = v; put(true); })),
+              stops.length < 6 ? role(el('span', { className: 'more', textContent: '＋', onclick: () => { Feel.tick(); stops.push(stops[stops.length - 1]); put(); } }), '加一个颜色') : null,
+              stops.length > 2 ? role(el('span', { className: 'more', textContent: '−', onclick: () => { Feel.tick(); stops.pop(); put(); } }), '去掉最后一个颜色') : null,
+            ].filter(Boolean))]),
+            bar,
+            el('div', { className: 'row' }, [el('span', { textContent: '方向' }), capsule(TURNS, TURNS.some((x) => x[0] === deg) ? deg : 90, (v) => { deg = v; put(); })]),
+          );
+          warn(now ? now.stops : [], now ? `点色卡直接用；圆点是渐变里的每个颜色，点开能换，＋ 再加一个，最多六个。${kind === 'dark' ? '深色' : '浅色'}皮肤的单独记。` : '点一张色卡，或者点下面的圆点自己配，就换成渐变。');
+          colors();
+        };
+        // quiet：正拖着调色盘，只换颜色不重画，免得调色盘被收起来
+        const put = (quiet) => {
+          save(k, inkWrite(deg, stops));
+          if (!quiet) return draw();
+          mine.querySelector('.bar').style.background = `linear-gradient(90deg, ${stops.join(', ')})`;
+          mine.querySelectorAll('.stop').forEach((d, i) => { d.style.background = stops[i]; });
+          colors();
+        };
+        body.append(cards, mine, note);
+        draw();
+      }
+      const panel = [capsule([['flat', '纯色'], ['grad', '渐变']], tab, (v) => { inkTab = v; Feel.grow(node, paint); }, { fill: true }), body];
+      if (k === 't') panel.push(muted('旁白的字体、字号就是下面那两行，别的三种字没单独设的都跟着它。', { lineHeight: '1.6', padding: '0 5px 8px' }));
+      else {
+        const c = cfg();
+        const size = kSize(k, c);
+        const step = (d) => { Feel.tick(); set({ ksize: { ...(cfg().ksize || {}), [k]: Math.min(36, Math.max(10, (size || c.size) + d)) } }); paint(); };
+        const follow = () => { const next = { ...(cfg().ksize || {}) }; delete next[k]; set({ ksize: next }); paint(); };
+        panel.push(el('div', { className: 'xfw-inkmore' }, [
+          role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave((pane, back) => facePage(pane, back, k)) }, [el('span', { textContent: '字体' }), el('span', { className: 'xfw-linego', textContent: `${kFont(k, c) ? faceName(kFont(k, c)) : '跟着旁白'} ›` })]), `换${name}的字体`),
+          el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '字号' }), size ? Object.assign(linkText('跟着旁白', follow), { className: 'reset' }) : null, el('div', { className: 'xfw-laystep' }, [
+            role(el('span', { textContent: '−', onclick: () => step(-1) }), `${name}的字小一点`),
+            el('b', { textContent: size ? String(size) : '跟着旁白', style: size ? {} : { fontWeight: '400', opacity: '0.6', minWidth: '4.6em' } }),
+            role(el('span', { textContent: '＋', onclick: () => step(1) }), `${name}的字大一点`),
+          ])].filter(Boolean)),
+        ]));
+      }
+      node.append(...panel);
     };
     paint();
     return node;
   }
   // 挑字体：每一行的名字用它自己的字体写。滑到哪儿，哪儿的才去下载；看过的画成小图存着，下次直接贴出来
-  function facePage(pane, back) {
+  function facePage(pane, back, kind = '') {
     pane.innerHTML = '';
-    wbHeader(pane, '正文字体', () => { dropFaces(); back(); });
+    const whose = kind ? INKS.find((x) => x[0] === kind)[1] : '';
+    const now = () => (kind ? kFont(kind) : cfg().font);
+    const put = (k) => { if (!kind) return set({ font: k }); const next = { ...(cfg().kfont || {}) }; if (k) next[kind] = k; else delete next[kind]; set({ kfont: next }); };
+    wbHeader(pane, kind ? `${whose}字体` : '正文字体', () => { dropFaces(); back(); });
     const old = overlay?.__cleanup;
     if (overlay) overlay.__cleanup = () => { dropFaces(); old?.(); };
     const box = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', padding: '4px 0 14px' } });
@@ -43646,8 +43956,10 @@ const Shell = (() => {
     // 有的字体插件会给整页每个字都写上「一定用我的」，写在元素自己身上才压得过它
     const wear = (n, face) => { if (face) n.style.setProperty('font-family', face, 'important'); else n.style.removeProperty('font-family'); };
     const paint = () => {
-      for (const r of rows) r.classList.toggle('on', r.dataset.k === cfg().font);
-      for (const n of [look, ...look.children]) wear(n, cfg().font === 'skin' ? '' : 'var(--xfs-font)');
+      for (const r of rows) r.classList.toggle('on', r.dataset.k === now());
+      const base = cfg().font === 'skin' ? '' : 'var(--xfs-font)';
+      wear(look, base);
+      for (const n of look.querySelectorAll('p, q, em, strong')) wear(n, { Q: 'var(--xfs-fq)', EM: 'var(--xfs-fe)', STRONG: 'var(--xfs-fs)' }[n.tagName] || base);
     };
     let lane = Promise.resolve(); // 一款一款排队下，别一口气全拉
     const line = (k, name) => {
@@ -43661,7 +43973,7 @@ const Shell = (() => {
             state.textContent = '';
           }
           Feel.tick();
-          set({ font: k });
+          put(k);
           paint();
         } catch (e) {
           state.textContent = '没下载下来';
@@ -43696,7 +44008,7 @@ const Shell = (() => {
       return r;
     };
     const part = (title, list) => [el('div', { className: 'xfw-label', textContent: title, style: { padding: '14px 2px 6px' } }), el('div', { className: 'xfw-laybox' }, list)];
-    box.append(...part('系统里的', HOME_FACES.map(([k, name]) => line(k, name))), ...FACES.flatMap(([title, list]) => part(title, list.map(([n, name]) => line('z' + n, name)))),
+    box.append(...part('系统里的', (kind ? [['', '跟着旁白'], ...HOME_FACES.slice(1)] : HOME_FACES).map(([k, name]) => line(k, name))), ...FACES.flatMap(([title, list]) => part(title, list.map(([n, name]) => line('z' + n, name)))),
       muted('除了「系统里的」，别的都由 ZeoSeven Fonts 在线提供，第一次看要联网下一小点，看过的就记住了。没网的时候正文先用皮肤的字体顶着。', { lineHeight: '1.7', padding: '12px 2px 0' }));
     paint();
   }
