@@ -209,6 +209,7 @@ const lsReport = () => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.46.2': '「这台设备的存储」那几行：名字太长的不再把整页撑宽（撑宽了页面会左右晃）；点其中一样能看到它开头写着什么，别的扩展存的可以在这儿删掉。渐变色卡浅色皮肤、深色皮肤现在用同一套。',
   '3.46.1': '修一个要紧的：这台设备的存储写不进去的时候（多半是满了），以前改背景、改颜色、改什么都会弹回原样。现在写不进去的设置改记在酒馆自己的设置里，当场管用，下回打开也还在。「聊天布局」最底下多了一行「这台设备的存储」，点开能看到是什么占着地方。另外，深色背景下小兔的萝卜不再跟着变深了。',
   '3.46.0': '正文里的四种字现在各管各的了：旁白、双引号、单星号、双星号，每一种点开都能单独挑颜色、字体、字号。颜色多了「渐变」：八张现成的色卡点一下就用（浅色皮肤、深色皮肤各配了一套，免得看不清），也能自己配，两个颜色起步，最多加到六个，横着斜着竖着都行。字体又添了三十六款，多了圆体、手写隶书、像素三栏。缝预设的「同屏调整」，下面那份也能动了：原有的条目按住三条杠拖着排，后面的小桶是删掉，每一条都摆着开关，拖进去的那条要不要开也在这儿拨；这些都只是先记着，点「撤回」一步步退，点「下一步」才照着改出一份。缝到一半不想缝了，底下有「放弃调整」，下回进来是干净的。文风不一定只开一种：名字里没写明「几选一」的，小兔只提醒一句「建议一次不要开太多」，默认两条都开着。从哪儿搬的世界书那一栏，上面多了一排标签，就是世界书页上贴的那些，点一下只看那一类。另存出来的预设不再往名字后面缀「缝」「搬好」了，重名才加个数字；什么时候存的写在名字下面，预设库里一眼看得出哪一份最新。预设库每一版的「···」里多了「改名」。',
   '3.45.0': '露骨的内容怎么发，现在到处都是同一排四种：原样发、□ 遮掉、整句去掉、整条不发。写大纲、给灵感、聊剧情、小兔分类、写简介、接开场白、采访、缝预设都照它来，在哪一页改都算数。好多作者把 NSFW 跟人设写在同一条里，从前「整条去掉 🔞」一点，他的人设也跟着没了，所以那颗键拿掉了；挑条目那里，每条后面会写遮了几处、去掉几句。以前点过「整条去掉」的卡，去「挑条目」点一下「只选打开的」，那几条就回来了。采访多了一只涩涩小兔，花边周刊派来的，专打听关上门以后的事。十四只小兔现在各有一本自己的题库，派谁去就抽谁的；从前那 53 题是公共的，选「原来的」就抽它，小兔自己的问过一轮了也从那儿补。哪一本都能加、能改、能关。打字的框也修好了：键盘弹出来，框会自己让到键盘上面，最后几行划得到、看得见，键盘收起来又长回原来那么高；字少的时候，手指划在框上页面也跟着走。扩展那一页查更新，从前查过一回要等三个小时才肯再查，现在隔五分钟打开就自己再查，旁边也能点「再查一遍」。工作台右上角的箭头也看得更勤；在酒馆那边更新过、还没刷新的，打开会说一声。',
@@ -43850,16 +43851,30 @@ const Shell = (() => {
     { // 这台设备的存储：写不写得进去，什么占着地方
       const r = lsReport();
       const mb = (n) => (n * 2 < 1048576 ? Math.max(1, Math.round((n * 2) / 1024)) + ' KB' : ((n * 2) / 1048576).toFixed(1) + ' MB'); // 一个字算两个字节
-      const own = (k) => /^(xfw|ext_shelf_xf)/.test(k);
+      const own = (k) => /^(xfw|xf_workbench|ext_shelf_xf)/.test(k);
       const rows = [role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => { lsOpen = !lsOpen; again(); } }, [el('span', { textContent: '这台设备的存储' }), el('span', { className: 'xfw-linego', textContent: `${r.ok ? '写得进去' : '写不进去了'} · 用了 ${mb(r.total)} ${lsOpen ? '⌄' : '›'}` })]), '看存储里都有什么')];
-      if (lsOpen) rows.push(...r.top.map(([k, n]) => el('div', { className: 'xfw-layrow xfw-lsrow' }, [el('span', { textContent: (own(k) ? '小兔的 · ' : '') + k, style: { wordBreak: 'break-all', fontSize: '0.88em', minWidth: '0' } }), el('span', { className: 'xfw-linego', textContent: mb(n), style: { flex: 'none' } })])));
+      if (lsOpen) for (const [k, n] of r.top) {
+        const open = lsPeek === k;
+        rows.push(role(el('div', { className: 'xfw-layrow xfw-lsrow', style: { cursor: 'pointer' }, onclick: () => { lsPeek = open ? '' : k; again(); } }, [el('span', { textContent: (own(k) ? '小兔的 · ' : '') + k, style: { flex: '1 1 0', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.88em' } }), el('span', { className: 'xfw-linego', textContent: mb(n), style: { flex: 'none' } })]), '看里面开头写着什么'));
+        if (!open) continue;
+        let head = '';
+        try { head = String(P.localStorage.getItem(k) || '').slice(0, 260); } catch (e) { head = ''; }
+        const drop = async () => {
+          if (!(await askConfirm('删掉这一样？', [`「${escHtml(k)}」，${mb(n)}。`, '它是别的扩展存的。删了以后，那个扩展里对应的东西会没有：是缓存的话它会自己再做一份，是草稿、记录的话就找不回来了。']))) return;
+          try { P.localStorage.removeItem(k); } catch (e) { return void toast('error', '没删掉：' + errText(e)); }
+          lsPeek = '';
+          again();
+        };
+        rows.push(el('div', { className: 'xfw-lspeek', style: { padding: '2px 0 12px', overflowWrap: 'anywhere', fontSize: '0.8em', lineHeight: '1.65' } }, [el('div', { textContent: head ? `开头写着：${head}${n > 260 ? '……' : ''}` : '里面是空的', style: { opacity: '0.62', maxHeight: '8.4em', overflow: 'hidden' } }), own(k) ? null : el('div', { style: { paddingTop: '8px' } }, role(el('u', { textContent: '删掉这一样', style: { cursor: 'pointer' }, onclick: drop }), '删掉这一样'))].filter(Boolean)));
+      }
       part('存储', rows);
-      box.append(muted(r.ok && !r.moved.length ? '浏览器给每个网页的存储不大，酒馆、别的扩展和小兔合着用。点上面那行，看最占地方的几样。'
-        : `${r.ok ? '现在又写得进去了。' : `写不进去${r.why ? `（${r.why}）` : ''}。`}小兔有 ${r.moved.length} 样设置改记在酒馆的设置里，照样管用。点上面那行，看最占地方的几样。`, { lineHeight: '1.7', padding: '0 2px' }));
+      box.append(muted(r.ok && !r.moved.length ? '浏览器给每个网页的存储不大，酒馆、别的扩展和小兔合着用。点上面那行，看最占地方的几样；再点其中一样，看它开头写着什么。'
+        : `${r.ok ? '现在又写得进去了。' : `写不进去${r.why ? `（${r.why}）` : ''}。`}小兔有 ${r.moved.length} 样设置改记在酒馆的设置里，照样管用。点上面那行，看最占地方的几样；再点其中一样，看它开头写着什么。`, { lineHeight: '1.7', padding: '0 2px' }));
     }
     box.append(el('div', { className: 'xfw-main', textContent: '去聊天里看看', style: { flex: 'none' }, onclick: closePanel }));
   }
   let lsOpen = false; // 聊天布局最底下「这台设备的存储」摊没摊开
+  let lsPeek = ''; // 正看着哪一样的开头
   // 正文现在长什么样：调颜色、字体、字号的时候不用来回切
   const inkLook = () => el('div', { className: 'xfw-inklook' + (stage?.tint ? ' pic' : ''), style: stage?.tint ? { backgroundImage: sampleBack() } : {} }, [el('p', {}, ['旁白是这样的，', el('q', { textContent: '“双引号里的话是这样的。”' }), el('em', { textContent: '单星号里的是这样的，' }), el('strong', { textContent: '双星号里的是这样的。' })])]); // 跟正文一样：一段话里套着三种字
   const PALETTE = {
@@ -43868,11 +43883,8 @@ const Shell = (() => {
   };
   const hex = (c) => '#' + rgb(c).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
   // 四种字各一个色块，点开在下面挑；挑的时候只改自己，不重画整页
-  // 现成的渐变色卡。浅色皮肤用深一点的，深色皮肤用浅一点的，不然字看不清
-  const GRADS = {
-    light: [['柳烟', ['#5a9e0a', '#ee4b42']], ['晴山', ['#d97400', '#0a8fcb']], ['晚霞', ['#ee5f2a', '#d63f8c', '#7a5cf0']], ['暮山', ['#b54acb', '#2f6fe0']], ['林间', ['#c08300', '#1b9a60']], ['落日', ['#e66700', '#d81f4f']], ['雾蓝', ['#d0604a', '#1f8fa6']], ['薄荷', ['#0f9d7a', '#3478f0']]],
-    dark: [['柳烟', ['#c0d392', '#ffa6a0']], ['晴山', ['#ffe295', '#86d7ee']], ['晚霞', ['#ffd3ae', '#f2a3c0', '#b1a4f2']], ['暮山', ['#f1c6dc', '#9fc4ee']], ['林间', ['#f0d79a', '#a5d6b8']], ['落日', ['#ffd08a', '#ff9d8e']], ['雾蓝', ['#e6cdc6', '#9fd0dc']], ['薄荷', ['#a8e6cf', '#a9c8f5']]],
-  };
+  // 现成的渐变色卡：浅色皮肤、深色皮肤用同一套（浅色皮肤原来另配过一套深的，不如这套好看，撤了）
+  const GRADS = [['柳烟', ['#c0d392', '#ffa6a0']], ['晴山', ['#ffe295', '#86d7ee']], ['晚霞', ['#ffd3ae', '#f2a3c0', '#b1a4f2']], ['暮山', ['#f1c6dc', '#9fc4ee']], ['林间', ['#f0d79a', '#a5d6b8']], ['落日', ['#ffd08a', '#ff9d8e']], ['雾蓝', ['#e6cdc6', '#9fd0dc']], ['薄荷', ['#a8e6cf', '#a9c8f5']]];
   const TURNS = [[90, '横着'], [135, '斜着'], [180, '竖着']];
   let inkOpen = ''; // 点开的是哪一种字：去挑字体再回来，还开着
   let inkTab = '';
@@ -43942,14 +43954,14 @@ const Shell = (() => {
         mark();
       } else {
         const g = inkGrad(val(k));
-        let stops = g ? [...g.stops] : [hex(flat(k)), GRADS[kind][0][1][1]];
+        let stops = g ? [...g.stops] : [hex(flat(k)), GRADS[0][1][1]];
         let deg = g ? g.deg : 90;
         const cards = el('div', { className: 'xfw-gcards' });
         const mine = el('div', { className: 'xfw-gmine' });
         const draw = () => {
           const now = inkGrad(val(k));
           const same = (list) => !!now && now.stops.join() === list.join();
-          cards.replaceChildren(...GRADS[kind].map(([n, list]) => {
+          cards.replaceChildren(...GRADS.map(([n, list]) => {
             const chip = el('i');
             chip.style.background = `linear-gradient(90deg, ${list.join(', ')})`;
             return role(el('div', { className: same(list) ? 'on' : '', onclick: () => { Feel.tick(); stops = [...list]; put(); } }, [chip, el('small', { textContent: n })]), `渐变色卡：${n}`);
