@@ -143,22 +143,73 @@ function stHeaders() {
   const c = ctx();
   return typeof c.getRequestHeaders === 'function' ? c.getRequestHeaders() : { 'Content-Type': 'application/json' };
 }
+// 这台设备的小本子（localStorage）有时候写不进去：满了，或者浏览器不让写。以前是悄悄算了，结果改什么都弹回去。
+// 现在写不进去的那几样改记在酒馆自己的设置里（xf_workbench.ls），这一回开着、下回再开都照样管用；哪天又写得进去了，再搬回来
+const LS_MEM = new Map(); // 没写进去的：名字 → 内容
+let lsBooted = false;
+let lsBad = null; // 最近一次没写进去：{ key, why }
+let lsTold = false;
+const lsMirror = (make) => {
+  try {
+    const all = (P.SillyTavern?.getContext?.() || window.SillyTavern?.getContext?.())?.extensionSettings;
+    if (!all || typeof all !== 'object') return undefined; // 酒馆的设置还没到
+    if (!all.xf_workbench || typeof all.xf_workbench !== 'object') { if (!make) return null; all.xf_workbench = {}; }
+    const wb = all.xf_workbench;
+    if (!wb.ls || typeof wb.ls !== 'object') { if (!make) return null; wb.ls = {}; }
+    return wb.ls;
+  } catch (e) {
+    return undefined;
+  }
+};
+const lsMirrorSave = () => { try { (P.SillyTavern?.getContext?.() || window.SillyTavern?.getContext?.())?.saveSettingsDebounced?.(); } catch (e) { /* 存不了就算了 */ } };
+const lsBoot = () => {
+  if (lsBooted) return;
+  const m = lsMirror(false);
+  if (m === undefined) return;
+  lsBooted = true;
+  for (const [k, t] of Object.entries(m || {})) if (typeof t === 'string' && !LS_MEM.has(k)) LS_MEM.set(k, t);
+};
 const lsGet = (k, d) => {
   try {
-    const v = P.localStorage.getItem(k);
+    lsBoot();
+    const v = LS_MEM.has(k) ? LS_MEM.get(k) : P.localStorage.getItem(k);
     return v == null ? d : JSON.parse(v);
   } catch (e) {
     return d;
   }
 };
 const lsSet = (k, v) => {
+  let text;
+  try { text = JSON.stringify(v); } catch (e) { return; }
+  if (text === undefined) return;
+  lsBoot();
   try {
-    P.localStorage.setItem(k, JSON.stringify(v));
-  } catch (e) { /* 存不了就算了 */ }
+    P.localStorage.setItem(k, text);
+    if (LS_MEM.delete(k)) { const m = lsMirror(false); if (m && k in m) { delete m[k]; lsMirrorSave(); } }
+  } catch (e) {
+    LS_MEM.set(k, text);
+    lsBad = { key: k, why: String(e?.name || '') + (e?.message ? '：' + e.message : '') };
+    if (text.length <= 300000) { const m = lsMirror(true); if (m && m[k] !== text) { m[k] = text; lsMirrorSave(); } }
+    if (!lsTold) { lsTold = true; setTimeout(() => toast('warning', '这台设备的存储写不进去了。设置改记在酒馆的设置里，照样管用；「聊天布局」最底下能看到是什么占着地方。'), 0); }
+  }
+};
+// 小本子里都有什么：一共多大，最大的几样
+const lsReport = () => {
+  const out = { bad: lsBad, moved: [...LS_MEM.keys()], total: 0, top: [], ok: true, err: '' };
+  try {
+    const ls = P.localStorage;
+    for (let i = 0; i < ls.length; i++) { const k = ls.key(i); const n = k.length + (ls.getItem(k) || '').length; out.total += n; out.top.push([k, n]); }
+    out.top.sort((x, y) => y[1] - x[1]);
+    out.count = out.top.length;
+    out.top = out.top.slice(0, 8);
+  } catch (e) { out.err = String(e?.message || e); }
+  try { const k = 'xfw_probe'; P.localStorage.setItem(k, '1'.repeat(2048)); P.localStorage.removeItem(k); } catch (e) { out.ok = false; out.why = String(e?.name || '') + (e?.message ? '：' + e.message : ''); }
+  return out;
 };
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.46.1': '修一个要紧的：这台设备的存储写不进去的时候（多半是满了），以前改背景、改颜色、改什么都会弹回原样。现在写不进去的设置改记在酒馆自己的设置里，当场管用，下回打开也还在。「聊天布局」最底下多了一行「这台设备的存储」，点开能看到是什么占着地方。另外，深色背景下小兔的萝卜不再跟着变深了。',
   '3.46.0': '正文里的四种字现在各管各的了：旁白、双引号、单星号、双星号，每一种点开都能单独挑颜色、字体、字号。颜色多了「渐变」：八张现成的色卡点一下就用（浅色皮肤、深色皮肤各配了一套，免得看不清），也能自己配，两个颜色起步，最多加到六个，横着斜着竖着都行。字体又添了三十六款，多了圆体、手写隶书、像素三栏。缝预设的「同屏调整」，下面那份也能动了：原有的条目按住三条杠拖着排，后面的小桶是删掉，每一条都摆着开关，拖进去的那条要不要开也在这儿拨；这些都只是先记着，点「撤回」一步步退，点「下一步」才照着改出一份。缝到一半不想缝了，底下有「放弃调整」，下回进来是干净的。文风不一定只开一种：名字里没写明「几选一」的，小兔只提醒一句「建议一次不要开太多」，默认两条都开着。从哪儿搬的世界书那一栏，上面多了一排标签，就是世界书页上贴的那些，点一下只看那一类。另存出来的预设不再往名字后面缀「缝」「搬好」了，重名才加个数字；什么时候存的写在名字下面，预设库里一眼看得出哪一份最新。预设库每一版的「···」里多了「改名」。',
   '3.45.0': '露骨的内容怎么发，现在到处都是同一排四种：原样发、□ 遮掉、整句去掉、整条不发。写大纲、给灵感、聊剧情、小兔分类、写简介、接开场白、采访、缝预设都照它来，在哪一页改都算数。好多作者把 NSFW 跟人设写在同一条里，从前「整条去掉 🔞」一点，他的人设也跟着没了，所以那颗键拿掉了；挑条目那里，每条后面会写遮了几处、去掉几句。以前点过「整条去掉」的卡，去「挑条目」点一下「只选打开的」，那几条就回来了。采访多了一只涩涩小兔，花边周刊派来的，专打听关上门以后的事。十四只小兔现在各有一本自己的题库，派谁去就抽谁的；从前那 53 题是公共的，选「原来的」就抽它，小兔自己的问过一轮了也从那儿补。哪一本都能加、能改、能关。打字的框也修好了：键盘弹出来，框会自己让到键盘上面，最后几行划得到、看得见，键盘收起来又长回原来那么高；字少的时候，手指划在框上页面也跟着走。扩展那一页查更新，从前查过一回要等三个小时才肯再查，现在隔五分钟打开就自己再查，旁边也能点「再查一遍」。工作台右上角的箭头也看得更勤；在酒馆那边更新过、还没刷新的，打开会说一声。',
   '3.44.0': '缝预设多了一格「同屏调整」：两份预设上下摆在一屏，按住上面一条拖下来，松手就缝在那儿；点右边那个小方框能占满整屏，左上角退出。停在收着的分组上，它自己打开；拖到边上自己滚；中间那道杠能拉，想让哪边大就拉哪边。是复制，上面那份原样还在；拖下去的是虚线框，能再拖、能拿掉、能撤回，最后存成另外一份才算数，不花 API。两边都有的同名条目会标「一样」或者「不一样」，点一下，差在哪几个字标着颜色。正则现在跟着预设走：带着正则的预设，旁边有个「预设｜正则」，点一下就换成它的正则，缝进另一份的正则里，先后也能自己定；那边有同名、写得又不一样的，先问你是换掉还是两条都留。「搬家」也管到正则了：作者这版添的、改过的、去掉的都列出来，点进去看差在哪儿。「缝入条目」底下换成了「缝在哪？」，点进去是跟预设页一样的名单，点哪条就放在哪条后面，也能放进分组、放在组外，还能搜；缝好以后「换个地方」、把拿下来的放回去，都是这张名单。存档的小标签去掉了「糖」和「刀」，「完结」改叫「封档」，从前贴过的自动跟着换。',
@@ -43796,8 +43847,19 @@ const Shell = (() => {
       part('省力', [el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '一次读几楼' }), capsule([...floorsSeen.add(now)].filter((n) => n > 0).sort((a, b) => a - b).map((n) => [n, String(n)]).concat([[0, '全部']]), now, pick)])]);
       box.append(muted('存档很长、翻起来卡的时候，少读几楼最管用；往上翻到头点一下，前面的还会出来。这是酒馆自己的设置，原版布局里也算数。', { lineHeight: '1.7', padding: '0 2px' }));
     }
+    { // 这台设备的存储：写不写得进去，什么占着地方
+      const r = lsReport();
+      const mb = (n) => (n * 2 < 1048576 ? Math.max(1, Math.round((n * 2) / 1024)) + ' KB' : ((n * 2) / 1048576).toFixed(1) + ' MB'); // 一个字算两个字节
+      const own = (k) => /^(xfw|ext_shelf_xf)/.test(k);
+      const rows = [role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => { lsOpen = !lsOpen; again(); } }, [el('span', { textContent: '这台设备的存储' }), el('span', { className: 'xfw-linego', textContent: `${r.ok ? '写得进去' : '写不进去了'} · 用了 ${mb(r.total)} ${lsOpen ? '⌄' : '›'}` })]), '看存储里都有什么')];
+      if (lsOpen) rows.push(...r.top.map(([k, n]) => el('div', { className: 'xfw-layrow xfw-lsrow' }, [el('span', { textContent: (own(k) ? '小兔的 · ' : '') + k, style: { wordBreak: 'break-all', fontSize: '0.88em', minWidth: '0' } }), el('span', { className: 'xfw-linego', textContent: mb(n), style: { flex: 'none' } })])));
+      part('存储', rows);
+      box.append(muted(r.ok && !r.moved.length ? '浏览器给每个网页的存储不大，酒馆、别的扩展和小兔合着用。点上面那行，看最占地方的几样。'
+        : `${r.ok ? '现在又写得进去了。' : `写不进去${r.why ? `（${r.why}）` : ''}。`}小兔有 ${r.moved.length} 样设置改记在酒馆的设置里，照样管用。点上面那行，看最占地方的几样。`, { lineHeight: '1.7', padding: '0 2px' }));
+    }
     box.append(el('div', { className: 'xfw-main', textContent: '去聊天里看看', style: { flex: 'none' }, onclick: closePanel }));
   }
+  let lsOpen = false; // 聊天布局最底下「这台设备的存储」摊没摊开
   // 正文现在长什么样：调颜色、字体、字号的时候不用来回切
   const inkLook = () => el('div', { className: 'xfw-inklook' + (stage?.tint ? ' pic' : ''), style: stage?.tint ? { backgroundImage: sampleBack() } : {} }, [el('p', {}, ['旁白是这样的，', el('q', { textContent: '“双引号里的话是这样的。”' }), el('em', { textContent: '单星号里的是这样的，' }), el('strong', { textContent: '双星号里的是这样的。' })])]); // 跟正文一样：一段话里套着三种字
   const PALETTE = {
