@@ -209,6 +209,7 @@ const lsReport = () => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.48.0': '文字这一套搬到聊天里了。在聊天里点酒馆的「背景」，面板顶上现在是三格：主题｜自定义｜文字。四种字的颜色、渐变、字体、字号都在「文字」那一格，上面就是真的聊天，改了马上看得见，不用再进进出出；聊天布局那页只留「聊天背景」「文字」两行入口。另外四种字各自多了加粗、斜体、下划线：下划线能选细、中、粗，颜色可以跟着字，也可以自己挑。双星号本来就是粗的，点掉「加粗」就跟旁白一样粗细。',
   '3.47.3': '渐变色在一行里就看得见了：横着、斜着的渐变，引号和星号里的字每十几个字来回一遍，一句话折了行也不会上一行一个颜色、下一行另一个颜色；竖着的照旧。自己配的渐变可以点「存成色卡」，排在那八张后面，四种字共用，用着的时候能删。八张色卡压扁了一些，给自己存的腾地方。',
   '3.47.2': '「状态栏也换字体」那一行现在一直都在。旁白的字体是「跟着皮肤」的时候，下面会写一句：这时候它用不上，给旁白换一款字体才起作用。',
   '3.47.1': '这一版是一串小修小补。①聊天背景面板最底下多了一颗「小兔优选」：点亮以后，四种字不管你以前自己改成过什么，都用小兔照着这张图（这个主题）配的；再点一下灭掉，换回你自己选的。②自定义那一排图，选了一张以后停在原地，不再跳回最前面。③渐变色多了一根「深浅」滑条：色卡的颜色不变，整条往深里带，浅底上看不清的时候往右拉。④聊天布局里那段预览，四种字各自换的字体现在都看得出来了（以前会被别的字体插件盖住）；几行字的名字也写清楚了是谁的：「双引号的字体」「旁白的字号」。⑤多了一行「状态栏也换字体」：打开以后，卡片自己画的状态栏也跟着旁白的字体，图标和代码不动。⑥字体：下不下来的「曺全碑隶」「核心像素体」拿掉了，加了两款手写的「悠哉字体」「小赖字体」。',
@@ -764,6 +765,16 @@ ${sel('*')} { text-shadow: none !important; }
 html[data-xfs-gt] .wbm-root .xfw-inklook > p, html[data-xfs-gq] .wbm-root .xfw-inklook q, html[data-xfs-ge] .wbm-root .xfw-inklook em, html[data-xfs-gs] .wbm-root .xfw-inklook strong { -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 html[data-xfs-gq] .wbm-root .xfw-inklook q, html[data-xfs-ge] .wbm-root .xfw-inklook em, html[data-xfs-gs] .wbm-root .xfw-inklook strong { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 html[data-xfs-gt] .wbm-root .xfw-inklook > p { background-image: var(--xfs-gt); } html[data-xfs-gq] .wbm-root .xfw-inklook q { background-image: var(--xfs-gq); background-size: var(--xfs-bq, auto); } html[data-xfs-ge] .wbm-root .xfw-inklook em { background-image: var(--xfs-ge); background-size: var(--xfs-be, auto); } html[data-xfs-gs] .wbm-root .xfw-inklook strong { background-image: var(--xfs-gs); background-size: var(--xfs-bs, auto); }
+html[data-xfs-kt] .wbm-root .xfw-inklook > p { font-weight: var(--xfs-wt, inherit); font-style: var(--xfs-yt, inherit); text-decoration-line: var(--xfs-ut, none); -webkit-text-decoration-line: var(--xfs-ut, none); text-decoration-thickness: var(--xfs-utt, auto); text-decoration-color: var(--xfs-uct, currentcolor); -webkit-text-decoration-color: var(--xfs-uct, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
+html[data-xfs-kq] .wbm-root .xfw-inklook q { font-weight: var(--xfs-wq, inherit); font-style: var(--xfs-yq, inherit); text-decoration-line: var(--xfs-uq, none); -webkit-text-decoration-line: var(--xfs-uq, none); text-decoration-thickness: var(--xfs-utq, auto); text-decoration-color: var(--xfs-ucq, currentcolor); -webkit-text-decoration-color: var(--xfs-ucq, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
+html[data-xfs-ke] .wbm-root .xfw-inklook em { font-weight: var(--xfs-we, inherit); font-style: var(--xfs-ye, normal); text-decoration-line: var(--xfs-ue, none); -webkit-text-decoration-line: var(--xfs-ue, none); text-decoration-thickness: var(--xfs-ute, auto); text-decoration-color: var(--xfs-uce, currentcolor); -webkit-text-decoration-color: var(--xfs-uce, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
+html[data-xfs-ks] .wbm-root .xfw-inklook strong { font-weight: var(--xfs-ws, bolder); font-style: var(--xfs-ys, inherit); text-decoration-line: var(--xfs-us, none); -webkit-text-decoration-line: var(--xfs-us, none); text-decoration-thickness: var(--xfs-uts, auto); text-decoration-color: var(--xfs-ucs, currentcolor); -webkit-text-decoration-color: var(--xfs-ucs, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
+html[data-xfs-sn] .wbm-root .xfw-inklook strong { font-weight: inherit; }
+.wbm-root .xfw-stys { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; } .wbm-root .xfw-sty { padding: 5px 13px; border-radius: 999px; font-size: 0.86em; line-height: 1.5; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; background: color-mix(in srgb, var(--SmartThemeBodyColor) 8%, transparent); transition: background .18s, color .18s; }
+.wbm-root .xfw-sty.on { background: var(--SmartThemeBodyColor); color: var(--SmartThemeBlurTintColor); } .wbm-root .xfw-sty.b { font-weight: 700; } .wbm-root .xfw-sty.i { font-style: italic; } .wbm-root .xfw-sty.u { text-decoration: underline; text-underline-offset: 3px; }
+.wbm-root .xfw-inkstyle { margin: 2px 5px 0; border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-inkstyle .stop { flex: none; position: relative; width: 27px; height: 27px; border-radius: 50%; overflow: hidden; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(128,128,128,.35); } .wbm-root .xfw-inkstyle .stop.on { outline: 2px solid var(--SmartThemeBodyColor); outline-offset: 2px; } .wbm-root .xfw-inkstyle .stop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.wbm-root .xfw-textpane { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 10px; } .wbm-root .xfw-textpane > .xfw-inkbox { border-top: 0; padding-top: 0; }
+#xfs-sheet .xfs-facepane { display: flex; flex-direction: column; min-height: 0; flex: 1; } #xfs-sheet .xfs-facepane > .xfw-scroll { max-height: 52dvh; }
 .wbm-root .xfw-inklook.pic { margin: 4px 0 12px; padding: 16px 16px 17px; border: 0; border-radius: 16px; background-position: 50% 30%; background-size: cover; }
 .wbm-root .xfw-inklook.stay { flex: none; margin: 2px 0 4px; padding: 12px 14px; border: 1px solid var(--SmartThemeBorderColor); border-radius: calc(var(--xfw-radius, 8px) + 4px); }
 .wbm-root .xfw-inkbox { border-top: 1px solid var(--SmartThemeBorderColor); padding: 8px 0; } .wbm-root .xfw-inkbox + .xfw-layrow { border-top: 1px solid var(--SmartThemeBorderColor); }
@@ -33427,6 +33438,12 @@ html[data-xfs] #chat .mes_text > p { margin: 0 0 .62em; } html[data-xfs] #chat .
 html[data-xfs-indent] #chat .mes_text > p { text-indent: 2em; } html[data-xfs-indent] #chat .mes_text > p:has(> :is(img, video, iframe, div)) { text-indent: 0; }
 html[data-xfs] #chat .mes_text :is(em, i) { font-style: normal; }
 :where(html[data-xfs] #chat .mes_text :is(p, li, blockquote)) > strong:where(:not(q *, [class], [style])) { color: var(--xfs-inks); -webkit-text-fill-color: var(--xfs-fills, inherit); }
+/* 四种字各自的加粗、斜体、下划线。没动过的那一样照原来的：双星号本来就粗，别的跟着旁白 */
+html[data-xfs][data-xfs-kt] #chat .mes_text :is(p, li):where(:not([class], [style], .mes_text :is([class], [style]) *)) { font-weight: var(--xfs-wt, inherit); font-style: var(--xfs-yt, inherit); text-decoration-line: var(--xfs-ut, none); -webkit-text-decoration-line: var(--xfs-ut, none); text-decoration-thickness: var(--xfs-utt, auto); text-decoration-color: var(--xfs-uct, currentcolor); -webkit-text-decoration-color: var(--xfs-uct, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
+html[data-xfs][data-xfs-kq] #chat .mes_text q:where(:not([class], [style], .mes_text :is([class], [style]) *)) { font-weight: var(--xfs-wq, inherit); font-style: var(--xfs-yq, inherit); text-decoration-line: var(--xfs-uq, none); -webkit-text-decoration-line: var(--xfs-uq, none); text-decoration-thickness: var(--xfs-utq, auto); text-decoration-color: var(--xfs-ucq, currentcolor); -webkit-text-decoration-color: var(--xfs-ucq, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
+html[data-xfs][data-xfs-ke] #chat .mes_text :is(em, i):where(:not([class], [style], .mes_text :is([class], [style]) *)) { font-weight: var(--xfs-we, inherit); font-style: var(--xfs-ye, normal); text-decoration-line: var(--xfs-ue, none); -webkit-text-decoration-line: var(--xfs-ue, none); text-decoration-thickness: var(--xfs-ute, auto); text-decoration-color: var(--xfs-uce, currentcolor); -webkit-text-decoration-color: var(--xfs-uce, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
+html[data-xfs][data-xfs-ks] #chat .mes_text :is(p, li, blockquote) > strong:where(:not(q *, [class], [style])) { font-weight: var(--xfs-ws, bolder); font-style: var(--xfs-ys, inherit); text-decoration-line: var(--xfs-us, none); -webkit-text-decoration-line: var(--xfs-us, none); text-decoration-thickness: var(--xfs-uts, auto); text-decoration-color: var(--xfs-ucs, currentcolor); -webkit-text-decoration-color: var(--xfs-ucs, currentcolor); text-underline-offset: 0.24em; text-decoration-skip-ink: none; }
+html[data-xfs][data-xfs-sn] #chat .mes_text :is(p, li, blockquote) > strong:where(:not(q *, [class], [style])) { font-weight: inherit; }
 /* 四种字各自的渐变色。字是透明的，底下的渐变从字形里透出来；带 class、带 style 的（卡自己的状态栏）不碰 */
 :where(html[data-xfs-grad] #chat .mes_text) :where(q, em, i, a, code, font, [class], [style]) { -webkit-text-fill-color: currentcolor; }
 html[data-xfs][data-xfs-gt] #chat .mes_text :is(p, li):where(:not([class], [style], .mes_text :is([class], [style]) *)) { background-image: var(--xfs-gt); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; }
@@ -34025,7 +34042,7 @@ const Shell = (() => {
   const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
   // 酒馆和 TT 自带的菜单项（固定的编号），别的都算自己装的
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
-  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, kfont: {}, ksize: {}, grads: [], faceAll: false, indent: false };
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, kfont: {}, ksize: {}, kstyle: {}, grads: [], faceAll: false, indent: false };
   const root = doc.documentElement;
   const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
   const $id = (x) => doc.getElementById(x);
@@ -34069,6 +34086,13 @@ const Shell = (() => {
   // 双引号、单星号、双星号里的字可以各用各的字体、字号：kfont、ksize 里记着，没记的跟旁白一样
   const KINDS = ['q', 'e', 's'];
   const kFont = (k, c = cfg()) => { const v = c.kfont?.[k]; return v === 'serif' || v === 'sans' || faceOf(webFace(v)) ? v : ''; };
+  // 四种字各自的加粗、斜体、下划线：{ b, i, u, uw 下划线几像素, uc 下划线的颜色 }。b、i 没动过就是原来的样子（双星号本来就粗）
+  const kStyle = (k, c = cfg()) => c.kstyle?.[k] || {};
+  const kLine = (y) => ([1, 2, 3].includes(y.uw) ? y.uw : 1);
+  const kTouched = (k, c = cfg()) => { const y = kStyle(k, c); return typeof y.b === 'boolean' || typeof y.i === 'boolean' || !!y.u; };
+  // 不加粗写成什么：双星号点掉加粗，就是跟旁白一样粗（皮肤的正文不一定是 400）；旁白自己粗着的时候，别的要不粗只能写 400
+  // 双星号「跟旁白一样粗」那种空着不写，交给 data-xfs-sn 那条规则：inherit 这个词没法装进变量里传过去
+  const kVars = (c) => Object.fromEntries(['t', 'q', 'e', 's'].flatMap((k) => { const y = kStyle(k, c); const plain = k === 's' && kStyle('t', c).b !== true ? '' : '400'; return [['w' + k, y.b === true ? '700' : y.b === false ? plain : ''], ['y' + k, y.i === true ? 'italic' : y.i === false ? 'normal' : ''], ['u' + k, y.u ? 'underline' : ''], ['ut' + k, y.u ? kLine(y) + 'px' : ''], ['uc' + k, y.u && /^#[0-9a-f]{6}$/i.test(y.uc || '') ? y.uc : '']]; }));
   const kSize = (k, c = cfg()) => { const v = Math.round(Number(c.ksize?.[k])); return v >= 10 && v <= 36 ? v : 0; };
   const facesUsed = (c = cfg()) => [...new Set([c.font, ...KINDS.map((k) => kFont(k, c))].map(webFace).filter(Boolean))];
   // 一种字的颜色：纯色就是 '#rrggbb'；渐变记成 'g:角度:#a,#b,#c'（两个颜色起，最多六个）
@@ -34209,7 +34233,7 @@ const Shell = (() => {
     const V = {
       bg: mix(bg, bg, 0), text, line: p['--SmartThemeBorderColor'], accent, on: p['--wbm-on-accent'], btn: p['--wbm-btn'], input: p['--wbm-input'], soft: p['--xfw-soft'],
       dim: mix(text, bg, 0.38), quote, t05: veil(text, 0.05), t08: veil(text, 0.08), t12: veil(text, 0.14), t40: veil(text, 0.4),
-      ...inkVars(mine, inkNow.base), fq: stack('q'), fe: stack('e'), fs: stack('s'), zq: px('q'), ze: px('e'), zs: px('s'),
+      ...inkVars(mine, inkNow.base), ...kVars(c), fq: stack('q'), fe: stack('e'), fs: stack('s'), zq: px('q'), ze: px('e'), zs: px('s'),
       scheme: kind, ui, font: web ? `"xfs-z${web}", ${ui}` : c.font === 'serif' ? SERIF : c.font === 'sans' ? SANS : ui, size: `${c.size}px`, lh: String(c.lh), spring: Feel.spring, smooth: Feel.smooth,
       bunny: `url("${new URL('assets/bunny-head-line.png', EXT_URL).href}")`, mic: `url("${new URL('assets/bunny-mic-line.png', EXT_URL).href}")`,
     };
@@ -34231,6 +34255,8 @@ const Shell = (() => {
       grad = grad || on;
     }
     root.toggleAttribute('data-xfs-grad', grad);
+    for (const k of ['t', 'q', 'e', 's']) root.toggleAttribute('data-xfs-k' + k, !!c.on && kTouched(k, c)); // 这一种字动过加粗、斜体、下划线
+    root.toggleAttribute('data-xfs-sn', !!c.on && kStyle('s', c).b === false && kStyle('t', c).b !== true); // 双星号点掉了加粗：跟旁白一样粗
     for (const k of KINDS) {
       root.toggleAttribute('data-xfs-f' + k, !!c.on && !!kFont(k, c));
       root.toggleAttribute('data-xfs-z' + k, !!c.on && !!kSize(k, c));
@@ -43153,7 +43179,7 @@ const Shell = (() => {
     } });
     let files = null;
     let swapping = false; // 角色图：正在给这张卡挑别的图
-    let tab = ['plain', 'theme'].includes(sceneCfg().kind) ? 'theme' : 'mine'; // 看着哪一页：主题 / 自定义。只是翻页，点了里面的才换
+    let tab = focus === 'text' ? 'text' : ['plain', 'theme'].includes(sceneCfg().kind) ? 'theme' : 'mine'; // 看着哪一页：主题 / 自定义 / 文字。只是翻页，点了里面的才换
     let lamp = false; // 灯泡点开了没有
     let stripX = null; // 自定义那一排滑到了哪儿
     // 「角色图」那一格：排在自己的图最前面，垫的是现在这张卡的卡面
@@ -43201,7 +43227,22 @@ const Shell = (() => {
     };
     function paint() {
       const s = sceneCfg();
-      kinds.replaceChildren(capsule([['theme', '主题'], ['mine', '自定义']], tab, (k) => { tab = k; swapping = false; paint(); }, { fill: true, size: '0.94em', pad: '8px 12px' }));
+      kinds.replaceChildren(capsule([['theme', '主题'], ['mine', '自定义'], ['text', '文字']], tab, (k) => { tab = k; swapping = false; paint(); }, { fill: true, size: '0.94em', pad: '8px 12px' }));
+      head.firstChild.textContent = tab === 'text' ? '聊天的文字' : '聊天背景';
+      if (tab === 'text') { // 四种字的颜色、字体、字号、加粗斜体下划线。上面就是真的聊天，改了马上看得见
+        const y = body.scrollTop;
+        const leave = (go) => { // 去挑字体：面板里换成那一页，回来还在文字这一格、原来的位置
+          const sub = el('div', { className: 'xfs-facepane' });
+          box.replaceChildren(sub);
+          const kind = go === facePage ? '' : null;
+          const back = () => { if (!alive()) return; box.replaceChildren(head, kinds, body); paint(); body.scrollTop = y; };
+          if (kind === '') facePage(sub, back, '', dim); else go(sub, back, dim);
+        };
+        tray.replaceChildren(textPane(() => { const at = body.scrollTop; paint(); body.scrollTop = at; }, leave));
+        rows.replaceChildren();
+        body.scrollTop = y;
+        return;
+      }
       const parts = [];
       if (tab === 'theme') {
         const card = (name, th) => {
@@ -43256,7 +43297,7 @@ const Shell = (() => {
         el('div', { className: 'xfs-scline tone' }, [el('span', { textContent: '上下栏' }), capsule([['clear', '透明框'], ['tint', isTheme ? '主题的颜色' : '配图的颜色']], frame, (v) => put({ frames: { ...s.frames, [key]: v } }), { fill: true })]),
         isTheme ? null : el('div', { className: 'xfs-scline lamp' }, [role(el('span', { className: 'xfs-lamp' + (lamp ? ' on' : ''), onclick: () => { Feel.tick(); lamp = !lamp; paint(); } }, [ico('bulb')]), tone === 'dark' ? '亮度' : '浓淡'), ...(lamp ? [range, num] : [el('i'), num])]),
         el('div', { className: 'xfs-scbtns end' }, [
-          el('small', { textContent: s.pick ? '四种字现在用小兔配的。再点一下「小兔优选」，换回你自己选的。' : own ? '四种字用的是你自己选的。点「小兔优选」，换成小兔配的。' : isTheme ? '四种字的颜色在「聊天布局」里还能改。' : '深浅、字色、上下栏是小兔看着图配的，都能再改。', style: { textAlign: 'left' } }),
+          el('small', { textContent: s.pick ? '四种字现在用小兔配的。再点一下「小兔优选」，换回你自己选的。' : own ? '四种字用的是你自己选的。点「小兔优选」，换成小兔配的。' : isTheme ? '四种字在上面「文字」那一格里还能改。' : '深浅、字色、上下栏是小兔看着图配的，都能再改。', style: { textAlign: 'left' } }),
           link('小兔优选', () => put({ pick: !s.pick }), s.pick ? 'on' : ''),
           touched ? link(isTheme ? '调回主题原样' : '让小兔重新配', again1) : null,
         ].filter(Boolean)),
@@ -43984,15 +44025,9 @@ const Shell = (() => {
     ]);
     part('正文', [
       role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => { closePanel(); setTimeout(() => openScene(), 260); } }, [el('span', { textContent: '聊天背景' }), el('span', { className: 'xfw-linego', textContent: `${{ card: '角色图', mine: '自定义', plain: '原版', theme: PLAINS.find((t) => t.id === sceneCfg().theme)?.name || '主题' }[sceneCfg().kind]} ›` })]), '聊天背景'),
-      inkLook(),
-      inkBox(leave),
-      role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave(facePage) }, [el('span', { textContent: '旁白的字体' }), el('span', { className: 'xfw-linego', textContent: `${faceName(c.font)} ›` })]), '换正文的字体'),
-      step('旁白的字号', 'size', 1, 12, 24, (v) => String(v)),
-      row('状态栏也换字体', [[true, '换'], [false, '不换']], 'faceAll'),
-      c.font === 'skin' ? muted('现在旁白的字体是「跟着皮肤」，状态栏用的本来就是皮肤的字体，这个开关暂时用不上。给旁白换一款字体，它才起作用。', { lineHeight: '1.6', padding: '0 2px 10px' }) : null,
-      step('行距', 'lh', 0.1, 1.4, 2.6, (v) => v.toFixed(1)),
-      row('段首空两格', [[true, '空'], [false, '不空']], 'indent'),
+      role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => { closePanel(); setTimeout(() => openScene('text'), 260); } }, [el('span', { textContent: '文字' }), el('span', { className: 'xfw-linego', textContent: `${faceName(c.font)} · ${c.size} ›` })]), '文字的颜色、字体、字号'),
     ]);
+    box.append(muted('颜色、字体、字号、加粗、斜体、下划线都搬到聊天里了：点上面两行，或者在聊天里点酒馆的「背景」，面板顶上有「主题｜自定义｜文字」三格。上面就是真的聊天，改了马上看得见。', { lineHeight: '1.7', padding: '0 2px' }));
     part('手感', [el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '拨开关时轻轻震一下' }), capsule([[true, '要'], [false, '不要']], lsGet('xfw_buzz', true) !== false, (v) => { lsSet('xfw_buzz', v); again(); })])]);
     const input = $id('chat_truncation');
     if (input) {
@@ -44045,6 +44080,28 @@ const Shell = (() => {
     return look;
   };
   const inkLook = () => wearLook(el('div', { className: 'xfw-inklook' + (stage?.tint ? ' pic' : ''), style: stage?.tint ? { backgroundImage: sampleBack() } : {} }, [el('p', {}, ['旁白是这样的，', el('q', { textContent: '“双引号里的话是这样的。”' }), el('em', { textContent: '单星号里的是这样的，' }), el('strong', { textContent: '双星号里的是这样的。' })])])); // 跟正文一样：一段话里套着三种字
+  function textPane(again, leave) {
+    const c = cfg();
+    const put = (patch) => { set(patch); again(); };
+    const row = (label, items, key) => el('div', { className: 'xfw-layrow' }, [el('span', { textContent: label }), capsule(items, c[key], (v) => put({ [key]: v }))]);
+    const step = (label, key, by, min, max, show2) => el('div', { className: 'xfw-layrow' }, [el('span', { textContent: label }), el('div', { className: 'xfw-laystep' }, [
+      role(el('span', { textContent: '−', onclick: () => put({ [key]: Math.max(min, Math.round((c[key] - by) * 100) / 100) }) }), label + '小一点'),
+      el('b', { textContent: show2(c[key]) }),
+      role(el('span', { textContent: '＋', onclick: () => put({ [key]: Math.min(max, Math.round((c[key] + by) * 100) / 100) }) }), label + '大一点'),
+    ])]);
+    return el('div', { className: 'xfw-textpane' }, [
+      inkLook(), // 四种字凑在一句里：聊天里眼下看得见的那几行，不一定四种都有
+      inkBox(leave),
+      el('div', { className: 'xfw-laybox' }, [
+        role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave(facePage) }, [el('span', { textContent: '旁白的字体' }), el('span', { className: 'xfw-linego', textContent: `${faceName(c.font)} ›` })]), '换正文的字体'),
+        step('旁白的字号', 'size', 1, 12, 24, (v) => String(v)),
+        step('行距', 'lh', 0.1, 1.4, 2.6, (v) => v.toFixed(1)),
+        row('段首空两格', [[true, '空'], [false, '不空']], 'indent'),
+        row('状态栏也换字体', [[true, '换'], [false, '不换']], 'faceAll'),
+        c.font === 'skin' ? muted('现在旁白的字体是「跟着皮肤」，状态栏用的本来就是皮肤的字体，这个开关暂时用不上。给旁白换一款字体，它才起作用。', { lineHeight: '1.6', padding: '0 2px 10px' }) : null,
+      ].filter(Boolean)),
+    ].filter(Boolean));
+  }
   const PALETTE = {
     light: [['墨', '#1f2024'], ['灰', '#6b6e78'], ['蓝', '#3b6ea5'], ['绿', '#3c7d55'], ['赭', '#94631f'], ['红', '#b4473d'], ['梅', '#a2456f'], ['紫', '#7156a6']],
     dark: [['白', '#ece9e4'], ['灰', '#a5a7b0'], ['蓝', '#8fb6e6'], ['绿', '#93cba5'], ['赭', '#e0b878'], ['红', '#ee9a8f'], ['梅', '#e99bbf'], ['紫', '#bda6ec']],
@@ -44185,6 +44242,34 @@ const Shell = (() => {
         draw();
       }
       const panel = [capsule([['flat', '纯色'], ['grad', '渐变']], tab, (v) => { inkTab = v; Feel.grow(node, paint); }, { fill: true }), body];
+      { // 加粗、斜体、下划线：各管各的。没动过的那一样照原来的（双星号本来就粗；别的三种跟着旁白）
+        const y = kStyle(k);
+        const base = kStyle('t');
+        const def = { b: k === 's' ? true : k !== 't' && base.b === true, i: k !== 't' && base.i === true, u: false }; // 没动过的时候是什么样
+        const eff = { b: typeof y.b === 'boolean' ? y.b : def.b, i: typeof y.i === 'boolean' ? y.i : def.i, u: !!y.u };
+        const write = (patch) => { // 点回原来的样子，就当没动过：不留一条「不加粗」在那儿
+          Feel.tick();
+          const all = { ...(cfg().kstyle || {}) };
+          const next = { ...(all[k] || {}), ...patch };
+          for (const key of ['b', 'i', 'u']) if (key in patch && patch[key] === def[key]) delete next[key];
+          if (!next.u) { delete next.uw; delete next.uc; }
+          if (Object.keys(next).length) all[k] = next; else delete all[k];
+          set({ kstyle: all });
+          paint();
+        };
+        const tog = (key, text, cls) => role(el('span', { className: 'xfw-sty ' + cls + (eff[key] ? ' on' : ''), textContent: text, onclick: () => write({ [key]: !eff[key] }) }), `${name}${{ b: '加粗', i: '斜体', u: '下划线' }[key]}`);
+        const rows = [el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '样式' }), el('div', { className: 'xfw-stys' }, [tog('b', '加粗', 'b'), tog('i', '斜体', 'i'), tog('u', '下划线', 'u')])])];
+        if (eff.u) {
+          const own = /^#[0-9a-f]{6}$/i.test(y.uc || '');
+          rows.push(el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '下划线粗细' }), capsule([[1, '细'], [2, '中'], [3, '粗']], kLine(y), (v) => write({ uw: v }))]));
+          rows.push(el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '下划线颜色' }), el('div', { className: 'xfw-stys' }, [
+            role(el('span', { className: 'xfw-sty' + (own ? '' : ' on'), textContent: '跟着字', onclick: () => write({ uc: '' }) }), '下划线跟着字的颜色'),
+            (() => { const d = pick(own ? y.uc : hex(flat(k)), '自己挑下划线的颜色', (v) => { const all = { ...(cfg().kstyle || {}) }; all[k] = { ...(all[k] || {}), uc: v }; set({ kstyle: all }); d.style.background = v; d.classList.add('on'); d.previousSibling?.classList.remove('on'); }); if (own) d.classList.add('on'); return d; })(),
+          ])]));
+          if (k === 't') rows.push(muted('旁白的下划线是画在整段底下的，段里的引号、星号也会带上。', { lineHeight: '1.6', padding: '0 5px 6px' }));
+        }
+        panel.push(el('div', { className: 'xfw-inkstyle' }, rows));
+      }
       if (k === 't') panel.push(muted('旁白的字体、字号是下面那两行。别的三种字各有各的：点上面的双引号、单星号、双星号，里面能单独换；没单独换过的跟着旁白。', { lineHeight: '1.6', padding: '0 5px 8px' }));
       else {
         const c = cfg();
@@ -44192,7 +44277,7 @@ const Shell = (() => {
         const step = (d) => { Feel.tick(); set({ ksize: { ...(cfg().ksize || {}), [k]: Math.min(36, Math.max(10, (size || c.size) + d)) } }); paint(); };
         const follow = () => { const next = { ...(cfg().ksize || {}) }; delete next[k]; set({ ksize: next }); paint(); };
         panel.push(el('div', { className: 'xfw-inkmore' }, [
-          role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave((pane, back) => facePage(pane, back, k)) }, [el('span', { textContent: `${name}的字体` }), el('span', { className: 'xfw-linego', textContent: `${kFont(k, c) ? faceName(kFont(k, c)) : '跟着旁白'} ›` })]), `换${name}的字体`),
+          role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave((pane, back, sheet) => facePage(pane, back, k, sheet)) }, [el('span', { textContent: `${name}的字体` }), el('span', { className: 'xfw-linego', textContent: `${kFont(k, c) ? faceName(kFont(k, c)) : '跟着旁白'} ›` })]), `换${name}的字体`),
           el('div', { className: 'xfw-layrow' }, [el('span', { textContent: `${name}的字号` }), size ? Object.assign(linkText('跟着旁白', follow), { className: 'reset' }) : null, el('div', { className: 'xfw-laystep' }, [
             role(el('span', { textContent: '−', onclick: () => step(-1) }), `${name}的字小一点`),
             el('b', { textContent: size ? String(size) : '跟着旁白', style: size ? {} : { fontWeight: '400', opacity: '0.6', minWidth: '4.6em' } }),
@@ -44206,15 +44291,21 @@ const Shell = (() => {
     return node;
   }
   // 挑字体：每一行的名字用它自己的字体写。滑到哪儿，哪儿的才去下载；看过的画成小图存着，下次直接贴出来
-  function facePage(pane, back, kind = '') {
+  function facePage(pane, back, kind = '', sheet = null) {
     pane.innerHTML = '';
     const whose = kind ? INKS.find((x) => x[0] === kind)[1] : '';
     const now = () => (kind ? kFont(kind) : cfg().font);
     const put = (k) => { if (!kind) return set({ font: k }); const next = { ...(cfg().kfont || {}) }; if (k) next[kind] = k; else delete next[kind]; set({ kfont: next }); };
-    wbHeader(pane, kind ? `${whose}字体` : '旁白的字体', () => { dropFaces(); back(); });
-    const old = overlay?.__cleanup;
-    if (overlay) overlay.__cleanup = () => { dropFaces(); old?.(); };
-    const box = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', padding: '4px 0 14px' } });
+    if (sheet) { // 聊天里的面板：收起来的时候把没下完的字体放掉
+      pane.append(el('div', { className: 'xfs-hd' }, [role(el('span', { className: 'xfs-pill', textContent: '‹ 返回', onclick: () => { dropFaces(); back(); } }), '返回'), el('b', { textContent: kind ? `${whose}字体` : '旁白的字体' })]));
+      const off = sheet.off;
+      sheet.off = () => { dropFaces(); off?.(); };
+    } else {
+      wbHeader(pane, kind ? `${whose}字体` : '旁白的字体', () => { dropFaces(); back(); });
+      const old = overlay?.__cleanup;
+      if (overlay) overlay.__cleanup = () => { dropFaces(); old?.(); };
+    }
+    const box = el('div', { className: 'xfw-scroll' + (sheet ? ' xfs-scroll' : ''), style: { overflowY: 'auto', flex: '1', minHeight: '0', padding: '4px 0 14px' } });
     const look = inkLook();
     look.classList.add('stay');
     pane.append(look, box);
