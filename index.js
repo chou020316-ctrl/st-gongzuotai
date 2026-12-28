@@ -209,6 +209,7 @@ const lsReport = () => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.47.3': '渐变色在一行里就看得见了：横着、斜着的渐变，引号和星号里的字每十几个字来回一遍，一句话折了行也不会上一行一个颜色、下一行另一个颜色；竖着的照旧。自己配的渐变可以点「存成色卡」，排在那八张后面，四种字共用，用着的时候能删。八张色卡压扁了一些，给自己存的腾地方。',
   '3.47.2': '「状态栏也换字体」那一行现在一直都在。旁白的字体是「跟着皮肤」的时候，下面会写一句：这时候它用不上，给旁白换一款字体才起作用。',
   '3.47.1': '这一版是一串小修小补。①聊天背景面板最底下多了一颗「小兔优选」：点亮以后，四种字不管你以前自己改成过什么，都用小兔照着这张图（这个主题）配的；再点一下灭掉，换回你自己选的。②自定义那一排图，选了一张以后停在原地，不再跳回最前面。③渐变色多了一根「深浅」滑条：色卡的颜色不变，整条往深里带，浅底上看不清的时候往右拉。④聊天布局里那段预览，四种字各自换的字体现在都看得出来了（以前会被别的字体插件盖住）；几行字的名字也写清楚了是谁的：「双引号的字体」「旁白的字号」。⑤多了一行「状态栏也换字体」：打开以后，卡片自己画的状态栏也跟着旁白的字体，图标和代码不动。⑥字体：下不下来的「曺全碑隶」「核心像素体」拿掉了，加了两款手写的「悠哉字体」「小赖字体」。',
   '3.47.0': '聊天背景那一页重新排了：上面只有「主题」和「自定义」两页。主题里是原版，加上八个纯色主题，底色、字色、上下栏的颜色都配好了，只管聊天这一页。自定义里第一格是加号，第二格是「角色图」，后面是自己的图。垫上一张图，小兔会自己看着配：图暗就用深色底浅色字，图亮就反过来；顶栏和输入栏那两条，图上干净就留透明框，花的就垫上配图的颜色（底下那条不是切一刀的色块，是从快捷键上面慢慢浮起来的一层雾）。这些都能再改，改过的跟着那张图记着，换图不串；想回到小兔配的，点「让小兔重新配」。四种字的颜色现在也跟着每张图、每个主题各记各的。亮度收进了灯泡，点一下才出滑条；饱和度和模糊拿掉了。另外修了一处：背景面板以前能左右晃十来个像素。',
@@ -762,7 +763,7 @@ ${sel('*')} { text-shadow: none !important; }
 .wbm-root .xfw-inklook q { quotes: none; color: var(--xfs-inkq); font-family: var(--xfs-fq, inherit); font-size: var(--xfs-zq, inherit); } .wbm-root .xfw-inklook q::before, .wbm-root .xfw-inklook q::after { content: none; } .wbm-root .xfw-inklook em { font-style: normal; color: var(--xfs-inke); font-family: var(--xfs-fe, inherit); font-size: var(--xfs-ze, inherit); } .wbm-root .xfw-inklook strong { color: var(--xfs-inks); -webkit-text-fill-color: var(--xfs-fills, inherit); font-family: var(--xfs-fs, inherit); font-size: var(--xfs-zs, inherit); }
 html[data-xfs-gt] .wbm-root .xfw-inklook > p, html[data-xfs-gq] .wbm-root .xfw-inklook q, html[data-xfs-ge] .wbm-root .xfw-inklook em, html[data-xfs-gs] .wbm-root .xfw-inklook strong { -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 html[data-xfs-gq] .wbm-root .xfw-inklook q, html[data-xfs-ge] .wbm-root .xfw-inklook em, html[data-xfs-gs] .wbm-root .xfw-inklook strong { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-html[data-xfs-gt] .wbm-root .xfw-inklook > p { background-image: var(--xfs-gt); } html[data-xfs-gq] .wbm-root .xfw-inklook q { background-image: var(--xfs-gq); } html[data-xfs-ge] .wbm-root .xfw-inklook em { background-image: var(--xfs-ge); } html[data-xfs-gs] .wbm-root .xfw-inklook strong { background-image: var(--xfs-gs); }
+html[data-xfs-gt] .wbm-root .xfw-inklook > p { background-image: var(--xfs-gt); } html[data-xfs-gq] .wbm-root .xfw-inklook q { background-image: var(--xfs-gq); background-size: var(--xfs-bq, auto); } html[data-xfs-ge] .wbm-root .xfw-inklook em { background-image: var(--xfs-ge); background-size: var(--xfs-be, auto); } html[data-xfs-gs] .wbm-root .xfw-inklook strong { background-image: var(--xfs-gs); background-size: var(--xfs-bs, auto); }
 .wbm-root .xfw-inklook.pic { margin: 4px 0 12px; padding: 16px 16px 17px; border: 0; border-radius: 16px; background-position: 50% 30%; background-size: cover; }
 .wbm-root .xfw-inklook.stay { flex: none; margin: 2px 0 4px; padding: 12px 14px; border: 1px solid var(--SmartThemeBorderColor); border-radius: calc(var(--xfw-radius, 8px) + 4px); }
 .wbm-root .xfw-inkbox { border-top: 1px solid var(--SmartThemeBorderColor); padding: 8px 0; } .wbm-root .xfw-inkbox + .xfw-layrow { border-top: 1px solid var(--SmartThemeBorderColor); }
@@ -772,7 +773,8 @@ html[data-xfs-gt] .wbm-root .xfw-inklook > p { background-image: var(--xfs-gt); 
 .wbm-root .xfw-inkpal :is(.dots > span, .dots > label, .stop) { position: relative; flex: none; width: 25px; height: 25px; box-sizing: border-box; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(128,128,128,.25); } .wbm-root .xfw-inkpal .dots > .on { outline: 2px solid var(--SmartThemeBodyColor); outline-offset: 2.5px; }
 .wbm-root .xfw-inkpal .dots > span::before { content: ''; position: absolute; inset: -9px -4px; } .wbm-root .xfw-inkpal .auto::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--SmartThemeBlurTintColor, #fff); }
 .wbm-root .xfw-inkpal .own { background: conic-gradient(#e5574f, #e0a43c, #5fae62, #3f9fb5, #5a78d6, #a45fc4, #e5574f); } .wbm-root .xfw-inkpal :is(.own, .stop) input { position: absolute; left: -4px; top: -9px; width: calc(100% + 8px); height: calc(100% + 18px); margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
-.wbm-root .xfw-gcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 9px; padding: 5px 0 12px; } .wbm-root .xfw-gcards > div { cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; } .wbm-root .xfw-gcards i { display: block; height: 34px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(128,128,128,.25); } .wbm-root .xfw-gcards > .on i { outline: 2px solid var(--SmartThemeBodyColor); outline-offset: 2.5px; } .wbm-root .xfw-gcards small { display: block; margin-top: 6px; font-size: 0.74em; opacity: 0.62; }
+.wbm-root .xfw-gcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px 9px; padding: 5px 0 12px; } .wbm-root .xfw-gcards > div { cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; } .wbm-root .xfw-gcards i { display: block; height: 20px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(128,128,128,.25); } .wbm-root .xfw-gcards > .on i { outline: 2px solid var(--SmartThemeBodyColor); outline-offset: 2.5px; } .wbm-root .xfw-gcards small { display: block; margin-top: 4px; font-size: 0.74em; opacity: 0.62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wbm-root .xfw-gmine .row .keep { margin-left: 10px; font-size: 0.86em; text-decoration: underline; text-underline-offset: 3px; opacity: 0.75; cursor: pointer; -webkit-tap-highlight-color: transparent; } .wbm-root .xfw-gmine .row > span:first-child { white-space: nowrap; }
 .wbm-root .xfw-gmine { padding: 0 0 8px; } .wbm-root .xfw-gmine .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; } .wbm-root .xfw-gmine .row > span { font-size: 0.92em; flex: none; } .wbm-root .xfw-gmine .stops { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
 .wbm-root .xfw-gmine .more { flex: none; width: 25px; height: 25px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; line-height: 1; background: color-mix(in srgb, var(--SmartThemeBodyColor) 9%, transparent); } .wbm-root .xfw-gmine .bar { display: block; height: 8px; margin: 2px 0 6px; border-radius: 4px; } .wbm-root .xfw-gmine .row.deep > b { flex: none; min-width: 3.2em; text-align: right; font-size: 0.86em; font-weight: 600; font-variant-numeric: tabular-nums; } .wbm-root .xfw-gmine .row.deep input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 30px; margin: 0 4px; padding: 0; border: 0; background: linear-gradient(to right, var(--SmartThemeBodyColor) var(--p, 0%), color-mix(in srgb, var(--SmartThemeBodyColor) 16%, transparent) var(--p, 0%)) center / 100% 4px no-repeat; border-radius: 0; box-shadow: none; filter: none; cursor: pointer; touch-action: pan-y; } .wbm-root .xfw-gmine .row.deep input[type="range"]::-webkit-slider-runnable-track { background: none; border: 0; height: 30px; } .wbm-root .xfw-gmine .row.deep input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: 3px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.08); }
 .wbm-root .xfw-inkmore { margin: 0 5px 4px; border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-inkmore .xfw-layrow > .reset { margin-left: auto; padding: 8px 0; }
@@ -33428,9 +33430,9 @@ html[data-xfs] #chat .mes_text :is(em, i) { font-style: normal; }
 /* 四种字各自的渐变色。字是透明的，底下的渐变从字形里透出来；带 class、带 style 的（卡自己的状态栏）不碰 */
 :where(html[data-xfs-grad] #chat .mes_text) :where(q, em, i, a, code, font, [class], [style]) { -webkit-text-fill-color: currentcolor; }
 html[data-xfs][data-xfs-gt] #chat .mes_text :is(p, li):where(:not([class], [style], .mes_text :is([class], [style]) *)) { background-image: var(--xfs-gt); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; }
-html[data-xfs][data-xfs-gq] #chat .mes_text q:where(:not([class], [style], .mes_text :is([class], [style]) *)) { background-image: var(--xfs-gq); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-html[data-xfs][data-xfs-ge] #chat .mes_text :is(em, i):where(:not([class], [style], .mes_text :is([class], [style]) *)) { background-image: var(--xfs-ge); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-html[data-xfs][data-xfs-gs] #chat .mes_text :is(p, li, blockquote) > strong:where(:not(q *, [class], [style])) { background-image: var(--xfs-gs); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html[data-xfs][data-xfs-gq] #chat .mes_text q:where(:not([class], [style], .mes_text :is([class], [style]) *)) { background-image: var(--xfs-gq); background-size: var(--xfs-bq, auto); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html[data-xfs][data-xfs-ge] #chat .mes_text :is(em, i):where(:not([class], [style], .mes_text :is([class], [style]) *)) { background-image: var(--xfs-ge); background-size: var(--xfs-be, auto); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html[data-xfs][data-xfs-gs] #chat .mes_text :is(p, li, blockquote) > strong:where(:not(q *, [class], [style])) { background-image: var(--xfs-gs); background-size: var(--xfs-bs, auto); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 /* 双引号、单星号、双星号里的字各用各的字体、字号。一层比一层写得重：引号里的星号听星号的 */
 html[data-xfs][data-xfs-fq] #chat .mes_text:not(#xfs-a#xfs-b#xfs-c) q:not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *), html[data-xfs][data-xfs-fq] #chat .mes_text:not(#xfs-a#xfs-b#xfs-c) q:not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *) :is(em, i, strong, b, u, s, del, span, font):not([class], [style*="font"]) { font-family: var(--xfs-fq) !important; }
 html[data-xfs][data-xfs-fe] #chat .mes_text:not(#xfs-a#xfs-b#xfs-c#xfs-d) :is(em, i):not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *), html[data-xfs][data-xfs-fe] #chat .mes_text:not(#xfs-a#xfs-b#xfs-c#xfs-d) :is(em, i):not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *) :is(em, i, strong, b, u, s, del, span, font):not([class], [style*="font"]) { font-family: var(--xfs-fe) !important; }
@@ -34023,7 +34025,7 @@ const Shell = (() => {
   const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
   // 酒馆和 TT 自带的菜单项（固定的编号），别的都算自己装的
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
-  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, kfont: {}, ksize: {}, faceAll: false, indent: false };
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, kfont: {}, ksize: {}, grads: [], faceAll: false, indent: false };
   const root = doc.documentElement;
   const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
   const $id = (x) => doc.getElementById(x);
@@ -34087,9 +34089,23 @@ const Shell = (() => {
   };
   const inkStops = (g) => g.stops.map((c) => deepen(c, g.deep / 100)); // 真正画出来的那几个颜色
   const inkCss = (v) => { const g = inkGrad(v); return g ? `linear-gradient(${g.deg}deg, ${inkStops(g).join(', ')})` : ''; };
+  // 真正画在字上的。竖着的照旧。横着、斜着的不能照整个框来画：一句话折了行，有的浏览器把几行接成一长条再画，
+  // 结果上一行一个颜色、下一行另一个颜色。所以让它每隔十几个字来回一遍（去了再回来，接头处看不出缝），折不折行都是一行里就看得见渐变。
+  // line：是不是夹在一行里的字（引号、星号）。旁白是整段，横着的本来就是一行一遍，不用动
+  const WAVE = 16; // 来回一遍跨多少个字
+  const inkPaint = (v, line) => {
+    const g = inkGrad(v);
+    if (!g) return ['', 'auto'];
+    const c = inkStops(g);
+    const loop = [...c, ...c.slice(0, -1).reverse()];
+    if (g.deg === 180 || (g.deg === 90 && !line)) return [inkCss(v), 'auto'];
+    if (g.deg === 90) return [`linear-gradient(90deg, ${loop.join(', ')})`, `min(100%, ${WAVE}em) 100%`]; // 短短一句：整句来回一遍；长了：每十几个字一遍
+    const span = WAVE * Math.abs(Math.sin((g.deg * Math.PI) / 180)); // 斜着量的长度：换算下来横着还是十几个字一遍
+    return [`repeating-linear-gradient(${g.deg}deg, ${loop.map((x, i) => `${x} ${((span * i) / (loop.length - 1)).toFixed(2)}em`).join(', ')})`, 'auto'];
+  };
   const inkFlat = (v) => { const g = inkGrad(v); if (!g) return /^g:/.test(String(v || '')) ? '' : v || ''; const all = inkStops(g).map(rgb); return `rgb(${[0, 1, 2].map((i) => Math.round(all.reduce((n, x) => n + x[i], 0) / all.length)).join(', ')})`; };
   // 四种字写成变量：ink* 是纯色（渐变的取中间色，给不认渐变的地方用），g* 是渐变（没有就是 none）
-  const inkVars = (mine, base) => ({ ink: inkFlat(mine.t) || base.t, inkq: inkFlat(mine.q) || base.q, inke: inkFlat(mine.e) || base.e, inks: inkFlat(mine.s) || 'inherit', gt: inkCss(mine.t) || 'none', gq: inkCss(mine.q) || 'none', ge: inkCss(mine.e) || 'none', gs: inkCss(mine.s) || 'none', fills: inkFlat(mine.s) ? 'currentcolor' : 'inherit' }); // fills：双星号自己有颜色，就别跟着旁白的渐变透明
+  const inkVars = (mine, base) => ({ ink: inkFlat(mine.t) || base.t, inkq: inkFlat(mine.q) || base.q, inke: inkFlat(mine.e) || base.e, inks: inkFlat(mine.s) || 'inherit', gt: inkPaint(mine.t)[0] || 'none', gq: inkPaint(mine.q, 1)[0] || 'none', ge: inkPaint(mine.e, 1)[0] || 'none', gs: inkPaint(mine.s, 1)[0] || 'none', bq: inkPaint(mine.q, 1)[1], be: inkPaint(mine.e, 1)[1], bs: inkPaint(mine.s, 1)[1], fills: inkFlat(mine.s) ? 'currentcolor' : 'inherit' }); // fills：双星号自己有颜色，就别跟着旁白的渐变透明
   const inTime = (p, ms) => Promise.race([p, new Promise((r, no) => setTimeout(() => no(new Error('等太久了')), ms))]);
   // 字体站给的是一张清单：一款字切成几百小片，每片管一批字。这里把清单读成我们自己的名字，不会跟别的字体扩展撞上
   async function faceSheet(n) {
@@ -34210,7 +34226,7 @@ const Shell = (() => {
     const V = root.style;
     let grad = false;
     for (const k of ['t', 'q', 'e', 's']) {
-      const on = !!c.on && V.getPropertyValue('--xfs-g' + k).trim().startsWith('linear');
+      const on = !!c.on && /^(repeating-)?linear/.test(V.getPropertyValue('--xfs-g' + k).trim());
       root.toggleAttribute('data-xfs-g' + k, on);
       grad = grad || on;
     }
@@ -44117,11 +44133,24 @@ const Shell = (() => {
         const draw = () => {
           const now = inkGrad(val(k));
           const same = (list) => !!now && now.stops.join() === list.join();
+          // 自己存的色卡：颜色、方向、深浅一起记，四种字共用，排在那八张后面
+          const kept = (cfg().grads || []).map(inkGrad).filter(Boolean);
+          const sameAll = (g) => !!now && now.stops.join() === g.stops.join() && now.deg === g.deg && now.deep === g.deep;
+          const at = kept.findIndex(sameAll);
+          const fresh = !!now && at < 0 && !(GRADS.some(([, list]) => same(list)) && now.deg === 90 && !now.deep); // 现在这一条还没存过，也不是原样的现成色卡
           cards.replaceChildren(...GRADS.map(([n, list]) => {
             const chip = el('i');
             chip.style.background = `linear-gradient(90deg, ${list.join(', ')})`;
-            return role(el('div', { className: same(list) ? 'on' : '', onclick: () => { Feel.tick(); stops = [...list]; put(); } }, [chip, el('small', { textContent: n })]), `渐变色卡：${n}`);
+            return role(el('div', { className: same(list) && at < 0 ? 'on' : '', onclick: () => { Feel.tick(); stops = [...list]; put(); } }, [chip, el('small', { textContent: n })]), `渐变色卡：${n}`);
+          }), ...kept.map((g, i) => {
+            const chip = el('i');
+            chip.style.background = `linear-gradient(90deg, ${inkStops(g).join(', ')})`;
+            return role(el('div', { className: 'mine' + (i === at ? ' on' : ''), onclick: () => { Feel.tick(); stops = [...g.stops]; deg = g.deg; deep = g.deep; put(); } }, [chip, el('small', { textContent: `我的 ${i + 1}` })]), `自己存的色卡：我的 ${i + 1}`);
           }));
+          const keepIt = fresh ? role(el('u', { className: 'keep', textContent: '存成色卡', onclick: () => {
+            if (kept.length >= 12) return toast('info', '自己存的色卡最多十二张，先删掉一张再存。');
+            Feel.tick(); set({ grads: [...(cfg().grads || []), inkWrite(now.deg, now.stops, now.deep)] }); draw();
+          } }), '把现在这条渐变存成色卡') : at >= 0 ? role(el('u', { className: 'keep', textContent: `删掉「我的 ${at + 1}」`, onclick: () => { Feel.tick(); set({ grads: (cfg().grads || []).filter((_, i) => i !== at) }); draw(); } }), '删掉这张自己存的色卡') : null;
           const bar = el('i', { className: 'bar' });
           bar.style.background = `linear-gradient(90deg, ${shown().join(', ')})`;
           const pct = el('b', { textContent: deep ? `${deep}%` : '原样' });
@@ -44132,7 +44161,7 @@ const Shell = (() => {
           range.addEventListener('input', () => { deep = Number(range.value); pct.textContent = deep ? `${deep}%` : '原样'; fill(); put(true); });
           range.addEventListener('change', () => draw());
           mine.replaceChildren(
-            el('div', { className: 'row' }, [el('span', { textContent: '自己配' }), el('div', { className: 'stops' }, [
+            el('div', { className: 'row' }, [el('span', {}, ['自己配', keepIt]), el('div', { className: 'stops' }, [
               ...stops.map((c, i) => pick(c, `第 ${i + 1} 个颜色`, (v) => { stops[i] = v; put(true); })),
               stops.length < 6 ? role(el('span', { className: 'more', textContent: '＋', onclick: () => { Feel.tick(); stops.push(stops[stops.length - 1]); put(); } }), '加一个颜色') : null,
               stops.length > 2 ? role(el('span', { className: 'more', textContent: '−', onclick: () => { Feel.tick(); stops.pop(); put(); } }), '去掉最后一个颜色') : null,
@@ -44141,7 +44170,7 @@ const Shell = (() => {
             el('div', { className: 'row' }, [el('span', { textContent: '方向' }), capsule(TURNS, TURNS.some((x) => x[0] === deg) ? deg : 90, (v) => { deg = v; put(); })]),
             ...(now ? [el('div', { className: 'row deep' }, [el('span', { textContent: '深浅' }), range, pct])] : []),
           );
-          warn(now ? inkStops(now) : [], now ? `点色卡直接用；圆点是渐变里的每个颜色，点开能换，＋ 再加一个，最多六个。太浅就把「深浅」往右拉。${whose}的单独记。` : '点一张色卡，或者点下面的圆点自己配，就换成渐变。');
+          warn(now ? inkStops(now) : [], now ? `点色卡直接用；圆点是渐变里的每个颜色，点开能换，＋ 再加一个，最多六个。太浅就把「深浅」往右拉。配好了点「存成色卡」，四种字都能用。${whose}的单独记。` : '点一张色卡，或者点下面的圆点自己配，就换成渐变。');
           colors();
         };
         // quiet：正拖着调色盘，只换颜色不重画，免得调色盘被收起来
