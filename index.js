@@ -209,6 +209,7 @@ const lsReport = () => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.47.1': '这一版是一串小修小补。①聊天背景面板最底下多了一颗「小兔优选」：点亮以后，四种字不管你以前自己改成过什么，都用小兔照着这张图（这个主题）配的；再点一下灭掉，换回你自己选的。②自定义那一排图，选了一张以后停在原地，不再跳回最前面。③渐变色多了一根「深浅」滑条：色卡的颜色不变，整条往深里带，浅底上看不清的时候往右拉。④聊天布局里那段预览，四种字各自换的字体现在都看得出来了（以前会被别的字体插件盖住）；几行字的名字也写清楚了是谁的：「双引号的字体」「旁白的字号」。⑤多了一行「状态栏也换字体」：打开以后，卡片自己画的状态栏也跟着旁白的字体，图标和代码不动。⑥字体：下不下来的「曺全碑隶」「核心像素体」拿掉了，加了两款手写的「悠哉字体」「小赖字体」。',
   '3.47.0': '聊天背景那一页重新排了：上面只有「主题」和「自定义」两页。主题里是原版，加上八个纯色主题，底色、字色、上下栏的颜色都配好了，只管聊天这一页。自定义里第一格是加号，第二格是「角色图」，后面是自己的图。垫上一张图，小兔会自己看着配：图暗就用深色底浅色字，图亮就反过来；顶栏和输入栏那两条，图上干净就留透明框，花的就垫上配图的颜色（底下那条不是切一刀的色块，是从快捷键上面慢慢浮起来的一层雾）。这些都能再改，改过的跟着那张图记着，换图不串；想回到小兔配的，点「让小兔重新配」。四种字的颜色现在也跟着每张图、每个主题各记各的。亮度收进了灯泡，点一下才出滑条；饱和度和模糊拿掉了。另外修了一处：背景面板以前能左右晃十来个像素。',
   '3.46.2': '「这台设备的存储」那几行：名字太长的不再把整页撑宽（撑宽了页面会左右晃）；点其中一样能看到它开头写着什么，别的扩展存的可以在这儿删掉。渐变色卡浅色皮肤、深色皮肤现在用同一套。',
   '3.46.1': '修一个要紧的：这台设备的存储写不进去的时候（多半是满了），以前改背景、改颜色、改什么都会弹回原样。现在写不进去的设置改记在酒馆自己的设置里，当场管用，下回打开也还在。「聊天布局」最底下多了一行「这台设备的存储」，点开能看到是什么占着地方。另外，深色背景下小兔的萝卜不再跟着变深了。',
@@ -772,7 +773,7 @@ html[data-xfs-gt] .wbm-root .xfw-inklook > p { background-image: var(--xfs-gt); 
 .wbm-root .xfw-inkpal .own { background: conic-gradient(#e5574f, #e0a43c, #5fae62, #3f9fb5, #5a78d6, #a45fc4, #e5574f); } .wbm-root .xfw-inkpal :is(.own, .stop) input { position: absolute; left: -4px; top: -9px; width: calc(100% + 8px); height: calc(100% + 18px); margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .wbm-root .xfw-gcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 9px; padding: 5px 0 12px; } .wbm-root .xfw-gcards > div { cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; } .wbm-root .xfw-gcards i { display: block; height: 34px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(128,128,128,.25); } .wbm-root .xfw-gcards > .on i { outline: 2px solid var(--SmartThemeBodyColor); outline-offset: 2.5px; } .wbm-root .xfw-gcards small { display: block; margin-top: 6px; font-size: 0.74em; opacity: 0.62; }
 .wbm-root .xfw-gmine { padding: 0 0 8px; } .wbm-root .xfw-gmine .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; } .wbm-root .xfw-gmine .row > span { font-size: 0.92em; flex: none; } .wbm-root .xfw-gmine .stops { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
-.wbm-root .xfw-gmine .more { flex: none; width: 25px; height: 25px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; line-height: 1; background: color-mix(in srgb, var(--SmartThemeBodyColor) 9%, transparent); } .wbm-root .xfw-gmine .bar { display: block; height: 8px; margin: 2px 0 6px; border-radius: 4px; }
+.wbm-root .xfw-gmine .more { flex: none; width: 25px; height: 25px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; line-height: 1; background: color-mix(in srgb, var(--SmartThemeBodyColor) 9%, transparent); } .wbm-root .xfw-gmine .bar { display: block; height: 8px; margin: 2px 0 6px; border-radius: 4px; } .wbm-root .xfw-gmine .row.deep > b { flex: none; min-width: 3.2em; text-align: right; font-size: 0.86em; font-weight: 600; font-variant-numeric: tabular-nums; } .wbm-root .xfw-gmine .row.deep input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 30px; margin: 0 4px; padding: 0; border: 0; background: linear-gradient(to right, var(--SmartThemeBodyColor) var(--p, 0%), color-mix(in srgb, var(--SmartThemeBodyColor) 16%, transparent) var(--p, 0%)) center / 100% 4px no-repeat; border-radius: 0; box-shadow: none; filter: none; cursor: pointer; touch-action: pan-y; } .wbm-root .xfw-gmine .row.deep input[type="range"]::-webkit-slider-runnable-track { background: none; border: 0; height: 30px; } .wbm-root .xfw-gmine .row.deep input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: 3px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.08); }
 .wbm-root .xfw-inkmore { margin: 0 5px 4px; border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-inkmore .xfw-layrow > .reset { margin-left: auto; padding: 8px 0; }
 .wbm-root .xfw-facerow { display: flex; align-items: center; gap: 10px; min-height: 54px; cursor: pointer; } .wbm-root .xfw-facerow + .xfw-facerow { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-facerow > span { flex: 1; min-width: 0; font-size: 1.12em; } .wbm-root .xfw-facerow > small { font-size: 0.78em; opacity: 0.5; } .wbm-root .xfw-facerow > .xfw-ico { width: 1.1em; height: 1.1em; visibility: hidden; } .wbm-root .xfw-facerow.on > .xfw-ico { visibility: visible; } .wbm-root .xfw-facerow.on > span { font-weight: 600; } .wbm-root .xfw-facerow.pic > span { flex: none; font-size: 0; background: currentColor; -webkit-mask: left center / 100% 100% no-repeat; mask: left center / 100% 100% no-repeat; margin: 0 auto 0 -2px; }
 .wbm-root .xfw-label { font-size: 0.78em; opacity: 0.55; letter-spacing: 1px; padding: 0 2px; }
@@ -33418,6 +33419,7 @@ html[data-xfs] #chat .mes_block { width: 100%; padding: 0 !important; margin: 0;
 html[data-xfs] #chat .mes_text { font-family: var(--xfs-font) !important; font-size: var(--xfs-size) !important; line-height: var(--xfs-lh) !important; color: var(--xfs-ink) !important; --SmartThemeQuoteColor: var(--xfs-inkq) !important; --SmartThemeEmColor: var(--xfs-inke) !important; padding: 0 !important; margin: 0; max-width: 100%; min-height: 0; letter-spacing: .01em; }
 /* 自己挑了正文字体：有的字体插件给整页每个元素都写死了字体，这里写得比它重一点；卡自带的状态栏不动 */
 html[data-xfs][data-xfs-face] #chat .mes_text:not(#xfs-a#xfs-b), html[data-xfs][data-xfs-face] #chat .mes_text:not(#xfs-a#xfs-b) :is(p, li, ul, ol, blockquote, q, em, i, strong, b, u, s, del, span, font, h1, h2, h3, h4, h5, h6):not([class], [style*="font"], .mes_text :is([class], [style*="font"]) *) { font-family: var(--xfs-font) !important; }
+html[data-xfs][data-xfs-face][data-xfs-faceall] #chat .mes_text:not(#xfs-a#xfs-b) :is([class], [style], :is([class], [style]) *):not(i[class*="fa-"], [class*="fa-"], .fa, .fas, .far, .fab, [class*="icon"], code, pre, kbd, samp, code *, pre *, svg, svg *, img, canvas, iframe) { font-family: var(--xfs-font) !important; } /* 卡片自己画的状态栏、小面板：打开了「状态栏也换字体」才动。图标、代码不动 */
 html[data-xfs] #chat .mes_text > p { margin: 0 0 .62em; } html[data-xfs] #chat .mes_text > p:last-child { margin-bottom: 0; }
 html[data-xfs-indent] #chat .mes_text > p { text-indent: 2em; } html[data-xfs-indent] #chat .mes_text > p:has(> :is(img, video, iframe, div)) { text-indent: 0; }
 html[data-xfs] #chat .mes_text :is(em, i) { font-style: normal; }
@@ -33975,6 +33977,7 @@ html[data-xfs-scene][data-xfs-hide] #chat { --sc-m: linear-gradient(transparent,
 .xfs-lamp .xfw-ico { width: 19px; height: 19px; }
 .xfs-scline.lamp > i { flex: 1; }
 .xfs-scbtns.end > small { text-align: left; }
+#xfs-sheet .xfs-scbtns .xfs-pill.on { background: var(--xfs-accent); color: var(--xfs-on); }
 html[data-xfs-scene][data-xfs-frame="tint"]:not([data-xfs-wall], [data-xfs-drawer], [data-xfs-home]) :is(#xfs-bar, #top-bar) { background: var(--xfs-barbg) !important; }
 html[data-xfs-scene][data-xfs-frame="tint"] #form_sheld { background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--xfs-barbg) 55%, transparent) 26%, color-mix(in srgb, var(--xfs-barbg) 88%, transparent) 52%, var(--xfs-barbg) 74%); } /* 底下这一条不切一刀：从上往下像雾一样浮起来，快捷键那排在雾里 */
 #xfs-nudge { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 12px; padding: 0 0 34px; box-sizing: border-box; touch-action: none; color: #fff; font-family: var(--xfs-ui); -webkit-user-select: none; user-select: none; } #xfs-nudge > small { font-size: 13.5px; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
@@ -34019,7 +34022,7 @@ const Shell = (() => {
   const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
   // 酒馆和 TT 自带的菜单项（固定的编号），别的都算自己装的
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
-  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, kfont: {}, ksize: {}, indent: false };
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, kfont: {}, ksize: {}, faceAll: false, indent: false };
   const root = doc.documentElement;
   const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
   const $id = (x) => doc.getElementById(x);
@@ -34053,8 +34056,8 @@ const Shell = (() => {
     ['楷体、仿宋', [[292, '霞鹜文楷', 'LXGW WenKai'], [7, '朱雀仿宋', 'Zhuque Fangsong (technical preview)'], [5, '寒蝉正楷体', 'ChillKai'], [871, '寒蝉活仿宋', 'ChillHuoFangSong'], [583, '仲春仿宋', 'Sotyr Fangsong'], [438, '汇文正楷', 'Huiwen-ZhengKai'], [582, '文鼎PL简中楷', 'gkai00mp'], [577, '文鼎PL UKai', 'AR PL UKai CN'], [36, '全字库正楷体', 'TW-Kai'], [774, '千菅书体', 'ChisugaShotai'], [600, '澳声通拼音文楷', 'ToneOZ-Pinyin-WenKai-Regular'], [2, '霞鹜臻楷', ''], [482, '汇迹正楷', ''], [806, '纳米民文仿宋', '']]],
     ['黑体', [[136, '句读黑体', 'Judou Sans Hans'], [161, '更纱黑体', 'Sarasa Gothic SC'], [277, '秋空黑体', 'ChiuKong Gothic MN'], [304, '源石黑体', 'GenSekiGothic2 TC R'], [776, '檎风黑体', 'Qyn Flavor Grotesk CHS'], [2243, '梦圆黑体', 'Dream Han Sans CN W4'], [69, '思源黑体', ''], [84, '抖音美好体', ''], [185, '霞鹜 975 黑体', ''], [144, '朦胧黑体', ''], [134, '霞鹜漫黑', ''], [296, '纳米平汉黑', ''], [794, '纳米扁界黑', ''], [200, '全濑体', ''], [1000, '沙寒归梦体', '']]],
     ['圆体', [[3, '寒蝉全圆体', ''], [59, '江城圆体', 'JiangChengYuanTi'], [184, '霞鹜 975 圆体', ''], [2240, '黑糖话梅', '']]],
-    ['手写、隶书', [[638, '呆萌手写体', 'DymonShouXieTi'], [506, '平方萌萌哒', ''], [954, '权衡度量体', ''], [883, '曺全碑隶', '']]],
-    ['像素', [[10, '文泉驿点阵宋体', ''], [108, '目哉像素', ''], [837, '核心像素体', ''], [870, '破晓像素', ''], [841, '全小素', ''], [840, '小雅像素', ''], [636, '莫妮卡圆像素', ''], [532, '纳米点墙宋', '']]],
+    ['手写', [[638, '呆萌手写体', 'DymonShouXieTi'], [506, '平方萌萌哒', ''], [954, '权衡度量体', ''], [192, '悠哉字体', 'Yozai'], [281, '小赖字体', 'Xiaolai SC']]],
+    ['像素', [[10, '文泉驿点阵宋体', ''], [108, '目哉像素', ''], [870, '破晓像素', ''], [841, '全小素', ''], [840, '小雅像素', ''], [636, '莫妮卡圆像素', ''], [532, '纳米点墙宋', '']]],
   ];
   const HOME_FACES = [['skin', '跟着皮肤'], ['serif', '宋体'], ['sans', '黑体']];
   const webFace = (k) => Number(/^z(\d+)$/.exec(String(k || ''))?.[1]) || 0;
@@ -34066,10 +34069,24 @@ const Shell = (() => {
   const kSize = (k, c = cfg()) => { const v = Math.round(Number(c.ksize?.[k])); return v >= 10 && v <= 36 ? v : 0; };
   const facesUsed = (c = cfg()) => [...new Set([c.font, ...KINDS.map((k) => kFont(k, c))].map(webFace).filter(Boolean))];
   // 一种字的颜色：纯色就是 '#rrggbb'；渐变记成 'g:角度:#a,#b,#c'（两个颜色起，最多六个）
-  const inkGrad = (v) => { const m = /^g:(-?\d+):(.+)$/.exec(String(v || '')); const stops = m ? m[2].split(',').filter((x) => /^#[0-9a-f]{6}$/i.test(x)).slice(0, 6) : []; return stops.length > 1 ? { deg: Number(m[1]), stops } : null; };
-  const inkWrite = (deg, stops) => `g:${Math.round(deg)}:${stops.join(',')}`;
-  const inkCss = (v) => { const g = inkGrad(v); return g ? `linear-gradient(${g.deg}deg, ${g.stops.join(', ')})` : ''; };
-  const inkFlat = (v) => { const g = inkGrad(v); if (!g) return /^g:/.test(String(v || '')) ? '' : v || ''; const all = g.stops.map(rgb); return `rgb(${[0, 1, 2].map((i) => Math.round(all.reduce((n, x) => n + x[i], 0) / all.length)).join(', ')})`; };
+  // 后面可以跟一个 @深浅（0 到 80）：色卡的颜色不动，用的时候整条往深里带这么多，浅底上才认得清
+  const inkGrad = (v) => { const m = /^g:(-?\d+):([^@]+)(?:@(\d+))?$/.exec(String(v || '')); const stops = m ? m[2].split(',').filter((x) => /^#[0-9a-f]{6}$/i.test(x)).slice(0, 6) : []; return stops.length > 1 ? { deg: Number(m[1]), stops, deep: Math.min(80, Number(m[3]) || 0) } : null; };
+  const inkWrite = (deg, stops, deep = 0) => `g:${Math.round(deg)}:${stops.join(',')}${deep > 0 ? '@' + Math.round(deep) : ''}`;
+  // 往深里带：还是那个颜色，压暗一点、再艳一点（d 从 0 到 1）
+  const deepen = (c, d) => {
+    if (!d) return c;
+    const [r, g, b] = rgb(c).map((v) => v / 255);
+    const [hi, lo] = [Math.max(r, g, b), Math.min(r, g, b)];
+    let [h, sat, l] = [0, 0, (hi + lo) / 2];
+    if (hi !== lo) { const dd = hi - lo; sat = l > 0.5 ? dd / (2 - hi - lo) : dd / (hi + lo); h = hi === r ? ((g - b) / dd + (g < b ? 6 : 0)) / 6 : hi === g ? ((b - r) / dd + 2) / 6 : ((r - g) / dd + 4) / 6; }
+    l *= 1 - 0.78 * d; sat += (1 - sat) * 0.25 * d;
+    const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat; const p2 = 2 * l - q;
+    const ch = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p2 + (q - p2) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p2 + (q - p2) * (2 / 3 - t) * 6 : p2; };
+    return '#' + [ch(h + 1 / 3), ch(h), ch(h - 1 / 3)].map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('');
+  };
+  const inkStops = (g) => g.stops.map((c) => deepen(c, g.deep / 100)); // 真正画出来的那几个颜色
+  const inkCss = (v) => { const g = inkGrad(v); return g ? `linear-gradient(${g.deg}deg, ${inkStops(g).join(', ')})` : ''; };
+  const inkFlat = (v) => { const g = inkGrad(v); if (!g) return /^g:/.test(String(v || '')) ? '' : v || ''; const all = inkStops(g).map(rgb); return `rgb(${[0, 1, 2].map((i) => Math.round(all.reduce((n, x) => n + x[i], 0) / all.length)).join(', ')})`; };
   // 四种字写成变量：ink* 是纯色（渐变的取中间色，给不认渐变的地方用），g* 是渐变（没有就是 none）
   const inkVars = (mine, base) => ({ ink: inkFlat(mine.t) || base.t, inkq: inkFlat(mine.q) || base.q, inke: inkFlat(mine.e) || base.e, inks: inkFlat(mine.s) || 'inherit', gt: inkCss(mine.t) || 'none', gq: inkCss(mine.q) || 'none', ge: inkCss(mine.e) || 'none', gs: inkCss(mine.s) || 'none', fills: inkFlat(mine.s) ? 'currentcolor' : 'inherit' }); // fills：双星号自己有颜色，就别跟着旁白的渐变透明
   const inTime = (p, ms) => Promise.race([p, new Promise((r, no) => setTimeout(() => no(new Error('等太久了')), ms))]);
@@ -34188,6 +34205,7 @@ const Shell = (() => {
     for (const [k, v] of Object.entries(scenePaint(lookNow()))) root.style.setProperty('--xfs-' + k, v);
     const c = cfg();
     root.toggleAttribute('data-xfs-face', !!c.on && c.font !== 'skin');
+    root.toggleAttribute('data-xfs-faceall', !!c.on && c.font !== 'skin' && !!c.faceAll); // 卡片自己画的状态栏也跟着换字体
     const V = root.style;
     let grad = false;
     for (const k of ['t', 'q', 'e', 's']) {
@@ -42712,7 +42730,7 @@ const Shell = (() => {
   // ---------- 聊天背景：角色图 / 自定义 / 原版 ----------
   // 图垫在聊天那一层（#sheld）最底下，颜色整套换成配这张图的（深色底浅色字，或者反过来）；
   // 封面墙、世界书这些整页照旧用皮肤的颜色。每张图露哪一块、哪张卡换了别的图，跟着酒馆的扩展设置走；其余只管这台设备
-  const SCENE = { kind: 'plain', theme: '', tone: '', tones: {}, frames: {}, dark: 0, light: 0, img: '' }; // dark、light：亮度、浓淡，在小兔看着图定的上面再加（减）多少，这样换哪张卡都是你喜欢的那个亮
+  const SCENE = { kind: 'plain', theme: '', tone: '', tones: {}, frames: {}, pick: false, dark: 0, light: 0, img: '' }; // pick：小兔优选，四种字不管自己改过什么，都用小兔照着图（主题）配的 // dark、light：亮度、浓淡，在小兔看着图定的上面再加（减）多少，这样换哪张卡都是你喜欢的那个亮
   // kind：plain 原版 / theme 纯色主题 / card 角色图 / mine 自己的图。深浅（tones）、上下栏（frames）跟着每张图、每个主题各记各的，没记的小兔看着配
   const sceneCfg = () => {
     const s = { ...SCENE, ...(cfg().scene || {}) };
@@ -42833,7 +42851,7 @@ const Shell = (() => {
       barbg = `color-mix(in srgb, ${mix(bg, avg, dark ? 0.3 : 0.22)} 84%, transparent)`; // 上下栏垫的颜色：图的平均色压到底色那一边，留一点透
     }
     const all = cfg().ink || {};
-    const mine = all[key] || (t.theme ? {} : all[tone] || {}); // 四种字自己改过的：跟着这张图、这个主题记；图没单独记过的，先用以前按深浅记的那套
+    const mine = sceneCfg().pick ? {} : all[key] || (t.theme ? {} : all[tone] || {}); // 四种字自己改过的：跟着这张图、这个主题记；图没单独记过的，先用以前按深浅记的那套
     const base = { t: text, q: quote, e: mix(text, bg, dark ? 0.24 : 0.3), s: inkFlat(mine.t) || text };
     return {
       look: {
@@ -43120,6 +43138,7 @@ const Shell = (() => {
     let swapping = false; // 角色图：正在给这张卡挑别的图
     let tab = ['plain', 'theme'].includes(sceneCfg().kind) ? 'theme' : 'mine'; // 看着哪一页：主题 / 自定义。只是翻页，点了里面的才换
     let lamp = false; // 灯泡点开了没有
+    let stripX = null; // 自定义那一排滑到了哪儿
     // 「角色图」那一格：排在自己的图最前面，垫的是现在这张卡的卡面
     const cardTile = () => {
       const av = Cards.currentCardAvatar?.();
@@ -43131,12 +43150,14 @@ const Shell = (() => {
     };
     const strip = (now, choose, withCard) => {
       const s = el('div', { className: 'xfs-scstrip' });
+      // 这一排滑到哪儿就停在哪儿：选了一张、面板重画以后不跳回最前面。头一回打开，把选着的那张摆到中间
+      s.fix = () => { if (!s.isConnected) return; if (withCard && stripX != null) s.scrollLeft = stripX; else { const on1 = s.querySelector('.on'); if (on1) s.scrollLeft = on1.offsetLeft - s.offsetLeft - (s.clientWidth - on1.offsetWidth) / 2; } };
+      if (withCard) s.addEventListener('scroll', () => { if (s.isConnected) stripX = s.scrollLeft; }, { passive: true });
       const draw = (list) => {
         s.replaceChildren(pickFile('从手机里选一张', 'xfs-scadd', (name) => { files = [name, ...(files || []).filter((x) => x !== name)]; choose(name); }),
           ...(withCard ? [cardTile()] : []),
           ...list.map((f) => role(el('div', { className: 'xfs-scpic' + (f === now ? ' on' : ''), onclick: () => { Feel.tick(); choose(f); } }, [el('img', { src: bgThumb(f), alt: '', loading: 'lazy' })]), f)));
-        const on1 = s.querySelector('.on');
-        if (on1) s.scrollLeft = on1.offsetLeft - s.offsetLeft - (s.clientWidth - on1.offsetWidth) / 2;
+        s.fix?.();
       };
       draw(files || []);
       if (!files) bgFiles().then((l) => { files = l; if (s.isConnected) draw(l); }).catch((e) => { if (s.isConnected) s.append(muted(errText(e), { padding: '0 6px' })); });
@@ -43193,6 +43214,7 @@ const Shell = (() => {
         if (root.hasAttribute('data-xfs-home') && s.kind === 'mine' && s.img) parts.push(bunSay('进到聊天里就看得见了～', { padding: '0 2px 6px' }));
       }
       tray.replaceChildren(...parts);
+      tray.querySelectorAll('.xfs-scstrip').forEach((x) => x.fix?.());
       const isTheme = s.kind === 'theme';
       const shown = tab === 'theme' ? isTheme : s.kind === 'card' || (s.kind === 'mine' && !!s.img);
       const key = sceneNow()?.key || '';
@@ -43200,6 +43222,7 @@ const Shell = (() => {
       const tint = stage?.key === key ? stage.tint : isTheme ? { theme: true } : null;
       const [tone, frame] = [toneFor(key, tint), frameFor(key, tint)];
       const inks = cfg().ink?.[key];
+      const own = Object.keys(inks || (isTheme ? {} : cfg().ink?.[tone]) || {}).length > 0; // 四种字有没有自己改过的（这张图的，或者以前按深浅记的）
       const touched = !!(s.tones[key] || s.frames[key] || (inks && Object.keys(inks).length) || (!isTheme && (s.dark || s.light)));
       const again1 = () => { // 让小兔重新配：这张图（这个主题）上自己改过的都拿掉
         const [tones, frames, ink] = [{ ...s.tones }, { ...s.frames }, { ...(cfg().ink || {}) }];
@@ -43215,7 +43238,11 @@ const Shell = (() => {
         isTheme ? null : el('div', { className: 'xfs-scline tone' }, [el('span', { textContent: '底色' }), capsule([['dark', '深色底，浅色字'], ['light', '浅色底，深色字']], tone, (v) => put({ tones: { ...s.tones, [key]: v } }), { fill: true })]),
         el('div', { className: 'xfs-scline tone' }, [el('span', { textContent: '上下栏' }), capsule([['clear', '透明框'], ['tint', isTheme ? '主题的颜色' : '配图的颜色']], frame, (v) => put({ frames: { ...s.frames, [key]: v } }), { fill: true })]),
         isTheme ? null : el('div', { className: 'xfs-scline lamp' }, [role(el('span', { className: 'xfs-lamp' + (lamp ? ' on' : ''), onclick: () => { Feel.tick(); lamp = !lamp; paint(); } }, [ico('bulb')]), tone === 'dark' ? '亮度' : '浓淡'), ...(lamp ? [range, num] : [el('i'), num])]),
-        el('div', { className: 'xfs-scbtns end' }, [el('small', { textContent: touched ? (isTheme ? '改过的地方照你的来。' : '改过的地方照你的来，小兔不动。') : isTheme ? '四种字的颜色在「聊天布局」里还能改。' : '深浅、字色、上下栏是小兔看着图配的，都能再改。', style: { textAlign: 'left' } }), touched ? link(isTheme ? '调回主题原样' : '让小兔重新配', again1) : null].filter(Boolean)),
+        el('div', { className: 'xfs-scbtns end' }, [
+          el('small', { textContent: s.pick ? '四种字现在用小兔配的。再点一下「小兔优选」，换回你自己选的。' : own ? '四种字用的是你自己选的。点「小兔优选」，换成小兔配的。' : isTheme ? '四种字的颜色在「聊天布局」里还能改。' : '深浅、字色、上下栏是小兔看着图配的，都能再改。', style: { textAlign: 'left' } }),
+          link('小兔优选', () => put({ pick: !s.pick }), s.pick ? 'on' : ''),
+          touched ? link(isTheme ? '调回主题原样' : '让小兔重新配', again1) : null,
+        ].filter(Boolean)),
       ].filter(Boolean));
     }
     rows.addEventListener('change', (ev) => { if (ev.target.type === 'range') paint(); });
@@ -43942,8 +43969,9 @@ const Shell = (() => {
       role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => { closePanel(); setTimeout(() => openScene(), 260); } }, [el('span', { textContent: '聊天背景' }), el('span', { className: 'xfw-linego', textContent: `${{ card: '角色图', mine: '自定义', plain: '原版', theme: PLAINS.find((t) => t.id === sceneCfg().theme)?.name || '主题' }[sceneCfg().kind]} ›` })]), '聊天背景'),
       inkLook(),
       inkBox(leave),
-      role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave(facePage) }, [el('span', { textContent: '字体' }), el('span', { className: 'xfw-linego', textContent: `${faceName(c.font)} ›` })]), '换正文的字体'),
-      step('字号', 'size', 1, 12, 24, (v) => String(v)),
+      role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave(facePage) }, [el('span', { textContent: '旁白的字体' }), el('span', { className: 'xfw-linego', textContent: `${faceName(c.font)} ›` })]), '换正文的字体'),
+      step('旁白的字号', 'size', 1, 12, 24, (v) => String(v)),
+      c.font === 'skin' ? null : row('状态栏也换字体', [[true, '换'], [false, '不换']], 'faceAll'),
       step('行距', 'lh', 0.1, 1.4, 2.6, (v) => v.toFixed(1)),
       row('段首空两格', [[true, '空'], [false, '不空']], 'indent'),
     ]);
@@ -43990,7 +44018,15 @@ const Shell = (() => {
   let lsOpen = false; // 聊天布局最底下「这台设备的存储」摊没摊开
   let lsPeek = ''; // 正看着哪一样的开头
   // 正文现在长什么样：调颜色、字体、字号的时候不用来回切
-  const inkLook = () => el('div', { className: 'xfw-inklook' + (stage?.tint ? ' pic' : ''), style: stage?.tint ? { backgroundImage: sampleBack() } : {} }, [el('p', {}, ['旁白是这样的，', el('q', { textContent: '“双引号里的话是这样的。”' }), el('em', { textContent: '单星号里的是这样的，' }), el('strong', { textContent: '双星号里的是这样的。' })])]); // 跟正文一样：一段话里套着三种字
+  // 有的字体插件会给整页每个字都写上「一定用我的」，写在元素自己身上才压得过它：预览那段字的字体都这么写，四种字各自换了什么才看得出来
+  const wearFont = (n, face) => { if (face) n.style.setProperty('font-family', face, 'important'); else n.style.removeProperty('font-family'); };
+  const wearLook = (look) => {
+    const base = cfg().font === 'skin' ? '' : 'var(--xfs-font)';
+    wearFont(look, base);
+    for (const n of look.querySelectorAll('p, q, em, strong')) wearFont(n, { Q: kFont('q') && 'var(--xfs-fq)', EM: kFont('e') && 'var(--xfs-fe)', STRONG: kFont('s') && 'var(--xfs-fs)' }[n.tagName] || base);
+    return look;
+  };
+  const inkLook = () => wearLook(el('div', { className: 'xfw-inklook' + (stage?.tint ? ' pic' : ''), style: stage?.tint ? { backgroundImage: sampleBack() } : {} }, [el('p', {}, ['旁白是这样的，', el('q', { textContent: '“双引号里的话是这样的。”' }), el('em', { textContent: '单星号里的是这样的，' }), el('strong', { textContent: '双星号里的是这样的。' })])])); // 跟正文一样：一段话里套着三种字
   const PALETTE = {
     light: [['墨', '#1f2024'], ['灰', '#6b6e78'], ['蓝', '#3b6ea5'], ['绿', '#3c7d55'], ['赭', '#94631f'], ['红', '#b4473d'], ['梅', '#a2456f'], ['紫', '#7156a6']],
     dark: [['白', '#ece9e4'], ['灰', '#a5a7b0'], ['蓝', '#8fb6e6'], ['绿', '#93cba5'], ['赭', '#e0b878'], ['红', '#ee9a8f'], ['梅', '#e99bbf'], ['紫', '#bda6ec']],
@@ -44010,11 +44046,12 @@ const Shell = (() => {
     const val = (k) => inkNow.on[k] || '';
     const flat = (k) => inkFlat(val(k)) || inkNow.base[k];
     const save = (k, v) => {
-      const all = cfg().ink || {};
-      const next = { ...inkNow.on }; // 垫着图、用着主题的时候，记在那张图、那个主题名下（头一回改，先把现在生效的那套带过去）
+      const picked = !!inkNow.slot && inkNow.slot !== kind && sceneCfg().pick;
+      const next = picked ? {} : { ...inkNow.on }; // 垫着图、用着主题的时候，记在那张图、那个主题名下（头一回改，先把现在生效的那套带过去）
+      if (picked) set({ scene: { ...sceneCfg(), pick: false } }); // 开着「小兔优选」的时候自己动手改了：从小兔配的那套接着改，优选关掉
       if (v) next[k] = v;
       else delete next[k];
-      set({ ink: { ...all, [inkNow.slot || kind]: next } });
+      set({ ink: { ...(cfg().ink || {}), [inkNow.slot || kind]: next } });
     };
     const paint = () => {
       const open = inkOpen;
@@ -44071,6 +44108,8 @@ const Shell = (() => {
         const g = inkGrad(val(k));
         let stops = g ? [...g.stops] : [hex(flat(k)), GRADS[0][1][1]];
         let deg = g ? g.deg : 90;
+        let deep = g ? g.deep : 0; // 整条往深里带多少
+        const shown = () => stops.map((c) => deepen(c, deep / 100));
         const cards = el('div', { className: 'xfw-gcards' });
         const mine = el('div', { className: 'xfw-gmine' });
         const draw = () => {
@@ -44082,7 +44121,14 @@ const Shell = (() => {
             return role(el('div', { className: same(list) ? 'on' : '', onclick: () => { Feel.tick(); stops = [...list]; put(); } }, [chip, el('small', { textContent: n })]), `渐变色卡：${n}`);
           }));
           const bar = el('i', { className: 'bar' });
-          bar.style.background = `linear-gradient(90deg, ${stops.join(', ')})`;
+          bar.style.background = `linear-gradient(90deg, ${shown().join(', ')})`;
+          const pct = el('b', { textContent: deep ? `${deep}%` : '原样' });
+          const range = el('input', { type: 'range', min: 0, max: 80, step: 2, value: deep });
+          const fill = () => range.style.setProperty('--p', (range.value / 80) * 100 + '%');
+          fill();
+          range.setAttribute('aria-label', '深浅');
+          range.addEventListener('input', () => { deep = Number(range.value); pct.textContent = deep ? `${deep}%` : '原样'; fill(); put(true); });
+          range.addEventListener('change', () => draw());
           mine.replaceChildren(
             el('div', { className: 'row' }, [el('span', { textContent: '自己配' }), el('div', { className: 'stops' }, [
               ...stops.map((c, i) => pick(c, `第 ${i + 1} 个颜色`, (v) => { stops[i] = v; put(true); })),
@@ -44091,15 +44137,16 @@ const Shell = (() => {
             ].filter(Boolean))]),
             bar,
             el('div', { className: 'row' }, [el('span', { textContent: '方向' }), capsule(TURNS, TURNS.some((x) => x[0] === deg) ? deg : 90, (v) => { deg = v; put(); })]),
+            ...(now ? [el('div', { className: 'row deep' }, [el('span', { textContent: '深浅' }), range, pct])] : []),
           );
-          warn(now ? now.stops : [], now ? `点色卡直接用；圆点是渐变里的每个颜色，点开能换，＋ 再加一个，最多六个。${whose}的单独记。` : '点一张色卡，或者点下面的圆点自己配，就换成渐变。');
+          warn(now ? inkStops(now) : [], now ? `点色卡直接用；圆点是渐变里的每个颜色，点开能换，＋ 再加一个，最多六个。太浅就把「深浅」往右拉。${whose}的单独记。` : '点一张色卡，或者点下面的圆点自己配，就换成渐变。');
           colors();
         };
         // quiet：正拖着调色盘，只换颜色不重画，免得调色盘被收起来
         const put = (quiet) => {
-          save(k, inkWrite(deg, stops));
+          save(k, inkWrite(deg, stops, deep));
           if (!quiet) return draw();
-          mine.querySelector('.bar').style.background = `linear-gradient(90deg, ${stops.join(', ')})`;
+          mine.querySelector('.bar').style.background = `linear-gradient(90deg, ${shown().join(', ')})`;
           mine.querySelectorAll('.stop').forEach((d, i) => { d.style.background = stops[i]; });
           colors();
         };
@@ -44107,15 +44154,15 @@ const Shell = (() => {
         draw();
       }
       const panel = [capsule([['flat', '纯色'], ['grad', '渐变']], tab, (v) => { inkTab = v; Feel.grow(node, paint); }, { fill: true }), body];
-      if (k === 't') panel.push(muted('旁白的字体、字号就是下面那两行，别的三种字没单独设的都跟着它。', { lineHeight: '1.6', padding: '0 5px 8px' }));
+      if (k === 't') panel.push(muted('旁白的字体、字号是下面那两行。别的三种字各有各的：点上面的双引号、单星号、双星号，里面能单独换；没单独换过的跟着旁白。', { lineHeight: '1.6', padding: '0 5px 8px' }));
       else {
         const c = cfg();
         const size = kSize(k, c);
         const step = (d) => { Feel.tick(); set({ ksize: { ...(cfg().ksize || {}), [k]: Math.min(36, Math.max(10, (size || c.size) + d)) } }); paint(); };
         const follow = () => { const next = { ...(cfg().ksize || {}) }; delete next[k]; set({ ksize: next }); paint(); };
         panel.push(el('div', { className: 'xfw-inkmore' }, [
-          role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave((pane, back) => facePage(pane, back, k)) }, [el('span', { textContent: '字体' }), el('span', { className: 'xfw-linego', textContent: `${kFont(k, c) ? faceName(kFont(k, c)) : '跟着旁白'} ›` })]), `换${name}的字体`),
-          el('div', { className: 'xfw-layrow' }, [el('span', { textContent: '字号' }), size ? Object.assign(linkText('跟着旁白', follow), { className: 'reset' }) : null, el('div', { className: 'xfw-laystep' }, [
+          role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave((pane, back) => facePage(pane, back, k)) }, [el('span', { textContent: `${name}的字体` }), el('span', { className: 'xfw-linego', textContent: `${kFont(k, c) ? faceName(kFont(k, c)) : '跟着旁白'} ›` })]), `换${name}的字体`),
+          el('div', { className: 'xfw-layrow' }, [el('span', { textContent: `${name}的字号` }), size ? Object.assign(linkText('跟着旁白', follow), { className: 'reset' }) : null, el('div', { className: 'xfw-laystep' }, [
             role(el('span', { textContent: '−', onclick: () => step(-1) }), `${name}的字小一点`),
             el('b', { textContent: size ? String(size) : '跟着旁白', style: size ? {} : { fontWeight: '400', opacity: '0.6', minWidth: '4.6em' } }),
             role(el('span', { textContent: '＋', onclick: () => step(1) }), `${name}的字大一点`),
@@ -44133,7 +44180,7 @@ const Shell = (() => {
     const whose = kind ? INKS.find((x) => x[0] === kind)[1] : '';
     const now = () => (kind ? kFont(kind) : cfg().font);
     const put = (k) => { if (!kind) return set({ font: k }); const next = { ...(cfg().kfont || {}) }; if (k) next[kind] = k; else delete next[kind]; set({ kfont: next }); };
-    wbHeader(pane, kind ? `${whose}字体` : '正文字体', () => { dropFaces(); back(); });
+    wbHeader(pane, kind ? `${whose}字体` : '旁白的字体', () => { dropFaces(); back(); });
     const old = overlay?.__cleanup;
     if (overlay) overlay.__cleanup = () => { dropFaces(); old?.(); };
     const box = el('div', { className: 'xfw-scroll', style: { overflowY: 'auto', flex: '1', minHeight: '0', padding: '4px 0 14px' } });
@@ -44142,13 +44189,10 @@ const Shell = (() => {
     pane.append(look, box);
     const eye = new P.IntersectionObserver((all) => { for (const x of all) if (x.isIntersecting) { eye.unobserve(x.target); x.target.wake?.(); } }, { root: box, rootMargin: '80px' });
     const rows = [];
-    // 有的字体插件会给整页每个字都写上「一定用我的」，写在元素自己身上才压得过它
-    const wear = (n, face) => { if (face) n.style.setProperty('font-family', face, 'important'); else n.style.removeProperty('font-family'); };
+    const wear = wearFont;
     const paint = () => {
       for (const r of rows) r.classList.toggle('on', r.dataset.k === now());
-      const base = cfg().font === 'skin' ? '' : 'var(--xfs-font)';
-      wear(look, base);
-      for (const n of look.querySelectorAll('p, q, em, strong')) wear(n, { Q: 'var(--xfs-fq)', EM: 'var(--xfs-fe)', STRONG: 'var(--xfs-fs)' }[n.tagName] || base);
+      wearLook(look);
     };
     let lane = Promise.resolve(); // 一款一款排队下，别一口气全拉
     const line = (k, name) => {
