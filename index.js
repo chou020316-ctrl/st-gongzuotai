@@ -209,6 +209,7 @@ const lsReport = () => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.50.0': '能用自己的字体了。挑字体那一页最上面多了一组「自己的」：点「＋ 从手机里选一个字体文件」，买的、下的 TTF、OTF、WOFF、WOFF2 都能放进来，放进来就换上，四种字都能用，不要了能删。文件只存在这台设备上，不上传，也不跟着扩展走；换一台设备要再放一次。',
   '3.49.0': '下划线能选样子了：直线、虚线、点线、波浪、双线、马克笔（一道半透明的粗杠，垫在字脚下），粗细多了一档「特粗」。手写字体里加了一款「龙藏体」，连笔的硬笔行书。',
   '3.48.1': '聊天里的「文字」那一格高了一些；那句「旁白是这样的……」的样子钉在上面，下面怎么滑它都在。',
   '3.48.0': '文字这一套搬到聊天里了。在聊天里点酒馆的「背景」，面板顶上现在是三格：主题｜自定义｜文字。四种字的颜色、渐变、字体、字号都在「文字」那一格，上面就是真的聊天，改了马上看得见，不用再进进出出；聊天布局那页只留「聊天背景」「文字」两行入口。另外四种字各自多了加粗、斜体、下划线：下划线能选细、中、粗，颜色可以跟着字，也可以自己挑。双星号本来就是粗的，点掉「加粗」就跟旁白一样粗细。',
@@ -772,6 +773,7 @@ html[data-xfs-kq] .wbm-root .xfw-inklook q { font-weight: var(--xfs-wq, inherit)
 html[data-xfs-ke] .wbm-root .xfw-inklook em { font-weight: var(--xfs-we, inherit); font-style: var(--xfs-ye, normal); text-decoration-line: var(--xfs-ue, none); -webkit-text-decoration-line: var(--xfs-ue, none); text-decoration-thickness: var(--xfs-ute, auto); text-decoration-color: var(--xfs-uce, currentcolor); -webkit-text-decoration-color: var(--xfs-uce, currentcolor); text-decoration-style: var(--xfs-ude, solid); -webkit-text-decoration-style: var(--xfs-ude, solid); text-underline-offset: var(--xfs-uoe, 0.24em); text-decoration-skip-ink: none; }
 html[data-xfs-ks] .wbm-root .xfw-inklook strong { font-weight: var(--xfs-ws, bolder); font-style: var(--xfs-ys, inherit); text-decoration-line: var(--xfs-us, none); -webkit-text-decoration-line: var(--xfs-us, none); text-decoration-thickness: var(--xfs-uts, auto); text-decoration-color: var(--xfs-ucs, currentcolor); -webkit-text-decoration-color: var(--xfs-ucs, currentcolor); text-decoration-style: var(--xfs-uds, solid); -webkit-text-decoration-style: var(--xfs-uds, solid); text-underline-offset: var(--xfs-uos, 0.24em); text-decoration-skip-ink: none; }
 html[data-xfs-sn] .wbm-root .xfw-inklook strong { font-weight: inherit; }
+.wbm-root .xfw-facerow.own > u { flex: none; font-size: 13px; opacity: .6; cursor: pointer; text-underline-offset: 3px; } .wbm-root .xfw-faceadd { display: flex; align-items: center; gap: 10px; min-height: 54px; cursor: pointer; -webkit-tap-highlight-color: transparent; } .wbm-root .xfw-facerow + .xfw-faceadd { border-top: 1px solid var(--SmartThemeBorderColor); } .wbm-root .xfw-faceadd > span { flex: 1; opacity: .75; font-size: 0.95em; } .wbm-root .xfw-faceadd > small { font-size: 0.78em; opacity: .6; }
 .wbm-root .xfw-stys { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; } .wbm-root .xfw-sty { padding: 5px 13px; border-radius: 999px; font-size: 0.86em; line-height: 1.5; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; background: color-mix(in srgb, var(--SmartThemeBodyColor) 8%, transparent); transition: background .18s, color .18s; }
 .wbm-root .xfw-sty.on { background: var(--SmartThemeBodyColor); color: var(--SmartThemeBlurTintColor); } .wbm-root .xfw-sty.b { font-weight: 700; } .wbm-root .xfw-sty.i { font-style: italic; } .wbm-root .xfw-sty.u { text-decoration: underline; text-underline-offset: 3px; }
 .wbm-root .xfw-layrow.tall { align-items: flex-start; padding: 12px 0; } .wbm-root .xfw-layrow.tall > span:first-child { padding-top: 5px; white-space: nowrap; } .wbm-root .xfw-sty.line { text-decoration: underline 2px; text-underline-offset: 4px; } .wbm-root .xfw-sty.line.dashed { text-decoration-style: dashed; } .wbm-root .xfw-sty.line.dotted { text-decoration-style: dotted; } .wbm-root .xfw-sty.line.wavy { text-decoration-style: wavy; text-decoration-thickness: 1px; } .wbm-root .xfw-sty.line.double { text-decoration-style: double; text-decoration-thickness: 1px; } .wbm-root .xfw-sty.line.marker { text-decoration: underline 0.5em color-mix(in srgb, currentcolor 30%, transparent); text-underline-offset: -0.12em; text-decoration-skip-ink: none; }
@@ -34046,7 +34048,7 @@ const Shell = (() => {
   const FONT = 'xfw_shell_font'; // 工作台里真正显示出来的字体（有的皮肤是在自己的样式里换的字体），开过一次工作台就记住
   // 酒馆和 TT 自带的菜单项（固定的编号），别的都算自己装的
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
-  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, kfont: {}, ksize: {}, kstyle: {}, grads: [], faceAll: false, indent: false };
+  const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, kfont: {}, ksize: {}, kstyle: {}, grads: [], myFaces: [], faceAll: false, indent: false };
   const root = doc.documentElement;
   const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
   const $id = (x) => doc.getElementById(x);
@@ -34086,10 +34088,68 @@ const Shell = (() => {
   const HOME_FACES = [['skin', '跟着皮肤'], ['serif', '宋体'], ['sans', '黑体']];
   const webFace = (k) => Number(/^z(\d+)$/.exec(String(k || ''))?.[1]) || 0;
   const faceOf = (n) => FACES.flatMap((g) => g[1]).find((x) => x[0] === n);
-  const faceName = (k) => HOME_FACES.find((x) => x[0] === k)?.[1] || faceOf(webFace(k))?.[1] || '跟着皮肤';
+  // 自己的字体：从手机里选的字体文件，只存在这台设备上（文件在本机的库里，名单在设置里），不上传、不进扩展。记成 u 加编号
+  const ownFace = (k, c = cfg()) => { const id = /^u([a-z0-9]+)$/.exec(String(k || ''))?.[1]; return (id && (c.myFaces || []).find((x) => x.id === id)) || null; };
+  const ownJobs = new Map();
+  function loadOwn(id) { // 从本机的库里读出来，交给浏览器；读过的不再读
+    if (ownJobs.has(id)) return ownJobs.get(id);
+    const job = (async () => {
+      const buf = await IDB.get('myface:' + id);
+      if (!buf) throw new Error('这台设备上没有这个字体文件');
+      const f = new P.FontFace('xfs-u' + id, buf instanceof P.Blob ? await buf.arrayBuffer() : buf);
+      await f.load();
+      doc.fonts.add(f);
+    })();
+    ownJobs.set(id, job);
+    job.catch(() => ownJobs.delete(id));
+    return job;
+  }
+  function mendFace(buf) { // 回：改没改。只动 vhea 开头那四个字节
+    try {
+      const v = new DataView(buf);
+      if (![0x00010000, 0x74727565, 0x4f54544f].includes(v.getUint32(0))) return false; // 只认没压过的 TTF、OTF
+      for (let i = 0, n = v.getUint16(4); i < n; i++) {
+        const at = 12 + i * 16;
+        if (v.getUint32(at) !== 0x76686561) continue; // 'vhea'
+        const off = v.getUint32(at + 8);
+        if ([0x00010000, 0x00011000].includes(v.getUint32(off))) return false;
+        v.setUint32(off, 0x00010000);
+        return true;
+      }
+    } catch (e) { /* 读不懂就不修 */ }
+    return false;
+  }
+  async function addOwn(file) { // 认得出来才收：先让浏览器读一遍
+    const buf = await file.arrayBuffer();
+    if (buf.byteLength > 60 * 1048576) throw new Error('这个文件超过 60 MB 了，太大');
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    let f = new P.FontFace('xfs-u' + id, buf);
+    try { await f.load(); } catch (e) {
+      // 有的字体文件里「竖排」那张表的版本号写错了，安卓这边的浏览器查得严，整个文件都不收。横着排的字用不到它：把版本号改对再试一回
+      if (!mendFace(buf)) throw new Error('浏览器认不出这个文件，要 TTF、OTF、WOFF 或 WOFF2 的字体');
+      f = new P.FontFace('xfs-u' + id, buf);
+      try { await f.load(); } catch (e2) { throw new Error('浏览器认不出这个文件，要 TTF、OTF、WOFF 或 WOFF2 的字体'); }
+    }
+    await IDB.set('myface:' + id, buf);
+    doc.fonts.add(f);
+    ownJobs.set(id, Promise.resolve());
+    const name = String(file.name || '').replace(/\.[a-z0-9]+$/i, '').trim().slice(0, 24) || '我的字体';
+    set({ myFaces: [...(cfg().myFaces || []), { id, name, kb: Math.round(buf.byteLength / 1024) }] });
+    return 'u' + id;
+  }
+  async function dropOwn(id) { // 删掉：用着它的地方放回去
+    const c = cfg();
+    const k = 'u' + id;
+    const kfont = Object.fromEntries(Object.entries(c.kfont || {}).filter(([, v]) => v !== k));
+    set({ myFaces: (c.myFaces || []).filter((x) => x.id !== id), kfont, ...(c.font === k ? { font: 'skin' } : {}) });
+    ownJobs.delete(id);
+    for (const f of [...doc.fonts]) if (f.family.replace(/["']/g, '') === 'xfs-u' + id) doc.fonts.delete(f);
+    await IDB.del('myface:' + id).catch(() => {});
+  }
+  const faceName = (k) => HOME_FACES.find((x) => x[0] === k)?.[1] || faceOf(webFace(k))?.[1] || ownFace(k)?.name || '跟着皮肤';
   // 双引号、单星号、双星号里的字可以各用各的字体、字号：kfont、ksize 里记着，没记的跟旁白一样
   const KINDS = ['q', 'e', 's'];
-  const kFont = (k, c = cfg()) => { const v = c.kfont?.[k]; return v === 'serif' || v === 'sans' || faceOf(webFace(v)) ? v : ''; };
+  const kFont = (k, c = cfg()) => { const v = c.kfont?.[k]; return v === 'serif' || v === 'sans' || faceOf(webFace(v)) || ownFace(v, c) ? v : ''; };
   // 四种字各自的加粗、斜体、下划线：{ b, i, u, uw 下划线几像素, uc 下划线的颜色 }。b、i 没动过就是原来的样子（双星号本来就粗）
   const kStyle = (k, c = cfg()) => c.kstyle?.[k] || {};
   const kLine = (y) => ([1, 2, 3, 5].includes(y.uw) ? y.uw : 1);
@@ -34243,13 +34303,15 @@ const Shell = (() => {
     inkNow = { kind, slot: kind, bg, on: mine, base: { t: text, q: quote, e: mix(text, bg, 0.38), s: inkFlat(mine.t) || text } };
     const web = webFace(c.font);
     if (c.on) for (const n of facesUsed(c)) loadFace(n).catch((e) => console.warn('[工作台] 正文字体没拉下来，先用皮肤的', e));
-    const stack = (k) => { const v = kFont(k, c); return !v ? 'inherit' : v === 'serif' ? SERIF : v === 'sans' ? SANS : `"xfs-z${webFace(v)}", var(--xfs-font)`; };
+    const own = ownFace(c.font, c);
+    if (c.on) for (const v of new Set([c.font, ...KINDS.map((k) => kFont(k, c))])) if (ownFace(v, c)) loadOwn(ownFace(v, c).id).catch((e) => console.warn('[工作台] 自己的字体没读出来，先用皮肤的', e));
+    const stack = (k) => { const v = kFont(k, c); return !v ? 'inherit' : v === 'serif' ? SERIF : v === 'sans' ? SANS : ownFace(v, c) ? `"xfs-u${ownFace(v, c).id}", var(--xfs-font)` : `"xfs-z${webFace(v)}", var(--xfs-font)`; };
     const px = (k) => (kSize(k, c) ? `${kSize(k, c)}px` : 'inherit');
     const V = {
       bg: mix(bg, bg, 0), text, line: p['--SmartThemeBorderColor'], accent, on: p['--wbm-on-accent'], btn: p['--wbm-btn'], input: p['--wbm-input'], soft: p['--xfw-soft'],
       dim: mix(text, bg, 0.38), quote, t05: veil(text, 0.05), t08: veil(text, 0.08), t12: veil(text, 0.14), t40: veil(text, 0.4),
       ...inkVars(mine, inkNow.base), ...kVars(c), fq: stack('q'), fe: stack('e'), fs: stack('s'), zq: px('q'), ze: px('e'), zs: px('s'),
-      scheme: kind, ui, font: web ? `"xfs-z${web}", ${ui}` : c.font === 'serif' ? SERIF : c.font === 'sans' ? SANS : ui, size: `${c.size}px`, lh: String(c.lh), spring: Feel.spring, smooth: Feel.smooth,
+      scheme: kind, ui, font: web ? `"xfs-z${web}", ${ui}` : own ? `"xfs-u${own.id}", ${ui}` : c.font === 'serif' ? SERIF : c.font === 'sans' ? SANS : ui, size: `${c.size}px`, lh: String(c.lh), spring: Feel.spring, smooth: Feel.smooth,
       bunny: `url("${new URL('assets/bunny-head-line.png', EXT_URL).href}")`, mic: `url("${new URL('assets/bunny-mic-line.png', EXT_URL).href}")`,
     };
     // 刚打开酒馆时皮肤还在读：先用上次的颜色顶着，免得闪一下
@@ -44357,6 +44419,18 @@ const Shell = (() => {
       } }, [el('span', { textContent: name }), state, ico('check')]), `用${name}`);
       r.dataset.k = k;
       if (k === 'serif' || k === 'sans') wear(r.firstChild, k === 'serif' ? SERIF : SANS);
+      const mine = ownFace(k);
+      if (mine) { // 自己的字体：名字用它自己写；右边能删
+        r.classList.add('own');
+        const gone = el('small');
+        loadOwn(mine.id).then(() => { if (r.isConnected) wear(r.firstChild, `"xfs-u${mine.id}"`); }, () => { gone.textContent = '这台设备上没有文件'; });
+        state.replaceWith(gone, role(el('u', { textContent: '删掉', onclick: async (ev) => {
+          ev.stopPropagation();
+          if (!(await askConfirm(`删掉「${escHtml(name)}」？`, ['字体文件会从这台设备上删掉，用着它的地方换回原来的字体。原来那份文件不动。']))) return;
+          await dropOwn(mine.id);
+          facePage(pane, back, kind, sheet);
+        } }), `删掉${name}`));
+      }
       if (n) {
         const show = (pic) => {
           Object.assign(r.firstChild.style, { width: pic.w + 'px', height: pic.h + 'px', maskImage: `url(${pic.src})`, webkitMaskImage: `url(${pic.src})` });
@@ -44383,8 +44457,27 @@ const Shell = (() => {
       return r;
     };
     const part = (title, list) => [el('div', { className: 'xfw-label', textContent: title, style: { padding: '14px 2px 6px' } }), el('div', { className: 'xfw-laybox' }, list)];
+    // 自己的字体：从手机里选一个文件，只留在这台设备上
+    const file = el('input', { type: 'file', style: { display: 'none' } });
+    const addRow = role(el('div', { className: 'xfw-faceadd', onclick: () => file.click() }, [el('span', { textContent: '＋ 从手机里选一个字体文件' }), el('small')]), '从手机里选一个字体文件');
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      file.value = '';
+      if (!f) return;
+      addRow.lastChild.textContent = '在读…';
+      try {
+        if ((cfg().myFaces || []).length >= 12) throw new Error('自己的字体最多放十二款，先删掉一款');
+        put(await addOwn(f));
+        toast('success', '放进来了，已经换上');
+        facePage(pane, back, kind, sheet);
+      } catch (e) {
+        addRow.lastChild.textContent = '';
+        toast('warning', '没放进来：' + errText(e));
+      }
+    });
+    box.append(...part('自己的', [...(cfg().myFaces || []).map((x) => line('u' + x.id, x.name)), addRow, file]), muted('买的、下的字体文件（TTF、OTF、WOFF、WOFF2）可以放进来用。文件只存在这台设备上，不上传，也不会跟着扩展走；换一台设备要再放一次。', { lineHeight: '1.7', padding: '8px 2px 0' }));
     box.append(...part('系统里的', (kind ? [['', '跟着旁白'], ...HOME_FACES.slice(1)] : HOME_FACES).map(([k, name]) => line(k, name))), ...FACES.flatMap(([title, list]) => part(title, list.map(([n, name]) => line('z' + n, name)))),
-      muted('除了「系统里的」，别的都由 ZeoSeven Fonts 在线提供，第一次看要联网下一小点，看过的就记住了。没网的时候正文先用皮肤的字体顶着。', { lineHeight: '1.7', padding: '12px 2px 0' }));
+      muted('除了「自己的」「系统里的」，别的都由 ZeoSeven Fonts 在线提供（龙藏体来自 Google Fonts），第一次看要联网下一小点，看过的就记住了。没网的时候正文先用皮肤的字体顶着。', { lineHeight: '1.7', padding: '12px 2px 0' }));
     paint();
   }
   // 收纳箱：扩展菜单里哪些收起来
