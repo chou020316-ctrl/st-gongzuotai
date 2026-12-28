@@ -209,6 +209,7 @@ const lsReport = () => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.47.0': '聊天背景那一页重新排了：上面只有「主题」和「自定义」两页。主题里是原版，加上八个纯色主题，底色、字色、上下栏的颜色都配好了，只管聊天这一页。自定义里第一格是加号，第二格是「角色图」，后面是自己的图。垫上一张图，小兔会自己看着配：图暗就用深色底浅色字，图亮就反过来；顶栏和输入栏那两条，图上干净就留透明框，花的就垫上配图的颜色（底下那条不是切一刀的色块，是从快捷键上面慢慢浮起来的一层雾）。这些都能再改，改过的跟着那张图记着，换图不串；想回到小兔配的，点「让小兔重新配」。四种字的颜色现在也跟着每张图、每个主题各记各的。亮度收进了灯泡，点一下才出滑条；饱和度和模糊拿掉了。另外修了一处：背景面板以前能左右晃十来个像素。',
   '3.46.2': '「这台设备的存储」那几行：名字太长的不再把整页撑宽（撑宽了页面会左右晃）；点其中一样能看到它开头写着什么，别的扩展存的可以在这儿删掉。渐变色卡浅色皮肤、深色皮肤现在用同一套。',
   '3.46.1': '修一个要紧的：这台设备的存储写不进去的时候（多半是满了），以前改背景、改颜色、改什么都会弹回原样。现在写不进去的设置改记在酒馆自己的设置里，当场管用，下回打开也还在。「聊天布局」最底下多了一行「这台设备的存储」，点开能看到是什么占着地方。另外，深色背景下小兔的萝卜不再跟着变深了。',
   '3.46.0': '正文里的四种字现在各管各的了：旁白、双引号、单星号、双星号，每一种点开都能单独挑颜色、字体、字号。颜色多了「渐变」：八张现成的色卡点一下就用（浅色皮肤、深色皮肤各配了一套，免得看不清），也能自己配，两个颜色起步，最多加到六个，横着斜着竖着都行。字体又添了三十六款，多了圆体、手写隶书、像素三栏。缝预设的「同屏调整」，下面那份也能动了：原有的条目按住三条杠拖着排，后面的小桶是删掉，每一条都摆着开关，拖进去的那条要不要开也在这儿拨；这些都只是先记着，点「撤回」一步步退，点「下一步」才照着改出一份。缝到一半不想缝了，底下有「放弃调整」，下回进来是干净的。文风不一定只开一种：名字里没写明「几选一」的，小兔只提醒一句「建议一次不要开太多」，默认两条都开着。从哪儿搬的世界书那一栏，上面多了一排标签，就是世界书页上贴的那些，点一下只看那一类。另存出来的预设不再往名字后面缀「缝」「搬好」了，重名才加个数字；什么时候存的写在名字下面，预设库里一眼看得出哪一份最新。预设库每一版的「···」里多了「改名」。',
@@ -33552,7 +33553,7 @@ html[data-xfs-native] #extensionsMenu [data-xfs-box] { background: var(--xfs-sof
 #xfs-sheet { width: min(460px, calc(100% - 20px)); max-height: min(82%, 720px); margin-bottom: 10px; box-sizing: border-box; background: var(--xfs-bg); border: 1px solid var(--xfs-line); border-radius: 26px; padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; position: relative; touch-action: pan-x pan-y; }
 #xfs-sheet::before { content: ''; flex: none; width: 36px; height: 5px; border-radius: 9px; background: var(--xfs-t12); margin: -7px auto -5px; }
 #xfs-sheet.xfw-zoomed { height: calc(100% - 20px) !important; max-height: calc(100% - 20px); }
-#xfs-sheet .xfs-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; margin: 0 -4px; padding: 0 4px; }
+#xfs-sheet .xfs-scroll { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; min-height: 0; margin: 0 -18px; padding: 0 18px; }
 #xfs-sheet .xfs-top { display: grid; grid-template-columns: 58px minmax(0, 1fr) 25%; column-gap: 12px; align-items: center; padding-bottom: 12px; } #xfs-sheet .xfs-top > img { grid-row: 1 / span 2; width: 58px; height: 78px; border-radius: 12px; object-fit: cover; background: var(--xfs-soft); }
 #xfs-sheet .xfs-top b { font-size: 16px; } #xfs-sheet .xfs-top small { display: block; font-size: 12.5px; opacity: .58; margin-top: 3px; line-height: 1.45; overflow-wrap: anywhere; } #xfs-sheet .xfs-top small:empty { display: none; } #xfs-sheet .xfs-top > small { grid-column: 2 / -1; } #xfs-sheet .xfs-note { position: relative; top: 8px; }
 #xfs-sheet :is(.xfs-grid > div, .xfs-note) { text-align: center; font-size: 12.5px; padding: 6px 0; cursor: pointer; } #xfs-sheet :is(.xfs-grid, .xfs-note) .xfw-ico { width: 23px; height: 23px; display: flex; margin: 0 auto 7px; }
@@ -33957,6 +33958,25 @@ html[data-xfs-scene][data-xfs-hide] #chat { --sc-m: linear-gradient(transparent,
 #xfs-sheet .xfs-scstrip { display: flex; gap: 9px; margin: 2px -18px 10px; padding: 2px 18px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; } #xfs-sheet .xfs-scstrip::-webkit-scrollbar { display: none; }
 #xfs-sheet :is(.xfs-scadd, .xfs-scpic) { position: relative; flex: none; width: 66px; height: 104px; border-radius: 15px; overflow: hidden; cursor: pointer; background: var(--xfs-t05); } #xfs-sheet .xfs-scadd { display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--xfs-t40); box-sizing: border-box; } #xfs-sheet .xfs-scadd .xfw-ico { width: 24px; height: 24px; opacity: .6; }
 #xfs-sheet .xfs-scpic img { display: block; width: 100%; height: 100%; object-fit: cover; } #xfs-sheet .xfs-scpic.on::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2.5px var(--xfs-accent), inset 0 0 0 4.5px var(--xfs-bg); }
+.xfs-scpic.card { display: flex; align-items: center; justify-content: center; }
+.xfs-scpic.card > .xfw-ico { width: 26px; height: 26px; opacity: .5; margin-bottom: 14px; }
+.xfs-scpic.card > img { position: absolute; inset: 0; }
+.xfs-scpic.card > small { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 0 6px; font-size: 11px; line-height: 1; text-align: center; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.6)); }
+.xfs-themes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 9px; padding: 4px 0 10px; }
+.xfs-theme { cursor: pointer; text-align: center; -webkit-tap-highlight-color: transparent; }
+.xfs-theme > i { position: relative; display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 13px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(128,128,128,.28); font-style: normal; }
+.xfs-theme > i.plain { background: var(--xfs-t05); color: var(--xfs-text); }
+.xfs-theme > i > b { font-size: 16px; font-weight: 600; margin-top: -5px; }
+.xfs-theme > i > u { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; text-decoration: none; }
+.xfs-theme.on > i { box-shadow: inset 0 0 0 2.5px var(--xfs-accent), inset 0 0 0 4.5px var(--xfs-bg); }
+.xfs-theme > small { display: block; margin-top: 6px; font-size: 11.5px; opacity: .66; white-space: nowrap; }
+.xfs-scline > span.xfs-lamp { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--xfs-t08); cursor: pointer; opacity: 1; -webkit-tap-highlight-color: transparent; }
+.xfs-scline > span.xfs-lamp.on { background: var(--xfs-accent); color: var(--xfs-on); }
+.xfs-lamp .xfw-ico { width: 19px; height: 19px; }
+.xfs-scline.lamp > i { flex: 1; }
+.xfs-scbtns.end > small { text-align: left; }
+html[data-xfs-scene][data-xfs-frame="tint"]:not([data-xfs-wall], [data-xfs-drawer], [data-xfs-home]) :is(#xfs-bar, #top-bar) { background: var(--xfs-barbg) !important; }
+html[data-xfs-scene][data-xfs-frame="tint"] #form_sheld { background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--xfs-barbg) 55%, transparent) 26%, color-mix(in srgb, var(--xfs-barbg) 88%, transparent) 52%, var(--xfs-barbg) 74%); } /* 底下这一条不切一刀：从上往下像雾一样浮起来，快捷键那排在雾里 */
 #xfs-nudge { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 12px; padding: 0 0 34px; box-sizing: border-box; touch-action: none; color: #fff; font-family: var(--xfs-ui); -webkit-user-select: none; user-select: none; } #xfs-nudge > small { font-size: 13.5px; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
 #xfs-nudge > div { display: flex; gap: 10px; padding: 7px; border-radius: 999px; background: rgba(20,20,24,.46); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); } #xfs-nudge .xfs-pill { padding: 12px 22px; border-radius: 999px; font-size: 14.5px; line-height: 1; cursor: pointer; background: rgba(255,255,255,.14); color: #fff; } #xfs-nudge .xfs-pill.solid { background: #fff; color: #1b1b20; font-weight: 600; }
 html[data-xfs-nudge] :is(#chat, #form_sheld, #xfs-bar, #xfs-fab) { opacity: .12 !important; pointer-events: none !important; transition: opacity .25s; }
@@ -34147,7 +34167,7 @@ const Shell = (() => {
     const ui = lsGet(FONT, {})?.[mode] || (skin && skin.font) || SANS;
     const kind = lum(bg) > 0.3 ? 'light' : 'dark';
     const mine = c.ink?.[kind] || {};
-    inkNow = { kind, bg, on: mine, base: { t: text, q: quote, e: mix(text, bg, 0.38), s: inkFlat(mine.t) || text } };
+    inkNow = { kind, slot: kind, bg, on: mine, base: { t: text, q: quote, e: mix(text, bg, 0.38), s: inkFlat(mine.t) || text } };
     const web = webFace(c.font);
     if (c.on) for (const n of facesUsed(c)) loadFace(n).catch((e) => console.warn('[工作台] 正文字体没拉下来，先用皮肤的', e));
     const stack = (k) => { const v = kFont(k, c); return !v ? 'inherit' : v === 'serif' ? SERIF : v === 'sans' ? SANS : `"xfs-z${webFace(v)}", var(--xfs-font)`; };
@@ -42692,8 +42712,37 @@ const Shell = (() => {
   // ---------- 聊天背景：角色图 / 自定义 / 原版 ----------
   // 图垫在聊天那一层（#sheld）最底下，颜色整套换成配这张图的（深色底浅色字，或者反过来）；
   // 封面墙、世界书这些整页照旧用皮肤的颜色。每张图露哪一块、哪张卡换了别的图，跟着酒馆的扩展设置走；其余只管这台设备
-  const SCENE = { kind: 'plain', tone: 'dark', dark: 0, light: 0, sat: 100, blur: 0, img: '' }; // dark、light：亮度、浓淡，在小兔看着图定的上面再加（减）多少，这样换哪张卡都是你喜欢的那个亮
-  const sceneCfg = () => ({ ...SCENE, ...(cfg().scene || {}) });
+  const SCENE = { kind: 'plain', theme: '', tone: '', tones: {}, frames: {}, dark: 0, light: 0, img: '' }; // dark、light：亮度、浓淡，在小兔看着图定的上面再加（减）多少，这样换哪张卡都是你喜欢的那个亮
+  // kind：plain 原版 / theme 纯色主题 / card 角色图 / mine 自己的图。深浅（tones）、上下栏（frames）跟着每张图、每个主题各记各的，没记的小兔看着配
+  const sceneCfg = () => {
+    const s = { ...SCENE, ...(cfg().scene || {}) };
+    for (const k of ['tones', 'frames']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+    if (s.tone === 'dark' || s.tone === 'light') { // 3.46 以前深浅是一个总开关：算在正用着的那张图头上，别的图交给小兔配
+      const at = s.kind === 'mine' && s.img ? 'bg:' + s.img : s.kind === 'card' ? 'card:*' : '';
+      if (at && !s.tones[at]) s.tones = { ...s.tones, [at]: s.tone };
+    }
+    s.tone = '';
+    return s;
+  };
+  // 纯色主题：只管聊天这一页。bg 底色，ink 字和引号的颜色，bar 上下栏（没写的拿底色和字色调一个）
+  const PLAINS = [
+    { id: 'sage', name: '青瓷', bg: '#ffffff', bar: '#b9c7a4', ink: '#5b8881' },
+    { id: 'peach', name: '杏桃', bg: '#fbdec0', ink: '#2a9293' },
+    { id: 'rose', name: '粉雾', bg: '#fedfdd', ink: '#697ba3' },
+    { id: 'moss', name: '苔绿', bg: '#eeeeec', ink: '#85b176' },
+    { id: 'mint', name: '薄荷', bg: '#fef9f6', ink: '#2fb97d' },
+    { id: 'lilac', name: '藕紫', bg: '#f3ebe9', ink: '#af9aab' },
+    { id: 'lime', name: '柠草', bg: '#ced46a', ink: '#07553b' },
+    { id: 'taupe', name: '豆沙', bg: '#edded9', ink: '#9e8799' },
+  ];
+  const themeBar = (th) => th.bar || mix(th.bg, th.ink, 0.16);
+  const lumOf = (c) => { const [r, g, b] = rgb(c); return (r * 0.3 + g * 0.59 + b * 0.11) / 255; };
+  // 小兔看着配：字压着的那一大块偏暗就用深色底、浅色字，偏亮反过来；上下栏那两条图上太花就垫上颜色，干净就留透明框
+  const autoTone = (t) => (((t?.hi ?? 0.6) + (t?.lo ?? 0.4)) / 2 < 0.56 ? 'dark' : 'light');
+  const toneFor = (key, tint, s = sceneCfg()) => s.tones[key] || (/^card:/.test(key || '') && s.tones['card:*']) || autoTone(tint);
+  const frameAuto = (tint) => (tint?.theme || (tint?.busy ?? 0) > 0.15 ? 'tint' : 'clear');
+  const frameFor = (key, tint, s = sceneCfg()) => s.frames[key] || frameAuto(tint);
+  const toneNow = () => (stage ? toneFor(stage.key, stage.tint) : 'dark');
   const sceneBook = () => {
     const all = ctx().extensionSettings || {};
     const wb = all.xf_workbench && typeof all.xf_workbench === 'object' ? all.xf_workbench : (all.xf_workbench = {});
@@ -42711,6 +42760,7 @@ const Shell = (() => {
   function sceneNow() {
     const s = sceneCfg();
     const c = ctx();
+    if (s.kind === 'theme') { const th = PLAINS.find((x) => x.id === s.theme); return th ? { key: 'theme:' + th.id, url: '', theme: th } : null; }
     if (s.kind === 'mine') return s.img ? { key: 'bg:' + s.img, url: bgUrl(s.img), file: s.img } : null;
     if (s.kind !== 'card') return null;
     if (c.groupId) {
@@ -42746,35 +42796,52 @@ const Shell = (() => {
     const pop = (p) => { const hi = Math.max(...p); return ((hi - Math.min(...p)) / (hi || 1)) * Math.sqrt(hi / 255); };
     const mid = px.filter((p, i) => i >= 80 && i < 540).map((p) => (p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11) / 255).sort((a, b) => a - b); // 字多半压在中间这一大块上
     const some = (from, to) => { const l = mid.slice(Math.floor(mid.length * from), Math.ceil(mid.length * to)); return Math.round((l.reduce((a, b) => a + b, 0) / l.length) * 100) / 100; };
-    return { avg: mean(px), vivid: mean([...px].sort((a, b) => pop(b) - pop(a)).slice(0, 40)), hi: some(0.62, 0.98), lo: some(0.02, 0.38) }; // hi、lo：亮的那些有多亮，暗的那些有多暗
+    const L = px.map((p) => (p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11) / 255);
+    const sd = (l) => { const m = l.reduce((a, b) => a + b, 0) / l.length; return Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / l.length); };
+    const busy = Math.round(Math.max(sd(L.slice(0, 60)), sd(L.slice(500, 600))) * 100) / 100; // 最上面三行、最下面五行：顶栏和输入栏压着的地方
+    return { avg: mean(px), vivid: mean([...px].sort((a, b) => pop(b) - pop(a)).slice(0, 40)), hi: some(0.62, 0.98), lo: some(0.02, 0.38), busy }; // hi、lo：亮的那些有多亮，暗的那些有多暗
   }
   // 多亮合适：图越亮，深色底就得压得越暗，字才看得清；浅色底反过来
   const fair = (tone) => {
     const v = tone === 'dark' ? 0.36 / Math.max(stage?.tint?.hi ?? 0.6, 0.05) : 0.26 / Math.max(1 - (stage?.tint?.lo ?? 0.4), 0.05);
     return Math.round(Math.min(0.66, Math.max(0.28, v)) * 100);
   };
-  const bright = (s = sceneCfg()) => Math.min(100, Math.max(10, fair(s.tone) + s[s.tone]));
+  const bright = (s = sceneCfg()) => { const tone = toneNow(); return Math.min(100, Math.max(10, fair(tone) + (Number(s[tone]) || 0))); };
   // 配着这张图的一整套颜色
-  function sceneLook(V, t, tone) {
+  function sceneLook(V, t, tone, key) {
     const dark = tone === 'dark';
-    const [avg, vivid] = [t.avg, t.vivid].map((c) => `rgb(${c.join(', ')})`);
-    const bg = dark ? mix('#0e0e12', avg, 0.2) : mix('#fdfdfe', avg, 0.06);
-    const text = dark ? '#f4f2ee' : '#26262b';
     const far = dark ? '#ffffff' : '#000000';
-    const [hi, lo] = [Math.max(...rgb(V.accent)), Math.min(...rgb(V.accent))];
-    const flat = hi - lo < 36; // 皮肤的主色是黑白灰：主色就用浅的（深的），引号里的话跟着图的颜色走
-    const reach = (c, n) => { for (let k = 0; k < 12 && contrast(c, bg) < n; k++) c = mix(c, far, 0.14); return c; };
-    const accent = flat ? (dark ? '#eceae6' : '#2c2d33') : reach(V.accent, 4.5);
-    const quote = flat ? reach(mix(vivid, far, dark ? 0.66 : 0.3), dark ? 10 : 6) : reach(V.accent, dark ? 8 : 5);
-    const mine = cfg().ink?.[tone] || {};
+    let bg; let text; let accent; let quote; let barbg;
+    const reachOn = (base) => (c, n) => { for (let k = 0; k < 12 && contrast(c, base) < n; k++) c = mix(c, far, 0.14); return c; };
+    if (t.theme) { // 纯色主题：底色照主题的；旁白用字色压深的那一档，引号里的话用主题的字色（太淡的往深里带一点，认得清为止）
+      const th = t.theme;
+      const reach = reachOn(th.bg);
+      bg = th.bg;
+      text = dark ? mix(th.ink, '#ffffff', 0.82) : mix(th.ink, '#141417', 0.68);
+      quote = reach(th.ink, 3.2);
+      accent = reach(th.ink, 2.8);
+      barbg = themeBar(th);
+    } else {
+      const [avg, vivid] = [t.avg, t.vivid].map((c) => `rgb(${c.join(', ')})`);
+      bg = dark ? mix('#0e0e12', avg, 0.2) : mix('#fdfdfe', avg, 0.06);
+      const reach = reachOn(bg);
+      text = dark ? '#f4f2ee' : '#26262b';
+      const [hi, lo] = [Math.max(...rgb(V.accent)), Math.min(...rgb(V.accent))];
+      const flat = hi - lo < 36; // 皮肤的主色是黑白灰：主色就用浅的（深的），引号里的话跟着图的颜色走
+      accent = flat ? (dark ? '#eceae6' : '#2c2d33') : reach(V.accent, 4.5);
+      quote = flat ? reach(mix(vivid, far, dark ? 0.66 : 0.3), dark ? 10 : 6) : reach(V.accent, dark ? 8 : 5);
+      barbg = `color-mix(in srgb, ${mix(bg, avg, dark ? 0.3 : 0.22)} 84%, transparent)`; // 上下栏垫的颜色：图的平均色压到底色那一边，留一点透
+    }
+    const all = cfg().ink || {};
+    const mine = all[key] || (t.theme ? {} : all[tone] || {}); // 四种字自己改过的：跟着这张图、这个主题记；图没单独记过的，先用以前按深浅记的那套
     const base = { t: text, q: quote, e: mix(text, bg, dark ? 0.24 : 0.3), s: inkFlat(mine.t) || text };
     return {
       look: {
         bg, text, line: veil(text, dark ? 0.15 : 0.12), accent, on: contrast('#17171b', accent) > contrast('#ffffff', accent) ? '#17171b' : '#ffffff', btn: veil(text, 0.08), input: veil(text, dark ? 0.09 : 0.05), soft: veil(text, dark ? 0.1 : 0.05),
-        dim: mix(text, bg, 0.32), quote, t05: veil(text, 0.06), t08: veil(text, 0.09), t12: veil(text, 0.15), t40: veil(text, 0.42),
+        dim: mix(text, bg, 0.32), quote, t05: veil(text, 0.06), t08: veil(text, 0.09), t12: veil(text, 0.15), t40: veil(text, 0.42), barbg,
         ...inkVars(mine, base), scheme: tone,
       },
-      ink: { kind: tone, bg, on: mine, base },
+      ink: { kind: tone, slot: key, bg, on: mine, base },
     };
   }
   // 整页的那些（封面墙、世界书、抽屉、首页）照旧用皮肤的颜色：把皮肤那套在它们身上再写一遍
@@ -42785,7 +42852,7 @@ const Shell = (() => {
       css?.remove();
       return V;
     }
-    const { look, ink } = sceneLook(V, stage.tint, sceneCfg().tone);
+    const { look, ink } = sceneLook(V, stage.tint, toneNow(), stage.key);
     if (!css) doc.head.append((css = el('style', { id: 'xfs-scene-css' })));
     const own = Object.keys(look).filter((k) => V[k] != null && V[k] !== 'inherit').map((k) => `--xfs-${k}: ${V[k]};`).join(' ');
     const map = /html\[data-xfs\] \{([\s\S]*?)\n\}/.exec(SHELL_CSS)?.[1] || ''; // 酒馆那些变量名跟我们的对照：开头那一段
@@ -42802,14 +42869,13 @@ const Shell = (() => {
     const veil1 = `color-mix(in srgb, ${bg} ${v}%, transparent)`;
     return `linear-gradient(${veil1}, ${veil1}), url("${stage.url}")`;
   };
-  // 图怎么摆、多亮、多艳、多糊
+  // 图怎么摆、多亮
   function stagePaint() {
     if (!stage?.node) return;
     const s = sceneCfg();
     const [x, y, z] = stage.live || spotOf(stage.key);
     const pic = stage.node.firstChild;
-    const fx = [s.sat === 100 ? '' : `saturate(${s.sat / 100})`, s.blur ? `blur(${s.blur}px)` : ''].filter(Boolean).join(' ');
-    Object.assign(pic.style, { inset: s.blur ? `-${s.blur * 2}px` : '0', filter: fx || 'none' });
+    Object.assign(pic.style, { inset: '0', filter: 'none' }); // 饱和度、模糊 3.47 起不要了，以前调过的不再算
     for (const [k, v] of Object.entries({ '--sc-x': x + '%', '--sc-y': y + '%', '--sc-z': z, '--sc-v': (100 - bright(s)) + '%' })) stage.node.style.setProperty(k, v);
   }
   const swapPic = (src, soft) => new Promise((res) => { // 换上一张：新的盖在旧的上面慢慢显出来
@@ -42828,12 +42894,13 @@ const Shell = (() => {
     i.onerror = () => res(false);
     i.src = src;
   });
+  const markScene = () => { root.setAttribute('data-xfs-scene', toneNow()); root.setAttribute('data-xfs-frame', frameFor(stage.key, stage.tint)); }; // 根上两个记号：深浅、上下栏垫不垫颜色
   const heardScene = new Set(); // 开着的那张设置：图描好了告诉它一声
   const tellScene = () => { for (const f of heardScene) f(); };
   const setTint = (t) => {
     const same = stage.tint && String(stage.tint.avg) === String(t.avg) && String(stage.tint.vivid) === String(t.vivid);
     stage.tint = t;
-    root.setAttribute('data-xfs-scene', sceneCfg().tone);
+    markScene();
     if (!same) paintColors();
     stagePaint();
   };
@@ -42843,6 +42910,7 @@ const Shell = (() => {
     const { node } = stage;
     stage = null;
     root.removeAttribute('data-xfs-scene');
+    root.removeAttribute('data-xfs-frame');
     paintColors();
     const a = Feel.play(node, [{ opacity: 1 }, { opacity: 0 }], 260, 'ease-out', { fill: 'forwards' });
     const gone = () => { for (const i of node.querySelectorAll('img')) if (i.src.startsWith('blob:')) URL.revokeObjectURL(i.src); node.remove(); };
@@ -42857,7 +42925,7 @@ const Shell = (() => {
     const host = $id('sheld');
     if (!want || !host) return closeStage();
     if (stage?.key === want.key && stage.url === want.url) {
-      if (root.getAttribute('data-xfs-scene') !== sceneCfg().tone && stage.tint) { root.setAttribute('data-xfs-scene', sceneCfg().tone); paintColors(); }
+      if (stage.tint) { markScene(); paintColors(); } // 深浅、上下栏、四种字都可能刚改过
       stage.av = want.av;
       return stagePaint();
     }
@@ -42869,7 +42937,16 @@ const Shell = (() => {
       stage = { node };
       host.prepend(node);
     }
-    Object.assign(stage, { key: want.key, url: want.url, av: want.av, live: null, w: 0, h: 0, times: 0, state: 'load' });
+    if (want.theme) { // 纯色主题：不垫图，这一层整个就是主题的底色
+      for (const i of stage.node.querySelectorAll('img')) { if (i.src.startsWith('blob:')) URL.revokeObjectURL(i.src); i.remove(); }
+      Object.assign(stage, { key: want.key, url: '', av: undefined, theme: want.theme, live: null, w: 0, h: 0, times: 0, state: 'theme', tint: null });
+      const l = lumOf(want.theme.bg);
+      setTint({ avg: rgb(want.theme.bg), vivid: rgb(want.theme.ink), hi: l, lo: l, theme: want.theme });
+      if (fresh) Feel.play(stage.node, [{ opacity: 0 }, { opacity: 1 }], 260, 'ease-out');
+      return tellScene();
+    }
+    Object.assign(stage, { key: want.key, url: want.url, av: want.av, theme: null, live: null, w: 0, h: 0, times: 0, state: 'load' });
+    if (stage.tint?.theme) stage.tint = null;
     const tints = lsGet(TINTS, {}) || {};
     if (tints[want.key]) setTint(tints[want.key]);
     stagePaint();
@@ -43007,17 +43084,17 @@ const Shell = (() => {
     const head = el('div', { className: 'xfs-hd xfs-schd' }, [el('b', { textContent: '聊天背景' }), role(el('u', { textContent: '酒馆原来那页 ›', onclick: nativeBg }), '酒馆原来那页')]);
     box.append(head, kinds, body);
     body.append(tray, rows);
-    // 滑条：拖的时候只动图，松手才存
-    const slide = (label, key, min, max, unit = '%') => {
-      const s = sceneCfg();
-      const now = key === s.tone ? bright(s) : s[key];
-      const n = el('b', { textContent: now + unit });
+    // 亮度那根滑条：拖的时候只动图，松手才存。存的是比小兔定的亮了（暗了）多少
+    const slide = (label, min, max) => {
+      const key = toneNow();
+      const now = bright();
+      const n = el('b', { textContent: now + '%' });
       const r = el('input', { type: 'range', min, max, step: 1, value: now });
       const fill = () => r.style.setProperty('--p', ((r.value - min) / (max - min)) * 100 + '%');
       fill();
       r.setAttribute('aria-label', label);
-      r.addEventListener('input', () => { n.textContent = r.value + unit; fill(); lsSet(KEY, { ...cfg(), scene: { ...sceneCfg(), [key]: Number(r.value) - (key === sceneCfg().tone ? fair(key) : 0) } }); stagePaint(); });
-      return el('div', { className: 'xfs-scline' }, [el('span', { textContent: label }), r, n]);
+      r.addEventListener('input', () => { n.textContent = r.value + '%'; fill(); lsSet(KEY, { ...cfg(), scene: { ...sceneCfg(), [key]: Number(r.value) - fair(key) } }); stagePaint(); });
+      return [r, n];
     };
     const link = (t, fn, cls = '') => role(el('span', { className: 'xfs-pill' + (cls ? ' ' + cls : ''), textContent: t, onclick: fn }), t);
     const sizeText = () => {
@@ -43041,10 +43118,22 @@ const Shell = (() => {
     } });
     let files = null;
     let swapping = false; // 角色图：正在给这张卡挑别的图
-    const strip = (now, choose) => {
+    let tab = ['plain', 'theme'].includes(sceneCfg().kind) ? 'theme' : 'mine'; // 看着哪一页：主题 / 自定义。只是翻页，点了里面的才换
+    let lamp = false; // 灯泡点开了没有
+    // 「角色图」那一格：排在自己的图最前面，垫的是现在这张卡的卡面
+    const cardTile = () => {
+      const av = Cards.currentCardAvatar?.();
+      const has = !!av && av !== 'none' && !ctx().groupId;
+      return role(el('div', { className: 'xfs-scpic card' + (sceneCfg().kind === 'card' ? ' on' : ''), onclick: () => { Feel.tick(); swapping = false; put({ kind: 'card' }); } }, [
+        has ? el('img', { alt: '', loading: 'lazy', src: Personas.thumbUrl('avatar', av), onerror: (ev) => { ev.target.style.visibility = 'hidden'; } }) : ico('card'),
+        el('small', { textContent: '角色图' }),
+      ]), '角色图');
+    };
+    const strip = (now, choose, withCard) => {
       const s = el('div', { className: 'xfs-scstrip' });
       const draw = (list) => {
         s.replaceChildren(pickFile('从手机里选一张', 'xfs-scadd', (name) => { files = [name, ...(files || []).filter((x) => x !== name)]; choose(name); }),
+          ...(withCard ? [cardTile()] : []),
           ...list.map((f) => role(el('div', { className: 'xfs-scpic' + (f === now ? ' on' : ''), onclick: () => { Feel.tick(); choose(f); } }, [el('img', { src: bgThumb(f), alt: '', loading: 'lazy' })]), f)));
         const on1 = s.querySelector('.on');
         if (on1) s.scrollLeft = on1.offsetLeft - s.offsetLeft - (s.clientWidth - on1.offsetWidth) / 2;
@@ -43074,35 +43163,60 @@ const Shell = (() => {
     };
     function paint() {
       const s = sceneCfg();
-      kinds.replaceChildren(capsule([['card', '角色图'], ['mine', '自定义'], ['plain', '原版']], s.kind, (k) => { swapping = false; put({ kind: k }); }, { fill: true, size: '0.94em', pad: '8px 12px' }));
+      kinds.replaceChildren(capsule([['theme', '主题'], ['mine', '自定义']], tab, (k) => { tab = k; swapping = false; paint(); }, { fill: true, size: '0.94em', pad: '8px 12px' }));
       const parts = [];
-      if (s.kind === 'card') {
-        const want = sceneNow();
-        const b = sceneBook();
-        if (!want) parts.push(bunSay('进到聊天里，就会垫上那张卡的图～', { padding: '4px 2px' }));
-        else {
-          const pick = (f) => { swapping = false; b.swap[want.av] = f; ctx().saveSettingsDebounced?.(); put({}); };
-          parts.push(el('div', { className: 'xfs-scnow' }, [
-            el('img', { alt: '', src: want.file ? bgThumb(want.file) : Personas.thumbUrl('avatar', want.av), onerror: (ev) => { ev.target.style.visibility = 'hidden'; } }),
-            el('div', {}, [el('b', { textContent: want.file ? '这张卡换了别的图' : '就用卡面这张' }), el('small', { textContent: sizeText() })]),
-          ]), el('div', { className: 'xfs-scbtns' }, [moveBtn(), want.av ? link(swapping ? '不换了' : '给这张卡换一张', () => { swapping = !swapping; paint(); }) : null, want.file ? link('用回卡面', () => { delete b.swap[want.av]; ctx().saveSettingsDebounced?.(); put({}); }) : null].filter(Boolean)));
-          if (swapping) parts.push(strip(want.file || '', pick));
-        }
-      } else if (s.kind === 'mine') {
-        parts.push(strip(s.img, (f) => put({ img: f })));
-        if (s.img) parts.push(el('div', { className: 'xfs-scbtns' }, [moveBtn(), link('删掉这张', () => drop(s.img)), el('small', { textContent: sizeText() })].filter(Boolean)));
-        else parts.push(bunSay('点 ＋ 从手机里选，或者用酒馆里存着的～', { padding: '2px 2px 4px' }));
-      } else parts.push(bunSay('就是皮肤自己的底色，干干净净。', { padding: '4px 2px' }));
-      if (root.hasAttribute('data-xfs-home') && s.kind === 'mine' && s.img) parts.push(bunSay('进到聊天里就看得见了～', { padding: '0 2px 6px' }));
+      if (tab === 'theme') {
+        const card = (name, th) => {
+          const on = th ? s.kind === 'theme' && s.theme === th.id : s.kind === 'plain';
+          const face = el('i', { className: th ? '' : 'plain', style: th ? { background: th.bg, color: th.ink } : {} }, [el('b', { textContent: '字' }), th ? el('u', { style: { background: themeBar(th) } }) : null].filter(Boolean));
+          return role(el('div', { className: 'xfs-theme' + (on ? ' on' : ''), onclick: () => { Feel.tick(); put(th ? { kind: 'theme', theme: th.id } : { kind: 'plain' }); } }, [face, el('small', { textContent: name })]), name);
+        };
+        parts.push(el('div', { className: 'xfs-themes' }, [card('原版'), ...PLAINS.map((th) => card(th.name, th))]));
+        if (s.kind === 'plain') parts.push(bunSay('原版就是皮肤自己的底色，干干净净。', { padding: '0 2px 4px' }));
+        else if (s.kind !== 'theme') parts.push(bunSay('现在垫的是图。点一个主题，就换成纯色的～', { padding: '0 2px 4px' }));
+      } else {
+        if (!(s.kind === 'card' && swapping)) parts.push(strip(s.kind === 'mine' ? s.img : '', (f) => put({ kind: 'mine', img: f }), true)); // 正给这张卡挑别的图的时候，上面那排先收起来，免得点错
+        if (s.kind === 'card') {
+          const want = sceneNow();
+          const b = sceneBook();
+          if (!want) parts.push(bunSay('进到聊天里，就会垫上那张卡的图～', { padding: '4px 2px' }));
+          else {
+            const pick = (f) => { swapping = false; b.swap[want.av] = f; ctx().saveSettingsDebounced?.(); put({}); };
+            parts.push(el('div', { className: 'xfs-scnow' }, [
+              el('img', { alt: '', src: want.file ? bgThumb(want.file) : Personas.thumbUrl('avatar', want.av), onerror: (ev) => { ev.target.style.visibility = 'hidden'; } }),
+              el('div', {}, [el('b', { textContent: want.file ? '这张卡换了别的图' : '就用卡面这张' }), el('small', { textContent: sizeText() })]),
+            ]), el('div', { className: 'xfs-scbtns' }, [moveBtn(), want.av ? link(swapping ? '不换了' : '给这张卡换一张', () => { swapping = !swapping; paint(); }) : null, want.file ? link('用回卡面', () => { delete b.swap[want.av]; ctx().saveSettingsDebounced?.(); put({}); }) : null].filter(Boolean)));
+            if (swapping) parts.push(strip(want.file || '', pick));
+          }
+        } else if (s.kind === 'mine' && s.img) parts.push(el('div', { className: 'xfs-scbtns' }, [moveBtn(), link('删掉这张', () => drop(s.img)), el('small', { textContent: sizeText() })].filter(Boolean)));
+        else parts.push(bunSay('点 ＋ 从手机里选，或者用酒馆里存着的；第二格是现在这张卡的卡面～', { padding: '2px 2px 4px' }));
+        if (root.hasAttribute('data-xfs-home') && s.kind === 'mine' && s.img) parts.push(bunSay('进到聊天里就看得见了～', { padding: '0 2px 6px' }));
+      }
       tray.replaceChildren(...parts);
-      if (s.kind === 'plain') return rows.replaceChildren();
-      const same = ['dark', 'light', 'sat', 'blur'].every((k) => s[k] === SCENE[k]);
-      rows.replaceChildren(
-        el('div', { className: 'xfs-scline tone' }, [el('span', { textContent: '底色' }), capsule([['dark', '深色底，浅色字'], ['light', '浅色底，深色字']], s.tone, (v) => put({ tone: v }), { fill: true })]),
-        s.tone === 'dark' ? slide('亮度', 'dark', 10, 100) : slide('浓淡', 'light', 10, 100),
-        slide('饱和度', 'sat', 0, 200), slide('模糊', 'blur', 0, 30, ''),
-        el('div', { className: 'xfs-scbtns end' }, [same ? null : link('滑条都调回去', () => put({ dark: SCENE.dark, light: SCENE.light, sat: SCENE.sat, blur: SCENE.blur }))].filter(Boolean)),
-      );
+      const isTheme = s.kind === 'theme';
+      const shown = tab === 'theme' ? isTheme : s.kind === 'card' || (s.kind === 'mine' && !!s.img);
+      const key = sceneNow()?.key || '';
+      if (!shown || !key) return rows.replaceChildren();
+      const tint = stage?.key === key ? stage.tint : isTheme ? { theme: true } : null;
+      const [tone, frame] = [toneFor(key, tint), frameFor(key, tint)];
+      const inks = cfg().ink?.[key];
+      const touched = !!(s.tones[key] || s.frames[key] || (inks && Object.keys(inks).length) || (!isTheme && (s.dark || s.light)));
+      const again1 = () => { // 让小兔重新配：这张图（这个主题）上自己改过的都拿掉
+        const [tones, frames, ink] = [{ ...s.tones }, { ...s.frames }, { ...(cfg().ink || {}) }];
+        delete tones[key];
+        if (/^card:/.test(key)) delete tones['card:*'];
+        delete frames[key];
+        ink[key] = {}; // 留一个空的：不再去拿以前按深浅记的那套
+        set({ ink });
+        put({ tones, frames, ...(isTheme ? {} : { dark: 0, light: 0 }) });
+      };
+      const [range, num] = isTheme ? [] : slide(tone === 'dark' ? '亮度' : '浓淡', 10, 100);
+      rows.replaceChildren(...[
+        isTheme ? null : el('div', { className: 'xfs-scline tone' }, [el('span', { textContent: '底色' }), capsule([['dark', '深色底，浅色字'], ['light', '浅色底，深色字']], tone, (v) => put({ tones: { ...s.tones, [key]: v } }), { fill: true })]),
+        el('div', { className: 'xfs-scline tone' }, [el('span', { textContent: '上下栏' }), capsule([['clear', '透明框'], ['tint', isTheme ? '主题的颜色' : '配图的颜色']], frame, (v) => put({ frames: { ...s.frames, [key]: v } }), { fill: true })]),
+        isTheme ? null : el('div', { className: 'xfs-scline lamp' }, [role(el('span', { className: 'xfs-lamp' + (lamp ? ' on' : ''), onclick: () => { Feel.tick(); lamp = !lamp; paint(); } }, [ico('bulb')]), tone === 'dark' ? '亮度' : '浓淡'), ...(lamp ? [range, num] : [el('i'), num])]),
+        el('div', { className: 'xfs-scbtns end' }, [el('small', { textContent: touched ? (isTheme ? '改过的地方照你的来。' : '改过的地方照你的来，小兔不动。') : isTheme ? '四种字的颜色在「聊天布局」里还能改。' : '深浅、字色、上下栏是小兔看着图配的，都能再改。', style: { textAlign: 'left' } }), touched ? link(isTheme ? '调回主题原样' : '让小兔重新配', again1) : null].filter(Boolean)),
+      ].filter(Boolean));
     }
     rows.addEventListener('change', (ev) => { if (ev.target.type === 'range') paint(); });
     const again = () => { if (alive()) paint(); else heardScene.delete(again); };
@@ -43825,7 +43939,7 @@ const Shell = (() => {
       row('连点三下', [[true, '改这一楼'], [false, '不管']], 'tap3'),
     ]);
     part('正文', [
-      role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => { closePanel(); setTimeout(() => openScene(), 260); } }, [el('span', { textContent: '聊天背景' }), el('span', { className: 'xfw-linego', textContent: `${{ card: '角色图', mine: '自定义', plain: '原版' }[sceneCfg().kind]} ›` })]), '聊天背景'),
+      role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => { closePanel(); setTimeout(() => openScene(), 260); } }, [el('span', { textContent: '聊天背景' }), el('span', { className: 'xfw-linego', textContent: `${{ card: '角色图', mine: '自定义', plain: '原版', theme: PLAINS.find((t) => t.id === sceneCfg().theme)?.name || '主题' }[sceneCfg().kind]} ›` })]), '聊天背景'),
       inkLook(),
       inkBox(leave),
       role(el('div', { className: 'xfw-layrow', style: { cursor: 'pointer' }, onclick: () => leave(facePage) }, [el('span', { textContent: '字体' }), el('span', { className: 'xfw-linego', textContent: `${faceName(c.font)} ›` })]), '换正文的字体'),
@@ -43892,14 +44006,15 @@ const Shell = (() => {
   function inkBox(leave) {
     const node = el('div', { className: 'xfw-inkbox' });
     const kind = inkNow.kind;
+    const whose = !inkNow.slot || inkNow.slot === kind ? (kind === 'dark' ? '深色皮肤' : '浅色皮肤') : /^theme:/.test(inkNow.slot) ? '这个主题' : '这张图'; // 颜色记在谁名下
     const val = (k) => inkNow.on[k] || '';
     const flat = (k) => inkFlat(val(k)) || inkNow.base[k];
     const save = (k, v) => {
       const all = cfg().ink || {};
-      const next = { ...(all[kind] || {}) };
+      const next = { ...inkNow.on }; // 垫着图、用着主题的时候，记在那张图、那个主题名下（头一回改，先把现在生效的那套带过去）
       if (v) next[k] = v;
       else delete next[k];
-      set({ ink: { ...all, [kind]: next } });
+      set({ ink: { ...all, [inkNow.slot || kind]: next } });
     };
     const paint = () => {
       const open = inkOpen;
@@ -43946,7 +44061,7 @@ const Shell = (() => {
             d.classList.toggle('on', on);
           }
           ownDot.classList.toggle('on', !g && !hit);
-          warn([flat(k)], g ? '现在用的是渐变。在这儿点一个颜色，就换回纯色。' : `第一个是跟着皮肤，最后一个可以自己挑。${kind === 'dark' ? '深色' : '浅色'}皮肤的颜色单独记。`);
+          warn([flat(k)], g ? '现在用的是渐变。在这儿点一个颜色，就换回纯色。' : `第一个是跟着皮肤，最后一个可以自己挑。${whose}的颜色单独记。`);
           colors();
         };
         own.addEventListener('input', () => { save(k, own.value); mark(); });
@@ -43977,7 +44092,7 @@ const Shell = (() => {
             bar,
             el('div', { className: 'row' }, [el('span', { textContent: '方向' }), capsule(TURNS, TURNS.some((x) => x[0] === deg) ? deg : 90, (v) => { deg = v; put(); })]),
           );
-          warn(now ? now.stops : [], now ? `点色卡直接用；圆点是渐变里的每个颜色，点开能换，＋ 再加一个，最多六个。${kind === 'dark' ? '深色' : '浅色'}皮肤的单独记。` : '点一张色卡，或者点下面的圆点自己配，就换成渐变。');
+          warn(now ? now.stops : [], now ? `点色卡直接用；圆点是渐变里的每个颜色，点开能换，＋ 再加一个，最多六个。${whose}的单独记。` : '点一张色卡，或者点下面的圆点自己配，就换成渐变。');
           colors();
         };
         // quiet：正拖着调色盘，只换颜色不重画，免得调色盘被收起来
