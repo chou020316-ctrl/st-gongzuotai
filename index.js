@@ -209,6 +209,7 @@ const lsReport = () => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.50.1': '点「删除消息」的时候，聊天不会再自己滚到这一页最上面了：原来看到哪儿还停在哪儿，停在最后一句的还在最后一句。点「取消」退出来也一样。',
   '3.50.0': '能用自己的字体了。挑字体那一页最上面多了一组「自己的」：点「＋ 从手机里选一个字体文件」，买的、下的 TTF、OTF、WOFF、WOFF2 都能放进来，放进来就换上，四种字都能用，不要了能删。文件只存在这台设备上，不上传，也不跟着扩展走；换一台设备要再放一次。',
   '3.49.0': '下划线能选样子了：直线、虚线、点线、波浪、双线、马克笔（一道半透明的粗杠，垫在字脚下），粗细多了一档「特粗」。手写字体里加了一款「龙藏体」，连笔的硬笔行书。',
   '3.48.1': '聊天里的「文字」那一格高了一些；那句「旁白是这样的……」的样子钉在上面，下面怎么滑它都在。',
@@ -44531,6 +44532,73 @@ const Shell = (() => {
 })();
 //  小兔布局 · 完
 
+// ---------- 进「删除消息」、点取消退出来：眼前看到哪儿，还停在哪儿 ----------
+// TT 酒馆一进这个模式，会把焦点放到这一页第一楼的勾选框上，有的机器上聊天就跟着滚到最上面那一楼；
+// 每一楼还多出一格勾选框，字跟着重排一遍，上面的楼一变高，眼前的也会被推走。
+// 点下去那一刻记住眼前正中是哪一楼、在它身上的什么位置；模式换好以后的半秒多里，跑偏了就放回原处。
+// 本来停在最后一句的，还停在最后一句。手指一碰聊天就不管了。开没开小兔布局都管。
+function keepDelPlace() {
+  let job = 0;
+  const hold = (want) => { // want：等底下那条「删除／取消」出来（true），还是等它收起来（false）
+    const chat = doc.getElementById('chat');
+    const bar = doc.getElementById('dialogue_del_mes');
+    if (!chat || !bar || !chat.clientHeight) return;
+    const shown = () => P.getComputedStyle(bar).display !== 'none';
+    if (shown() === want) return; // 已经是那个样子：这一下什么也不会变
+    const box = chat.getBoundingClientRect();
+    const mid = box.top + box.height / 2;
+    const end = chat.scrollHeight - chat.clientHeight - chat.scrollTop < 60;
+    let pin = null;
+    for (const m of chat.querySelectorAll(':scope > .mes')) {
+      const b = m.getBoundingClientRect();
+      if (b.bottom < box.top || !b.height) continue;
+      if (b.top > box.bottom) break;
+      pin = { m, r: (mid - b.top) / b.height };
+      if (b.bottom >= mid) break;
+    }
+    if (!pin && !end) return;
+    const my = ++job;
+    const t0 = Date.now();
+    let since = 0; // 模式是什么时候换好的
+    let hand = false;
+    const touch = () => { hand = true; };
+    const HAND = ['touchstart', 'wheel', 'mousedown'];
+    for (const t of HAND) chat.addEventListener(t, touch, { passive: true });
+    const done = () => { for (const t of HAND) chat.removeEventListener(t, touch, { passive: true }); };
+    const step = () => {
+      if (my !== job || hand || !chat.isConnected) return done();
+      const now = Date.now();
+      if (!since) {
+        if (shown() === want) since = now;
+        else if (now - t0 > 1500) return done(); // 一秒半还没换：没进去（比如正在生成）
+      }
+      if (since) {
+        if (end) {
+          const left = chat.scrollHeight - chat.clientHeight - chat.scrollTop;
+          if (left > 1.5) chat.scrollTop = chat.scrollHeight;
+        } else if (pin.m.isConnected) {
+          const b = chat.getBoundingClientRect();
+          const q = pin.m.getBoundingClientRect();
+          const d = q.top + pin.r * q.height - (b.top + b.height / 2);
+          if (Math.abs(d) > 24) chat.scrollTop += d; // 差一两行的不动：布局自己、浏览器自己已经补过了
+        }
+        if (now - since > 650) return done();
+      }
+      P.requestAnimationFrame(step);
+    };
+    P.requestAnimationFrame(step);
+  };
+  doc.addEventListener('click', (ev) => {
+    const b = ev.target?.closest?.('#option_delete_mes, #dialogue_del_mes_cancel');
+    if (!b) return;
+    try {
+      hold(b.id === 'option_delete_mes');
+    } catch (e) {
+      console.warn('[工作台] 删除消息时没守住位置', e);
+    }
+  }, true);
+}
+
 function hideOptionsMenu() {
   const o = doc.getElementById('options');
   if (!o) return;
@@ -44638,6 +44706,7 @@ async function init() {
   Talk.init?.();
   Origin.init?.();
   Shell.init();
+  keepDelPlace();
   try {
     Cards.init?.();
   } catch (e) { /* 只影响版本夹跟着改名 */ }
