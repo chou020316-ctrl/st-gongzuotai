@@ -209,6 +209,7 @@ const lsReport = () => {
 
 // ---------- 这次更新了什么：更新完刷新后弹一次 ----------
 const WHATS_NEW = {
+  '3.51.0': '每张卡能有自己的一套美化了。在聊天里打开「背景」，标题旁边多了「通用｜这张卡」：点「这张卡」，之后在主题、自定义、文字这三格里改的，都只记在这张卡名下；换到别的卡不受影响，换回来还是它自己的。没绑的卡照旧用通用那套。点回「通用」，这张卡自己的那套留着，再点「这张卡」就回来。群聊也能绑。',
   '3.50.1': '点「删除消息」的时候，聊天不会再自己滚到这一页最上面了：原来看到哪儿还停在哪儿，停在最后一句的还在最后一句。点「取消」退出来也一样。',
   '3.50.0': '能用自己的字体了。挑字体那一页最上面多了一组「自己的」：点「＋ 从手机里选一个字体文件」，买的、下的 TTF、OTF、WOFF、WOFF2 都能放进来，放进来就换上，四种字都能用，不要了能删。文件只存在这台设备上，不上传，也不跟着扩展走；换一台设备要再放一次。',
   '3.49.0': '下划线能选样子了：直线、虚线、点线、波浪、双线、马克笔（一道半透明的粗杠，垫在字脚下），粗细多了一档「特粗」。手写字体里加了一款「龙藏体」，连笔的硬笔行书。',
@@ -33324,7 +33325,7 @@ const Novel = safeModule('小说', () => {
 //  · 只加自己的一张样式表和几个小元件（顶栏、＋、小兔、重写），酒馆原来的东西都还在页面里，关掉就原样回来
 //  · 酒馆的美化先歇着：颜色、字体都用工作台现在这套皮肤的；不改她存着的美化和设置
 //  · 输入助手、快速回复那一行留在输入框上面横着滑；QR 助手的小火箭留在发送键旁边；别的扩展塞进输入栏的按钮也都照样显示
-//  · 设置存在 localStorage 的 xfw_shell，只管这台设备
+//  · 设置存在 localStorage 的 xfw_shell，只管这台设备；哪张卡绑了自己的一套美化，记在酒馆的扩展设置里（xf_workbench.cardLooks）
 // ==========================================================
 Object.assign(ICO, {
   back: 'M14.500 5 7.500 12l7 7',
@@ -33978,7 +33979,7 @@ html[data-xfs-scene] #form_sheld { background: none; } html[data-xfs-scene] #cha
 html[data-xfs-scene][data-xfs-hide] #chat { --sc-m: linear-gradient(transparent, #000 26px, #000 calc(100% - 20px), transparent); } html[data-xfs-scene]:is([data-xfs-edit], [data-xfw-play]) #chat, html[data-xfs-scene] #chat[data-tt-text-focus]:focus-within { -webkit-mask-image: linear-gradient(transparent calc(var(--xfs-bar) - 8px), #000 calc(var(--xfs-bar) + 22px)); mask-image: linear-gradient(transparent calc(var(--xfs-bar) - 8px), #000 calc(var(--xfs-bar) + 22px)); }
 #xfs-dim.clear #xfs-sheet.tall { max-height: min(80%, 700px); } #xfs-sheet .xfs-sclook:empty { display: none; } #xfs-sheet .xfs-sclook { flex: none; margin: -2px 0 -4px; border-bottom: 1px solid var(--xfs-line); } #xfs-sheet .xfs-sclook .xfw-inklook { padding: 6px 2px 12px; }
 #xfs-dim.clear { background: none; } #xfs-dim.clear #xfs-sheet { max-height: min(62%, 540px); box-shadow: 0 10px 40px rgba(0,0,0,.22); }
-#xfs-sheet .xfs-schd > b { flex: 1; font-size: 16px; } #xfs-sheet .xfs-scrows { display: flex; flex-direction: column; }
+#xfs-sheet .xfs-schd > b { flex: 1; font-size: 16px; white-space: nowrap; } #xfs-sheet .xfs-schd > .xfs-scwho { display: flex; font-style: normal; font-weight: 400; margin-right: 4px; } #xfs-sheet .xfs-schd > .xfs-scwho:empty { display: none; } #xfs-sheet .xfs-schd > u { white-space: nowrap; } #xfs-sheet .xfs-scrows { display: flex; flex-direction: column; }
 #xfs-sheet .xfs-scline { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 14px; } #xfs-sheet .xfs-scline > span:first-child { flex: none; width: 46px; opacity: .7; } #xfs-sheet .xfs-scline > b { flex: none; width: 42px; text-align: right; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; } #xfs-sheet .xfs-scline.tone > .xfw-capsule { flex: 1; }
 #xfs-sheet .xfs-scline input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 30px; margin: 0; padding: 0; border: 0; background: linear-gradient(to right, var(--xfs-accent) var(--p, 50%), var(--xfs-t12) var(--p, 50%)) center / 100% 4px no-repeat; border-radius: 0; box-shadow: none; filter: none; cursor: pointer; touch-action: pan-y; }
 #xfs-sheet .xfs-scline input[type="range"]::-webkit-slider-runnable-track { background: none; border: 0; height: 30px; } #xfs-sheet .xfs-scline input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: 3px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.08); }
@@ -34051,7 +34052,27 @@ const Shell = (() => {
   const NATIVE_MENU = ['data_bank', 'attach_file', 'sd', 'caption', 'gallery', 'tts', 'screen_share', 'emulatorjs', 'notebook', 'chess', 'token_counter', 'dice', 'objective', 'translate'].map((k) => `#${k}_wand_container`).concat('[id^="tauritavern_shortcut_"]').join(', ');
   const DEF = { on: false, top: 'mini', more: 'col', hide: true, head: 'none', acts: 'bottom', plus: true, moreText: false, actText: false, helper: 'slide', fab: 'scroll', tap3: true, box: {}, wall: true, shelf: true, pset: true, ext: true, who: true, home: true, link: true, prefs: true, bar: 'auto', play: true, bgp: true, nap: false, scene: {}, size: 16, lh: 1.9, font: 'skin', ink: {}, kfont: {}, ksize: {}, kstyle: {}, grads: [], myFaces: [], faceAll: false, indent: false };
   const root = doc.documentElement;
-  const cfg = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) });
+  const base = () => ({ ...DEF, ...(lsGet(KEY, {}) || {}) }); // 这台设备上通用的那一份
+  // 这张卡专属的美化：聊天背景（主题、图、亮度、深浅、上下栏）和文字（四种字的颜色字体字号、旁白的字体字号行距、段首空格）这几样，绑了的卡自己记一份。
+  // 记在酒馆的扩展设置里（跟那张卡换了哪张图记在一处），按卡的文件名认；群聊按群认。没绑的、关掉专属的，都用通用那套
+  const LOOK = ['scene', 'size', 'lh', 'font', 'ink', 'kfont', 'ksize', 'kstyle', 'indent', 'faceAll'];
+  const lookKey = () => { const c = ctx(); if (c.groupId) return 'g:' + c.groupId; const av = c.characters?.[c.characterId]?.avatar; return av && av !== 'none' ? String(av) : ''; };
+  const lookBook = () => {
+    const all = ctx().extensionSettings;
+    if (!all || typeof all !== 'object') return {};
+    const wb = all.xf_workbench && typeof all.xf_workbench === 'object' ? all.xf_workbench : (all.xf_workbench = {});
+    return wb.cardLooks && typeof wb.cardLooks === 'object' ? wb.cardLooks : (wb.cardLooks = {}); // 叫 cardLooks：「美化」页（酒馆的主题）另有自己的 recentLooks，别弄混
+  };
+  const lookOf = (k = lookKey()) => { const l = k ? lookBook()[k] : null; return l && l.on && l.v && typeof l.v === 'object' ? l.v : null; };
+  const cfg = () => { const b = base(); const own = lookOf(); if (own) for (const k of LOOK) if (k in own) b[k] = own[k]; return b; };
+  // 通用那套和每张卡自己的那套，挨个过一遍：删了字体、删了图以后，用着它的都得放下。fn 改了就回 true
+  function everyLook(fn) {
+    const mine = base();
+    if (fn(mine)) lsSet(KEY, mine);
+    let hit = false;
+    for (const l of Object.values(lookBook())) if (l?.v && typeof l.v === 'object' && fn(l.v)) hit = true;
+    if (hit) ctx().saveSettingsDebounced?.();
+  }
   const $id = (x) => doc.getElementById(x);
   let loaded = false; // 皮肤读好了没有
   let extOk = false; // 读得到扩展名单，才换成我们的扩展页
@@ -34139,10 +34160,14 @@ const Shell = (() => {
     return 'u' + id;
   }
   async function dropOwn(id) { // 删掉：用着它的地方放回去
-    const c = cfg();
     const k = 'u' + id;
-    const kfont = Object.fromEntries(Object.entries(c.kfont || {}).filter(([, v]) => v !== k));
-    set({ myFaces: (c.myFaces || []).filter((x) => x.id !== id), kfont, ...(c.font === k ? { font: 'skin' } : {}) });
+    everyLook((v) => { // 通用的、哪张卡自己的，用着这款的都放回去
+      let hit = false;
+      if (v.font === k) { v.font = 'skin'; hit = true; }
+      if (v.kfont && Object.values(v.kfont).includes(k)) { v.kfont = Object.fromEntries(Object.entries(v.kfont).filter(([, x]) => x !== k)); hit = true; }
+      return hit;
+    });
+    set({ myFaces: (base().myFaces || []).filter((x) => x.id !== id) });
     ownJobs.delete(id);
     for (const f of [...doc.fonts]) if (f.family.replace(/["']/g, '') === 'xfs-u' + id) doc.fonts.delete(f);
     await IDB.del('myface:' + id).catch(() => {});
@@ -35760,8 +35785,17 @@ const Shell = (() => {
         if (id && live.home) setTimeout(() => { if (live?.home && !welcome() && ctx().getCurrentChatId?.()) closeHome(); }, 60); // 没有开场白的卡，进去是空的：首页也得让开
       }
       setTimeout(() => live?.paintBar(), 60);
+      if (what === 'chat') { // 换到的这张卡用谁的那一套。字号、字体一换，楼的高矮跟着变：原来停在最后一句的，还停在最后一句
+        const end = chat.scrollHeight - chat.clientHeight - chat.scrollTop < 80;
+        if (lookTurn() && end) P.requestAnimationFrame(() => { if (live && !chat.querySelector('.edit_textarea')) chat.scrollTop = chat.scrollHeight; });
+      }
       syncScene();
     };
+    if (T.CHARACTER_RENAMED) {
+      const moved = (from, to) => { try { lookMoved(from, to); } catch (e) { console.warn('[工作台] 卡改名以后，它的美化没跟过去', e); } };
+      es?.on?.(T.CHARACTER_RENAMED, moved);
+      live.off.push(() => (es?.removeListener || es?.off)?.call(es, T.CHARACTER_RENAMED, moved));
+    }
     for (const t of [T.CHAT_CHANGED, T.OAI_PRESET_CHANGED_AFTER, T.PRESET_CHANGED, T.CHARACTER_EDITED, T.CHARACTER_RENAMED, T.CHATCOMPLETION_MODEL_CHANGED].filter(Boolean)) {
       const fn = () => fresh(t === T.CHAT_CHANGED ? 'chat' : '');
       es?.on?.(t, fn);
@@ -35769,9 +35803,10 @@ const Shell = (() => {
     }
     live.paintBar();
     // 首页：酒馆把欢迎页放进来、拿走的时候跟着开关
-    const homeMo = new P.MutationObserver(() => syncHome());
+    const homeMo = new P.MutationObserver(() => { syncHome(); lookTurn(); }); // 新聊天的楼刚放进来、还没画出来：这张卡自己的那一套先换好，不闪一下旧的
     homeMo.observe(chat, { childList: true });
     live.off.push(() => homeMo.disconnect());
+    lookSig = lookSigNow();
     watchGuests();
     watchScene();
     syncHome(true);
@@ -35808,10 +35843,21 @@ const Shell = (() => {
       return errText(e);
     }
   }
-  function set(patch) {
+  function store(patch) { // 只记下来，不重画。回：通用那一份现在的样子
     const fresh = lsGet(KEY, null) ? null : { moreText: true, actText: true }; // 头一回用的人还不认识图标，名字先写着
-    const next = { ...cfg(), ...fresh, ...patch };
-    lsSet(KEY, next);
+    const rest = { ...patch };
+    const own = lookOf();
+    if (own) { // 正聊着的这张卡有自己的一套：美化那几样记在它名下，通用的不动
+      let hit = false;
+      for (const k of LOOK) if (k in rest) { own[k] = rest[k]; delete rest[k]; hit = true; }
+      if (hit) ctx().saveSettingsDebounced?.();
+    }
+    const next = { ...base(), ...fresh, ...rest };
+    if (fresh || Object.keys(rest).length) lsSet(KEY, next);
+    return next;
+  }
+  function set(patch) {
+    const next = store(patch);
     if ('on' in patch) {
       if (!next.on) stop();
       else {
@@ -35834,7 +35880,7 @@ const Shell = (() => {
     const died = Number(lsGet(BOOT, 0)) || 0;
     if (died >= 2) {
       lsSet(BOOT, 0);
-      lsSet(KEY, { ...cfg(), on: false });
+      lsSet(KEY, { ...base(), on: false });
       return toast('warning', '小兔布局连着两次没起来，先换回原版了。想再试就去 工作台 → 设置 → 聊天布局');
     }
     lsSet(BOOT, died + 1);
@@ -35849,6 +35895,50 @@ const Shell = (() => {
     paintColors();
     live.paintBar();
   };
+  // ---------- 这张卡专属的美化 ----------
+  let lookSig = ''; // 现在画着的是谁的那一套：绑了的卡记它的名字，通用的记空
+  const lookSigNow = () => { const k = lookKey(); return k && lookOf(k) ? k : ''; };
+  // 换了卡（或者刚绑上、刚解开）：该换成谁的那一套就换。回：换了没有
+  function lookTurn(force) {
+    if (!live) return false;
+    const sig = lookSigNow();
+    if (!force && sig === lookSig) return false;
+    lookSig = sig;
+    root.toggleAttribute('data-xfs-indent', !!cfg().indent);
+    paintColors();
+    syncScene();
+    tellScene();
+    return true;
+  }
+  // 给正聊着的这张卡绑上（解开）。头一回绑：从通用那套接着改，绑上的那一下看着不变；解开不删，再绑上还是它自己那套
+  function bindLook(on) {
+    const k = lookKey();
+    if (!k) return;
+    const book = lookBook();
+    const had = book[k] && typeof book[k] === 'object' && book[k].v && typeof book[k].v === 'object';
+    if (!on) { if (had) book[k].on = false; }
+    else if (had) book[k].on = true;
+    else { const b = base(); book[k] = { on: true, v: JSON.parse(JSON.stringify(Object.fromEntries(LOOK.map((x) => [x, b[x]])))) }; }
+    ctx().saveSettingsDebounced?.();
+    lookTurn(true);
+  }
+  // 卡改了名，文件名跟着变：它自己那套、换的那张图、图露哪一块、按这张卡面记的深浅和字色，都跟过去
+  function lookMoved(from, to) {
+    if (!from || !to || from === to || typeof from !== 'string' || typeof to !== 'string') return;
+    const [a, b] = ['card:' + from, 'card:' + to];
+    const move = (o, x, y) => { if (o && typeof o === 'object' && x in o) { if (!(y in o)) o[y] = o[x]; delete o[x]; return true; } return false; };
+    const inLook = (v) => [move(v?.scene?.tones, a, b), move(v?.scene?.frames, a, b), move(v?.ink, a, b)].some(Boolean);
+    const book = lookBook();
+    let hit = move(book, from, to);
+    for (const l of Object.values(book)) hit = inLook(l?.v) || hit;
+    const sb = sceneBook();
+    hit = [move(sb.swap, from, to), move(sb.spot, a, b)].some(Boolean) || hit;
+    if (hit) ctx().saveSettingsDebounced?.();
+    const mine = base();
+    if (inLook(mine)) lsSet(KEY, mine);
+    const tints = lsGet(TINTS, {}) || {};
+    if (move(tints, a, b)) lsSet(TINTS, tints);
+  }
   const learn = () => {
     const card = overlay?.querySelector('.wbm-card');
     if (!card) return;
@@ -43220,7 +43310,8 @@ const Shell = (() => {
     const body = el('div', { className: 'xfs-scroll' }, []);
     const kinds = el('div');
     const nativeBg = () => { closeSheet(true); drawers().find((d) => d.id === 'backgrounds-button')?.open(); };
-    const head = el('div', { className: 'xfs-hd xfs-schd' }, [el('b', { textContent: '聊天背景' }), role(el('u', { textContent: '酒馆原来那页 ›', onclick: nativeBg }), '酒馆原来那页')]);
+    const whose = el('i', { className: 'xfs-scwho' }); // 这一页改的是谁的：通用的，还是正聊着的这张卡自己的
+    const head = el('div', { className: 'xfs-hd xfs-schd' }, [el('b', { textContent: '聊天背景' }), whose, role(el('u', { textContent: '酒馆原来那页 ›', onclick: nativeBg }), '酒馆原来那页')]);
     const fixed = el('div', { className: 'xfs-sclook' }); // 文字那一格的样子：钉在上面，下面怎么滑它都在
     box.append(head, kinds, fixed, body);
     body.append(tray, rows);
@@ -43233,7 +43324,7 @@ const Shell = (() => {
       const fill = () => r.style.setProperty('--p', ((r.value - min) / (max - min)) * 100 + '%');
       fill();
       r.setAttribute('aria-label', label);
-      r.addEventListener('input', () => { n.textContent = r.value + '%'; fill(); lsSet(KEY, { ...cfg(), scene: { ...sceneCfg(), [key]: Number(r.value) - fair(key) } }); stagePaint(); });
+      r.addEventListener('input', () => { n.textContent = r.value + '%'; fill(); store({ scene: { ...sceneCfg(), [key]: Number(r.value) - fair(key) } }); stagePaint(); });
       return [r, n];
     };
     const link = (t, fn, cls = '') => role(el('span', { className: 'xfs-pill' + (cls ? ' ' + cls : ''), textContent: t, onclick: fn }), t);
@@ -43295,6 +43386,7 @@ const Shell = (() => {
         b.mine = b.mine.filter((x) => x !== file);
         delete b.spot['bg:' + file];
         for (const k of Object.keys(b.swap)) if (b.swap[k] === file) delete b.swap[k];
+        everyLook((v) => { if (v.scene?.img !== file) return false; v.scene = { ...v.scene, img: '' }; return true; }); // 通用的、哪张卡自己的，正用着这张的都放下
         c.saveSettingsDebounced?.();
         files = (files || []).filter((x) => x !== file);
         stModule('scripts/backgrounds.js').then((m) => m?.getBackgrounds?.()).catch(() => {});
@@ -43308,6 +43400,8 @@ const Shell = (() => {
       const s = sceneCfg();
       kinds.replaceChildren(capsule([['theme', '主题'], ['mine', '自定义'], ['text', '文字']], tab, (k) => { tab = k; swapping = false; paint(); }, { fill: true, size: '0.94em', pad: '8px 12px' }));
       head.firstChild.textContent = tab === 'text' ? '聊天的文字' : '聊天背景';
+      const who = lookKey();
+      whose.replaceChildren(...(who ? [capsule([[false, '通用'], [true, who.startsWith('g:') ? '这个群' : '这张卡']], !!lookOf(who), (v) => { Feel.tick(); swapping = false; bindLook(v); }, { size: '12.5px', pad: '3px 10px' })] : []));
       if (tab === 'text') { // 四种字的颜色、字体、字号、加粗斜体下划线。上面就是真的聊天，改了马上看得见
         const y = body.scrollTop;
         const leave = (go) => { // 去挑字体：面板里换成那一页，回来还在文字这一格、原来的位置
